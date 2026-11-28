@@ -5,8 +5,12 @@ import type { GameId } from "@/games/types";
  *
  * - `"photo"`: a free stock photo that fits each game's theme
  *   (`public/posters/photos/<id>.webp`, 480×640). All are CC0 or public
- *   domain, found through Openverse (`scripts/poster-photos/`); sources are
+ *   domain, from Wikimedia Commons (`scripts/poster-photos/`); sources are
  *   listed in CREDITS.md. A game without a photo falls back to its capture.
+ *   Each photo is baked with a game-poster treatment (`style.mjs`: graded in
+ *   the game's thumbnail colors, light burst, sparkles, neon frame with
+ *   corner brackets). The frame sits 24px in, so the card's hover zoom must
+ *   stay at most ~1.06 or it crops the frame.
  * - `"capture"`: the real in-game captures (`posterImages.ts`) used before.
  *   Switching back is this one word.
  *

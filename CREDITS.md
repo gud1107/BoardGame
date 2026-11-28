@@ -174,7 +174,7 @@ CMU Graphics Lab Motion Capture Database의 실제 사람 모션캡처를 VRM �
 ## 이미지 (로비 게임 카드 사진)
 
 [src/constants/posterPhotos.ts](src/constants/posterPhotos.ts)가 로비 포스터 카드에 쓰는 게임별 대표 사진
-(`public/posters/photos/<게임 id>.webp`, 480×640으로 잘라 다시 인코딩). 모두 Wikimedia Commons의 CC0/퍼블릭 도메인
+(`public/posters/photos/<게임 id>.webp`, 480×640으로 잘라 게임 색 보정·빛 효과·네온 테두리를 입혀 다시 인코딩). 모두 Wikimedia Commons의 CC0/퍼블릭 도메인
 파일이라 표기 의무는 없지만 출처를 기록해 둡니다. 알아볼 수 있는 인물·상표·로고가 없는 사진만 골랐습니다.
 고르는 도구: `scripts/poster-photos/` (fetch.mjs → 후보 시트 → picks.json → build.mjs).
 

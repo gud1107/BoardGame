@@ -1,11 +1,12 @@
 // Turn the picks into lobby poster art:
 //   node scripts/poster-photos/build.mjs <outDir>
 // <outDir>/picks.json = { "<gameId>": <candidate index> | { "i": n, "pos": "top" } }
-// Writes public/posters/photos/<id>.webp (480×640, smart crop), the id list
+// Originals are cached in <outDir>/raw/. Writes public/posters/photos/<id>.webp
+// (480×640, smart crop + game-poster treatment from style.mjs), the id list
 // in src/constants/posterPhotos.ts and the source table in CREDITS.md.
 import fs from "node:fs";
 import path from "node:path";
-import sharp from "sharp";
+import { stylize } from "./style.mjs";
 
 const outDir = process.argv[2];
 const root = path.resolve(new URL("../..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
@@ -13,6 +14,9 @@ const meta = JSON.parse(fs.readFileSync(path.join(outDir, "candidates.json")));
 const picks = JSON.parse(fs.readFileSync(path.join(outDir, "picks.json")));
 const UA = "boardgame-poster-photos/1.0 (lobby art picker; https://www.mediawiki.org/wiki/API:Etiquette)";
 const dest = path.join(root, "public/posters/photos");
+const colors = JSON.parse(fs.readFileSync(new URL("./colors.json", import.meta.url)));
+const rawDir = path.join(outDir, "raw");
+fs.mkdirSync(rawDir, { recursive: true });
 fs.mkdirSync(dest, { recursive: true });
 
 const rows = [];
@@ -20,18 +24,18 @@ for (const [id, pick] of Object.entries(picks).sort()) {
   const { i, pos } = typeof pick === "number" ? { i: pick } : pick;
   const c = meta[id].picks[i];
   const file = path.join(dest, `${id}.webp`);
-  if (!fs.existsSync(file) || process.env.FORCE) {
+  const raw = path.join(rawDir, `${id}-${i}.img`);
+  if (!fs.existsSync(raw)) {
     const name = c.title.replace(/^File:/, "");
     const src = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}?width=1200`;
-    let buf;
-    for (let t = 0; t < 4 && !buf; t++) {
+    for (let t = 0; t < 4 && !fs.existsSync(raw); t++) {
       const r = await fetch(src, { headers: { "User-Agent": UA } });
-      if (r.ok) buf = Buffer.from(await r.arrayBuffer());
+      if (r.ok) fs.writeFileSync(raw, Buffer.from(await r.arrayBuffer()));
       else await new Promise((ok) => setTimeout(ok, 4000 * (t + 1)));
     }
-    if (!buf) { console.error("FAILED", id); continue; }
-    await sharp(buf).rotate().resize(480, 640, { fit: "cover", position: pos ?? sharp.strategy.attention }).webp({ quality: 78 }).toFile(file);
+    if (!fs.existsSync(raw)) { console.error("FAILED", id); continue; }
   }
+  fs.writeFileSync(file, await stylize(fs.readFileSync(raw), id, colors[id], pos));
   rows.push({ id, c });
   console.log(id, fs.statSync(file).size);
 }

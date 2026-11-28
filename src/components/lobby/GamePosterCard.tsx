@@ -139,7 +139,7 @@ export default function GamePosterCard({
           alt={photo ? `${game.name} 대표 이미지` : `${game.name} 실제 게임 화면`}
           fill
           sizes={compact ? "240px" : "(min-width: 768px) 280px, 50vw"}
-          className={`${photo ? "scale-[1.04] group-hover/poster:scale-[1.14]" : "scale-[1.2] brightness-[1.08] contrast-[1.12] saturate-[1.4] group-hover/poster:scale-[1.32]"} object-cover object-center transition-transform duration-[1800ms] ease-out`}
+          className={`${photo ? "group-hover/poster:scale-[1.06]" : "scale-[1.2] brightness-[1.08] contrast-[1.12] saturate-[1.4] group-hover/poster:scale-[1.32]"} object-cover object-center transition-transform duration-[1800ms] ease-out`}
         />
       ) : (
         <div
