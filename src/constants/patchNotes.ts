@@ -69,6 +69,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     title: "✨ 보드게임허브 새 단장 — 오늘의 추천 배너",
     changes: [
       { game: "common", type: "FEAT", desc: "✨ 허브 맨 위에 오늘의 추천 배너 — 추천·인기 1~3위·신작이 7초마다 넘어가고, 큰 그림과 ▶ 지금 플레이로 바로 들어가요" },
+      { game: "common", type: "FEAT", desc: "👉 추천 배너를 옆으로 넘겨 8개 게임을 빠르게 훑어봐요(PC는 ‹ › 버튼) · 보고 있는 게임의 실제 플레이 영상이 소리 없이 재생돼요" },
       { game: "common", type: "IMPROVE", desc: "🎨 빈 공개방은 한 줄로 줄이고, 인원 필터를 한 덩어리로 묶고, 섹션 제목에 색 띠를 둘러 허브가 한눈에 들어와요" },
       { game: "common", type: "FIX", desc: "🌐 로비를 오래 켜 두면 실시간 연결이 끊긴 채 새 공개방이 안 보이던 경우, 스스로 다시 연결해 목록을 되살려요" },
       { game: "common", type: "FIX", desc: "🤖 봇을 일부 채운 방에 친구가 들어오면 봇이 빈자리로 비켜 앉아 바로 시작돼요 · 공개방 카드에 봇 수(🤖)도 보여요" },

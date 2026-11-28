@@ -517,10 +517,12 @@ export default function DashboardPage() {
 }
 
 /**
- * Up to 5 spotlight games for `LobbyHero`: admin-featured first, then the
+ * Up to 8 spotlight games for `LobbyHero`: admin-featured first, then the
  * most played (all time), then the newest — playable only, games with a real
  * capture preferred so the banner has artwork.
  */
+const HERO_PICK_LIMIT = 8;
+
 function pickHeroGames(
   catalog: GameMeta[],
   playCounts: ReadonlyMap<string, number>,
@@ -530,7 +532,7 @@ function pickHeroGames(
   const picks: HeroPick[] = [];
   const seen = new Set<string>();
   const add = (game: GameMeta, reason: string) => {
-    if (picks.length >= 5 || seen.has(game.id)) return;
+    if (picks.length >= HERO_PICK_LIMIT || seen.has(game.id)) return;
     seen.add(game.id);
     picks.push({ game, reason });
   };
