@@ -23,6 +23,7 @@ import { SnapBuffer, isSnap, makeSnap, stateFromSnap, type Snap } from "./net";
 import { applyReport, createHost, createMatch, hostStep, setAway, type GameEvent, type HostRuntime, type PosReport } from "./sim";
 import { toyRaceStatDetails } from "./stats";
 import ToyRaceBoard from "./ToyRaceBoard";
+import { distinctSeatsFilled } from "@/games/shared/room/reseatBots";
 
 /**
  * 장난감 방 레이스 온라인 방 (룰북 §10).
@@ -403,7 +404,7 @@ export default function ToyRaceGame({ onComplete }: PlayableGameProps) {
   useEffect(() => {
     if (phase !== "waiting" || !amHost || hostRef.current) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (occupants.length + botSeats.length >= knownTarget) startGame();
+    if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTarget)) startGame();
   }, [occupants, botSeats, phase, knownTarget, amHost, startGame]);
 
   // 손님: 방장이 사라지면 승계

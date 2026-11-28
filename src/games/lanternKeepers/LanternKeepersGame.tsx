@@ -51,7 +51,7 @@ import {
 import { selfResult } from "@/games/shared/selfResult";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
-import { reseatBots } from "@/games/shared/room/reseatBots";
+import { distinctSeatsFilled, reseatBots } from "@/games/shared/room/reseatBots";
 
 /**
  * 등불 지기 온라인 방.
@@ -555,7 +555,7 @@ export default function LanternKeepersGame({ onComplete }: PlayableGameProps) {
 
   useEffect(() => {
     if (phase !== "waiting" || !isHost || startSentRef.current) return;
-    if (occupants.length + botSeats.length >= knownTargetPlayerCount) {
+    if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTargetPlayerCount)) {
       sendGameStart();
     }
   }, [occupants, botSeats, phase, knownTargetPlayerCount, isHost, sendGameStart]);

@@ -24,6 +24,7 @@ import { SnapBuffer, isSnap, makeSnap, stateFromSnap, type Snap } from "./net";
 import { applyInput, createHost, createMatch, hostStep, setAway, type GameEvent, type HostRuntime, type PlayerInput } from "./sim";
 import { parcelPanicStatDetails } from "./stats";
 import ParcelPanicBoard from "./ParcelPanicBoard";
+import { distinctSeatsFilled } from "@/games/shared/room/reseatBots";
 
 /**
  * 택배 대란 온라인 방 (룰북 §10).
@@ -415,7 +416,7 @@ export default function ParcelPanicGame({ onComplete }: PlayableGameProps) {
     if (phase !== "waiting" || !amHost || hostRef.current) return;
     // 자리가 다 찬 순간 한 번 시작 (startGame이 상태를 바꾸지만 hostRef로 다시 안 돈다)
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (occupants.length + botSeats.length >= knownTarget) startGame();
+    if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTarget)) startGame();
   }, [occupants, botSeats, phase, knownTarget, amHost, startGame]);
 
   // 손님: 방장이 사라지면 승계

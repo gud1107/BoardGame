@@ -1,4 +1,20 @@
 /**
+ * True once every seat up to `target` is held by exactly one human or bot.
+ *
+ * Counting heads isn't enough: two guests opening the invite at the same
+ * instant don't see each other's presence yet and grab the same seat, so the
+ * head count says "full" while a seat is still empty. Starting then hands
+ * the match a phantom seat — the second guest shows up as "연결이 끊겼어요"
+ * with an AI-takeover vote the moment the game begins (reproduced on prod in
+ * coup). Waiting lets the seat-conflict self-heal move the later one first.
+ */
+export function distinctSeatsFilled(humanSeats: readonly number[], botSeats: readonly number[], target: number): boolean {
+  const all = [...humanSeats, ...botSeats];
+  const distinct = new Set(all).size;
+  return distinct === all.length && distinct >= target;
+}
+
+/**
  * Where the host's bots sit once humans have claimed seats.
  *
  * A guest picks its seat before it has heard the host's bot roster, so it

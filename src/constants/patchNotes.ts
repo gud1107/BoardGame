@@ -73,6 +73,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { game: "common", type: "IMPROVE", desc: "🎨 빈 공개방은 한 줄로 줄이고, 인원 필터를 한 덩어리로 묶고, 섹션 제목에 색 띠를 둘러 허브가 한눈에 들어와요" },
       { game: "common", type: "FIX", desc: "🌐 로비를 오래 켜 두면 실시간 연결이 끊긴 채 새 공개방이 안 보이던 경우, 스스로 다시 연결해 목록을 되살려요" },
       { game: "common", type: "FIX", desc: "🤖 봇을 일부 채운 방에 친구가 들어오면 봇이 빈자리로 비켜 앉아 바로 시작돼요 · 공개방 카드에 봇 수(🤖)도 보여요" },
+      { game: "common", type: "FIX", desc: "👥 친구 둘이 초대 링크로 동시에 들어오면 한 명이 '연결 끊김' 투표에 걸리던 문제 — 자리가 겹치지 않을 때만 시작해요" },
       { game: "dalmuti", type: "FIX", desc: "🃏 작은 폰의 3D 화면에서 손패가 많으면 오른쪽 끝 카드가 잘리던 문제 — 이제 옆으로 밀어서 고를 수 있어요" },
       { game: "lantern-keepers", type: "FIX", desc: "📱 작은 폰 화면에서 이동 계획 줄의 안내 문구가 화면 밖으로 밀리던 문제를 고쳤어요" },
       { game: "fog-manor", type: "FIX", desc: "📱 작은 폰 화면에서 수사 노트·내 카드·기록 탭이 잘리던 문제를 고쳤어요" },

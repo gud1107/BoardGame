@@ -62,7 +62,7 @@ import { dalmutiStatDetails } from "./stats";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
 import { IDLE_VOTE_MS } from "@/games/shared/bot/idleThresholds";
-import { reseatBots } from "@/games/shared/room/reseatBots";
+import { distinctSeatsFilled, reseatBots } from "@/games/shared/room/reseatBots";
 
 /** Idle-vote trigger for this game's tier — see idleThresholds.ts. */
 const IDLE_VOTE_THRESHOLD_MS = IDLE_VOTE_MS.quick;
@@ -632,7 +632,7 @@ export default function DalmutiGame({ onComplete }: PlayableGameProps) {
   // A seat counts as "filled" whether it's a connected human or a bot the host added.
   useEffect(() => {
     if (phase !== "waiting" || !isHost || startSentRef.current) return;
-    if (occupants.length + botSeats.length >= knownTargetPlayerCount) {
+    if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTargetPlayerCount)) {
       sendGameStart();
     }
   }, [occupants, botSeats, phase, knownTargetPlayerCount, isHost, sendGameStart]);

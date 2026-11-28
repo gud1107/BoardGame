@@ -23,6 +23,7 @@ import { SnapBuffer, isSnap, makeSnap, stateFromSnap, type Snap } from "./net";
 import { applyAct, applyReport, createHost, createMatch, hostStep, rebuildSecrets, setAway, type GameEvent, type HostRuntime, type MatchState, type PlayerAct, type PosReport } from "./sim";
 import { possessionNightStatDetails } from "./stats";
 import PossessionNightBoard from "./PossessionNightBoard";
+import { distinctSeatsFilled } from "@/games/shared/room/reseatBots";
 
 /**
  * 빙의의 밤 온라인 방 (룰북 §9).
@@ -482,7 +483,7 @@ export default function PossessionNightGame({ onComplete }: PlayableGameProps) {
   useEffect(() => {
     if (phase !== "waiting" || !isOwner || hostRef.current) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (occupants.length + botSeats.length >= knownTarget) startGame();
+    if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTarget)) startGame();
   }, [occupants, botSeats, phase, knownTarget, isOwner, startGame]);
 
   // 손님: 판정 기기가 사라지면 승계 (원귀 자리가 있으면 원귀가, 아니면 자리 번호가 낮은 사람이)

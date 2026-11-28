@@ -22,6 +22,7 @@ import { applyAct, applyPos, createHost, createMatch, hostStep, projectedPos, ty
 import { SnapBuffer, makeSnap, type Snap } from "./net";
 import type { FxItem } from "./three/World3D";
 import MorphBoard from "./MorphBoard";
+import { distinctSeatsFilled } from "@/games/shared/room/reseatBots";
 
 /**
  * 변신 숨바꼭질 온라인 방.
@@ -342,7 +343,7 @@ export default function MorphHideGame({ onComplete }: PlayableGameProps) {
 
   useEffect(() => {
     if (phase !== "waiting" || !isHost || hostRef.current) return;
-    if (occupants.length + botSeats.length >= knownTarget) startGame();
+    if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTarget)) startGame();
   }, [occupants, botSeats, phase, knownTarget, isHost, startGame]);
 
   const rosterSend = (seats: number[], levels: BotLevel[]) => {

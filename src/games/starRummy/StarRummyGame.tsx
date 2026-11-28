@@ -47,7 +47,7 @@ import { selfResult } from "@/games/shared/selfResult";
 import { starRummyStatDetails } from "./stats";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
-import { reseatBots } from "@/games/shared/room/reseatBots";
+import { distinctSeatsFilled, reseatBots } from "@/games/shared/room/reseatBots";
 
 /**
  * Online-room entry point for 별빛 러미 — the same lockstep room flow as
@@ -405,7 +405,7 @@ export default function StarRummyGame({ onComplete }: PlayableGameProps) {
 
   useEffect(() => {
     if (phase !== "waiting" || !isHost || startSentRef.current) return;
-    if (occupants.length + botSeats.length >= knownTargetPlayerCount) {
+    if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTargetPlayerCount)) {
       sendGameStart();
     }
   }, [occupants, botSeats, phase, knownTargetPlayerCount, isHost, sendGameStart]);

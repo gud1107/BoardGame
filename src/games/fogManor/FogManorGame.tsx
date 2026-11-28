@@ -53,7 +53,7 @@ import {
 import { selfResult } from "@/games/shared/selfResult";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
-import { reseatBots } from "@/games/shared/room/reseatBots";
+import { distinctSeatsFilled, reseatBots } from "@/games/shared/room/reseatBots";
 
 /**
  * 안개 저택 살인사건 온라인 방 (등불 지기 방 코드에서 갈라져 나옴 — 같은 서버 판정·락스텝·봇 대체 구조).
@@ -556,7 +556,7 @@ export default function FogManorGame({ onComplete }: PlayableGameProps) {
 
   useEffect(() => {
     if (phase !== "waiting" || !isHost || startSentRef.current) return;
-    if (occupants.length + botSeats.length >= knownTargetPlayerCount) {
+    if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTargetPlayerCount)) {
       sendGameStart();
     }
   }, [occupants, botSeats, phase, knownTargetPlayerCount, isHost, sendGameStart]);

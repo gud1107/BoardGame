@@ -160,18 +160,20 @@ function RoomCard({ room, showGame }: { room: ActiveRoomRecord; showGame: boolea
       <span className="flex items-center justify-between text-[11px]">
         <span className="text-white/50 light:text-slate-500">
           인원 <strong className={full ? "text-rose-400" : "text-emerald-400 light:text-emerald-600"}>{room.playerCount}</strong>/{room.maxPlayers}
-          {/* Bots hold seats too — without this "1/4" read as three open seats. A
-              joining human still gets in: the bot moves over or steps aside. */}
-          {!!room.botCount && (
-            <span className="ml-1 text-white/40 light:text-slate-400" title={`AI 봇 ${room.botCount}명이 자리를 채우고 있어요 — 들어가면 봇 대신 앉아요`}>
-              · 🤖{room.botCount}
-            </span>
-          )}
+          {/* Bots hold seats too — without this "1/4" read as three open seats. */}
+          {!!room.botCount && <span className="ml-1 text-white/40 light:text-slate-400">· 🤖{room.botCount}</span>}
         </span>
         <span className={`rounded-md px-2 py-0.5 font-bold ${full ? "bg-white/10 text-white/60 light:bg-slate-200 light:text-slate-500" : "bg-emerald-500 text-neutral-950"}`}>
           {full ? "만원" : "즉시입장 ➔"}
         </span>
       </span>
+      {/* Visible, not a hover tooltip (phones have none): a room whose open seats
+          are all bots looks full, but a joiner takes a bot's place. */}
+      {!full && !!room.botCount && (
+        <span className="-mt-0.5 truncate text-[10px] text-sky-300/80 light:text-sky-700">
+          {room.playerCount + room.botCount >= room.maxPlayers ? "🔄 봇 자리에 대신 앉아요" : `빈자리 ${room.maxPlayers - room.playerCount - room.botCount} · 봇 자리도 대신 앉아요`}
+        </span>
+      )}
     </button>
   );
 }

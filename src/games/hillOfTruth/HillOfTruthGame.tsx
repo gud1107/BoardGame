@@ -42,7 +42,7 @@ import { selfResult } from "@/games/shared/selfResult";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
 import { IDLE_VOTE_MS } from "@/games/shared/bot/idleThresholds";
-import { reseatBots } from "@/games/shared/room/reseatBots";
+import { distinctSeatsFilled, reseatBots } from "@/games/shared/room/reseatBots";
 
 /**
  * 진실의 고개 온라인 대전 진입점 — 다른 게임들과 동일한 락스텝 패턴
@@ -447,7 +447,7 @@ export default function HillOfTruthGame({ onComplete }: PlayableGameProps) {
 
   useEffect(() => {
     if (phase !== "waiting" || !isHost || startSentRef.current) return;
-    if (occupants.length + botSeats.length >= knownTargetPlayerCount) {
+    if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTargetPlayerCount)) {
       sendGameStart();
     }
   }, [occupants, botSeats, phase, knownTargetPlayerCount, isHost, sendGameStart]);

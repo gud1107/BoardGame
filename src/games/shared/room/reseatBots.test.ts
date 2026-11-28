@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { reseatBots } from "./reseatBots";
+import { distinctSeatsFilled, reseatBots } from "./reseatBots";
+
+describe("distinctSeatsFilled", () => {
+  it("waits while two guests share a seat even though the head count is full", () => {
+    expect(distinctSeatsFilled([0, 1, 1], [], 3)).toBe(false);
+  });
+  it("starts once every seat is distinct", () => {
+    expect(distinctSeatsFilled([0, 1, 2], [], 3)).toBe(true);
+    expect(distinctSeatsFilled([0], [1, 2], 3)).toBe(true);
+  });
+  it("counts a human sitting on a bot's seat as a clash", () => {
+    expect(distinctSeatsFilled([0, 1], [1, 2], 3)).toBe(false);
+  });
+  it("is not full below the target", () => {
+    expect(distinctSeatsFilled([0, 1], [], 3)).toBe(false);
+  });
+});
 
 describe("reseatBots", () => {
   it("leaves the roster alone when no human sits on a bot", () => {

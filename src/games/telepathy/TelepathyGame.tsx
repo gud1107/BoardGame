@@ -51,7 +51,7 @@ import BestRecordsPanel from "./BestRecordsPanel";
 import LeaderboardModal from "./LeaderboardModal";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
-import { reseatBots } from "@/games/shared/room/reseatBots";
+import { distinctSeatsFilled, reseatBots } from "@/games/shared/room/reseatBots";
 
 /**
  * 텔레파시 online room. Host-authoritative realtime (see engine.ts): the
@@ -528,7 +528,7 @@ export default function TelepathyGame({ onComplete }: PlayableGameProps) {
   // Auto start once every seat is a human or a bot.
   useEffect(() => {
     if (phase !== "waiting" || !isHost || startSentRef.current || mySeat === null) return;
-    if (occupants.length + botSeats.length >= knownTargetPlayerCount) sendGameStart();
+    if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTargetPlayerCount)) sendGameStart();
   }, [occupants, botSeats, phase, knownTargetPlayerCount, isHost, mySeat, sendGameStart]);
 
   // ------------------------------------------------------------- host loop

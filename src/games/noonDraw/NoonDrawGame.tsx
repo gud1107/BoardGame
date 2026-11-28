@@ -37,7 +37,7 @@ import { getNoonDrawSound } from "./noonDrawSound";
 import { noonDrawDetails } from "./stats";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
-import { reseatBots } from "@/games/shared/room/reseatBots";
+import { distinctSeatsFilled, reseatBots } from "@/games/shared/room/reseatBots";
 
 /**
  * 정오의 발도 online room (텔레파시 방 구조를 옮겨 옴). Host-authoritative realtime (see engine.ts): the
@@ -503,7 +503,7 @@ export default function NoonDrawGame({ onComplete }: PlayableGameProps) {
   // Auto start once every seat is a human or a bot.
   useEffect(() => {
     if (phase !== "waiting" || !isHost || startSentRef.current || mySeat === null) return;
-    if (occupants.length + botSeats.length >= knownTargetPlayerCount) sendGameStart();
+    if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTargetPlayerCount)) sendGameStart();
   }, [occupants, botSeats, phase, knownTargetPlayerCount, isHost, mySeat, sendGameStart]);
 
   // ------------------------------------------------------------- host loop
