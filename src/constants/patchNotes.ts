@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.215.0",
+    releaseDate: "2026-11-29",
+    title: "✨ 보드게임허브 새 단장 — 오늘의 추천 배너",
+    changes: [
+      { game: "common", type: "FEAT", desc: "✨ 허브 맨 위에 오늘의 추천 배너 — 추천·인기 1~3위·신작이 7초마다 넘어가고, 큰 그림과 ▶ 지금 플레이로 바로 들어가요" },
+      { game: "common", type: "IMPROVE", desc: "🎨 빈 공개방은 한 줄로 줄이고, 인원 필터를 한 덩어리로 묶고, 섹션 제목에 색 띠를 둘러 허브가 한눈에 들어와요" },
+    ],
+  },
+  {
     version: "v1.214.1",
     releaseDate: "2026-11-29",
     title: "🛠️ 3D 테이블 1인칭 화면 멈춤 수정",

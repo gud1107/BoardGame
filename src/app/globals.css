@@ -6554,3 +6554,32 @@ html {
 html[data-game-full] [data-site-chrome] {
   display: none !important;
 }
+
+/* ── 보드게임허브 spotlight banner (LobbyHero.tsx, 2026-11-28) ──────────── */
+/* Uses the individual `scale`/`translate` properties so it never fights the
+   inline `transform` (tilt) on the same elements. */
+.lobby-hero-fade { animation: lobby-hero-fade 900ms ease-out both; }
+@keyframes lobby-hero-fade { from { opacity: 0; } to { opacity: 1; } }
+.lobby-hero-rise > * { animation: lobby-hero-rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.lobby-hero-rise > :nth-child(2) { animation-delay: 60ms; }
+.lobby-hero-rise > :nth-child(3) { animation-delay: 120ms; }
+.lobby-hero-rise > :nth-child(4) { animation-delay: 170ms; }
+.lobby-hero-rise > :nth-child(5) { animation-delay: 220ms; }
+@keyframes lobby-hero-rise {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.lobby-hero-pop { animation: lobby-hero-pop 700ms cubic-bezier(0.2, 0.9, 0.25, 1.2) both; }
+@keyframes lobby-hero-pop {
+  from { opacity: 0; scale: 0.9; translate: 24px 0; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+.lobby-hero-progress { width: 0; animation: lobby-hero-progress linear forwards; }
+@keyframes lobby-hero-progress { from { width: 0; } to { width: 100%; } }
+.lobby-hero-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-hero-fade, .lobby-hero-rise > *, .lobby-hero-pop { animation: none; }
+  .lobby-hero-progress { animation: none; width: 100%; }
+}

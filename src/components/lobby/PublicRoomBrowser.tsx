@@ -50,6 +50,30 @@ export default function PublicRoomBrowser({
     }
   };
 
+  // Lobby with nothing open: one slim line instead of an empty box taking
+  // prime space above the games (2026-11-28 허브 리디자인).
+  if (!gameId && publicRooms.length === 0) {
+    return (
+      <section
+        aria-label="공개방 목록"
+        className={`flex w-full items-center gap-2.5 rounded-full border border-white/[0.07] bg-white/[0.025] py-1.5 pr-1.5 pl-3.5 text-left light:border-slate-900/[0.07] light:bg-white/60 ${className}`}
+      >
+        <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-white/25 light:bg-slate-400" />
+        <span className="shrink-0 text-[13px] font-bold text-amber-50 light:text-slate-900">공개방</span>
+        <span className="min-w-0 flex-1 truncate text-xs text-white/45 light:text-slate-500">
+          {notice ?? "지금 열린 방이 없어요 · 게임을 골라 공개방을 열어 보세요"}
+        </span>
+        <button
+          type="button"
+          onClick={quickJoin}
+          className="shrink-0 rounded-full border border-amber-300/40 bg-amber-300/[0.06] px-3 py-1 text-xs font-semibold text-amber-100 transition hover:border-amber-200/80 hover:bg-amber-300/[0.12] active:scale-95 light:border-amber-700/35 light:bg-amber-50/70 light:text-amber-900"
+        >
+          빠른 참가
+        </button>
+      </section>
+    );
+  }
+
   return (
     <section
       aria-label="공개방 목록"

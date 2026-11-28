@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { GAME_REGISTRY, sortByPlayability } from "@/games/registry";
-import type { GameGenre } from "@/games/types";
+import type { GameGenre, GameMeta } from "@/games/types";
 import GameGrid, { LobbyCard } from "@/components/GameGrid";
 import LobbySections from "@/components/lobby/LobbySections";
 import { buildLobbySections } from "@/components/lobby/buildLobbySections";
@@ -22,6 +22,9 @@ import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useIsSiteAdmin } from "@/lib/admin/useIsSiteAdmin";
 import { useGameReleases } from "@/lib/admin/useGameReleases";
 import AdminReleaseLine from "@/components/lobby/AdminReleaseLine";
+import LobbyHero, { type HeroPick } from "@/components/lobby/LobbyHero";
+import { getPosterImage } from "@/constants/posterImages";
+import { isFeatured } from "@/components/lobby/GameCardStatusBadges";
 
 type GenreFilter = GameGenre | "all";
 
@@ -128,12 +131,15 @@ export default function DashboardPage() {
   // recency, so the grid never waits on the network.
   const [playCounts, setPlayCounts] = useState<ReadonlyMap<string, number>>(() => new Map());
   const [monthPlays, setMonthPlays] = useState<ReadonlyMap<string, number>>(() => new Map());
+  // The hero waits for this so its picks don't jump from 신작 to 인기 on load.
+  const [statsLoaded, setStatsLoaded] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void fetchGamePlayStats().then((stats) => {
       if (cancelled) return;
       setPlayCounts(stats.total);
       setMonthPlays(stats.month);
+      setStatsLoaded(true);
     });
     return () => {
       cancelled = true;
@@ -247,6 +253,10 @@ export default function DashboardPage() {
     () => (browsing ? buildLobbySections(filtered, playCounts, now) : []),
     [browsing, filtered, playCounts, now],
   );
+  const heroPicks = useMemo(
+    () => (statsLoaded && now > 0 ? pickHeroGames(catalog, playCounts, now) : []),
+    [statsLoaded, catalog, playCounts, now],
+  );
   const resetFilters = () => {
     setQuery("");
     setFilterIdx(0);
@@ -305,6 +315,7 @@ export default function DashboardPage() {
         adminSort={isAdmin}
         adminLine={adminLine}
         sections={browsing ? sections : null}
+        hero={browsing ? <LobbyHero picks={heroPicks} monthPlays={monthPlays} now={now} variant="dashboard" /> : null}
         onResetFilters={resetFilters}
       />
 
@@ -373,7 +384,7 @@ export default function DashboardPage() {
         />
       </div>
 
-      <div className="mt-6 mb-8 sm:mt-0">
+      <div className="mt-6 mb-5 sm:mt-0">
         <p className="text-[11px] font-medium tracking-[0.32em] text-amber-200/70 uppercase light:text-amber-800/70">
           Tonight&apos;s Table
         </p>
@@ -414,6 +425,12 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {browsing && (
+        <div className="mb-4">
+          <LobbyHero picks={heroPicks} monthPlays={monthPlays} now={now} variant="hub" />
+        </div>
+      )}
 
       <PublicRoomBrowser rooms={rooms} className="mb-2" />
 
@@ -497,6 +514,34 @@ export default function DashboardPage() {
       </div>
     </>
   );
+}
+
+/**
+ * Up to 5 spotlight games for `LobbyHero`: admin-featured first, then the
+ * most played (all time), then the newest — playable only, games with a real
+ * capture preferred so the banner has artwork.
+ */
+function pickHeroGames(
+  catalog: GameMeta[],
+  playCounts: ReadonlyMap<string, number>,
+  now: number,
+): HeroPick[] {
+  const playable = catalog.filter((g) => g.playable);
+  const picks: HeroPick[] = [];
+  const seen = new Set<string>();
+  const add = (game: GameMeta, reason: string) => {
+    if (picks.length >= 5 || seen.has(game.id)) return;
+    seen.add(game.id);
+    picks.push({ game, reason });
+  };
+  for (const g of playable) if (isFeatured(g)) add(g, "⭐ 운영진 추천");
+  const popular = playable
+    .filter((g) => (playCounts.get(g.id) ?? 0) > 0 && getPosterImage(g.id))
+    .sort((a, b) => (playCounts.get(b.id) ?? 0) - (playCounts.get(a.id) ?? 0));
+  popular.slice(0, 3).forEach((g, i) => add(g, `🔥 인기 ${i + 1}위`));
+  for (const g of playable) if (isNewGame(g.id, now)) add(g, "🆕 새로 나온 게임");
+  for (const g of popular) add(g, "🔥 많이 찾는 게임");
+  return picks;
 }
 
 function ResetFiltersButton({ onClick }: { onClick: () => void }) {

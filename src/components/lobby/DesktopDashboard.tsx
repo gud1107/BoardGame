@@ -86,6 +86,7 @@ export default function DesktopDashboard({
   adminSort = false,
   adminLine,
   sections,
+  hero = null,
   onResetFilters,
 }: {
   games: GameMeta[];
@@ -112,6 +113,8 @@ export default function DesktopDashboard({
   adminLine?: (gameId: string) => React.ReactNode;
   /** Browse view (no search/filter): render these sections instead of the flat grid. */
   sections: LobbySection[] | null;
+  /** Browse view only: the `LobbyHero` spotlight above the sections. */
+  hero?: React.ReactNode;
   onResetFilters: () => void;
 }) {
 
@@ -158,6 +161,9 @@ export default function DesktopDashboard({
             <span className="font-display text-xl font-bold tracking-[0.02em] text-amber-50 light:text-slate-900">
               게임 선택
             </span>
+            <span className="shrink-0 rounded-full bg-amber-400/10 px-2 py-0.5 text-[12px] font-bold text-amber-200 tabular-nums ring-1 ring-amber-300/25 light:bg-amber-50 light:text-amber-800 light:ring-amber-600/25">
+              {totalCount === playableCount ? `${totalCount}종` : `${playableCount}/${totalCount}종`}
+            </span>
             <span className="truncate text-[13px] font-normal text-white/60 light:text-slate-500">
               플레이할 보드게임을 골라 방을 여세요
             </span>
@@ -187,31 +193,35 @@ export default function DesktopDashboard({
           </div>
         </div>
         <div className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3 light:border-slate-900/[0.07]">
-          <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
             {/* 인원수 필터 — 이 대시보드가 검색 인풋만 남기고 조용히 빠뜨렸던 걸
                 복원 (2026-09-12 후속). `PLAYER_FILTERS`/`filterIdx` 상태는
                 `page.tsx`에서 그대로 내려받아 모바일 레이아웃과 결과가 어긋나지
                 않는다. */}
-            <div className="flex shrink-0 gap-1.5">
+            <div
+              role="group"
+              aria-label="인원 필터"
+              className="flex shrink-0 rounded-full bg-white/[0.04] p-0.5 ring-1 ring-white/10 light:bg-slate-100 light:ring-slate-200"
+            >
               {PLAYER_FILTERS.map((f, idx) => (
                 <button
                   key={f.label}
                   onClick={() => onFilterChange(idx)}
-                  className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                  aria-pressed={filterIdx === idx}
+                  className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
                     filterIdx === idx
-                      ? "border-amber-400/70 bg-amber-500/20 text-white light:text-slate-900"
-                      : "border-white/10 text-white/70 hover:border-amber-400/40 light:border-slate-200 light:text-slate-600 light:hover:border-amber-500/50"
+                      ? "bg-gradient-to-b from-amber-300 to-amber-500 text-neutral-950 shadow-[0_2px_10px_-2px_rgba(245,158,11,0.6)]"
+                      : "text-white/65 hover:text-white light:text-slate-600 light:hover:text-slate-900"
                   }`}
                 >
                   {f.label}
                 </button>
               ))}
-              <NewOnlyChip value={newOnly} onChange={onNewOnlyChange} compact />
             </div>
+            <span aria-hidden className="h-5 w-px shrink-0 bg-white/10 light:bg-slate-200" />
+            <NewOnlyChip value={newOnly} onChange={onNewOnlyChange} compact />
             <ViewFilterChips value={viewFilter} onChange={onViewFilterChange} compact />
-            <span className="shrink-0 text-[13px] font-semibold text-white/60 tabular-nums light:text-slate-500">
-              {totalCount === playableCount ? `${totalCount}종` : `${playableCount}/${totalCount}종`}
-            </span>
+            <span aria-hidden className="h-5 w-px shrink-0 bg-white/10 light:bg-slate-200" />
             <SortFilterChips value={sortOption} onChange={onSortChange} admin={adminSort} className="shrink-0" />
           </div>
           {!sections && (
@@ -228,6 +238,7 @@ export default function DesktopDashboard({
         <PublicRoomBrowser rooms={rooms} className="mt-3 shrink-0" />
 
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
+          {sections && hero && <div className="mb-8">{hero}</div>}
           {sections ? (
             <LobbySections sections={sections} layout="dashboard" renderCard={renderCard} />
           ) : games.length > 0 ? (

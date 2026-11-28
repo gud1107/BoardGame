@@ -44,7 +44,7 @@ export default function LobbySections({
   renderCard: (game: GameMeta) => React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-10 xl:gap-8">
+    <div className="flex flex-col gap-11 xl:gap-10">
       {sections.map((section) => (
         <Section key={section.id} section={section} layout={layout} renderCard={renderCard} />
       ))}
@@ -78,23 +78,39 @@ function Section({
   return (
     <section aria-labelledby={`lobby-section-${layout}-${section.id}`}>
       {/* scroll-mt clears the phone layout's sticky header + search bar. */}
-      <header ref={headerRef} className="mb-3 flex scroll-mt-64 items-start gap-3 xl:scroll-mt-4">
+      <header ref={headerRef} className="mb-4 flex scroll-mt-64 items-center gap-3 xl:scroll-mt-4">
         <span
           aria-hidden
-          className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl"
-          style={{ backgroundColor: `${section.accent}24`, boxShadow: `inset 0 0 0 1px ${section.accent}55` }}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-[22px]"
+          style={{
+            background: `linear-gradient(145deg, ${section.accent}40, ${section.accent}12)`,
+            boxShadow: `inset 0 0 0 1px ${section.accent}66, 0 8px 20px -10px ${section.accent}`,
+          }}
         >
           {section.emoji}
         </span>
         <div className="min-w-0 flex-1">
-          <h2
-            id={`lobby-section-${layout}-${section.id}`}
-            className="flex items-baseline gap-2 font-display text-lg leading-tight font-bold text-white break-keep sm:text-xl light:text-slate-900"
-          >
-            {section.title}
-            <span className="font-sans text-sm font-semibold text-white/55 tabular-nums light:text-slate-500">{count}</span>
-          </h2>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/65 break-keep sm:text-sm light:text-slate-600">
+          <div className="flex items-center gap-3">
+            <h2
+              id={`lobby-section-${layout}-${section.id}`}
+              className="flex shrink-0 items-center gap-2 font-display text-lg leading-tight font-bold tracking-[-0.01em] text-white break-keep sm:text-[22px] light:text-slate-900"
+            >
+              {section.title}
+              <span
+                className="rounded-full px-2 py-0.5 font-sans text-xs font-bold tabular-nums"
+                style={{ color: section.accent, backgroundColor: `${section.accent}1f` }}
+              >
+                {count}
+              </span>
+            </h2>
+            {/* Accent hairline running out to the right edge. */}
+            <span
+              aria-hidden
+              className="hidden h-px min-w-6 flex-1 sm:block"
+              style={{ background: `linear-gradient(90deg, ${section.accent}70, transparent)` }}
+            />
+          </div>
+          <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/60 break-keep sm:text-sm light:text-slate-600">
             {section.description}
           </p>
         </div>
@@ -112,7 +128,7 @@ function Section({
         type="button"
         onClick={toggle}
         aria-expanded={expanded}
-        className={`mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] py-2.5 text-sm font-semibold text-white/80 transition hover:border-white/25 hover:bg-white/[0.06] hover:text-white light:border-slate-200 light:bg-white light:text-slate-700 light:hover:border-slate-300 ${
+        className={`mx-auto mt-4 flex w-full items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-6 py-2.5 text-sm font-semibold text-white/80 transition hover:border-white/25 hover:bg-white/[0.06] hover:text-white sm:w-fit light:border-slate-200 light:bg-white light:text-slate-700 light:hover:border-slate-300 ${
           expanded ? "" : spec.moreHidden(count)
         }`}
       >
