@@ -459,7 +459,7 @@ export default function MalDalliJaBoard({
             <p className="break-keep text-[11px] text-white/40 light:text-slate-500">단판 승부 · 데스게임 하우스 룰</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {(["p1", "p2"] as const).map((seat) => (
             <div
               key={seat}

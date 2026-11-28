@@ -248,7 +248,9 @@ export function AnimatedHorse({
 
     function frame(now: number) {
       const elapsed = now - start;
-      const clampedElapsed = Math.min(elapsed, anim.totalMs);
+      // rAF's `now` is the frame's start time, which can predate `start` (taken inside
+      // this effect) — a negative elapsed would index path[-1] and kill the loop.
+      const clampedElapsed = Math.max(0, Math.min(elapsed, anim.totalMs));
       const segIndex = Math.min(segCount - 1, Math.floor(clampedElapsed / segMs));
       const segT = Math.min(1, (clampedElapsed - segIndex * segMs) / segMs);
 

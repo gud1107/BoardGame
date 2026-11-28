@@ -69,6 +69,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     title: "🛠️ 3D 테이블 1인칭 화면 멈춤 수정",
     changes: [
       { game: "common", type: "FIX", desc: "🎥 3D 테이블 게임에서 1인칭 화면이 켜지면 페이지가 \"This page couldn't load\"로 멈추던 문제를 고쳤어요" },
+      { game: "mal-dalli-ja", type: "FIX", desc: "🐎 말 이동 애니메이션이 가끔 중간에 멈추던 문제와 작은 폰 화면에서 상대 이름표·룰북 버튼이 잘리던 문제를 고쳤어요" },
     ],
   },
   {
