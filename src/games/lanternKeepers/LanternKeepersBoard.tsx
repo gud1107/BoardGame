@@ -581,7 +581,7 @@ export default function LanternKeepersBoard(props: LanternKeepersBoardProps) {
         <p className="rounded-lg bg-violet-500/15 px-3 py-2 text-center text-xs text-violet-100">💫 괴물에게 물려 기절했어요 — 이번 라운드는 쉬어요. 신호는 보낼 수 있어요.</p>
       ) : (
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-1 text-sm text-white">
+          <div className="flex flex-wrap items-center gap-1 text-sm text-white">
             {Array.from({ length: MOVE_MAX }, (_, i) => (
               <span key={i} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-base font-bold ${cur.steps[i] ? "border-yellow-300/70 bg-yellow-300/15 text-yellow-100" : "border-white/10 text-white/25"}`}>
                 {cur.steps[i] ? DIR_ARROW[cur.steps[i]] : i + 1}

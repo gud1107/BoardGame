@@ -17,6 +17,9 @@ export const DAY_GROUP_COLLAPSE_AT = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2026-11-29": {
+    common: "✨ 허브 새 단장과 오늘의 추천 배너, 🎥 3D 1인칭 화면 멈춤 수정, 🌐 공개방 목록 자동 복구",
+  },
   "2026-11-25": {
     "doodle-phone": "🖍️ 봇이 밑그림을 색칠하고 한 줄 해설, 더 많이 덧그리기, 👀 손그림 오인식 수정",
     common: "🧑 실사풍 캐릭터 6명과 표정·목소리, 🗣️ 빠진 목소리 추가, 💇 3D 캐릭터 가볍게",

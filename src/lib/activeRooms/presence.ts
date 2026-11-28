@@ -31,6 +31,9 @@ import type { ActiveRoomRecord } from "./types";
  */
 const TOPIC = "lobby-active-rooms-v1";
 const CLOSED_EVENT = "room-closed";
+const REVIVE_DELAY_MS = 3_000;
+/** A visible lobby left open for a long time checks its channel this often. */
+const WATCHDOG_MS = 30_000;
 
 interface PresenceRoom {
   id: string;
@@ -111,6 +114,9 @@ function openChannel(): void {
         subscribed = status === "SUBSCRIBED";
         if (subscribed && myRoom) void ch.track(myRoom).catch(() => {});
         if (subscribed) emit();
+        // A channel the server closed is never retried by supabase-js; don't wait
+        // for the tab to be hidden and shown again before rebuilding it.
+        if (status === "CLOSED") setTimeout(() => void reviveChannel(), REVIVE_DELAY_MS);
       });
   } catch {
     channel = null;
@@ -173,6 +179,11 @@ if (typeof window !== "undefined") {
   window.addEventListener("pagehide", () => {
     if (myRoom) sendClosedOnUnload(myRoom);
   });
+  // Someone who just leaves the lobby open never fires the events above, so a
+  // channel that died under them would show a frozen (often empty) room list.
+  setInterval(() => {
+    if (document.visibilityState === "visible" && channel?.state === "closed") void reviveChannel();
+  }, WATCHDOG_MS);
 }
 
 function sendClosedOnUnload(room: PresenceRoom): void {

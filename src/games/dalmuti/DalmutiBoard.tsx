@@ -878,7 +878,10 @@ ${names[lastPlay3D.seat]}`
               // Squeeze row: each slot shrinks (down to a sliver) before the row
               // overflows, and the card inside spills right under its neighbour —
               // same-rank cards sit together, so the left-edge rank stays readable.
-              <div className="flex w-full justify-center pt-2">
+              // A phone can't squeeze a big hand far enough (26 slivers ≈ 510px), so
+              // the row scrolls sideways instead of cutting the last cards off
+              // (center-safe keeps the first cards reachable while it overflows).
+              <div className="flex w-full justify-center-safe overflow-x-auto pt-2 [scrollbar-width:thin]">
                 {[...me.hand]
                   .sort((a, b) => a.rank - b.rank)
                   .map((c) => (

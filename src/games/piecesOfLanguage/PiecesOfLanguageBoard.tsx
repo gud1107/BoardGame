@@ -324,7 +324,7 @@ function Hud({
           </p>
         </div>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {(["p1", "p2"] as const).map((seat) => (
           <div
             key={seat}

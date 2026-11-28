@@ -70,6 +70,11 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     changes: [
       { game: "common", type: "FEAT", desc: "✨ 허브 맨 위에 오늘의 추천 배너 — 추천·인기 1~3위·신작이 7초마다 넘어가고, 큰 그림과 ▶ 지금 플레이로 바로 들어가요" },
       { game: "common", type: "IMPROVE", desc: "🎨 빈 공개방은 한 줄로 줄이고, 인원 필터를 한 덩어리로 묶고, 섹션 제목에 색 띠를 둘러 허브가 한눈에 들어와요" },
+      { game: "common", type: "FIX", desc: "🌐 로비를 오래 켜 두면 실시간 연결이 끊긴 채 새 공개방이 안 보이던 경우, 스스로 다시 연결해 목록을 되살려요" },
+      { game: "dalmuti", type: "FIX", desc: "🃏 작은 폰의 3D 화면에서 손패가 많으면 오른쪽 끝 카드가 잘리던 문제 — 이제 옆으로 밀어서 고를 수 있어요" },
+      { game: "lantern-keepers", type: "FIX", desc: "📱 작은 폰 화면에서 이동 계획 줄의 안내 문구가 화면 밖으로 밀리던 문제를 고쳤어요" },
+      { game: "fog-manor", type: "FIX", desc: "📱 작은 폰 화면에서 수사 노트·내 카드·기록 탭이 잘리던 문제를 고쳤어요" },
+      { game: "pieces-of-language", type: "FIX", desc: "📱 작은 폰 화면에서 상대 이름표와 룰북 버튼이 잘리던 문제를 고쳤어요" },
     ],
   },
   {

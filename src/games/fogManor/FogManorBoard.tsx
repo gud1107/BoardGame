@@ -295,7 +295,7 @@ export default function FogManorBoard(props: FogManorBoardProps) {
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-bold ${tab === id ? "bg-amber-400/20 text-amber-100" : "bg-white/5 text-white/55"}`}
+                className={`min-w-0 flex-1 break-keep rounded-lg px-1.5 py-1.5 text-xs leading-tight font-bold sm:px-2 ${tab === id ? "bg-amber-400/20 text-amber-100" : "bg-white/5 text-white/55"}`}
               >
                 {label}
               </button>
