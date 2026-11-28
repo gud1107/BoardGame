@@ -170,3 +170,99 @@ CMU Graphics Lab Motion Capture Database의 실제 사람 모션캡처를 VRM �
 - 이용 조건(2026-11-21 확인, cgspeed BVH 배포본 READMEFIRST): "This data is free for use in research and commercial projects worldwide." 출처 표기는 논문 발표 시에만 요청.
 - 받은 곳: CMU 원본 http://mocap.cs.cmu.edu · BVH 변환(Bruce Hahne, cgspeed) 미러 https://github.com/una-dinosauria/cmu-mocap
 - The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+## 이미지 (로비 게임 카드 사진)
+
+[src/constants/posterPhotos.ts](src/constants/posterPhotos.ts)가 로비 포스터 카드에 쓰는 게임별 대표 사진
+(`public/posters/photos/<게임 id>.webp`, 480×640으로 잘라 다시 인코딩). 모두 Wikimedia Commons의 CC0/퍼블릭 도메인
+파일이라 표기 의무는 없지만 출처를 기록해 둡니다. 알아볼 수 있는 인물·상표·로고가 없는 사진만 골랐습니다.
+고르는 도구: `scripts/poster-photos/` (fetch.mjs → 후보 시트 → picks.json → build.mjs).
+
+| 게임 id | 원본 | 작가 | 라이선스 |
+|---|---|---|---|
+| `avalon` | https://commons.wikimedia.org/wiki/File:Eilain_Donan_Castle_(Unsplash).jpg | John Dancy motophoto | CC0 |
+| `bang` | https://commons.wikimedia.org/wiki/File:Cowboy_shoes_in_a_cabin_(Unsplash).jpg | Melanie Mauer melaniemauer | CC0 |
+| `beat-mayhem` | https://commons.wikimedia.org/wiki/File:Drum-kit_2015.jpg | Gabriel Barletta gabebarletta | CC0 |
+| `billiards-party` | https://commons.wikimedia.org/wiki/File:Pool_Billard_Stillleben.jpg | Graph Pixel | CC0 |
+| `bluff-roulette` | https://commons.wikimedia.org/wiki/File:Table_game_of_cards_birds_eye_view.JPG | No machine-readable author provided. Esteffect assumed (base | Public domain |
+| `bowling-mayhem` | https://commons.wikimedia.org/wiki/File:Bowling_with_red_ball.jpg | Unknown (publicdomainarchive.com) | CC0 |
+| `bumper-arena` | https://commons.wikimedia.org/wiki/File:Bumper_Cars_in_Lazkao.jpg | Jolaus | CC0 |
+| `cargo-stack` | https://commons.wikimedia.org/wiki/File:Shipping_container_pattern_(Unsplash).jpg | Guillaume Bolduc guibolduc | CC0 |
+| `cctv-alibi` | https://commons.wikimedia.org/wiki/File:Ceiling_surveillance_camera_(Unsplash).jpg | Alex Knight agkdesign | CC0 |
+| `century` | https://commons.wikimedia.org/wiki/File:Do_I_look_colorful_%3F_(Unsplash).jpg | Akhil Chandran akhiltchandran | CC0 |
+| `chess` | https://commons.wikimedia.org/wiki/File:Vintage_chess_pieces_(Unsplash).jpg | Lou Levit loulevit | CC0 |
+| `city-chase` | https://commons.wikimedia.org/wiki/File:City_at_Night_(Unsplash).jpg | Kyle Sudu ksudu94 | CC0 |
+| `cloud-squadron` | https://commons.wikimedia.org/wiki/File:Airplane_from_below_(Unsplash).jpg | Andreas Weiland aweiland | CC0 |
+| `coup` | https://commons.wikimedia.org/wiki/File:Palace_of_Mafra_dome_(Unsplash).jpg | Miguel Carraça mcmiles | CC0 |
+| `coyote` | https://commons.wikimedia.org/wiki/File:Howl_(cropped).jpg | USFWS Mountain-Prairie | Public domain |
+| `crab-survival` | https://commons.wikimedia.org/wiki/File:Sr._Sirigueijo_(Unsplash).jpg | Felipe Portella f_portella | CC0 |
+| `crown-thief` | https://commons.wikimedia.org/wiki/File:Gold_Crown_of_Silla_Kingdom_03c.jpg | Gary Todd | CC0 |
+| `crumble-climb` | https://commons.wikimedia.org/wiki/File:Italian_Coast_Scene_with_Ruined_Tower-1838-Thomas_Cole.jpg | Thomas Cole | Public domain |
+| `curling` | https://commons.wikimedia.org/wiki/File:Curlingstoneold.JPG | Rosser1954 at en.wikipedia | Public domain |
+| `dalmuti` | https://commons.wikimedia.org/wiki/File:Throne_of_Franz_Joseph_I_of_Austria_03.jpg | Gryffindor | CC0 |
+| `destiny-war-39` | https://commons.wikimedia.org/wiki/File:Crystal_ball_-_Fairbanks_Museum_and_Planetarium_-_DSC04367.JPG | Daderot | Public domain |
+| `doodle-phone` | https://commons.wikimedia.org/wiki/File:Chalk_laying_on_paper_(Unsplash).jpg | Daniel Watson danielwatsondesign | CC0 |
+| `era-march` | https://commons.wikimedia.org/wiki/File:Toy_Soldiers_British_Coldstream_Guards.jpg | Jcbutler at English Wikipedia | Public domain |
+| `everyone-choice` | https://commons.wikimedia.org/wiki/File:Arnaud_Jaegers_2017-05-07_(Unsplash).jpg | Arnaud Jaegers ajaegers | CC0 |
+| `finders-keepers` | https://commons.wikimedia.org/wiki/File:Yellow_toy_train_(Unsplash).jpg | Dan Paul idantero | CC0 |
+| `five-cucumbers` | https://commons.wikimedia.org/wiki/File:Cucumbers_(Unsplash).jpg | Harshal Hirve harshalhirve | CC0 |
+| `for-sale` | https://commons.wikimedia.org/wiki/File:Amsterdam_Canal_Houses_(Unsplash).jpg | Kaci Baum kacibaum | CC0 |
+| `god-life-planner` | https://commons.wikimedia.org/wiki/File:Planning_over_coffee_(Unsplash).jpg | Hope House Press hopehousepress | CC0 |
+| `great-legacy` | https://commons.wikimedia.org/wiki/File:Stock_market_charts_illustration.jpg | Unknown authorUnknown author | CC0 |
+| `grid-poker` | https://commons.wikimedia.org/wiki/File:Gda%C5%84sk,_Poland_(Unsplash_GikVY_KS9vQ).jpg | Michał Parzuchowski mparzuchowski | CC0 |
+| `hanamikoji` | https://commons.wikimedia.org/wiki/File:Line_of_lanterns_(Unsplash).jpg | kazuend kazuend | CC0 |
+| `hide-and-seek` | https://commons.wikimedia.org/wiki/File:Moon_close-up_by_NASA_(Unsplash).jpg | NASA nasa | CC0 |
+| `hill-of-truth` | https://commons.wikimedia.org/wiki/File:Tim_Gouw_2016-08-24_(Unsplash).jpg | Tim Gouw punttim | CC0 |
+| `hundred-tales` | https://commons.wikimedia.org/wiki/File:Burning_Prayer_Candles_(Unsplash).jpg | Igor Ovsyannykov igorovsyannykov | CC0 |
+| `hungry-shark` | https://commons.wikimedia.org/wiki/File:Oahu_Sharks_(Unsplash).jpg | Jakob Owens jakobowens1 | CC0 |
+| `hush-night` | https://commons.wikimedia.org/wiki/File:A_worn_spiral_staircase_(Unsplash).jpg | Won Young Park pefont | CC0 |
+| `hushed-ward` | https://commons.wikimedia.org/wiki/File:A_BUILDINGS,_INTERIOR_CONNECTING_HALLWAY,_LOOKING_WEST_-_Barnes_General_Hospital,_East_Fourth_Plain_Boulevard_and_O_Street,_Vancouver,_Clark_County,_WA_HABS_WA-240-58.tif | Donovan, Sally | Public domain |
+| `ink-duel` | https://commons.wikimedia.org/wiki/File:Artist_drawing_(Unsplash).jpg | GoaShape goashape | CC0 |
+| `island-pioneers` | https://commons.wikimedia.org/wiki/File:Pescador_Island_(Unsplash).jpg | Ken Suarez kensuarez | CC0 |
+| `lantern-keepers` | https://commons.wikimedia.org/wiki/File:Child_with_a_lantern_(Unsplash).jpg | Daiga Ellaby daiga_ellaby | CC0 |
+| `las-vegas` | https://commons.wikimedia.org/wiki/File:Dice_MET_38.40.93(4).jpg | - | CC0 |
+| `liar-game` | https://commons.wikimedia.org/wiki/File:Venice_carnival_costume_with_mask_and_hat.jpg | Sweetaholic from Pixabay | CC0 |
+| `life-skit` | https://commons.wikimedia.org/wiki/File:Movie_theater_seats_(Unsplash).jpg | Elijah Flores baesik | CC0 |
+| `lightning-pair` | https://commons.wikimedia.org/wiki/File:Lightning_Ground_Storm_(Unsplash).jpg | Brandon Morgan littleppl85 | CC0 |
+| `lost-cities` | https://commons.wikimedia.org/wiki/File:Ruins_of_Machu_Picchu_(Unsplash_jpMyAqHat7g).jpg | Amanda Kerr amandakerr | CC0 |
+| `lotr-duel` | https://commons.wikimedia.org/wiki/File:Gold_ring-shaped_pendant.jpg | Unknown authorUnknown author | CC0 |
+| `love-letter` | https://commons.wikimedia.org/wiki/File:Nina_Hardy_The_Love_Letter_1904.jpg | Nina Hardy (British, fl. 1890 - 1929) | Public domain |
+| `love-wins-all` | https://commons.wikimedia.org/wiki/File:Sparkling_heart_(Unsplash).jpg | ANDRIK ↟ LANGFIELD ↟ PETRIDES jeffoa98 | CC0 |
+| `mafia` | https://commons.wikimedia.org/wiki/File:BigComboTrailer.jpg | Allied Artists | Public domain |
+| `magic-shop` | https://commons.wikimedia.org/wiki/File:Evelyn_De_Morgan_-_The_Love_Potion_(1903)_-_Google_Cultural_Institute.jpg | Evelyn De Morgan | Public domain |
+| `mal-dalli-ja` | https://commons.wikimedia.org/wiki/File:Horse_Whispers_(Unsplash).jpg | Claire Nolan clairecapture | CC0 |
+| `mannequin-mall` | https://commons.wikimedia.org/wiki/File:All_decked_up_(Unsplash).jpg | Clem Onojeghuo clemono2 | CC0 |
+| `memory-feast` | https://commons.wikimedia.org/wiki/File:Elegant_dinner_table_(Unsplash).jpg | Annie Spratt anniespratt | CC0 |
+| `merge-defense` | https://commons.wikimedia.org/wiki/File:Venetian_fortress_Heraklion_port.jpg | Jebulon | CC0 |
+| `mine-of-oblivion-2` | https://commons.wikimedia.org/wiki/File:Hourglass_1.jpg | Suohros | CC0 |
+| `mini-golf` | https://commons.wikimedia.org/wiki/File:Golfing_against_each_other_(Unsplash).jpg | Edewaa Foster edewaaf | CC0 |
+| `morph-hide` | https://commons.wikimedia.org/wiki/File:Chameleon_(Unsplash).jpg | Juan Carlos Fernández Rodríguez jcfdezrguez | CC0 |
+| `myosu-dojo` | https://commons.wikimedia.org/wiki/File:Zen_Garden_(Unsplash).jpg | pepe nero pepe_nero | CC0 |
+| `no-thanks` | https://commons.wikimedia.org/wiki/File:Poker_chips_2.jpg | Jismab | CC0 |
+| `noon-draw` | https://commons.wikimedia.org/wiki/File:Decorated_sword_in_grass_field_(Unsplash).jpg | Ricardo Cruz mavrick | CC0 |
+| `parcel-panic` | https://commons.wikimedia.org/wiki/File:Open_cardboard_box_husky.png | Husky | Public domain |
+| `pet-guard` | https://commons.wikimedia.org/wiki/File:Real_life_best_friends_(Unsplash).jpg | Krista Mangulsone krista | CC0 |
+| `pieces-of-language` | https://commons.wikimedia.org/wiki/File:Typography_(Unsplash).jpg | Diomari Madulara diomari | CC0 |
+| `play-dead` | https://commons.wikimedia.org/wiki/File:Defense.gov_photo_essay_090518-A-XXXXM-006.jpg | Spc. Nathaniel Muth | Public domain |
+| `possession-night` | https://commons.wikimedia.org/wiki/File:A_bed_for_the_night_(Unsplash).jpg | Jon Butterworth jonjons | CC0 |
+| `prism-five` | https://commons.wikimedia.org/wiki/File:Glass_optical_prism_001_(52277188163).jpg | Jan Helebrant | CC0 |
+| `qplay` | https://commons.wikimedia.org/wiki/File:Elegant_steel_microphone_(Unsplash).jpg | Claus Grünstäudl w18 | CC0 |
+| `rat-a-tat-cat` | https://commons.wikimedia.org/wiki/File:Cat_(Unsplash).jpg | Marko Blažević kerber | CC0 |
+| `rope-climbers` | https://commons.wikimedia.org/wiki/File:Extreme_Climbing_(Unsplash).jpg | Cindy Chen cindychenc | CC0 |
+| `show-me-the-coin` | https://commons.wikimedia.org/wiki/File:Branch_Mint_Sovereigns.jpg | Snd3054 | CC0 |
+| `snowball-fort` | https://commons.wikimedia.org/wiki/File:Snowman_on_a_foggy_day.jpg | Terry.grignon | CC0 |
+| `splendor` | https://commons.wikimedia.org/wiki/File:Golden_bowl_in_the_form_of_the_bird_with_precious_stones_from_Munich_Project.jpg | Wilfredor | CC0 |
+| `splendor-duel` | https://commons.wikimedia.org/wiki/File:Amethyst_@_Woodsie%E2%80%99s_Gem_Shop,_Nichols_Point_20250215-123601.jpg | RegionVisitor90 | CC0 |
+| `spot-difference` | https://commons.wikimedia.org/wiki/File:Magnfying_glass_book_globe.jpg | João Silas | Public domain |
+| `star-rummy` | https://commons.wikimedia.org/wiki/File:Stars_(Unsplash).jpg | Alan Chen chzenan | CC0 |
+| `strange-corridor` | https://commons.wikimedia.org/wiki/File:Hallway_with_pillars._(Unsplash).jpg | Serge Esteve sce767 | CC0 |
+| `summoners-rift` | https://commons.wikimedia.org/wiki/File:Mallorn_forest_AI_generated.jpg | ChatGPT image generator | Public domain |
+| `tagger-among-us` | https://commons.wikimedia.org/wiki/File:De_La_Salle_University_%E2%80%93_Dasmari%C3%B1as_(DLSU-D)_Julian_Felipe_Hall_room_403_classroom_%E2%80%94_fisheye_view.jpg | UndueMarmot | CC0 |
+| `tavern-brawl` | https://commons.wikimedia.org/wiki/File:In_a_vintage_tavern_(Unsplash).jpg | Todd Diemer todd_diemer | CC0 |
+| `telepathy` | https://commons.wikimedia.org/wiki/File:Orion_Nebula_(Hubble_Space_Telescope).jpg | NASA nasa | CC0 |
+| `thin-ice-party` | https://commons.wikimedia.org/wiki/File:NWT_Ice_Road_(Unsplash).jpg | Shannon McInnes shan_mcinnes | CC0 |
+| `three-day-resolve` | https://commons.wikimedia.org/wiki/File:Writing_with_a_fountain_pen_(Unsplash).jpg | Aaron Burden aaronburden | CC0 |
+| `time-loop-heist` | https://commons.wikimedia.org/wiki/File:National_Museum_of_Serbia_-_safe_door.jpg | Александр Сигачёв | CC0 |
+| `toy-room-race` | https://commons.wikimedia.org/wiki/File:Red_car_toy.jpg | Jebulon | CC0 |
+| `wobble-tower` | https://commons.wikimedia.org/wiki/File:Block_tower_on_narrow_base.jpg | Reseletti | CC0 |
+| `word-tower` | https://commons.wikimedia.org/wiki/File:Foggy_skyscrapers_(Unsplash).jpg | Matthew Henry matthewhenry | CC0 |

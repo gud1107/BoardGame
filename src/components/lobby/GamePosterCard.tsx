@@ -7,6 +7,7 @@ import { GENRE_META } from "@/games/genres";
 import { GAME_COLLECTIONS } from "@/games/collections";
 import { getGameDifficulty } from "@/constants/gameDifficulty";
 import { getPosterImage } from "@/constants/posterImages";
+import { getPosterPhoto } from "@/constants/posterPhotos";
 import { getPosterTagline } from "@/constants/posterTaglines";
 import { getPosterVideo } from "@/constants/posterVideos";
 import { usePosterHoverVideo } from "./usePosterHoverVideo";
@@ -57,8 +58,11 @@ export default function GamePosterCard({
 }) {
   const { particles, isPressed, triggerBurst } = useGoldClickBurst();
   const [colorA, colorB] = game.thumbnail.gradient;
-  const poster = getPosterImage(game.id);
-  const hoverVideo = usePosterHoverVideo(poster && game.playable ? getPosterVideo(game.id) : null);
+  const capture = getPosterImage(game.id);
+  // A themed stock photo when `LOBBY_POSTER_ART` is "photo", else the capture.
+  const photo = getPosterPhoto(game.id);
+  const poster = photo ?? capture;
+  const hoverVideo = usePosterHoverVideo(capture && game.playable ? getPosterVideo(game.id) : null);
   const difficulty = getGameDifficulty(game.id);
   const collection = game.collectionId ? GAME_COLLECTIONS[game.collectionId] : undefined;
   const genre = game.genres?.[0];
@@ -132,10 +136,10 @@ export default function GamePosterCard({
       {poster ? (
         <Image
           src={poster}
-          alt={`${game.name} 실제 게임 화면`}
+          alt={photo ? `${game.name} 대표 이미지` : `${game.name} 실제 게임 화면`}
           fill
           sizes={compact ? "240px" : "(min-width: 768px) 280px, 50vw"}
-          className="scale-[1.2] object-cover object-center brightness-[1.08] contrast-[1.12] saturate-[1.4] transition-transform duration-[1800ms] ease-out group-hover/poster:scale-[1.32]"
+          className={`${photo ? "scale-[1.04] group-hover/poster:scale-[1.14]" : "scale-[1.2] brightness-[1.08] contrast-[1.12] saturate-[1.4] group-hover/poster:scale-[1.32]"} object-cover object-center transition-transform duration-[1800ms] ease-out`}
         />
       ) : (
         <div
