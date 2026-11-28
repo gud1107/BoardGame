@@ -558,6 +558,10 @@ const HEAD_PART = /face|hair|eye|brow|mouth|teeth|tooth|lash|^head/i;
 
 /** Hide my own head from my eyes: the model's first-person annotations, plus grafted hair / un-annotated head parts. */
 function setupFirstPerson(vrm: VRM) {
+  // mergeHair() detaches the hair locks it folded into one mesh, but the VRM's first-person
+  // annotations still list them; setup() would call `mesh.parent.add` on a detached lock and
+  // throw, taking the whole page down the moment first-person view turns on.
+  for (const a of vrm.firstPerson?.meshAnnotations ?? []) a.meshes = a.meshes.filter((m) => m.parent);
   vrm.firstPerson?.setup({ firstPersonOnlyLayer: FIRST_PERSON_LAYER, thirdPersonOnlyLayer: THIRD_PERSON_LAYER });
   vrm.scene.traverse((o) => {
     const mesh = o as THREE.Mesh;

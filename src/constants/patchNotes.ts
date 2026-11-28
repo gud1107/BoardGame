@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.214.1",
+    releaseDate: "2026-11-29",
+    title: "🛠️ 3D 테이블 1인칭 화면 멈춤 수정",
+    changes: [
+      { game: "common", type: "FIX", desc: "🎥 3D 테이블 게임에서 1인칭 화면이 켜지면 페이지가 \"This page couldn't load\"로 멈추던 문제를 고쳤어요" },
+    ],
+  },
+  {
     version: "v1.214.0",
     releaseDate: "2026-11-27",
     title: "🥊 새 게임 범퍼 아레나 · 🎭 인생 상황극",
