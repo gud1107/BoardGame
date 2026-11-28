@@ -31,6 +31,7 @@ export const GAME_DIFFICULTY: Record<string, 1 | 2 | 3 | 4 | 5> = {
   "time-loop-heist": 3,
   "life-skit": 1,
   "cctv-alibi": 3,
+  "cheat-exam": 2,
   "tagger-among-us": 2,
   "fog-manor": 3,
   "lantern-keepers": 2,

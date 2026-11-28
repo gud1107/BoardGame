@@ -583,6 +583,16 @@ const GAME_SPECS: Record<string, Spec[]> = {
     ["clap-20", "👏", "박수 받는 인생", "박수 누적 20번 받기", 20, k("claps")],
     ["score-120", "🏆", "잘 산 인생", "한 판 120점 이상", 120, k("maxScore")],
   ],
+  "cheat-exam": [
+    ["win-1", "🎓", "수석 합격", "1등 하기", 1, k("gamesWon")],
+    ["catch-10", "👮", "매의 눈 감독관", "감독관으로 누적 10명 적발", 10, k("catches")],
+    ["escape-10", "🕶️", "완전 범죄", "커닝하고도 안 걸린 교시 누적 10번", 10, k("escapes")],
+    ["perfect-1", "💯", "만점자", "한 교시에 24점 채우기", 1, k("perfect")],
+    ["toilet-10", "🚻", "화장실의 달인", "🚻 화장실 다녀와서 무사히 마친 교시 누적 10번", 10, k("toiletWins")],
+    ["spotless-1", "😇", "정직상", "한 번도 커닝하지 않고 한 판 마치기", 1, k("spotlessGames")],
+    ["clean-proctor-5", "⚖️", "공정한 감독", "헛짚기 없이 적발한 교시 누적 5번", 5, k("cleanProctor")],
+    ["wronged-5", "😤", "억울합니다!", "결백한데 지목당해 보상받기 누적 5번", 5, k("wrongedTimes")],
+  ],
   "cctv-alibi": [
     ["catch-1", "🚔", "첫 검거", "손님으로 범인 잡기", 1, k("catches")],
     ["escape-1", "💨", "완전 범죄", "범인으로 투표에서 달아나기", 1, k("escapes")],

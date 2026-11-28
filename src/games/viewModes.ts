@@ -39,6 +39,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   avalon: "both",
   bang: "both",
   "cctv-alibi": "both",
+  "cheat-exam": "2d",
   century: "both",
   "city-chase": "both",
   coup: "both",

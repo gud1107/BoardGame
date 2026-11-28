@@ -448,6 +448,13 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "👏 받은 박수 / 쳐 준 박수", value: (d) => `${n(d.claps)} / ${n(d.clapsGiven)}` },
     { label: "최고 ❤️ 관계 · 최고 💰 재산", value: (d) => `${n(d.maxLove)} · ${n(d.maxMoney)}` },
   ],
+  "cheat-exam": [
+    { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
+    { label: "👮 적발 · 헛짚기 · 공정한 감독", value: (d) => `${n(d.catches)} · ${n(d.falseAccuse)} · ${n(d.cleanProctor)}` },
+    { label: "🕶 커닝 · 안 걸린 교시 · 걸린 횟수 · 퇴실", value: (d) => `${n(d.cheats)} · ${n(d.escapes)} · ${n(d.caught)} · ${n(d.expelled)}` },
+    { label: "😇 결백 교시 · 정직상 판 · 😤 억울함", value: (d) => `${n(d.honestPeriods)} · ${n(d.spotlessGames)} · ${n(d.wrongedTimes)}` },
+    { label: "💯 만점 교시 · 🚻 화장실 성공 · 🧴 지우개 성공 · 📝 쪽지", value: (d) => `${n(d.perfect)} · ${n(d.toiletWins)} · ${n(d.eraserWins)} · ${n(d.notesSent)}` },
+  ],
   "cctv-alibi": [
     { label: "손님으로 검거 / 손님 사건", value: (d) => `${n(d.catches)} / ${n(d.guestCases)}` },
     { label: "범인 적중 표", value: (d) => n(d.correctVotes) },

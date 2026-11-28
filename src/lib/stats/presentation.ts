@@ -325,6 +325,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "받은 박수", key: "claps", unit: "번" },
     { label: "나비효과", key: "echoes", unit: "번" },
   ],
+  "cheat-exam": [
+    { label: "감독관으로 적발", key: "catches", unit: "명" },
+    { label: "안 걸린 커닝 교시", key: "escapes", unit: "번" },
+    { label: "적발당함", key: "caught", unit: "번" },
+    { label: "최종 점수", key: "maxScore", unit: "점" },
+  ],
   "cctv-alibi": [
     { label: "범인 검거", key: "catches", unit: "번" },
     { label: "범인으로 도주", key: "escapes", unit: "번" },
@@ -631,6 +637,11 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
     { id: "ls-best", label: "🏆 최고 점수", num: "maxScore", format: "count", unit: "점" },
     { id: "ls-clap", label: "👏 받은 박수", num: "claps", format: "count", unit: "번" },
     { id: "ls-end", label: "🌟 명장면 엔딩", num: "bestEndings", format: "count", unit: "번" },
+  ],
+  "cheat-exam": [
+    { id: "ce-catch", label: "👮 적발한 수험생", num: "catches", format: "count", unit: "명" },
+    { id: "ce-escape", label: "🕶️ 완전 범죄 교시", num: "escapes", format: "count", unit: "번" },
+    { id: "ce-best", label: "🎓 최고 점수", num: "maxScore", format: "count", unit: "점" },
   ],
   "cctv-alibi": [
     { id: "ca-catch", label: "🚔 범인 검거", num: "catches", format: "count", unit: "번" },

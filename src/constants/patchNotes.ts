@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.216.0",
+    releaseDate: "2026-11-29",
+    title: "📝 새 게임 제1교시 부정행위",
+    changes: [
+      { game: "cheat-exam", type: "FEAT", desc: "📝 새 게임 — 대국민 모의수능 날, 감독관의 눈을 피해 커닝하는 3~6인 동시 진행 눈치 게임 · 모두 한 번씩 👮 감독관 · AI 봇 Lv.1~10" },
+      { game: "cheat-exam", type: "FEAT", desc: "✏️ 사람마다 다른 문제 · 👀 훔쳐보기 · 📝 쪽지 · 🧴 지우개 메모 · 🚻 화장실 vs 🔦 집중 감시 · 🚶 복도 · 🎒 소지품 검사 · 🚨 적발" },
+      { game: "cheat-exam", type: "FEAT", desc: "⚖️ 현행범 원칙 · 🟨 경고와 🟥 퇴실 · 공개 의심도 · 과목별 변수 6종 · 🔒 남의 행동은 서버가 숨김 · 🎵 BGM “Silent Exam Hall” · 업적 8종" },
+    ],
+  },
+  {
     version: "v1.215.0",
     releaseDate: "2026-11-29",
     title: "✨ 보드게임허브 새 단장 — 오늘의 추천 배너",

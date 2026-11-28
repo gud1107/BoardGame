@@ -83,7 +83,8 @@ describe("game sound suites", () => {
     // + everyone choice (모두의 선택).
     // + pet guard (멍냥 방어선).
     // + three-day resolve (작심삼일).
-    expect(suites.length).toBe(74);
+    // + cheat exam (제1교시 부정행위).
+    expect(suites.length).toBe(75);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

@@ -98,6 +98,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "time-loop-heist": dynamic(() => import("./timeLoopHeist/TimeLoopHeistGame"), { ssr: false }),
   "life-skit": dynamic(() => import("./lifeSkit/LifeSkitGame"), { ssr: false }),
   "cctv-alibi": dynamic(() => import("./cctvAlibi/CctvAlibiGame"), { ssr: false }),
+  "cheat-exam": dynamic(() => import("./cheatExam/CheatExamGame"), { ssr: false }),
   "fog-manor": dynamic(() => import("./fogManor/FogManorGame"), { ssr: false }),
   "lantern-keepers": dynamic(() => import("./lanternKeepers/LanternKeepersGame"), { ssr: false }),
   "morph-hide": dynamic(() => import("./morphHide/MorphHideGame"), { ssr: false }),
