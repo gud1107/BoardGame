@@ -49,6 +49,7 @@ import {
 import { selfResult } from "@/games/shared/selfResult";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
+import { reseatBots } from "@/games/shared/room/reseatBots";
 
 /**
  * 한밤의 숨바꼭질 온라인 대전 진입점 — 죽은척 대작전과 같은 락스텝 + 커밋-공개 패턴
@@ -542,10 +543,10 @@ export default function HideAndSeekGame({ onComplete }: PlayableGameProps) {
   );
 
   if (isHost && botSeats.length > 0) {
-    const humanSeats = new Set(occupants.map((o) => o.seat));
-    const keepIdx = botSeats.map((s, i) => (humanSeats.has(s) ? -1 : i)).filter((i) => i !== -1);
-    if (keepIdx.length !== botSeats.length) {
-      setBotSeats(keepIdx.map((i) => botSeats[i]));
+    const reseat = reseatBots(botSeats, occupants.map((o) => o.seat), knownTargetPlayerCount, phase === "waiting");
+    const keepIdx = reseat.from;
+    if (reseat.changed) {
+      setBotSeats(reseat.seats);
       setBotLevels(keepIdx.map((i) => botLevels[i]));
     }
   }
@@ -805,6 +806,7 @@ export default function HideAndSeekGame({ onComplete }: PlayableGameProps) {
     isPlaying: phase === "playing",
     hostName: myName,
     playerCount: occupants.length,
+    botCount: botSeats.length,
     occupants,
     maxPlayers: knownTargetPlayerCount,
     unlisted: knownTargetPlayerCount === 1,

@@ -160,6 +160,13 @@ function RoomCard({ room, showGame }: { room: ActiveRoomRecord; showGame: boolea
       <span className="flex items-center justify-between text-[11px]">
         <span className="text-white/50 light:text-slate-500">
           인원 <strong className={full ? "text-rose-400" : "text-emerald-400 light:text-emerald-600"}>{room.playerCount}</strong>/{room.maxPlayers}
+          {/* Bots hold seats too — without this "1/4" read as three open seats. A
+              joining human still gets in: the bot moves over or steps aside. */}
+          {!!room.botCount && (
+            <span className="ml-1 text-white/40 light:text-slate-400" title={`AI 봇 ${room.botCount}명이 자리를 채우고 있어요 — 들어가면 봇 대신 앉아요`}>
+              · 🤖{room.botCount}
+            </span>
+          )}
         </span>
         <span className={`rounded-md px-2 py-0.5 font-bold ${full ? "bg-white/10 text-white/60 light:bg-slate-200 light:text-slate-500" : "bg-emerald-500 text-neutral-950"}`}>
           {full ? "만원" : "즉시입장 ➔"}

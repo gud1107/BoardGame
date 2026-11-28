@@ -41,6 +41,7 @@ interface PresenceRoom {
   roomCode: string;
   hostName: string | null;
   playerCount: number;
+  botCount?: number;
   maxPlayers: number;
   isPublic: boolean;
   title: string | null;
@@ -72,6 +73,7 @@ function liveRooms(): LiveRoom[] {
           roomCode: e.roomCode,
           hostName: e.hostName ?? null,
           playerCount: Number(e.playerCount) || 1,
+          botCount: Math.max(0, Number(e.botCount) || 0),
           maxPlayers: Number(e.maxPlayers) || 1,
           isPublic: e.isPublic === true,
           title: e.title ?? null,

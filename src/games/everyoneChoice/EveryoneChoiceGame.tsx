@@ -59,6 +59,7 @@ import { everyoneChoiceStatDetails } from "./stats";
 import { getEveryoneChoiceSound } from "./everyoneChoiceSound";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
+import { reseatBots } from "@/games/shared/room/reseatBots";
 
 /**
  * Online-room entry point for 모두의 선택 — a copy of hushNight/HushNightGame.tsx
@@ -531,10 +532,10 @@ export default function EveryoneChoiceGame({ onComplete }: PlayableGameProps) {
   );
 
   if (isHost && botSeats.length > 0) {
-    const humanSeats = new Set(occupants.map((o) => o.seat));
-    const keepIdx = botSeats.map((s, i) => (humanSeats.has(s) ? -1 : i)).filter((i) => i !== -1);
-    if (keepIdx.length !== botSeats.length) {
-      setBotSeats(keepIdx.map((i) => botSeats[i]));
+    const reseat = reseatBots(botSeats, occupants.map((o) => o.seat), knownTargetPlayerCount, phase === "waiting");
+    const keepIdx = reseat.from;
+    if (reseat.changed) {
+      setBotSeats(reseat.seats);
       setBotLevels(keepIdx.map((i) => botLevels[i]));
     }
   }
@@ -778,6 +779,7 @@ export default function EveryoneChoiceGame({ onComplete }: PlayableGameProps) {
     isPlaying: phase === "playing",
     hostName: myName,
     playerCount: occupants.length,
+    botCount: botSeats.length,
     occupants,
     maxPlayers: knownTargetPlayerCount,
   });

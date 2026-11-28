@@ -9,7 +9,16 @@ export interface ActiveRoomRecord {
   gameId: string;
   roomCode: string;
   hostName: string | null;
+  /** Connected humans only. */
   playerCount: number;
+  /**
+   * Seats the host filled with AI bots (Presence listings only; absent from
+   * older tabs and table rows). Shown next to the head count so "1/4" with
+   * two bots doesn't read as three open seats. Not counted toward "full":
+   * a human joining takes a bot's seat, and while waiting the bot moves to
+   * a free one (`reseatBots`) or steps aside.
+   */
+  botCount?: number;
   maxPlayers: number;
   /**
    * True for a 🌐 공개방 — listed in the lobby's public-room browser and

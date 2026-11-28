@@ -53,6 +53,7 @@ import {
 import { selfResult } from "@/games/shared/selfResult";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
+import { reseatBots } from "@/games/shared/room/reseatBots";
 
 /**
  * CCTV 알리바이 온라인 방 (안개 저택 방 코드에서 갈라져 나옴 — 같은 서버 판정·락스텝·봇 대체 구조).
@@ -609,10 +610,10 @@ export default function CctvAlibiGame({ onComplete }: PlayableGameProps) {
   );
 
   if (isHost && botSeats.length > 0) {
-    const humanSeats = new Set(occupants.map((o) => o.seat));
-    const keepIdx = botSeats.map((s, i) => (humanSeats.has(s) ? -1 : i)).filter((i) => i !== -1);
-    if (keepIdx.length !== botSeats.length) {
-      setBotSeats(keepIdx.map((i) => botSeats[i]));
+    const reseat = reseatBots(botSeats, occupants.map((o) => o.seat), knownTargetPlayerCount, phase === "waiting");
+    const keepIdx = reseat.from;
+    if (reseat.changed) {
+      setBotSeats(reseat.seats);
       setBotLevels(keepIdx.map((i) => botLevels[i]));
     }
   }
@@ -841,6 +842,7 @@ export default function CctvAlibiGame({ onComplete }: PlayableGameProps) {
     isPlaying: phase === "playing",
     hostName: myName,
     playerCount: occupants.length,
+    botCount: botSeats.length,
     occupants,
     maxPlayers: knownTargetPlayerCount,
   });

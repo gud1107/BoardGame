@@ -549,6 +549,7 @@ export default function RopeClimbGame({ onComplete }: PlayableGameProps) {
     isPlaying: phase === "playing",
     hostName: myName,
     playerCount: occupants.length,
+    botCount: botSeats.length,
     occupants,
     maxPlayers: knownTarget,
     unlisted: false,

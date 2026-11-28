@@ -51,6 +51,7 @@ import { listPlayerStats } from "@/lib/stats/playerStats";
 import { applyRp, rpFromDetails, type RankResult } from "@/lib/stats/rankTier";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
+import { reseatBots } from "@/games/shared/room/reseatBots";
 
 /**
  * 여관 난투 온라인 대전 진입점 — 갓생 플래너와 같은 락스텝 패턴(docs/cloud-sync.md).
@@ -547,10 +548,10 @@ export default function TavernBrawlGame({ onComplete }: PlayableGameProps) {
   );
 
   if (isHost && botSeats.length > 0) {
-    const humanSeats = new Set(occupants.map((o) => o.seat));
-    const keepIdx = botSeats.map((s, i) => (humanSeats.has(s) ? -1 : i)).filter((i) => i !== -1);
-    if (keepIdx.length !== botSeats.length) {
-      setBotSeats(keepIdx.map((i) => botSeats[i]));
+    const reseat = reseatBots(botSeats, occupants.map((o) => o.seat), knownTargetPlayerCount, phase === "waiting");
+    const keepIdx = reseat.from;
+    if (reseat.changed) {
+      setBotSeats(reseat.seats);
       setBotLevels(keepIdx.map((i) => botLevels[i]));
     }
   }
@@ -811,6 +812,7 @@ export default function TavernBrawlGame({ onComplete }: PlayableGameProps) {
     isPlaying: phase === "playing",
     hostName: myName,
     playerCount: occupants.length,
+    botCount: botSeats.length,
     occupants,
     maxPlayers: knownTargetPlayerCount,
   });

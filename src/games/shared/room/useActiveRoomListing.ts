@@ -41,6 +41,8 @@ interface UseActiveRoomListingInput {
   unlisted?: boolean;
   hostName?: string | null;
   playerCount: number;
+  /** Seats filled with AI bots — listed beside the head count (see `ActiveRoomRecord.botCount`). */
+  botCount?: number;
   maxPlayers: number;
   /**
    * Who's in the room (presence occupants — real devices, never bots). Lets
@@ -72,6 +74,7 @@ export function useActiveRoomListing({
   unlisted = false,
   hostName,
   playerCount,
+  botCount = 0,
   maxPlayers,
   occupants,
 }: UseActiveRoomListingInput): void {
@@ -83,9 +86,9 @@ export function useActiveRoomListing({
   // Heartbeat reads the latest counts without needing to restart the
   // interval every time they change. Synced in its own effect (not during
   // render) per the rules of hooks.
-  const latest = useRef({ hostName, playerCount, maxPlayers });
+  const latest = useRef({ hostName, playerCount, botCount, maxPlayers });
   useEffect(() => {
-    latest.current = { hostName, playerCount, maxPlayers };
+    latest.current = { hostName, playerCount, botCount, maxPlayers };
   });
 
   const shouldPublish = isHost && isWaiting && !unlisted && !!roomCode;
@@ -93,7 +96,7 @@ export function useActiveRoomListing({
   const publishNow = useRef<(() => void) | null>(null);
   useEffect(() => {
     publishNow.current?.();
-  }, [hostName, playerCount, maxPlayers]);
+  }, [hostName, playerCount, botCount, maxPlayers]);
 
   useEffect(() => {
     if (!shouldPublish || !roomCode) return;
@@ -113,6 +116,7 @@ export function useActiveRoomListing({
         roomCode,
         hostName: latest.current.hostName ?? null,
         playerCount: latest.current.playerCount,
+        botCount: latest.current.botCount,
         maxPlayers: latest.current.maxPlayers,
         isPublic: getRoomVisibility(gameId) === "public",
         title: normalizeRoomTitle(getRoomTitle(gameId)),

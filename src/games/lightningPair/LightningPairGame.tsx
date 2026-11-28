@@ -37,6 +37,7 @@ import { getLightningPairSound } from "./lightningPairSound";
 import { lightningPairDetails } from "./stats";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
+import { reseatBots } from "@/games/shared/room/reseatBots";
 
 /**
  * 번개 짝꿍 online room (정오의 발도 방 구조를 옮겨 옴). Host-authoritative realtime (see engine.ts): the
@@ -481,10 +482,10 @@ export default function LightningPairGame({ onComplete }: PlayableGameProps) {
   // A human who takes a seat a bot was holding wins it (render-time, like
   // doodle-phone; the corrected roster rides along in game-start).
   if (isHost && botSeats.length > 0 && phase === "waiting") {
-    const humanSeats = new Set(occupants.map((o) => o.seat));
-    const keep = botSeats.map((s, i) => (humanSeats.has(s) ? -1 : i)).filter((i) => i !== -1);
-    if (keep.length !== botSeats.length) {
-      setBotSeats(keep.map((i) => botSeats[i]));
+    const reseat = reseatBots(botSeats, occupants.map((o) => o.seat), knownTargetPlayerCount, phase === "waiting");
+    const keep = reseat.from;
+    if (reseat.changed) {
+      setBotSeats(reseat.seats);
       setBotLevels(keep.map((i) => botLevels[i]));
     }
   }
@@ -643,6 +644,7 @@ export default function LightningPairGame({ onComplete }: PlayableGameProps) {
     unlisted: botSeats.length > 0 && occupants.length <= 1 && botSeats.length + occupants.length >= knownTargetPlayerCount,
     hostName: myName,
     playerCount: occupants.length + botSeats.length,
+    botCount: botSeats.length,
     occupants,
     maxPlayers: knownTargetPlayerCount,
   });

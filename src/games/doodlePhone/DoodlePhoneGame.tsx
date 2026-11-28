@@ -61,6 +61,7 @@ import { ChunkAssembler, splitIntoChunks, type SyncChunk } from "./syncChunks";
 import { selfResult } from "@/games/shared/selfResult";
 import { doodlePhoneStatDetails } from "./stats";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
+import { reseatBots } from "@/games/shared/room/reseatBots";
 
 /**
  * Online room for 그림 전화기 — the standard lockstep room (docs/cloud-sync.md,
@@ -521,10 +522,10 @@ export default function DoodlePhoneGame({ onComplete }: PlayableGameProps) {
 
   // A human who takes a seat a bot was holding wins it (render-time, ARCHITECTURE.md §7.3).
   if (isHost && botSeats.length > 0) {
-    const humanSeats = new Set(occupants.map((o) => o.seat));
-    const keep = botSeats.map((s, i) => (humanSeats.has(s) ? -1 : i)).filter((i) => i !== -1);
-    if (keep.length !== botSeats.length) {
-      setBotSeats(keep.map((i) => botSeats[i]));
+    const reseat = reseatBots(botSeats, occupants.map((o) => o.seat), knownTargetPlayerCount, phase === "waiting");
+    const keep = reseat.from;
+    if (reseat.changed) {
+      setBotSeats(reseat.seats);
       setBotLevels(keep.map((i) => botLevels[i]));
     }
   }
@@ -714,6 +715,7 @@ export default function DoodlePhoneGame({ onComplete }: PlayableGameProps) {
     isPlaying: phase === "playing",
     hostName: myName,
     playerCount: occupants.length,
+    botCount: botSeats.length,
     occupants,
     maxPlayers: knownTargetPlayerCount,
   });
