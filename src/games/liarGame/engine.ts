@@ -98,6 +98,8 @@ export interface ChatMessage {
   /** `{m}`은 `mention` 좌석 이름으로 바꿔 보여준다(봇 발언용). */
   readonly text: string;
   readonly mention?: Seat;
+  /** 봇의 변론 한마디 — 봇이 같은 라운드에 또 변론하지 않게 표시(문구가 LLM으로 바뀌어도 알아보도록). 서버/봇만 붙인다. */
+  readonly defend?: true;
 }
 
 export type RoundReason = "wrongAccuse" | "tie" | "guessed" | "missed";
@@ -149,7 +151,7 @@ export interface GameState {
 
 export type EngineAction =
   | { type: "DESCRIBE"; seat: Seat; text: string }
-  | { type: "CHAT"; seat: Seat; text: string; mention?: Seat }
+  | { type: "CHAT"; seat: Seat; text: string; mention?: Seat; defend?: true }
   | { type: "READY"; seat: Seat }
   | { type: "VOTE"; seat: Seat; target: Seat }
   | { type: "GUESS"; seat: Seat; text: string }
@@ -484,6 +486,7 @@ export function applyAction(state: GameState, action: EngineAction): GameState {
         round: state.roundIndex + 1,
         text: action.text.trim().slice(0, MAX_CHAT_LEN),
         ...(action.mention !== undefined ? { mention: action.mention } : {}),
+        ...(action.defend ? { defend: true as const } : {}),
       };
       return { ...state, chat: [...state.chat, msg].slice(-MAX_CHAT_LOG) };
     }
@@ -793,8 +796,8 @@ function describeCandidates(state: GameState, seat: Seat, level: BotLevel, rng: 
   return all.length > 0 ? all : fallback;
 }
 
-const ACCUSE_LINES = ["{m}님 설명이 좀 애매했어요 🤔", "저는 {m}님이 수상해요", "{m}님, 진짜 제시어 아세요?", "{m}님 말이 다른 사람이랑 결이 달라요", "음… {m}님 쪽이 의심돼요"];
-const DEFEND_LINES = ["저 아니에요! 진짜 알고 말한 거예요", "에이 저는 시민이에요 😅", "제 설명 다시 보세요, 딱 맞잖아요", "억울해요… 저 말고 다른 분 같아요"];
+export const ACCUSE_LINES = ["{m}님 설명이 좀 애매했어요 🤔", "저는 {m}님이 수상해요", "{m}님, 진짜 제시어 아세요?", "{m}님 말이 다른 사람이랑 결이 달라요", "음… {m}님 쪽이 의심돼요"];
+export const DEFEND_LINES = ["저 아니에요! 진짜 알고 말한 거예요", "에이 저는 시민이에요 😅", "제 설명 다시 보세요, 딱 맞잖아요", "억울해요… 저 말고 다른 분 같아요"];
 
 /** 봇의 다음 행동. 결정할 게 없으면 null. `rng`는 기본 Math.random — 봇 판단은 엔진 결정론 계약 밖이다. */
 export function chooseBotAction(state: GameState, seat: Seat, level: BotLevel, rng: () => number = Math.random): EngineAction | null {
@@ -808,8 +811,8 @@ export function chooseBotAction(state: GameState, seat: Seat, level: BotLevel, r
       const round = state.roundIndex + 1;
       const mine = state.chat.filter((m) => m.seat === seat && m.round === round);
       const accusedMe = state.chat.some((m) => m.round === round && m.mention === seat && m.seat !== seat);
-      if (accusedMe && !mine.some((m) => DEFEND_LINES.includes(m.text))) {
-        return { type: "CHAT", seat, text: DEFEND_LINES[Math.floor(rng() * DEFEND_LINES.length)] };
+      if (accusedMe && !mine.some((m) => m.defend || DEFEND_LINES.includes(m.text))) {
+        return { type: "CHAT", seat, text: DEFEND_LINES[Math.floor(rng() * DEFEND_LINES.length)], defend: true };
       }
       if (!mine.some((m) => m.mention !== undefined) && rng() < 0.7) {
         const sus = suspicionScores(state, seat);

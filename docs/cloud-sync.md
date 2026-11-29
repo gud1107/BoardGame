@@ -111,3 +111,5 @@
 **운영 준비(1회)**: ① Supabase SQL Editor에서 `supabase/secure_matches.sql` 실행 ② Vercel 환경변수에 `SUPABASE_SERVICE_ROLE_KEY` 추가 후 재배포. 로컬에서 키 없이 흐름만 보려면 `SECURE_MATCH_MEMORY=1 npx next dev`(프로세스 메모리 저장소, 개발 전용).
 
 **새 게임 옮기기**: `<game>/secure.ts`에 `SecureGameDef`(start/apply/clientAction/view/타이머/봇)를 만들고 `src/lib/secureMatch/games.ts`에 등록, 게임 컴포넌트에 `useSecureMatch`를 라이어 게임처럼 연결한다. view가 비밀을 안 흘리는지 `secureMatch.test.ts`처럼 "문자열 잎 전체에 비밀 단어가 없는지"로 테스트한다.
+
+**봇 채팅 LLM(선택)**: `SecureGameDef.refineBotAction`/`llmReserve`를 넣으면 봇 차례에 무료 LLM(Groq→Cloudflare)이 규칙 봇의 채팅 문장을 다듬는다. 공개 정보만 보내고 실패하면 원래 문장 — [llm-bots.md](llm-bots.md).

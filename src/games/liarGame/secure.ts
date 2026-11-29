@@ -12,6 +12,7 @@ import {
   type Seat,
 } from "./engine";
 import type { BotLevel } from "@/games/shared/bot/botDifficulty";
+import { LIAR_LLM_RESERVE, refineLiarBotAction } from "./llmChat";
 
 export const PHASE_DURATION_MS: Record<GameState["phase"], number> = {
   describe: 45_000, // 바퀴마다 모두 동시에 쓰므로 1인 30초가 아니라 바퀴당 45초
@@ -95,4 +96,7 @@ export const liarSecure: SecureGameDef<GameState, EngineAction> = {
   pendingBot: (s, bots) => pendingSeats(s).find((seat) => bots.has(seat)) ?? null,
   botAction: (s, seat, level, rng) => chooseBotAction(s, seat, level as BotLevel, rng),
   botDelayMs: [1200, 3200],
+  // 토론 채팅의 봇 지목·변론 문장만 무료 LLM으로 다듬는다(공개 정보만 보냄, 실패하면 원래 문장).
+  refineBotAction: refineLiarBotAction,
+  llmReserve: LIAR_LLM_RESERVE,
 };

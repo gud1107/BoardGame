@@ -30,6 +30,24 @@ export interface SecureGameDef<S, A> {
   pendingBot(state: S, botSeats: ReadonlySet<number>): number | null;
   botAction(state: S, seat: number, level: number, rng: () => number): A | null;
   botDelayMs: readonly [number, number];
+  /**
+   * Optional: polish a rule-based bot action with an LLM line (bot chat).
+   * Gets the action `botAction` already chose and returns a legal variant of
+   * it, or null to keep it. Must only send public information to `llm`.
+   */
+  refineBotAction?(state: S, seat: number, base: A, llm: LlmLine): Promise<A | null>;
+  /** LLM requests one whole match may need; LLM lines turn on only while that much free quota is left. */
+  llmReserve?: number;
+}
+
+/** One LLM call, already wrapped in the free-provider chain and its timeout. Null = no line, use the rule-based one. */
+export type LlmLine = (prompt: { system: string; user: string; maxTokens: number }) => Promise<string | null>;
+
+/** A bot action chosen ahead of `advance` (e.g. after an async LLM call), used if that bot is still due on that exact state. */
+export interface BotOverride<A> {
+  state: unknown;
+  seat: number;
+  action: A;
 }
 
 export interface MatchRecord {
@@ -44,6 +62,8 @@ export interface MatchRecord {
   stageKey: string;
   stageAt: number;
   botDueAt: number | null;
+  /** Bot chat uses LLM lines in this match — decided once, the first time a bot is due (`refineBotAction` games only). */
+  llm?: boolean;
 }
 
 export interface MatchView<S> {
@@ -90,7 +110,13 @@ function withStage<S, A>(def: SecureGameDef<S, A>, rec: MatchRecord, state: S, n
  * thinking delay has passed — and schedules the next bot. Repeats until
  * nothing more is due (one bot per pass, like the old client autoplay).
  */
-export function advance<S, A>(def: SecureGameDef<S, A>, start: MatchRecord, now: number, rng: () => number): { rec: MatchRecord; changed: boolean } {
+export function advance<S, A>(
+  def: SecureGameDef<S, A>,
+  start: MatchRecord,
+  now: number,
+  rng: () => number,
+  override?: BotOverride<A>,
+): { rec: MatchRecord; changed: boolean } {
   let rec = start;
   let changed = false;
   for (let guard = 0; guard < 64; guard++) {
@@ -120,13 +146,27 @@ export function advance<S, A>(def: SecureGameDef<S, A>, start: MatchRecord, now:
       break;
     }
     if (now < rec.botDueAt) break;
-    const action = def.botAction(state, bot, rec.bots[String(bot)] ?? 1, rng);
+    const action =
+      override && override.state === state && override.seat === bot ? override.action : def.botAction(state, bot, rec.bots[String(bot)] ?? 1, rng);
     const next = action ? def.apply(state, action) : state;
     if (next === state) break; // the bot had nothing legal — wait for the timer instead
     rec = { ...withStage(def, rec, next, now), botDueAt: null };
     changed = true;
   }
   return { rec: changed ? { ...rec, version: start.version + 1 } : rec, changed };
+}
+
+/**
+ * The bot `advance` would move right now on `rec.state` — before any timer
+ * fires — or null. Lets the route think for that bot asynchronously first.
+ */
+export function dueBot<S, A>(def: SecureGameDef<S, A>, rec: MatchRecord, now: number): { seat: number; level: number } | null {
+  const state = rec.state as S;
+  const duration = def.stageDurationMs(state);
+  if (duration > 0 && now >= rec.stageAt + duration) return null;
+  if (rec.botDueAt === null || now < rec.botDueAt) return null;
+  const seat = def.pendingBot(state, botSet(rec));
+  return seat === null ? null : { seat, level: rec.bots[String(seat)] ?? 1 };
 }
 
 export type ActResult = { ok: true; rec: MatchRecord; changed: boolean } | { ok: false; reason: "rejected" };

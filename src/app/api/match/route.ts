@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { act, advance, createMatch, seatAllowed, setBots, viewFor, type MatchRecord } from "@/lib/secureMatch/core";
 import { SECURE_GAMES } from "@/lib/secureMatch/games";
 import { StoreUnavailable, insertMatch, loadMatch, saveMatch } from "@/lib/secureMatch/store";
+import { prepareBotTurn } from "@/lib/secureMatch/llmBots";
 
 /**
  * Server-authoritative match API (src/lib/secureMatch/core.ts). Every op is a
@@ -104,7 +105,10 @@ async function mutate(body: Record<string, unknown>) {
       next = roster.changed ? advance(def, roster.rec, now, Math.random) : roster;
       if (roster.changed) next = { rec: { ...next.rec, version: rec.version + 1 }, changed: true };
     } else {
-      next = advance(def, rec, now, Math.random);
+      // A due bot may first get a short LLM rewording of its chat line (free providers only, rule-based fallback).
+      const turn = await prepareBotTurn(def, rec, now, Math.random);
+      next = advance(def, turn.rec, now, Math.random, turn.override);
+      if (turn.rec !== rec && !next.changed) next = { rec: { ...next.rec, version: rec.version + 1 }, changed: true };
     }
     if (next.changed && !(await saveMatch(next.rec, rec.version))) continue;
     return NextResponse.json(viewFor(def, next.rec, seat, now));
