@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.221.0",
+    releaseDate: "2026-11-29",
+    title: "⚓ 닻 내리기 문제 난이도 조정",
+    changes: [
+      { game: "anchor-drop", type: "IMPROVE", desc: "🟢 쉬움 · 🟡 보통 · 🔴 어려움 난이도 표시 — 쉬운 문제는 확신 폭이 좁게(🎯 ±6%), 어려운 문제는 넓게(±14%)" },
+      { game: "anchor-drop", type: "IMPROVE", desc: "🧹 누구나 정확히 아는·계산되는 문제 24개 정리(한글날 연도, 하루 몇 초 등) — 모르는 숫자일수록 닻이 통해요" },
+    ],
+  },
+  {
     version: "v1.220.0",
     releaseDate: "2026-11-29",
     title: "⚓ 새 게임 닻 내리기",

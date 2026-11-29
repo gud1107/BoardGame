@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { CATEGORY_INFO, PHRASES, PSYCH_NOTES, QUESTIONS, SEAT_COLORS, SEAT_GLYPHS, type Question } from "./data";
+import { CATEGORY_INFO, PHRASES, PSYCH_NOTES, QUESTIONS, SEAT_COLORS, SEAT_GLYPHS, TIER_INFO, type Question } from "./data";
 import {
   ANCHOR_MS,
   CLOSEST_PTS,
@@ -16,6 +16,8 @@ import {
   anchorError,
   anchorPts,
   anchorSeatAt,
+  bandAbs,
+  bandRel,
   clampValue,
   computeRankings,
   coverRange,
@@ -27,6 +29,7 @@ import {
   pendingSeats,
   profiles,
   questionAt,
+  targetBand,
   titles,
   toX,
   totalRounds,
@@ -85,6 +88,17 @@ function sig3(v: number): number {
   if (v <= 0) return v;
   const p = 10 ** (Math.floor(Math.log10(v)) - 2);
   return Math.round(v / p) * p;
+}
+
+/** 🟢 쉬움 ±6% · 🟡 보통 ±10% · 🔴 어려움 ±14% — the question's difficulty and its 🎯 band. */
+function TierBadge({ q }: { q: Question }) {
+  const t = TIER_INFO[q.tier];
+  const band = q.scale === "log" ? `🎯 ±${Math.round(bandRel(q, 0) * 100)}%` : `🎯 ±${fmt(bandAbs(q, 0), 1)}${q.unit}`;
+  return (
+    <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/75" title="쉬운 문제일수록 확신 폭이 좁아요">
+      {t.icon} {t.label} · {band}
+    </span>
+  );
 }
 
 function SeatBadge({ seat, size = "sm" }: { seat: Seat; size?: "sm" | "lg" }) {
@@ -395,8 +409,8 @@ function AnchorPanel({ v, q, me, onAction }: { v: GameState; q: Question; me: Se
   const sideOk = value === null || !mission || mission === "honest" ? true : mission === "up" ? value > t : value < t;
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-amber-300/30 bg-amber-400/5 p-3">
-      <p className="break-keep text-[11px] text-white/50">
-        {CATEGORY_INFO[q.cat].icon} {CATEGORY_INFO[q.cat].label}
+      <p className="flex flex-wrap items-center gap-1.5 break-keep text-[11px] text-white/50">
+        {CATEGORY_INFO[q.cat].icon} {CATEGORY_INFO[q.cat].label} <TierBadge q={q} />
       </p>
       <p className="break-keep text-base font-bold">{q.text}</p>
       <div className="flex flex-wrap items-center gap-2 rounded-xl bg-black/30 px-3 py-2 text-sm">
@@ -476,8 +490,8 @@ function QuestionCard({ v, q, nameOf, showTruth }: { v: GameState; q: Question; 
   const anchorSeat = anchorSeatAt(v);
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
-      <p className="break-keep text-[11px] text-white/50">
-        {CATEGORY_INFO[q.cat].icon} {CATEGORY_INFO[q.cat].label}
+      <p className="flex flex-wrap items-center gap-1.5 break-keep text-[11px] text-white/50">
+        {CATEGORY_INFO[q.cat].icon} {CATEGORY_INFO[q.cat].label} <TierBadge q={q} />
       </p>
       <p className="break-keep text-base font-bold">{q.text}</p>
       <div className="flex animate-[ad-drop_0.5s_ease-out] flex-wrap items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-300/10 px-3 py-2">
@@ -527,7 +541,7 @@ function WidthPicker({ q, value, width, onWidth }: { q: Question; value: number 
               </span>
               <span className="text-[11px] font-black text-amber-200">+{W.pts}</span>
               <span className="text-[9px] leading-tight text-white/50 tabular-nums">
-                {range ? `${fmt(Math.max(q.min, range[0]), q.dec)}~${fmt(Math.min(q.max, range[1]), q.dec)}` : q.scale === "log" ? `±${W.rel * 100}%` : `±${fmt(W.k * (q.tol ?? 1), 1)}${q.unit}`}
+                {range ? `${fmt(Math.max(q.min, range[0]), q.dec)}~${fmt(Math.min(q.max, range[1]), q.dec)}` : q.scale === "log" ? `±${Math.round(bandRel(q, i as Width) * 100)}%` : `±${fmt(bandAbs(q, i as Width), 1)}${q.unit}`}
               </span>
             </button>
           );
@@ -718,13 +732,13 @@ function NumberLine({ r, q, nameOf }: { r: RoundRecord; q: Question; nameOf: (s:
     level.set(p.seat!, l);
   }
   const rowsH = Math.max(1, ...[...level.values()].map((l) => l + 1));
-  const band = WIDTHS[0];
-  const bandLo = q.scale === "log" ? toX(q, r.truth * (1 - band.rel)) : toX(q, r.truth - band.k * (q.tol ?? 1));
-  const bandHi = q.scale === "log" ? toX(q, r.truth * (1 + band.rel)) : toX(q, r.truth + band.k * (q.tol ?? 1));
+  const [tLo, tHi] = targetBand(q, r.truth);
+  const bandLo = toX(q, Math.max(tLo, q.min));
+  const bandHi = toX(q, tHi);
   return (
     <div className="relative mt-6 w-full" style={{ height: 34 + rowsH * 22 }} aria-label="수직선: 정답, 닻, 추정">
       <div className="absolute left-0 right-0 top-[22px] h-0.5 bg-white/25" />
-      <div className="absolute top-[16px] h-3 rounded bg-emerald-400/25" style={{ left: at(Math.max(lo, bandLo)), width: `calc(${at(Math.min(hi, bandHi))} - ${at(Math.max(lo, bandLo))})` }} title="정답 ±10%" />
+      <div className="absolute top-[16px] h-3 rounded bg-emerald-400/25" style={{ left: at(Math.max(lo, bandLo)), width: `calc(${at(Math.min(hi, bandHi))} - ${at(Math.max(lo, bandLo))})` }} title="정답의 🎯 범위" />
       {pts
         .filter((p) => p.kind === "first")
         .map((p) => {

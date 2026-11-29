@@ -1,7 +1,7 @@
 "use client";
 
 import Overlay from "@/components/Overlay";
-import { PSYCH_NOTES } from "./data";
+import { PSYCH_NOTES, TIER_INFO } from "./data";
 import { ANCHOR_MS, ANCHOR_TIERS, CLOSEST_PTS, ESTIMATE_SECONDS, FLASH_MS, GUESS_PTS, HERD_MS, KIND_INFO, MISSION_INFO, WIDTHS, type RoundKind } from "./engine";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 light:text-slate-500 uppercase";
@@ -46,7 +46,7 @@ export default function AnchorDropRulebookModal({ onClose }: { onClose: () => vo
                   <td className="whitespace-nowrap">
                     {MISSION_INFO[m].icon} {MISSION_INFO[m].label}
                   </td>
-                  <td className="break-keep">{m === "honest" ? "추정가가 적중(자기 확신 폭 안에 정답)하면 성공" : `추정이 정답보다 10% 넘게 ${m === "up" ? "높으면" : "낮으면"} 성공 (연도·% 문제는 🎯 폭 바깥)`}</td>
+                  <td className="break-keep">{m === "honest" ? "추정가가 적중(자기 확신 폭 안에 정답)하면 성공" : `추정이 정답의 🎯 범위보다 ${m === "up" ? "높으면" : "낮으면"} 성공`}</td>
                 </tr>
               ))}
             </tbody>
@@ -62,7 +62,7 @@ export default function AnchorDropRulebookModal({ onClose }: { onClose: () => vo
             <thead>
               <tr>
                 <th>확신 폭</th>
-                <th>적중 조건</th>
+                <th>적중 조건 (🟡 보통 문제 기준)</th>
                 <th>점수</th>
               </tr>
             </thead>
@@ -78,6 +78,9 @@ export default function AnchorDropRulebookModal({ onClose }: { onClose: () => vo
               ))}
             </tbody>
           </table>
+          <p className="mt-1 break-keep text-xs">
+            문제마다 난이도가 붙어 폭이 달라져요: {(["easy", "normal", "hard"] as const).map((t) => `${TIER_INFO[t].icon} ${TIER_INFO[t].label} ×${TIER_INFO[t].scale}`).join(" · ")} — 예) 🎯이 🟢 쉬운 문제는 ±6%, 🔴 어려운 문제는 ±14%. 화면의 문제 옆에 표시돼요. 누구나 정확히 아는 문제(한글날 연도, 24×60×60 같은 계산)는 아예 내지 않아요 — 앵커링은 모를 때 일어나거든요.
+          </p>
           <p className="mt-1 break-keep text-xs">
             + 가장 가까운 추정 <b>+{CLOSEST_PTS}</b>(동점은 모두) · 미션을 맞히면 <b>+{GUESS_PTS}</b> · 시간 안에 못 내면 0점. 동점이면 🎯 좁게 적중이 많은 쪽이 앞서요.
           </p>

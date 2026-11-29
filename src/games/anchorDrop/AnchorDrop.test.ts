@@ -97,7 +97,9 @@ describe("data", () => {
       if (q.scale === "log") expect(q.min, q.text).toBeGreaterThanOrEqual(10 ** -q.dec - 1e-12);
       expect(q.sd).toBeGreaterThan(0);
     }
-    expect(QUESTIONS.length).toBe(128);
+    expect(QUESTIONS.length).toBe(104);
+    // every tier is well represented
+    for (const t of ["easy", "normal", "hard"] as const) expect(QUESTIONS.filter((q) => q.tier === t).length).toBeGreaterThan(20);
   });
 
   it("the slider range does not give the answer away (answer not at the range's middle)", () => {
@@ -112,19 +114,42 @@ describe("data", () => {
 });
 
 describe("scoring", () => {
-  it("bands: 🎯 ±10% / 📐 ±25% / 🛡️ ±50% relative; years ±10/25/50", () => {
-    const ev = QUESTIONS.find((q) => q.text.startsWith("에베레스트"))!;
-    expect(isHit(ev, 8849 * 1.09, 8849, 0)).toBe(true);
-    expect(isHit(ev, 8849 * 1.11, 8849, 0)).toBe(false);
-    expect(isHit(ev, 8849 * 0.76, 8849, 1)).toBe(true);
-    expect(isHit(ev, 8849 * 1.49, 8849, 2)).toBe(true);
-    const year = QUESTIONS.find((q) => q.text.startsWith("훈민정음"))!;
-    expect(isHit(year, 1456, 1446, 0)).toBe(true);
-    expect(isHit(year, 1457, 1446, 0)).toBe(false);
-    expect(isHit(year, 1496, 1446, 2)).toBe(true);
-    expect(pushedSide(ev, 8849 * 1.11, 8849, "up")).toBe(true);
-    expect(pushedSide(ev, 8849 * 1.09, 8849, "up")).toBe(false);
-    expect(pushedSide(ev, 8849 * 0.8, 8849, "down")).toBe(true);
+  it("bands scale with the tier: 🟢 ×0.6 / 🟡 ×1 / 🔴 ×1.4 (relative and years)", () => {
+    const find = (p: string) => QUESTIONS.find((q) => q.text.startsWith(p))!;
+    const ev = find("에베레스트"); // 🟢
+    expect(ev.tier).toBe("easy");
+    expect(isHit(ev, 8849 * 1.05, 8849, 0)).toBe(true);
+    expect(isHit(ev, 8849 * 1.07, 8849, 0)).toBe(false);
+    expect(isHit(ev, 8849 * 1.29, 8849, 2)).toBe(true);
+    expect(pushedSide(ev, 8849 * 1.07, 8849, "up")).toBe(true);
+    const han = find("한강의 길이"); // 🟡
+    expect(han.tier).toBe("normal");
+    expect(isHit(han, 494 * 1.09, 494, 0)).toBe(true);
+    expect(isHit(han, 494 * 1.11, 494, 0)).toBe(false);
+    expect(isHit(han, 494 * 0.76, 494, 1)).toBe(true);
+    expect(pushedSide(han, 494 * 1.09, 494, "up")).toBe(false);
+    expect(pushedSide(han, 494 * 0.8, 494, "down")).toBe(true);
+    const wall = find("만리장성"); // 🔴
+    expect(wall.tier).toBe("hard");
+    expect(isHit(wall, 21196 * 1.13, 21196, 0)).toBe(true);
+    expect(isHit(wall, 21196 * 1.15, 21196, 0)).toBe(false);
+    expect(isHit(wall, 21196 * 0.31, 21196, 2)).toBe(true);
+    const iphone = find("첫 아이폰"); // 🟢 years: ±6
+    expect(iphone.tier).toBe("easy");
+    expect(isHit(iphone, 2013, 2007, 0)).toBe(true);
+    expect(isHit(iphone, 2014, 2007, 0)).toBe(false);
+    const goryeo = find("고려가"); // 🟡 years: ±10
+    expect(goryeo.tier).toBe("normal");
+    expect(isHit(goryeo, 928, 918, 0)).toBe(true);
+    expect(isHit(goryeo, 929, 918, 0)).toBe(false);
+    const jikji = find("현존 가장 오래된"); // 🔴 years: ±14
+    expect(jikji.tier).toBe("hard");
+    expect(isHit(jikji, 1391, 1377, 0)).toBe(true);
+    expect(isHit(jikji, 1392, 1377, 0)).toBe(false);
+  });
+
+  it("answers people know exactly or can calculate are not in the bank", () => {
+    for (const p of ["훈민정음이 반포된", "하루는 모두 몇 초", "1년(365일)은", "마라톤 풀코스", "어른의 치아는", "바둑판의 교차점"]) expect(QUESTIONS.some((q) => q.text.startsWith(p)), p).toBe(false);
   });
 
   it("anchor tiers", () => {

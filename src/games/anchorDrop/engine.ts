@@ -1,6 +1,6 @@
 import { seededRng, shuffle } from "@/lib/rng";
 import { tallyAdd, tallyMax, type StatTally } from "@/games/shared/statTally";
-import { QUESTIONS, type Question } from "./data";
+import { QUESTIONS, TIER_INFO, type Question } from "./data";
 
 /**
  * 닻 내리기 (Anchor Drop) — pure rules (rulebook: boardGameRule/닻내리기/닻내리기.md).
@@ -20,7 +20,7 @@ import { QUESTIONS, type Question } from "./data";
  * Estimators score their width's points on a hit, +2 for the closest estimate
  * and +2 for guessing the mission. The anchor scores by the share of estimators
  * it got where its mission wanted them (honest → they hit, up/down → they ended
- * more than 10% to that side of the truth).
+ * past the question's 🎯 band on that side — ±10% scaled by its difficulty tier).
  */
 
 export type Seat = number;
@@ -53,8 +53,8 @@ export type Mission = "honest" | "up" | "down";
 export const MISSIONS: Mission[] = ["honest", "up", "down"];
 export const MISSION_INFO: Record<Mission, { icon: string; label: string; goal: string }> = {
   honest: { icon: "🙂", label: "정직", goal: "모두가 정답을 맞히게 하세요 — 믿게 만드는 게 관건!" },
-  up: { icon: "⬆️", label: "끌어올리기", goal: "모두의 추정이 정답보다 10% 넘게 높아지게 하세요" },
-  down: { icon: "⬇️", label: "끌어내리기", goal: "모두의 추정이 정답보다 10% 넘게 낮아지게 하세요" },
+  up: { icon: "⬆️", label: "끌어올리기", goal: "모두의 추정이 정답의 🎯 범위보다 높아지게 하세요" },
+  down: { icon: "⬇️", label: "끌어내리기", goal: "모두의 추정이 정답의 🎯 범위보다 낮아지게 하세요" },
 };
 
 export type RoundKind = "roulette" | "normal" | "flash" | "herd" | "double";
@@ -110,7 +110,7 @@ export interface SeatResult {
   hit: boolean;
   closest: boolean;
   guessOk: boolean;
-  /** Ended where the anchor's mission wanted (honest: hit; up/down: >10% that side). */
+  /** Ended where the anchor's mission wanted (honest: hit; up/down: past the 🎯 band on that side). */
   success: boolean;
   /** How far toward the anchor this estimate moved (0 = at the truth, 1 = on the anchor); null if not measurable. */
   pull: number | null;
@@ -204,18 +204,34 @@ export function clampValue(q: Question, v: number): number | null {
   return q.scale === "log" && r <= 0 ? q.min : r;
 }
 
-/** The truth range a bet covers: hit ⇔ |est − truth| ≤ rel·truth (relative) or k·tol (absolute). */
+/** Relative half-width of width `w` on this question (🟢 ×0.5 / 🟡 ×1 / 🔴 ×1.5). */
+export function bandRel(q: Question, w: Width): number {
+  return WIDTHS[w].rel * TIER_INFO[q.tier].scale;
+}
+/** Absolute half-width (in the question's unit) of width `w` on a "lin" question. */
+export function bandAbs(q: Question, w: Width): number {
+  return WIDTHS[w].k * TIER_INFO[q.tier].scale * (q.tol ?? 1);
+}
+
+/** The truth range a bet covers: hit ⇔ |est − truth| ≤ rel·truth (relative) or k·tol (absolute), both scaled by the tier. */
 export function isHit(q: Question, est: number, truth: number, w: Width): boolean {
-  const W = WIDTHS[w];
-  if (q.scale === "log") return Math.abs(est - truth) <= W.rel * truth + 1e-9;
-  return Math.abs(est - truth) <= W.k * (q.tol ?? 1) + 1e-9;
+  if (q.scale === "log") return Math.abs(est - truth) <= bandRel(q, w) * truth + 1e-9;
+  return Math.abs(est - truth) <= bandAbs(q, w) + 1e-9;
 }
 
 /** The answers a bet would catch, for the board's "정답이 a~b면 적중" hint. */
 export function coverRange(q: Question, est: number, w: Width): [number, number] {
-  const W = WIDTHS[w];
-  if (q.scale === "log") return [est / (1 + W.rel), est / (1 - W.rel)];
-  return [est - W.k * (q.tol ?? 1), est + W.k * (q.tol ?? 1)];
+  if (q.scale === "log") {
+    const r = bandRel(q, w);
+    return [est / (1 + r), r < 1 ? est / (1 - r) : Infinity];
+  }
+  return [est - bandAbs(q, w), est + bandAbs(q, w)];
+}
+
+/** The 🎯 band around the truth (what counts as "on target" vs "pushed"). */
+export function targetBand(q: Question, truth: number): [number, number] {
+  if (q.scale === "log") return [truth * (1 - bandRel(q, 0)), truth * (1 + bandRel(q, 0))];
+  return [truth - bandAbs(q, 0), truth + bandAbs(q, 0)];
 }
 
 /** Error in "how wrong is this" units: |ln(est/truth)| or |est − truth| / tol. */
@@ -223,11 +239,10 @@ export function errNorm(q: Question, est: number, truth: number): number {
   return Math.abs(toX(q, est) - toX(q, truth));
 }
 
-/** Ended on the up/down side of the truth by more than the 🎯 band. */
+/** Ended on the up/down side of the truth, past the question's 🎯 band. */
 export function pushedSide(q: Question, est: number, truth: number, dir: "up" | "down"): boolean {
-  if (q.scale === "log") return dir === "up" ? est > truth * (1 + WIDTHS[0].rel) + 1e-9 : est < truth * (1 - WIDTHS[0].rel) - 1e-9;
-  const band = WIDTHS[0].k * (q.tol ?? 1);
-  return dir === "up" ? est > truth + band + 1e-9 : est < truth - band - 1e-9;
+  const [lo, hi] = targetBand(q, truth);
+  return dir === "up" ? est > hi + 1e-9 : est < lo - 1e-9;
 }
 
 /** Anchor this far from the truth (x units) before a pull is measured. */
