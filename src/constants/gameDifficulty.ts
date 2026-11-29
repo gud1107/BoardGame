@@ -54,6 +54,7 @@ export const GAME_DIFFICULTY: Record<string, 1 | 2 | 3 | 4 | 5> = {
   "thin-ice-party": 2,
   "crumble-climb": 2,
   "noon-draw": 1,
+  "color-recall": 1,
   "everyone-choice": 1,
   "pet-guard": 2,
   "three-day-resolve": 2,

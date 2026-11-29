@@ -29,6 +29,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "thin-ice-party": "오래 서 있으면 쩍— 첨벙!",
   "crumble-climb": "아래가 무너진다, 위로 뛰어라!",
   "noon-draw": "먼저 뽑는 자가, 살아남는다",
+  "color-recall": "3초 본 그 색, 똑같이 만들 수 있어?",
   "everyone-choice": "정답은 없다, 대세만 있을 뿐",
   "pet-guard": "쏟아지는 재난, 내 펫은 내가 지킨다!",
   "three-day-resolve": "버틸까, 타협할까? 3일차가 고비다",

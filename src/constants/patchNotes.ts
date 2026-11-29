@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.219.0",
+    releaseDate: "2026-11-29",
+    title: "🎨 새 게임 그 색 그대로",
+    changes: [
+      { game: "color-recall", type: "FEAT", desc: "🎨 새 게임 — 잠깐 본 색을 색상·채도·밝기 슬라이더로 똑같이 다시 만드는 색감 대결 · 혼자 연습부터 8명까지 · AI 봇 Lv.1~10" },
+      { game: "color-recall", type: "FEAT", desc: "🧠 외워서(2/3/5초) · 👀 보면서 · 🏷️ 이름만(\"라벤더\"를 만들어 봐!) 3가지 모드 · 사람 눈 기준 색차로 0~100점 · 💡 어디가 틀렸는지 힌트" },
+      { game: "color-recall", type: "FEAT", desc: "📋 🟪🟩🟨 한 줄 결과 복사 · 💎 매의 눈/🎨 흔들림 없는 손 칭호 · 🔢 숫자 보기(색각 배려) · 기록·업적 6종" },
+    ],
+  },
+  {
     version: "v1.218.0",
     releaseDate: "2026-11-29",
     title: "✨ 게임 카드가 키아트처럼 화려하게",

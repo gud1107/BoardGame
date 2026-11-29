@@ -8,6 +8,23 @@ import type { GameMeta } from "./types";
  */
 export const GAME_REGISTRY: GameMeta[] = [
   {
+    id: "color-recall",
+    name: "그 색 그대로",
+    nameEn: "Color Recall",
+    description:
+      "방금 본 그 색, 똑같이 만들 수 있을까? 목표 색을 몇 초 보여주고 숨기면 🌈 색상 · 💧 채도 · ☀️ 밝기 슬라이더로 기억 속 색을 다시 만들어요. 사람 눈 기준 색차(CIEDE2000)로 0~100점! 🧠 외워서 · 👀 보면서 · 🏷️ 이름만(\"라벤더\"를 만들어 봐!) 세 가지 모드, 5색/10색. 혼자 연습부터 8명 동시 대결까지, 만든 색은 펼치기 전까지 잠겨요 · 📋 결과 한 줄 공유 · AI 봇 Lv.1~10.",
+    players: { min: 1, max: 8 },
+    playTime: { minMinutes: 2, maxMinutes: 6 },
+    category: "party",
+    thumbnail: { emoji: "🎨", gradient: ["#f472b6", "#38bdf8"] },
+    tags: ["색감", "기억력", "감각", "동시 제출", "솔로", "파티", "캐주얼", "AI봇", "색각배려"],
+    genres: ["party", "family"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "everyone-choice",
     name: "모두의 선택",
     nameEn: "Everyone's Choice",

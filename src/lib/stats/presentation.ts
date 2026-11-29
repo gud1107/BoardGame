@@ -201,6 +201,11 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최고 연속", key: "maxStreak", unit: "번" },
     { label: "틀림", key: "wrong", unit: "번" },
   ],
+  "color-recall": [
+    { label: "총점", key: "maxScore", unit: "점" },
+    { label: "💎 완벽", key: "perfects", unit: "번" },
+    { label: "라운드 최고", key: "maxRound", unit: "점" },
+  ],
   "everyone-choice": [
     { label: "점수", key: "maxScore", unit: "점" },
     { label: "이긴 라운드", key: "roundWins", unit: "번" },
@@ -545,6 +550,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "lightning-pair": [
     { id: "lp-min", label: "⚡ 가장 빠른 짝", num: "minRt", asc: true, format: "count", unit: "ms" },
     { id: "lp-claims", label: "🃏 찾은 짝", num: "claims", format: "count", unit: "번" },
+  ],
+  "color-recall": [
+    { id: "cr-best", label: "🎨 한 판 최고", num: "maxScore", format: "count", unit: "점" },
+    { id: "cr-perfect", label: "💎 97점 이상", num: "perfects", format: "count", unit: "번" },
   ],
   "everyone-choice": [
     { id: "ec-best", label: "🗳️ 한 판 최고", num: "maxScore", format: "count", unit: "점" },

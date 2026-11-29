@@ -204,6 +204,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "❄️ 틀림 · 😣 아깝게 늦음 · 🔥 최고 연속", value: (d) => `${n(d.wrong)} · ${n(d.close)} · ${n(d.maxStreak)}` },
     { label: "🏆 우승 (⚡ 쟁탈전 · 🎯 떨이전)", value: (d) => `${n(d.wins)} (${n(d.grabWins)} · ${n(d.dumpWins)})` },
   ],
+  "color-recall": [
+    { label: "🎨 만든 색 · 평균 점수 · 🤐 못 냄", value: (d) => `${n(d.answers)} · ${d.answers ? (d.pointSum / d.answers).toFixed(1) : "-"}점 · ${n(d.skips)}` },
+    { label: "💎 97+ · 🎯 90+ · 🥇 라운드 1등", value: (d) => `${n(d.perfects)} · ${n(d.greats)} · ${n(d.roundTops)}` },
+    { label: "🧠 외워서 · 👀 보면서 · 🏷️ 이름만", value: (d) => `${n(d.mode_memory)} · ${n(d.mode_match)} · ${n(d.mode_name)}` },
+    { label: "🏆 1위 · 한 판 최고 · 한 라운드 최고", value: (d) => `${n(d.wins)} · ${n(d.maxScore)}점 · ${n(d.maxRound)}점` },
+  ],
   "everyone-choice": [
     { label: "🗳️ 이긴 라운드 / 답한 라운드 · 🤐 못 답함", value: (d) => `${n(d.roundWins)} / ${n(d.answers)} · ${n(d.skips)}` },
     { label: "🪙 올인(칩 3개) 이김 / 짐", value: (d) => `${n(d.allInWins)} / ${n(d.allInLosses)}` },
