@@ -112,3 +112,17 @@ const POSTER_IDS: ReadonlySet<GameId> = new Set<GameId>([
 export function getPosterImage(gameId: GameId): string | null {
   return POSTER_IDS.has(gameId) ? `/posters/${gameId}.webp` : null;
 }
+
+/**
+ * Lobby poster cards show each capture dressed as game key art (2026-11-29):
+ * `public/posters/art/<id>.webp`, 480×640, baked by
+ * `node scripts/poster-art/build.mjs [id]` from the capture above (grade in
+ * the game's colors, light burst, lens flare, sparkles, double neon frame).
+ * Rebuild a game's art whenever its capture changes. `false` = plain capture.
+ * The spotlight banner and the rules explainer always use the plain capture.
+ */
+export const LOBBY_KEY_ART = true;
+
+export function getPosterKeyArt(gameId: GameId): string | null {
+  return LOBBY_KEY_ART && POSTER_IDS.has(gameId) ? `/posters/art/${gameId}.webp` : null;
+}

@@ -6,7 +6,7 @@ import type { GameMeta } from "@/games/types";
 import { GENRE_META } from "@/games/genres";
 import { GAME_COLLECTIONS } from "@/games/collections";
 import { getGameDifficulty } from "@/constants/gameDifficulty";
-import { getPosterImage } from "@/constants/posterImages";
+import { getPosterImage, getPosterKeyArt } from "@/constants/posterImages";
 import { getPosterPhoto, pickPosterArt } from "@/constants/posterPhotos";
 import { getPosterTagline } from "@/constants/posterTaglines";
 import { getPosterVideo } from "@/constants/posterVideos";
@@ -59,9 +59,14 @@ export default function GamePosterCard({
   const { particles, isPressed, triggerBurst } = useGoldClickBurst();
   const [colorA, colorB] = game.thumbnail.gradient;
   const capture = getPosterImage(game.id);
-  // Capture first, themed stock photo as fallback (order set by `LOBBY_POSTER_ART`).
-  const poster = pickPosterArt(capture, getPosterPhoto(game.id));
-  const photo = poster !== null && poster !== capture;
+  // Capture first, themed stock photo as fallback (order set by `LOBBY_POSTER_ART`);
+  // a capture is shown as its baked key art (`LOBBY_KEY_ART`).
+  const keyArt = getPosterKeyArt(game.id);
+  const picked = pickPosterArt(capture, getPosterPhoto(game.id));
+  const poster = picked !== null && picked === capture && keyArt ? keyArt : picked;
+  const photo = picked !== null && picked !== capture;
+  // Photos and key art carry a baked neon frame: keep the zoom small so it stays in view.
+  const framed = poster !== null && poster !== capture;
   const hoverVideo = usePosterHoverVideo(capture && game.playable ? getPosterVideo(game.id) : null);
   const difficulty = getGameDifficulty(game.id);
   const collection = game.collectionId ? GAME_COLLECTIONS[game.collectionId] : undefined;
@@ -139,7 +144,7 @@ export default function GamePosterCard({
           alt={photo ? `${game.name} 대표 이미지` : `${game.name} 실제 게임 화면`}
           fill
           sizes={compact ? "240px" : "(min-width: 768px) 280px, 50vw"}
-          className={`${photo ? "group-hover/poster:scale-[1.06]" : "scale-[1.2] brightness-[1.08] contrast-[1.12] saturate-[1.4] group-hover/poster:scale-[1.32]"} object-cover object-center transition-transform duration-[1800ms] ease-out`}
+          className={`${framed ? "group-hover/poster:scale-[1.06]" : "scale-[1.2] brightness-[1.08] contrast-[1.12] saturate-[1.4] group-hover/poster:scale-[1.32]"} object-cover object-center transition-transform duration-[1800ms] ease-out`}
         />
       ) : (
         <div
@@ -159,11 +164,16 @@ export default function GamePosterCard({
 
       {/* Color grade in the game's colors + readability gradients. */}
       <div
-        className={`pointer-events-none absolute inset-0 mix-blend-soft-light ${poster ? "opacity-35" : "opacity-70"}`}
+        className={`pointer-events-none absolute inset-0 mix-blend-soft-light ${framed ? "opacity-15" : poster ? "opacity-35" : "opacity-70"}`}
         style={{ background: `linear-gradient(155deg, ${colorA} 0%, transparent 45%, ${colorB} 100%)` }}
       />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-black/70 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[64%] bg-gradient-to-t from-black via-black/80 to-transparent" />
+      <div className={`pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b ${framed ? "from-black/45" : "from-black/70"} to-transparent`} />
+      {/* Key art keeps more of the picture visible; the title still sits on solid dark. */}
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t ${framed ? "h-[52%] from-black via-black/70" : "h-[64%] from-black via-black/80"} to-transparent`}
+      />
+      {/* Holographic foil sweep on hover. */}
+      {framed && game.playable && <div className="poster-holo pointer-events-none absolute inset-0" />}
       {/* Bottom glow strip in the game's color. */}
       <div
         className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 opacity-50 mix-blend-screen"

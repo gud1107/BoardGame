@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.218.0",
+    releaseDate: "2026-11-29",
+    title: "✨ 게임 카드가 키아트처럼 화려하게",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "✨ 게임 카드의 플레이 장면을 게임 키아트처럼 꾸몄어요 — 게임 색으로 물든 빛줄기·렌즈 플레어·반짝이에 네온 프레임까지" },
+      { game: "common", type: "IMPROVE", desc: "🌈 PC에서 카드에 마우스를 올리면 홀로그램 카드처럼 무지갯빛이 흘러요 · 그림이 더 넓게 보이도록 아래 어두운 띠를 줄였어요" },
+    ],
+  },
+  {
     version: "v1.217.0",
     releaseDate: "2026-11-29",
     title: "🎮 게임 카드에 실제 게임 화면",
