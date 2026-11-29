@@ -8,6 +8,22 @@ import type { GameMeta } from "./types";
  */
 export const GAME_REGISTRY: GameMeta[] = [
   {
+    id: "trick-shot",
+    name: "트릭샷 쇼",
+    nameEn: "Trick Shot Show",
+    description:
+      "한 발로 친구를 구해라! 흔들리는 밧줄을 쏴서 매달린 친구를 움직이는 뗏목 위로 떨어뜨리고, 고정된 총으로 움직이는 파이프 틈을 노려 사과를 맞히고, 떨어지는 깡통을 계속 맞혀 띄우고, 창문마다 튀어나오는 무법자를 소탕하고(시민·인질은 조심!), 튀어 오르는 과일을 쏘고(💣는 금지), 소를 빨아올리는 UFO를 격추해요. 모두가 똑같은 상황을 동시에 쏴서 0~100점으로 겨루는 사격 쇼 — 헤드샷 슬로 모션·줌인, 빨간 히트마커, N Hits 콤보, 반격당하면 금 가는 화면까지. 혼자 연습부터 8명까지 · 6/12스테이지 · 🎪 기본 / 🔥 하드 · AI 봇 Lv.1~10(봇도 같은 스테이지를 진짜로 쏴요).",
+    players: { min: 1, max: 8 },
+    playTime: { minMinutes: 4, maxMinutes: 9 },
+    category: "party",
+    thumbnail: { emoji: "🔫", gradient: ["#f59e0b", "#7c2d12"] },
+    tags: ["사격", "반응속도", "타이밍", "액션", "동시 제출", "솔로", "파티", "캐주얼", "AI봇"],
+    genres: ["party", "family"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },  {
     id: "color-recall",
     name: "그 색 그대로",
     nameEn: "Color Recall",

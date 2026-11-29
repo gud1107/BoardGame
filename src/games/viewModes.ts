@@ -99,6 +99,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
 
   // 2D
   "splendor-duel": "2d",
+  "trick-shot": "2d",
   "color-recall": "2d",
   "everyone-choice": "2d",
   "lotr-duel": "2d",

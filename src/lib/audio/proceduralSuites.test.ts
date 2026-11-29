@@ -86,7 +86,8 @@ describe("game sound suites", () => {
     // + cheat exam (제1교시 부정행위).
     // + color recall (그 색 그대로).
     // + anchor drop (닻 내리기).
-    expect(suites.length).toBe(77);
+    // + trick shot (트릭샷 쇼).
+    expect(suites.length).toBe(78);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

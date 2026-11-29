@@ -201,6 +201,11 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최고 연속", key: "maxStreak", unit: "번" },
     { label: "틀림", key: "wrong", unit: "번" },
   ],
+  "trick-shot": [
+    { label: "총점", key: "maxScore", unit: "점" },
+    { label: "💀 헤드샷", key: "heads", unit: "번" },
+    { label: "🛟 구출", key: "saves", unit: "명" },
+  ],
   "color-recall": [
     { label: "총점", key: "maxScore", unit: "점" },
     { label: "💎 완벽", key: "perfects", unit: "번" },
@@ -556,6 +561,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "lightning-pair": [
     { id: "lp-min", label: "⚡ 가장 빠른 짝", num: "minRt", asc: true, format: "count", unit: "ms" },
     { id: "lp-claims", label: "🃏 찾은 짝", num: "claims", format: "count", unit: "번" },
+  ],
+  "trick-shot": [
+    { id: "ts-best", label: "🔫 한 판 최고", num: "maxScore", format: "count", unit: "점" },
+    { id: "ts-heads", label: "💀 헤드샷", num: "heads", format: "count", unit: "번" },
   ],
   "color-recall": [
     { id: "cr-best", label: "🎨 한 판 최고", num: "maxScore", format: "count", unit: "점" },

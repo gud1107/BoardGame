@@ -204,6 +204,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "❄️ 틀림 · 😣 아깝게 늦음 · 🔥 최고 연속", value: (d) => `${n(d.wrong)} · ${n(d.close)} · ${n(d.maxStreak)}` },
     { label: "🏆 우승 (⚡ 쟁탈전 · 🎯 떨이전)", value: (d) => `${n(d.wins)} (${n(d.grabWins)} · ${n(d.dumpWins)})` },
   ],
+  "trick-shot": [
+    { label: "🎪 스테이지 · 평균 점수 · ✅ 클리어 · 🤐 못 냄", value: (d) => `${n(d.stages)} · ${d.stages ? Math.round(d.pointSum / d.stages) : "-"}점 · ${n(d.clears)} · ${n(d.skips)}` },
+    { label: "🎯 명중 / 발사 · 💀 헤드샷 · 🛟 구출 · ⚠️ 아군 사격", value: (d) => `${n(d.hits)} / ${n(d.shots)} · ${n(d.heads)} · ${n(d.saves)} · ${n(d.oops)}` },
+    { label: "🪢 · 🍎 · 🥫 · 🤠 · 🍉 · 🛸 클리어", value: (d) => [d.clear_rescue, d.clear_pipes, d.clear_juggle, d.clear_saloon, d.clear_fruit, d.clear_ufo].map(n).join(" · ") },
+    { label: "🏆 1위 · 💎 95+ · 🥇 스테이지 1등 · 한 판 최고", value: (d) => `${n(d.wins)} · ${n(d.perfects)} · ${n(d.stageTops)} · ${n(d.maxScore)}점` },
+  ],
   "color-recall": [
     { label: "🎨 만든 색 · 평균 점수 · 🤐 못 냄", value: (d) => `${n(d.answers)} · ${d.answers ? (d.pointSum / d.answers).toFixed(1) : "-"}점 · ${n(d.skips)}` },
     { label: "💎 97+ · 🎯 90+ · 🥇 라운드 1등", value: (d) => `${n(d.perfects)} · ${n(d.greats)} · ${n(d.roundTops)}` },

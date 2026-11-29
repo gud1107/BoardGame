@@ -65,6 +65,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "thin-ice-party": dynamic(() => import("./thinIce/ThinIceGame"), { ssr: false }),
   "crumble-climb": dynamic(() => import("./crumbleClimb/CrumbleClimbGame"), { ssr: false }),
   "noon-draw": dynamic(() => import("./noonDraw/NoonDrawGame"), { ssr: false }),
+  "trick-shot": dynamic(() => import("./trickShot/TrickShotGame"), { ssr: false }),
   "color-recall": dynamic(() => import("./colorRecall/ColorRecallGame"), { ssr: false }),
   "everyone-choice": dynamic(() => import("./everyoneChoice/EveryoneChoiceGame"), { ssr: false }),
   "pet-guard": dynamic(() => import("./petGuard/PetGuardGame"), { ssr: false }),

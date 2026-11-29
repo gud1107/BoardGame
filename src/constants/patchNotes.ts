@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.222.0",
+    releaseDate: "2026-11-29",
+    title: "🔫 새 게임 트릭샷 쇼",
+    changes: [
+      { game: "trick-shot", type: "FEAT", desc: "🔫 새 게임 — 모두가 같은 상황을 동시에 쏘는 1~8인 사격 쇼 · 6/12스테이지 · 🎪 기본 / 🔥 하드 · AI 봇 Lv.1~10" },
+      { game: "trick-shot", type: "FEAT", desc: "🪢 밧줄 끊어 친구 구출 · 🍎 파이프 틈 사과 · 🥫 깡통 저글링 · 🤠 무법자 소탕 · 🍉 과일 사격 · 🛸 UFO 격추" },
+      { game: "trick-shot", type: "FEAT", desc: "🎬 헤드샷 슬로 모션·줌인 · 빨간 히트마커 · N Hits 콤보 · 반격당하면 금 가는 화면 · 서부 서프 BGM · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.221.0",
     releaseDate: "2026-11-29",
     title: "⚓ 닻 내리기 문제 난이도 조정",
