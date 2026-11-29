@@ -1,25 +1,28 @@
 import type { GameId } from "@/games/types";
 
 /**
- * Lobby poster-card art source (2026-11-29).
+ * Lobby poster-card art priority.
  *
- * - `"photo"`: a free stock photo that fits each game's theme
- *   (`public/posters/photos/<id>.webp`, 480×640). All are CC0 or public
- *   domain, from Wikimedia Commons (`scripts/poster-photos/`); sources are
- *   listed in CREDITS.md. A game without a photo falls back to its capture.
- *   Each photo is baked with a game-poster treatment (`style.mjs`: graded in
- *   the game's thumbnail colors, light burst, sparkles, neon frame with
- *   corner brackets). The frame sits 24px in, so the card's hover zoom must
- *   stay at most ~1.06 or it crops the frame.
- * - `"capture"`: the real in-game captures (`posterImages.ts`) used before.
- *   Switching back is this one word.
+ * - `"capture"` (default since the evening of 2026-11-29): the real in-game
+ *   capture (`posterImages.ts`) wins. Players found the stock photos did not
+ *   look like the games, so every game got a capture; a themed photo is only
+ *   the fallback for a game with no capture yet, then the emoji poster.
+ * - `"photo"`: the themed stock photo wins, the capture is the fallback (the
+ *   look of the afternoon of 2026-11-29). Switching back is this one word.
+ *
+ * The photos (`public/posters/photos/<id>.webp`, 480×640) are CC0 or public
+ * domain, from Wikimedia Commons (`scripts/poster-photos/`); sources are
+ * listed in CREDITS.md. Each is baked with a game-poster treatment
+ * (`style.mjs`: graded in the game's thumbnail colors, light burst,
+ * sparkles, neon frame with corner brackets). The frame sits 24px in, so the
+ * card's hover zoom for a photo must stay at most ~1.06 or it crops the frame.
  *
  * Only the lobby poster card reads this. The hover highlight clip, the
- * spotlight banner and the rules explainer keep the real in-game capture.
+ * spotlight banner and the rules explainer always use the capture.
  */
 export type LobbyPosterArt = "photo" | "capture";
 
-export const LOBBY_POSTER_ART: LobbyPosterArt = "photo";
+export const LOBBY_POSTER_ART: LobbyPosterArt = "capture";
 
 const PHOTO_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "avalon",
@@ -111,5 +114,10 @@ const PHOTO_IDS: ReadonlySet<GameId> = new Set<GameId>([
 ]);
 
 export function getPosterPhoto(gameId: GameId): string | null {
-  return LOBBY_POSTER_ART === "photo" && PHOTO_IDS.has(gameId) ? `/posters/photos/${gameId}.webp` : null;
+  return PHOTO_IDS.has(gameId) ? `/posters/photos/${gameId}.webp` : null;
+}
+
+/** The card's art: capture and photo in `LOBBY_POSTER_ART` order, or null (emoji poster). */
+export function pickPosterArt(capture: string | null, photo: string | null): string | null {
+  return LOBBY_POSTER_ART === "photo" ? (photo ?? capture) : (capture ?? photo);
 }

@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.217.0",
+    releaseDate: "2026-11-29",
+    title: "🎮 게임 카드에 실제 게임 화면",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🎮 허브의 게임 카드가 분위기 사진 대신 실제 플레이 장면을 보여줘요 — 최근 나온 게임 38종도 새로 찍은 인게임 화면이 들어갔어요" },
+    ],
+  },
+  {
     version: "v1.216.0",
     releaseDate: "2026-11-29",
     title: "📝 새 게임 제1교시 부정행위",

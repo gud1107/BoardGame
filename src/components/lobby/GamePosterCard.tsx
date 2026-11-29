@@ -7,7 +7,7 @@ import { GENRE_META } from "@/games/genres";
 import { GAME_COLLECTIONS } from "@/games/collections";
 import { getGameDifficulty } from "@/constants/gameDifficulty";
 import { getPosterImage } from "@/constants/posterImages";
-import { getPosterPhoto } from "@/constants/posterPhotos";
+import { getPosterPhoto, pickPosterArt } from "@/constants/posterPhotos";
 import { getPosterTagline } from "@/constants/posterTaglines";
 import { getPosterVideo } from "@/constants/posterVideos";
 import { usePosterHoverVideo } from "./usePosterHoverVideo";
@@ -59,9 +59,9 @@ export default function GamePosterCard({
   const { particles, isPressed, triggerBurst } = useGoldClickBurst();
   const [colorA, colorB] = game.thumbnail.gradient;
   const capture = getPosterImage(game.id);
-  // A themed stock photo when `LOBBY_POSTER_ART` is "photo", else the capture.
-  const photo = getPosterPhoto(game.id);
-  const poster = photo ?? capture;
+  // Capture first, themed stock photo as fallback (order set by `LOBBY_POSTER_ART`).
+  const poster = pickPosterArt(capture, getPosterPhoto(game.id));
+  const photo = poster !== null && poster !== capture;
   const hoverVideo = usePosterHoverVideo(capture && game.playable ? getPosterVideo(game.id) : null);
   const difficulty = getGameDifficulty(game.id);
   const collection = game.collectionId ? GAME_COLLECTIONS[game.collectionId] : undefined;
