@@ -37,6 +37,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "magic-shop": "재료를 사고, 덱을 키우고, 손님을 홀려라!",
   "lightning-pair": "딱 하나 같은 그림, 먼저 본 사람이 임자!",
   "cloud-squadron": "탄막 사이로, 편대는 함께 난다",
+  "bomb-range": "0이 되기 전에 쏴라 — 풍선은 말고!",
   "mannequin-mall": "눈을 돌리는 순간, 그것은 한 걸음 다가온다",
   "possession-night": "혼자 남지 마라 — 그것은 겁먹은 자에게 씐다",
   "hushed-ward": "쉿— 그것은 소리만 듣는다",

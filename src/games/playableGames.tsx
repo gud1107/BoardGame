@@ -78,6 +78,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "tagger-among-us": dynamic(() => import("./taggerAmongUs/TaggerAmongUsGame"), { ssr: false }),
   alkkagi: dynamic(() => import("./alkkagi/AlkkagiGame"), { ssr: false }),
   "cloud-squadron": dynamic(() => import("./cloudSquadron/CloudSquadronGame"), { ssr: false }),
+  "bomb-range": dynamic(() => import("./bombRange/BombRangeGame"), { ssr: false }),
   "bowling-mayhem": dynamic(() => import("./bowlingMayhem/BowlingMayhemGame"), { ssr: false }),
   "bumper-arena": dynamic(() => import("./bumperArena/BumperArenaGame"), { ssr: false }),
   "island-pioneers": dynamic(() => import("./islandPioneers/IslandPioneersGame"), { ssr: false }),

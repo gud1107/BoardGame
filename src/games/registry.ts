@@ -560,6 +560,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "bomb-range",
+    name: "시한폭탄 사격장",
+    nameEn: "Bomb Range",
+    description:
+      "1~4명이 한 사격장을 함께 지키는 협동 사격 게임! 숫자 시계가 0이 되기 전에 폭탄을 쏘아 해체하고, 🎈 풍선 친구는 절대 쏘지 마세요. 세 발 맞아야 하는 장갑 폭탄, 쪼개지는 분열 폭탄, 0.9초 안에 둘 다 맞혀야 하는 ⛓ 쌍둥이 폭탄, ⏱️ 시간 멈춤·💥 폭발탄 보너스 — 스테이지 끝엔 보스 폭탄의 전선을 정해진 순서대로 끊어요. 부두 창고·야시장·시계탑 3스테이지, 3단계 난이도, 혼자 연습·AI 요원 Lv.1~10.",
+    players: { min: 1, max: 4 },
+    playTime: { minMinutes: 2, maxMinutes: 6 },
+    category: "party",
+    thumbnail: { emoji: "💣", gradient: ["#f2c14e", "#2b1d4f"] },
+    tags: ["사격", "슈팅", "폭탄", "해체", "협동", "실시간", "액션", "순발력", "혼자", "AI봇"],
+    genres: ["party", "family"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "alkkagi",
     name: "알까기 대전",
     nameEn: "Alkkagi Battle",

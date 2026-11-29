@@ -87,7 +87,8 @@ describe("game sound suites", () => {
     // + color recall (그 색 그대로).
     // + anchor drop (닻 내리기).
     // + trick shot (트릭샷 쇼).
-    expect(suites.length).toBe(78);
+    // + bomb range (시한폭탄 사격장).
+    expect(suites.length).toBe(79);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

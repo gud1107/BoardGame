@@ -190,6 +190,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최장 집권", key: "bestReignSec", unit: "초" },
     { label: "떨어뜨림", key: "kos", unit: "명" },
   ],
+  "bomb-range": [
+    { label: "해체", key: "defuses", unit: "개" },
+    { label: "간발", key: "clutch", unit: "번" },
+    { label: "최고 연속", key: "maxCombo", unit: "발" },
+    { label: "최고 점수", key: "maxScore", unit: "점" },
+  ],
   "cloud-squadron": [
     { label: "격추", key: "kills", unit: "대" },
     { label: "동료 부활", key: "revives", unit: "번" },
@@ -553,6 +559,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "crown-thief": [
     { id: "ct-steals", label: "🦹 왕관 뺏기", num: "steals", format: "count", unit: "번" },
     { id: "ct-crown", label: "👑 왕관 시간", num: "crownSec", format: "count", unit: "초" },
+  ],
+  "bomb-range": [
+    { id: "br-clears", label: "🏁 작전 성공", num: "clears", format: "count", unit: "번" },
+    { id: "br-defuses", label: "🧯 해체", num: "defuses", format: "count", unit: "개" },
   ],
   "cloud-squadron": [
     { id: "cs-clears", label: "🏁 원정 성공", num: "clears", format: "count", unit: "번" },

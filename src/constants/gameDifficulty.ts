@@ -63,6 +63,7 @@ export const GAME_DIFFICULTY: Record<string, 1 | 2 | 3 | 4 | 5> = {
   "magic-shop": 3,
   "lightning-pair": 1,
   "cloud-squadron": 2,
+  "bomb-range": 2,
   "mannequin-mall": 2,
   "possession-night": 3,
   "hushed-ward": 2,

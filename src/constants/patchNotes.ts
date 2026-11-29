@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.223.0",
+    releaseDate: "2026-11-29",
+    title: "💣 새 게임 시한폭탄 사격장",
+    changes: [
+      { game: "bomb-range", type: "FEAT", desc: "💣 새 게임 — 숫자가 0이 되기 전에 폭탄을 쏘아 해체! 1~4명이 목숨을 함께 쓰는 실시간 협동 사격 · 혼자 연습·AI 요원 Lv.1~10" },
+      { game: "bomb-range", type: "FEAT", desc: "🎈 쏘면 안 되는 풍선 친구 · 🛡 장갑 · 💥 분열 · ⛓ 0.9초 안에 둘 다 맞히는 쌍둥이 폭탄 · ⏱️ 시간 멈춤 · ✚ 목숨 · 💥 폭발탄" },
+      { game: "bomb-range", type: "FEAT", desc: "✂ 보스 폭탄 전선을 순서대로 끊기 — 부두 창고·야시장·시계탑 3스테이지 · 간발 해체 · 연속 명중 배율 · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.222.0",
     releaseDate: "2026-11-29",
     title: "🔫 새 게임 트릭샷 쇼",

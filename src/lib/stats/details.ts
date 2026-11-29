@@ -192,6 +192,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🎁 아이템 · 🍌 미끄러뜨림 · 🌀 점프대", value: (d) => `${n(d.items)} · ${n(d.bananaHits)} · ${n(d.padJumps)}` },
     { label: "💀 저주 쌓인 시간 · 저주 모드 1등", value: (d) => `${n(d.curseSec)}초 · ${n(d.curseWins)}` },
   ],
+  "bomb-range": [
+    { label: "🏁 작전 성공 · 해체한 보스 · ✂ 마지막 전선", value: (d) => `${n(d.clears)} · ${n(d.stagesCleared)} · ${n(d.lastCuts)}` },
+    { label: "🧯 해체 · ⏱️ 간발 · ⛓ 쌍둥이", value: (d) => `${n(d.defuses)} · ${n(d.clutch)} · ${n(d.twins)}` },
+    { label: "🎯 명중 / 발사 · 🎈 풍선 친구", value: (d) => `${n(d.hits)} / ${n(d.shots)} · ${n(d.civHits)}` },
+    { label: "✂ 전선 (순서 틀림) · 🎁 보너스 · 💥 폭발탄 해체", value: (d) => `${n(d.wires)} (${n(d.wrongWires)}) · ${n(d.items)} · ${n(d.blastKills)}` },
+  ],
   "cloud-squadron": [
     { label: "🏁 원정 성공 · 돌파한 스테이지 · 보스 격파", value: (d) => `${n(d.clears)} · ${n(d.stagesCleared)} · ${n(d.bossKills)}` },
     { label: "💥 격추 · 💚 동료 부활 · 🪂 격추당함", value: (d) => `${n(d.kills)} · ${n(d.revives)} · ${n(d.downs)}` },

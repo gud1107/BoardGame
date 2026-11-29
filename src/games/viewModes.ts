@@ -120,6 +120,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "three-day-resolve": "2d",
   "magic-shop": "2d",
   "cloud-squadron": "2d",
+  "bomb-range": "2d",
 };
 
 export type ViewFilter = "all" | "3d" | "2d";
