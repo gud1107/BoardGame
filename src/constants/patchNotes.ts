@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.225.0",
+    releaseDate: "2026-11-29",
+    title: "⚾ 새 게임 야구 수싸움",
+    changes: [
+      { game: "diamond-duel", type: "FEAT", desc: "⚾ 새 게임 — 볼카운트·아웃·주자까지 진짜 야구 규칙! 공 하나마다 투수와 타자가 몰래 동시에 수를 정하는 1:1·2:2 야구 · AI 봇 Lv.1~10" },
+      { game: "diamond-duel", type: "FEAT", desc: "🔥🌀🌈🪶 구종 4가지 × 존 9칸+유인구 · 🏏 노림수·체크 스윙 · 🏃 도루·🚷 피치아웃 · 🤏 번트 · 🔄 불펜 · 승부치기 연장 · 끝내기" },
+      { game: "diamond-duel", type: "FEAT", desc: "🔎 공개된 공으로 쌓이는 상대 성향표 · 🔒 선택은 서버가 숨김 · 박스스코어·MVP · 오르간 응원가 BGM · 업적 9종" },
+    ],
+  },
+  {
     version: "v1.224.0",
     releaseDate: "2026-11-29",
     title: "🎨 그 색 그대로 — 물감 섞기",

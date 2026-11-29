@@ -88,7 +88,8 @@ describe("game sound suites", () => {
     // + anchor drop (닻 내리기).
     // + trick shot (트릭샷 쇼).
     // + bomb range (시한폭탄 사격장).
-    expect(suites.length).toBe(79);
+    // + diamond duel (야구 수싸움).
+    expect(suites.length).toBe(80);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

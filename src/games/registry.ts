@@ -23,7 +23,8 @@ export const GAME_REGISTRY: GameMeta[] = [
     supportsAutoRanking: true,
     onlineMultiplayer: true,
     chatEnabled: true,
-  },  {
+  },
+  {
     id: "color-recall",
     name: "그 색 그대로",
     nameEn: "Color Recall",
@@ -1432,6 +1433,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     thumbnail: { emoji: "⚓", gradient: ["#10263a", "#07111c"] },
     tags: ["심리", "추정", "앵커링", "블러핑", "동시행동", "숨겨진정보", "상식", "AI봇", "색각배려"],
     genres: ["party", "bluffing"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
+    id: "diamond-duel",
+    name: "야구 수싸움",
+    nameEn: "Diamond Duel",
+    description:
+      "볼카운트·아웃·주자·진루까지 진짜 야구 규칙 그대로 — 그런데 공 하나하나가 투수와 타자의 동시 수싸움! 투수는 🔥 직구 · 🌀 슬라이더 · 🌈 커브 · 🪶 체인지업과 스트라이크존 9칸 + 유인구 4곳 중 코스를, 타자는 👀 지켜보기 · 🏏 스윙(노릴 코스 + 노림수) · 🤏 번트를 몰래 동시에 정하고 한꺼번에 공개해요. 노림수가 맞으면 장타, 빗나가면 헛스윙. 실투·체크 스윙·🏃 도루와 🚷 피치아웃·🙅 고의4구·병살·희생플라이·🔄 불펜 교체·승부치기 연장·끝내기까지. 공개된 공으로 쌓이는 🔎 성향표로 상대의 버릇을 읽어라! 1:1 또는 2:2 · 3/5/9이닝 · 선택은 서버가 숨겨요 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 4 },
+    playTime: { minMinutes: 10, maxMinutes: 50 },
+    category: "strategy",
+    thumbnail: { emoji: "⚾", gradient: ["#1f6b35", "#0b1a2e"] },
+    tags: ["야구", "스포츠", "수싸움", "동시행동", "심리전", "숨겨진정보", "팀전", "1대1", "AI봇", "색각배려"],
+    genres: ["strategy", "bluffing"],
     playable: true,
     supportsAutoRanking: true,
     onlineMultiplayer: true,

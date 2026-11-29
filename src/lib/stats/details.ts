@@ -480,6 +480,13 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🔮 미션 추리 · 🏅 가장 가까움 · 🐑 따라 고침", value: (d) => `${n(d.guessOk)} / ${n(d.guesses)} · ${n(d.closest)} · ${n(d.herdRevised)}` },
     { label: "⚓ 앵커 횟수 · 데려간 사람 · 🎭 큰 거짓말 · 🤝 믿음", value: (d) => `${n(d.anchorTurns)} · ${n(d.anchorSucc)} / ${n(d.anchorFaced)} · ${n(d.bigLies)} · ${n(d.trustWins)}` },
   ],
+  "diamond-duel": [
+    { label: "승 · 무 / 최다 득점", value: (d) => `${n(d.gamesWon)} · ${n(d.draws)} / ${n(d.maxRuns)}` },
+    { label: "🏏 타율 (안타/타수) · 홈런 · 타점", value: (d) => `${d.ab ? ((d.hits ?? 0) / d.ab).toFixed(3).replace(/^0/, "") : "—"} (${n(d.hits)}/${n(d.ab)}) · ${n(d.hr)} · ${n(d.rbi)}` },
+    { label: "🚶 볼넷 · 삼진 · 🎯 노림수 안타 · 🏃 도루/실패", value: (d) => `${n(d.bb)} · ${n(d.so)} · ${n(d.sitHits)} · ${n(d.steals)}/${n(d.caught)}` },
+    { label: "⚾ 투구 아웃 · 탈삼진 · 실점 · 무실점 이닝", value: (d) => `${n(d.outsPitched)} · ${n(d.kPitched)} · ${n(d.runsAllowed)} · ${n(d.zeroInnings)}` },
+    { label: "🎉 끝내기 · 💎 만루 홈런 · 🧱 완봉 · 노히트", value: (d) => `${n(d.walkoffs)} · ${n(d.grandSlams)} · ${n(d.shutouts)} · ${n(d.noHitters)}` },
+  ],
   "cctv-alibi": [
     { label: "손님으로 검거 / 손님 사건", value: (d) => `${n(d.catches)} / ${n(d.guestCases)}` },
     { label: "범인 적중 표", value: (d) => n(d.correctVotes) },

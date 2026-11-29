@@ -353,6 +353,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "앵커로 데려간 사람", key: "anchorSucc", unit: "명" },
     { label: "최종 점수", key: "maxScore", unit: "점" },
   ],
+  "diamond-duel": [
+    { label: "안타", key: "hits", unit: "개" },
+    { label: "홈런", key: "hr", unit: "개" },
+    { label: "탈삼진", key: "kPitched", unit: "개" },
+    { label: "팀 득점", key: "maxRuns", unit: "점" },
+  ],
   "cctv-alibi": [
     { label: "범인 검거", key: "catches", unit: "번" },
     { label: "범인으로 도주", key: "escapes", unit: "번" },
@@ -681,6 +687,11 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
     { id: "ad-narrow", label: "🎯 좁게 적중", num: "narrowHits", format: "count", unit: "번" },
     { id: "ad-mind", label: "🔮 미션 추리 성공", num: "guessOk", format: "count", unit: "번" },
     { id: "ad-best", label: "⚓ 최고 점수", num: "maxScore", format: "count", unit: "점" },
+  ],
+  "diamond-duel": [
+    { id: "dd-hr", label: "🎆 홈런", num: "hr", format: "count", unit: "개" },
+    { id: "dd-k", label: "🔥 탈삼진", num: "kPitched", format: "count", unit: "개" },
+    { id: "dd-win", label: "⚾ 승리", num: "gamesWon", format: "count", unit: "승" },
   ],
   "cctv-alibi": [
     { id: "ca-catch", label: "🚔 범인 검거", num: "catches", format: "count", unit: "번" },
