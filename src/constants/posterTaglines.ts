@@ -92,6 +92,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "life-skit": "쉬운 길은 늘 보인다 — 값은 나중에 청구된다",
   "cctv-alibi": "영상은 거짓말을 한다 — 단 한 사람의 것만",
   "cheat-exam": "감독관이 고개를 돌리는 그 순간",
+  "anchor-drop": "먼저 본 숫자가, 당신의 답이 된다",
   "fog-manor": "새벽 6시, 배가 오기 전에 — 범인은 아직 저택 안에 있다",
   "lantern-keepers": "네 빛엔 안 보여. 내 빛엔 보여 — 거기 밟지 마!",
   "morph-hide": "저 쓰레기통, 방금 움직이지 않았어?",

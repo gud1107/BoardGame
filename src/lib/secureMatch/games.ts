@@ -4,6 +4,7 @@ import { lanternSecure } from "@/games/lanternKeepers/secure";
 import { fogSecure } from "@/games/fogManor/secure";
 import { cctvSecure } from "@/games/cctvAlibi/secure";
 import { examSecure } from "@/games/cheatExam/secure";
+import { anchorSecure } from "@/games/anchorDrop/secure";
 
 /** Games whose online matches can run server-authoritative. Add an entry per migrated game. */
 export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
@@ -12,4 +13,5 @@ export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
   "fog-manor": fogSecure as unknown as SecureGameDef<unknown, unknown>,
   "cctv-alibi": cctvSecure as unknown as SecureGameDef<unknown, unknown>,
   "cheat-exam": examSecure as unknown as SecureGameDef<unknown, unknown>,
+  "anchor-drop": anchorSecure as unknown as SecureGameDef<unknown, unknown>,
 };

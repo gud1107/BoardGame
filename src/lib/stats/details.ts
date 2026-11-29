@@ -461,6 +461,13 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "😇 결백 교시 · 정직상 판 · 😤 억울함", value: (d) => `${n(d.honestPeriods)} · ${n(d.spotlessGames)} · ${n(d.wrongedTimes)}` },
     { label: "💯 만점 교시 · 🚻 화장실 성공 · 🧴 지우개 성공 · 📝 쪽지", value: (d) => `${n(d.perfect)} · ${n(d.toiletWins)} · ${n(d.eraserWins)} · ${n(d.notesSent)}` },
   ],
+  "anchor-drop": [
+    { label: "최종 우승 / 최고 점수 · 최고 라운드", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)} · ${n(d.maxRound)}` },
+    { label: "🎯 적중 / 추정 · 🎯 좁게 적중 / 좁게", value: (d) => `${n(d.hits)} / ${n(d.estimates)} · ${n(d.narrowHits)} / ${n(d.narrowBets)}` },
+    { label: "⚓ 평균 닻 끌림 · 🪨 바위 · 🎈 풍선", value: (d) => `${d.pullN ? `${Math.round((d.pullSum ?? 0) / d.pullN)}%` : "—"} · ${n(d.rocks)} · ${n(d.balloons)}` },
+    { label: "🔮 미션 추리 · 🏅 가장 가까움 · 🐑 따라 고침", value: (d) => `${n(d.guessOk)} / ${n(d.guesses)} · ${n(d.closest)} · ${n(d.herdRevised)}` },
+    { label: "⚓ 앵커 횟수 · 데려간 사람 · 🎭 큰 거짓말 · 🤝 믿음", value: (d) => `${n(d.anchorTurns)} · ${n(d.anchorSucc)} / ${n(d.anchorFaced)} · ${n(d.bigLies)} · ${n(d.trustWins)}` },
+  ],
   "cctv-alibi": [
     { label: "손님으로 검거 / 손님 사건", value: (d) => `${n(d.catches)} / ${n(d.guestCases)}` },
     { label: "범인 적중 표", value: (d) => n(d.correctVotes) },

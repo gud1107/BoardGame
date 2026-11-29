@@ -1388,6 +1388,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "anchor-drop",
+    name: "닻 내리기",
+    nameEn: "Anchor Drop",
+    description:
+      "“에베레스트는 몇 m?” — 그런데 문제보다 ⚓ 닻(숫자 하나)이 먼저 보인다! 앵커링 효과를 직접 겪는 3~8인 심리 추정 게임. 라운드마다 앵커 한 명만 정답과 비밀 미션(🙂 정직 · ⬆️ 끌어올리기 · ⬇️ 끌어내리기)을 보고 닻과 📢 한마디를 내리면, 나머지는 동시에 몰래 내 추정 · 🎯🛡️ 확신 폭 · 🕵️ 미션 추리를 내요. 믿을까, 거꾸로 갈까? 🎡 무작위 룰렛 숫자에도 끌리는지, ⏱️ 번개 라운드의 직감, 🐑 모두의 중앙값을 보고 고치는 동조 라운드, ✨ 마지막 두 배까지. 공개되면 수직선 위에 정답·닻·모두의 추정이 펼쳐지고 '몇 % 끌려갔나' 심리 리포트가! 끝나면 닻 끌림 지수 · 과신 정도 · 독심술 적중률과 🪨 바위 · 🎈 풍선 · 🎭 거짓말 장인 칭호. 문제 128개 · 미션과 추정은 서버가 숨겨요 · AI 봇 Lv.1~10.",
+    players: { min: 3, max: 8 },
+    playTime: { minMinutes: 6, maxMinutes: 22 },
+    category: "party",
+    thumbnail: { emoji: "⚓", gradient: ["#10263a", "#07111c"] },
+    tags: ["심리", "추정", "앵커링", "블러핑", "동시행동", "숨겨진정보", "상식", "AI봇", "색각배려"],
+    genres: ["party", "bluffing"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "fog-manor",
     name: "안개 저택 살인사건",
     nameEn: "Fog Manor Murder",

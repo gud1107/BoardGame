@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.220.0",
+    releaseDate: "2026-11-29",
+    title: "⚓ 새 게임 닻 내리기",
+    changes: [
+      { game: "anchor-drop", type: "FEAT", desc: "⚓ 새 게임 — 문제보다 숫자가 먼저 보인다! 앵커링 효과를 직접 겪는 3~8인 심리 추정 게임 · 문제 128개 · AI 봇 Lv.1~10" },
+      { game: "anchor-drop", type: "FEAT", desc: "🤫 정답을 아는 앵커의 비밀 미션(정직·끌어올리기·끌어내리기) · 🎯 확신 폭 · 🕵️ 미션 추리 · 🎡 룰렛 · ⏱️ 번개 · 🐑 동조 라운드" },
+      { game: "anchor-drop", type: "FEAT", desc: "🧪 라운드마다 '몇 % 끌려갔나' 심리 리포트 · 나의 심리 프로필과 🪨 바위·🎈 풍선 칭호 · 🔒 미션은 서버가 숨김 · 업적 8종" },
+    ],
+  },
+  {
     version: "v1.219.0",
     releaseDate: "2026-11-29",
     title: "🎨 새 게임 그 색 그대로",
