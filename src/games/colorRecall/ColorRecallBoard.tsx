@@ -15,6 +15,7 @@ import {
   targetOf,
   targetVisible,
   titles,
+  TOOL_INFO,
   type ColorState,
   type Move,
   type RoundReport,
@@ -22,6 +23,7 @@ import {
 } from "./engine";
 import { colorRecallCues, getColorRecallSound } from "./colorRecallSound";
 import RulebookModal from "./RulebookModal";
+import { EMPTY_MIX, MAX_DROPS, mixLabel, mixToHsb, mixTotal, PAINTS, type Mix } from "./paint";
 
 const PANEL = "rounded-2xl border border-white/10 bg-white/[0.04] p-3 light:border-slate-200 light:bg-white light:shadow-sm";
 const TIER_TEXT: Record<Tier, string> = {
@@ -37,6 +39,7 @@ const CSS = `
 @keyframes cr-rise { 0% { transform: translateY(10px); opacity: 0 } 100% { transform: translateY(0); opacity: 1 } }
 @keyframes cr-wipe { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
 @keyframes cr-shine { 0% { transform: translateX(-120%) rotate(20deg) } 100% { transform: translateX(220%) rotate(20deg) } }
+@keyframes cr-drip { 0% { transform: scale(.2); opacity: .9 } 100% { transform: scale(2.6); opacity: 0 } }
 @keyframes cr-pulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.06) } }
 @media (prefers-reduced-motion: reduce) { .cr-anim { animation: none !important } }
 .cr-range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; border-radius: 14px; outline: none; cursor: pointer; touch-action: pan-y; border: 1px solid rgba(255,255,255,.18); }
@@ -88,8 +91,8 @@ interface Props {
   /** What I committed this round (kept by the room for the reveal), if anything. */
   myCommitted: Move | null;
   onCommit: (m: Move) => void;
-  /** Slider draft on every change, so the room can lock it in when time runs out. */
-  onDraft?: (step: number, m: Move) => void;
+  /** Slider / cup draft on every change, so the room can lock it in when time runs out (null = emptied the cup). */
+  onDraft?: (step: number, m: Move | null) => void;
   onGameEnd: () => void;
 }
 
@@ -98,6 +101,7 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
   const [showNums, setShowNums] = useState(false);
   const [copied, setCopied] = useState(false);
   const [draftRaw, setDraft] = useState<{ round: number; c: Hsb } | null>(null);
+  const [mixRaw, setMixRaw] = useState<{ round: number; mix: Mix } | null>(null);
   const name = useCallback((s: Seat) => (s === viewerSeat ? "나" : (names[s] ?? `${s + 1}번`)), [names, viewerSeat]);
 
   const playing = viewerSeat >= 0 && viewerSeat < state.playerCount;
@@ -105,9 +109,13 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
   const target = targetOf(state);
   const named = namedOf(target);
   const ended = state.phase === "ended";
-  const touched = !!draftRaw && draftRaw.round === state.round;
-  const draft: Hsb = useMemo(() => (touched ? draftRaw!.c : playing ? startColor(state, viewerSeat) : { h: 0, s: 0, b: 50 }), [touched, draftRaw, playing, state, viewerSeat]);
-  const shown: Hsb = myCommitted ?? draft;
+  const paint = state.options.tool === "paint";
+  const mix: Mix = myCommitted?.mix ?? (mixRaw && mixRaw.round === state.round ? mixRaw.mix : EMPTY_MIX);
+  const mixColor = mixToHsb(mix);
+  const touched = paint ? !!mixColor : !!draftRaw && draftRaw.round === state.round;
+  const draft: Hsb = useMemo(() => (!paint && touched ? draftRaw!.c : playing && !paint ? startColor(state, viewerSeat) : { h: 0, s: 0, b: 50 }), [paint, touched, draftRaw, playing, state, viewerSeat]);
+  const cupEmpty = paint && !myCommitted && !mixColor;
+  const shown: Hsb = myCommitted ?? (paint ? (mixColor ?? { h: 30, s: 6, b: 24 }) : draft);
   const ms = phaseMs(state);
   const remain = ended ? 0 : Math.max(0, phaseStart + ms - nowMs);
   const left = Math.ceil(remain / 1000);
@@ -134,11 +142,34 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
     },
     [canMake, draft, state.round, state.step, onDraft],
   );
+  const setDrop = useCallback(
+    (i: number, delta: number) => {
+      if (!canMake) return;
+      const next = mix.map((v, j) => (j === i ? Math.max(0, Math.min(MAX_DROPS, v + delta)) : v));
+      if (next[i] === mix[i]) return;
+      setMixRaw({ round: state.round, mix: next });
+      const c = mixToHsb(next);
+      onDraft?.(state.step, c ? { ...c, mix: next } : null);
+      getColorRecallSound().play("slide");
+    },
+    [canMake, mix, state.round, state.step, onDraft],
+  );
+  const clearCup = useCallback(() => {
+    if (!canMake) return;
+    setMixRaw({ round: state.round, mix: EMPTY_MIX });
+    onDraft?.(state.step, null);
+  }, [canMake, state.round, state.step, onDraft]);
   const commit = useCallback(() => {
     if (!canMake) return;
+    if (paint) {
+      if (!mixColor) return;
+      getColorRecallSound().play("commit");
+      onCommit({ ...mixColor, mix });
+      return;
+    }
     getColorRecallSound().play("commit");
     onCommit(draft);
-  }, [canMake, draft, onCommit]);
+  }, [canMake, paint, mixColor, mix, draft, onCommit]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -147,10 +178,16 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
         e.preventDefault();
         commit();
       }
+      // 🎨 paint: 1–5 adds a drop of that paint, Shift + 1–5 takes one out
+      const n = /^Digit([1-5])$/.exec(e.code);
+      if (paint && canMake && n && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setDrop(Number(n[1]) - 1, e.shiftKey ? -1 : 1);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [canMake, commit]);
+  }, [canMake, commit, paint, setDrop]);
 
   useEffect(() => {
     if (hurry && left > 0 && canMake) getColorRecallSound().play("tick");
@@ -172,6 +209,7 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
         <span className="rounded-full border border-white/15 px-2 py-0.5 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
           {info.icon} {info.label}
           {mode === "memory" && ` · ${state.options.memoSec}초`}
+          {paint && ` · ${TOOL_INFO.paint.icon} ${TOOL_INFO.paint.label}`}
         </span>
         <span className="text-xs text-white/60 light:text-slate-500">
           {Math.min(state.round, state.options.rounds)} / {state.options.rounds}번째 색
@@ -233,26 +271,39 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
                   <b className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] text-white">🎯 목표</b>
                 </Swatch>
                 <Swatch color={shown} className="flex h-40 items-end p-2 sm:h-52" label="내가 만든 색">
-                  <b className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] text-white">🖌️ 내 색</b>
+                  <b className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] text-white">{cupEmpty ? "🫙 빈 컵" : paint ? "🎨 내 컵" : "🖌️ 내 색"}</b>
+                  {paint && <Drip k={mixTotal(mix)} />}
                 </Swatch>
               </div>
             ) : (
               <Swatch color={shown} className="flex h-44 items-end justify-between p-2 sm:h-56" label="내가 만든 색">
-                <b className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] text-white">🖌️ 내 색</b>
+                <b className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] text-white">{cupEmpty ? "🫙 빈 컵 — 물감을 넣어요" : paint ? "🎨 내 컵" : "🖌️ 내 색"}</b>
+                {paint && <Drip k={mixTotal(mix)} />}
                 {mode === "memory" && <span className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] text-white">🙈 목표 색은 숨겨졌어요</span>}
               </Swatch>
             )}
 
             {playing && state.phase === "make" && (
               <>
-                <Sliders color={shown} disabled={!canMake} showNums={showNums} onChange={setChannel} />
-                <div className="flex items-center justify-between gap-2 text-[11px] text-white/50 light:text-slate-500">
-                  <span className="break-keep">{touched || myCommitted ? "슬라이더를 끌거나 ←→ 키로 미세 조정" : "⚠️ 슬라이더를 안 움직이면 이번 색은 0점"}</span>
-                  <button type="button" onClick={() => setShowNums((v) => !v)} aria-pressed={showNums} className={`shrink-0 rounded-full border px-2 py-0.5 font-bold ${showNums ? "border-sky-400 text-sky-200 light:text-sky-700" : "border-white/15 light:border-slate-300"}`}>
-                    🔢 숫자 {showNums ? "켬" : "끔"}
-                  </button>
-                </div>
-                <button className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-black text-white transition hover:bg-sky-600 disabled:opacity-50" disabled={!canMake} onClick={commit}>
+                {paint ? (
+                  <>
+                    <PaintMixer mix={mix} disabled={!canMake} onDrop={setDrop} onClear={clearCup} />
+                    <p className="break-keep text-center text-[11px] text-white/50 light:text-slate-500">
+                      {touched ? `방울 ${mixTotal(mix)}개 · 물감을 누르면 한 방울, − 로 빼기 (키보드 1~5 / Shift+1~5)` : "⚠️ 물감을 하나도 안 넣으면 이번 색은 0점"}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <Sliders color={shown} disabled={!canMake} showNums={showNums} onChange={setChannel} />
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-white/50 light:text-slate-500">
+                      <span className="break-keep">{touched || myCommitted ? "슬라이더를 끌거나 ←→ 키로 미세 조정" : "⚠️ 슬라이더를 안 움직이면 이번 색은 0점"}</span>
+                      <button type="button" onClick={() => setShowNums((v) => !v)} aria-pressed={showNums} className={`shrink-0 rounded-full border px-2 py-0.5 font-bold ${showNums ? "border-sky-400 text-sky-200 light:text-sky-700" : "border-white/15 light:border-slate-300"}`}>
+                        🔢 숫자 {showNums ? "켬" : "끔"}
+                      </button>
+                    </div>
+                  </>
+                )}
+                <button className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-black text-white transition hover:bg-sky-600 disabled:opacity-50" disabled={!canMake || cupEmpty} onClick={commit}>
                   {iLocked ? `🔒 제출했어요 — 다른 사람 기다리는 중 (${lockedCount}/${state.playerCount})` : "🔒 이 색으로! (Enter)"}
                 </button>
                 {!iLocked && touched && <p className="text-center text-[11px] text-white/45 light:text-slate-400">시간이 끝나면 지금 색이 자동으로 제출돼요</p>}
@@ -395,7 +446,8 @@ function ResultView({ r, state, name, viewerSeat, final }: { r: RoundReport; sta
   const mine = viewerSeat >= 0 && viewerSeat < state.playerCount ? r.moves[viewerSeat] : null;
   const myPts = mine ? r.points[viewerSeat] : null;
   const tier = myPts !== null ? tierOf(myPts) : null;
-  const hints = mine ? hintsFor(t, mine).slice(0, 2) : [];
+  const paint = state.options.tool === "paint";
+  const hints = mine && !paint ? hintsFor(t, mine).slice(0, 2) : [];
   const order = r.moves
     .map((m, seat) => ({ seat, m, p: r.points[seat], rank: r.ranks[seat] }))
     .sort((a, b) => (a.m ? 0 : 1) - (b.m ? 0 : 1) || b.p - a.p || a.seat - b.seat);
@@ -433,6 +485,13 @@ function ResultView({ r, state, name, viewerSeat, final }: { r: RoundReport; sta
           </div>
         )}
       </div>
+      {paint && r.target.mix && (
+        <div className="flex flex-col items-center gap-1 text-[11px]">
+          <RecipeRow label="🎯 정답 레시피" mix={r.target.mix} />
+          {mine?.mix && <RecipeRow label="🎨 내 레시피" mix={mine.mix} />}
+          {mine?.mix && tier !== "perfect" && <span className="text-white/45 light:text-slate-400">비율이 같으면 같은 색이에요 (빨2·파2 = 빨1·파1)</span>}
+        </div>
+      )}
       {hints.length > 0 && tier !== "perfect" && (
         <ul className="flex flex-wrap justify-center gap-1.5 text-[11px]">
           {hints.map((h) => (
@@ -497,5 +556,67 @@ function Palette({ state, seat }: { state: ColorState; seat: Seat }) {
         })}
       </div>
     </div>
+  );
+}
+
+/** A drop ripple on the cup each time the drop count changes. */
+function Drip({ k }: { k: number }) {
+  if (k <= 0) return null;
+  return <span key={k} className="cr-anim pointer-events-none absolute left-1/2 top-1/2 -ml-6 -mt-6 h-12 w-12 rounded-full border-2 border-white/70" style={{ animation: "cr-drip .6s ease-out both" }} aria-hidden />;
+}
+
+/** 🎨 Five paint pots: tap the pot for a drop, − to take one out. */
+function PaintMixer({ mix, disabled, onDrop, onClear }: { mix: Mix; disabled: boolean; onDrop: (i: number, delta: number) => void; onClear: () => void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-5 gap-1.5">
+        {PAINTS.map((p, i) => {
+          const lightInk = p.key === "blue" || p.key === "black" || p.key === "red";
+          return (
+            <div key={p.key} className="flex flex-col items-center gap-1">
+              <button
+                type="button"
+                disabled={disabled || mix[i] >= MAX_DROPS}
+                onClick={() => onDrop(i, 1)}
+                aria-label={`${p.name} 한 방울 넣기 (지금 ${mix[i]}방울)`}
+                className="flex h-16 w-full flex-col items-center justify-center rounded-2xl border-2 border-white/25 shadow-inner transition active:scale-95 disabled:opacity-50 light:border-slate-300"
+                style={{ background: p.hex, color: lightInk ? "#fff" : "#111" }}
+              >
+                <b className="text-xl font-black tabular-nums leading-none">{mix[i]}</b>
+                <span className="text-[10px] font-bold opacity-80">{p.name}</span>
+              </button>
+              <button
+                type="button"
+                disabled={disabled || mix[i] <= 0}
+                onClick={() => onDrop(i, -1)}
+                aria-label={`${p.name} 한 방울 빼기`}
+                className="h-9 w-full rounded-xl border border-white/15 text-lg font-black text-white/80 disabled:opacity-30 light:border-slate-300 light:text-slate-700"
+              >
+                −
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <button type="button" disabled={disabled || mixTotal(mix) === 0} onClick={onClear} className="self-end rounded-full border border-white/15 px-3 py-1 text-[11px] font-bold text-white/70 disabled:opacity-30 light:border-slate-300 light:text-slate-600">
+        🧽 컵 비우기
+      </button>
+    </div>
+  );
+}
+
+function RecipeRow({ label, mix }: { label: string; mix: Mix }) {
+  return (
+    <span className="flex flex-wrap items-center justify-center gap-1 text-white/75 light:text-slate-600" aria-label={`${label}: ${mixLabel(mix)}`}>
+      <b>{label}</b>
+      {mix.map((v, i) =>
+        v > 0 ? (
+          <span key={i} className="flex items-center gap-0.5 rounded-full border border-white/15 px-1.5 py-0.5 light:border-slate-300">
+            <span className="inline-block h-2.5 w-2.5 rounded-full border border-black/20" style={{ background: PAINTS[i].hex }} aria-hidden />
+            {PAINTS[i].name} {v}
+          </span>
+        ) : null,
+      )}
+    </span>
   );
 }

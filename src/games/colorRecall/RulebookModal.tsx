@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Overlay from "@/components/Overlay";
 import { TIER_INFO } from "./color";
-import { MAKE_MS, MAX_PLAYERS, MEMO_CHOICES, MIN_PLAYERS, RESOLVED_MS } from "./engine";
+import { MAKE_MS, MAX_PLAYERS, MEMO_CHOICES, MIN_PLAYERS, PAINT_EXTRA_MS, RESOLVED_MS } from "./engine";
+import { MAX_DROPS } from "./paint";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500";
 const LIST = "list-disc space-y-1.5 pl-4 text-white/70 light:text-slate-600";
@@ -66,6 +67,17 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
                 🏷️ <b>이름만</b> — &ldquo;라벤더&rdquo; &ldquo;테라코타&rdquo; 같은 색 이름만 나와요. 흔히 쓰는 표준 색값과 비교하니, 이름을 얼마나 정확히 아는지 겨뤄요. {MAKE_MS.name / 1000}초.
               </li>
               <li>목표 색은 색상 전체에서 고르지만, 너무 어둡거나 거의 회색인 색은 폰 화면에서 구분이 어려워 빼요. 연달아 비슷한 색은 나오지 않아요.</li>
+            </ul>
+            <h3 className={`${H3} mt-4`}>만드는 방법 (🧠·👀에서 고르기)</h3>
+            <ul className={LIST}>
+              <li>
+                🎚️ <b>슬라이더</b> — 색상·채도·밝기를 직접 움직여요. 기본.
+              </li>
+              <li>
+                🎨 <b>물감 섞기</b> — 빨강·노랑·파랑·흰색·검정 물감을 한 방울씩 컵에 떨어뜨려 섞어요(한 물감 최대 {MAX_DROPS}방울). 빛이 아니라 물감처럼 섞여서 노랑+파랑=초록, 빨강+파랑=보라, 셋 다 넣으면 갈색이 돼요.
+              </li>
+              <li>물감은 비율이 같으면 같은 색이에요(빨2·파2 = 빨1·파1). 흰색은 밝게, 검정은 어둡게 해요.</li>
+              <li>목표 색은 진짜 물감 레시피로 만든 색이라 100점이 항상 가능해요. 결과에서 정답 레시피를 보여줘요. 만들기 시간은 {PAINT_EXTRA_MS / 1000}초 더 길어요.</li>
             </ul>
           </section>
         )}

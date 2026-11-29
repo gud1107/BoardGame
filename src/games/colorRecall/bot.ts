@@ -1,6 +1,7 @@
 import { seededRng } from "@/lib/rng";
 import { clampBotLevel, type BotLevel } from "@/games/shared/bot/botDifficulty";
-import { clampHsb, type Hsb } from "./color";
+import { clampHsb, hsbToLab, type Hsb } from "./color";
+import { MAX_DROPS, mixToHsb, nearestRecipe, PAINT_COUNT } from "./paint";
 import { targetOf, type ColorState, type Move, type Seat } from "./engine";
 
 /**
@@ -40,6 +41,24 @@ export function botSpread(level: BotLevel, mode: ColorState["options"]["mode"]):
 }
 
 export function chooseBotMove(s: ColorState, seat: Seat, level: BotLevel, rng: () => number = Math.random): Move {
+  const seen = perceive(s, seat, level, rng);
+  if (s.options.tool !== "paint") return seen;
+  // 🎨 paint: mix the recipe that looks most like what I saw, then (lower
+  // levels) slip a drop — a person doesn't know every recipe by heart.
+  const mix = nearestRecipe(hsbToLab(seen));
+  const skill = (clampBotLevel(level) - 1) / 9;
+  const slips = rng() < 0.85 - 0.75 * skill ? (rng() < 0.4 * (1 - skill) ? 2 : 1) : 0;
+  for (let i = 0; i < slips; i++) {
+    const p = Math.floor(rng() * PAINT_COUNT);
+    const total = mix.reduce((a, b) => a + b, 0);
+    if (mix[p] > 0 && (rng() < 0.5 || mix[p] >= MAX_DROPS) && total > 1) mix[p] -= 1;
+    else if (mix[p] < MAX_DROPS) mix[p] += 1;
+  }
+  return { ...mixToHsb(mix)!, mix };
+}
+
+/** The colour a bot thinks it saw (sliders: also what it builds). */
+function perceive(s: ColorState, seat: Seat, level: BotLevel, rng: () => number): Move {
   const t = targetOf(s).color;
   const sp = botSpread(level, s.options.mode);
   const bias = botBias(s, seat);

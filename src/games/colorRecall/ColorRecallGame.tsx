@@ -19,10 +19,12 @@ import {
   MIN_PLAYERS,
   moveHash,
   phaseMs,
-  MAKE_MS,
   MEMO_CHOICES,
   MODE_INFO,
   MODES,
+  makeMsOf,
+  TOOL_INFO,
+  TOOLS,
   ROUND_CHOICES,
   sanitizeOptions,
   startGame,
@@ -32,6 +34,7 @@ import {
   type MemoSec,
   type Mode,
   type Move,
+  type Tool,
   type RoundCount,
   type Seat,
 } from "./engine";
@@ -150,6 +153,7 @@ export default function ColorRecallGame({ onComplete }: PlayableGameProps) {
   const [rounds, setRounds] = useState<RoundCount>(DEFAULT_OPTIONS.rounds);
   const [mode, setMode] = useState<Mode>(DEFAULT_OPTIONS.mode);
   const [memoSec, setMemoSec] = useState<MemoSec>(DEFAULT_OPTIONS.memoSec);
+  const [tool, setTool] = useState<Tool>(DEFAULT_OPTIONS.tool);
   const optionsRef = useRef<GameOptions>(DEFAULT_OPTIONS);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -240,7 +244,7 @@ export default function ColorRecallGame({ onComplete }: PlayableGameProps) {
       return;
     }
     playerCountRef.current = targetPlayerCount;
-    optionsRef.current = { rounds, mode, memoSec };
+    optionsRef.current = sanitizeOptions({ rounds, mode, memoSec, tool });
     getColorRecallSound().unlock();
     setMyName(name);
     setMyPlayerId(identity.name.trim() ? identity.playerId : undefined);
@@ -633,8 +637,8 @@ export default function ColorRecallGame({ onComplete }: PlayableGameProps) {
   useEffect(() => {
     commitMoveRef.current = commitMove;
   }, [commitMove]);
-  const onDraft = useCallback((step: number, move: Move) => {
-    draftRef.current = { step, move };
+  const onDraft = useCallback((step: number, move: Move | null) => {
+    draftRef.current = move ? { step, move } : null;
   }, []);
   useEffect(() => {
     if (phase !== "playing") return;
@@ -685,7 +689,7 @@ export default function ColorRecallGame({ onComplete }: PlayableGameProps) {
           if (seat >= state.playerCount || state.commits[seat] !== null) continue;
           const idx = botSeatsRef.current.indexOf(seat);
           const level = idx >= 0 ? (botLevelsRef.current[idx] ?? DEFAULT_BOT_LEVEL) : DEFAULT_BOT_LEVEL;
-          if (!due.has(seat)) due.set(seat, now + botThinkMs(level, MAKE_MS[state.options.mode]));
+          if (!due.has(seat)) due.set(seat, now + botThinkMs(level, makeMsOf(state.options)));
           if (now < due.get(seat)!) continue;
           due.set(seat, Infinity);
           const botPlan = { move: chooseBotMove(state, seat, level), salt: uuid() };
@@ -958,6 +962,21 @@ export default function ColorRecallGame({ onComplete }: PlayableGameProps) {
                 ))}
               </div>
             </div>
+            {mode !== "name" && (
+              <div className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
+                만드는 방법
+                <div className="grid grid-cols-2 gap-2">
+                  {TOOLS.map((v) => (
+                    <button key={v} type="button" onClick={() => setTool(v)} aria-pressed={tool === v} className={`rounded-xl border px-2 py-2 text-xs ${tool === v ? "border-emerald-400 bg-emerald-500/15 text-emerald-100 light:text-emerald-800" : "border-white/15 text-white/60 light:border-slate-300 light:text-slate-600"}`}>
+                      <b className="block text-sm">
+                        {TOOL_INFO[v].icon} {TOOL_INFO[v].label}
+                      </b>
+                      <span className="break-keep">{TOOL_INFO[v].rule}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {mode === "memory" && (
               <div className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
                 색을 보여주는 시간

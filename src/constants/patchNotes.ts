@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.224.0",
+    releaseDate: "2026-11-29",
+    title: "🎨 그 색 그대로 — 물감 섞기",
+    changes: [
+      { game: "color-recall", type: "FEAT", desc: "🎨 물감 섞기 방식 추가 — 슬라이더 대신 빨·노·파·흰·검 물감을 한 방울씩 섞어 색을 만들어요 (🧠 외워서·👀 보면서)" },
+      { game: "color-recall", type: "FEAT", desc: "노랑+파랑=초록처럼 진짜 물감처럼 섞이고, 목표 색은 실제 레시피라 100점 가능 · 결과에 정답 레시피 공개 · 시간 +10초" },
+    ],
+  },
+  {
     version: "v1.223.0",
     releaseDate: "2026-11-29",
     title: "💣 새 게임 시한폭탄 사격장",

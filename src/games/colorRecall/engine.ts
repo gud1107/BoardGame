@@ -2,6 +2,7 @@ import { seededRng, shuffle } from "@/lib/rng";
 import { tallyAdd, tallyMax, type StatTally } from "@/games/shared/statTally";
 import { clampHsb, deltaE, hexToHsb, hueDiff, pointsFor, tierOf, type Hsb } from "./color";
 import { NAMED_COLORS } from "./data";
+import { isValidMix, mixToHsb, randomPaintTargets, type Mix } from "./paint";
 
 /**
  * 그 색 그대로 — pure rules (rulebook: boardGameRule/그색그대로/그색그대로.md).
@@ -16,10 +17,22 @@ import { NAMED_COLORS } from "./data";
  *  - 🧠 memory: the target shows for 2/3/5 s, then hides; build it from memory.
  *  - 👀 match:  the target stays on screen next to your colour; shorter timer.
  *  - 🏷️ name:   only a colour name ("라벤더") — build what that name looks like.
+ *
+ * Tools (rulebook §3-1), picked with 🧠 / 👀: 🎚️ sliders (HSB) or 🎨 paint —
+ * drip red / yellow / blue / white / black drops into a cup (paint.ts). With
+ * paint the targets are real recipes, and a reveal must carry the recipe:
+ * the engine recomputes the colour from it, so nobody can send a colour the
+ * paints can't make.
  */
 
 export type Seat = number;
-export type Move = Hsb;
+export type Move = Hsb & { mix?: Mix };
+export type Tool = "slider" | "paint";
+export const TOOLS: Tool[] = ["slider", "paint"];
+export const TOOL_INFO: Record<Tool, { icon: string; label: string; rule: string }> = {
+  slider: { icon: "🎚️", label: "슬라이더", rule: "색상·채도·밝기를 직접 조절해요" },
+  paint: { icon: "🎨", label: "물감 섞기", rule: "빨·노·파·흰·검 물감 방울을 섞어 만들어요" },
+};
 export type Mode = "memory" | "match" | "name";
 export const MODES: Mode[] = ["memory", "match", "name"];
 export const MODE_INFO: Record<Mode, { icon: string; label: string; rule: string }> = {
@@ -38,6 +51,9 @@ export const MEMO_CHOICES: MemoSec[] = [2, 3, 5];
 /** Phase lengths (ms). */
 export const READY_MS = 1_500;
 export const MAKE_MS: Record<Mode, number> = { memory: 20_000, match: 15_000, name: 20_000 };
+/** Mixing takes more taps than sliding: paint gets extra time. */
+export const PAINT_EXTRA_MS = 10_000;
+export const makeMsOf = (o: GameOptions) => MAKE_MS[o.mode] + (o.tool === "paint" ? PAINT_EXTRA_MS : 0);
 export const REVEAL_MS = 5_000;
 export const RESOLVED_MS = 8_000;
 
@@ -45,11 +61,15 @@ export interface GameOptions {
   mode: Mode;
   rounds: RoundCount;
   memoSec: MemoSec;
+  /** 🏷️ name mode is sliders only (named colours are outside what the paints can mix). */
+  tool: Tool;
 }
-export const DEFAULT_OPTIONS: GameOptions = { mode: "memory", rounds: 5, memoSec: 3 };
+export const DEFAULT_OPTIONS: GameOptions = { mode: "memory", rounds: 5, memoSec: 3, tool: "slider" };
 export function sanitizeOptions(o: Partial<GameOptions> | null | undefined): GameOptions {
+  const mode: Mode = o?.mode && MODES.includes(o.mode) ? o.mode : "memory";
   return {
-    mode: o?.mode && MODES.includes(o.mode) ? o.mode : "memory",
+    mode,
+    tool: o?.tool === "paint" && mode !== "name" ? "paint" : "slider",
     rounds: o?.rounds === 10 ? 10 : 5,
     memoSec: o?.memoSec === 2 || o?.memoSec === 5 ? o.memoSec : 3,
   };
@@ -59,6 +79,8 @@ export interface Target {
   color: Hsb;
   /** Index into NAMED_COLORS (🏷️ mode only). */
   named?: number;
+  /** The recipe that makes it (🎨 paint only). */
+  mix?: Mix;
 }
 
 export interface RoundReport {
@@ -119,7 +141,7 @@ function cyrb53(str: string, seed = 0): string {
 }
 
 export function moveHash(move: Move, salt: string): string {
-  const body = `${move.h}:${move.s}:${move.b}`;
+  const body = `${move.h}:${move.s}:${move.b}${move.mix ? `|${move.mix.join(",")}` : ""}`;
   return `${cyrb53(body + "|" + salt, 7)}${cyrb53(salt + "|" + body, 13)}`;
 }
 
@@ -169,7 +191,7 @@ export function startGame(playerCount: number, seed: number, options: Partial<Ga
   const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Math.floor(playerCount)));
   const opts = sanitizeOptions(options);
   const rng = seededRng((seed ^ 0x5c0103) | 0);
-  const targets = opts.mode === "name" ? namedTargets(opts.rounds, rng) : randomTargets(opts.rounds, rng);
+  const targets = opts.mode === "name" ? namedTargets(opts.rounds, rng) : opts.tool === "paint" ? randomPaintTargets(opts.rounds, rng) : randomTargets(opts.rounds, rng);
   return {
     seed,
     playerCount: n,
@@ -208,6 +230,20 @@ export function startColor(s: ColorState, seat: Seat, round = s.round): Hsb {
   return clampHsb({ h: t.h + 180, s: 100 - t.s, b: t.b > 60 ? 35 : 90 });
 }
 
+/**
+ * The move as the engine stores it, or null if it's not legal for this game:
+ * sliders keep only h/s/b; paint needs a valid recipe and takes its colour
+ * from the recipe (whatever h/s/b the reveal claims).
+ */
+export function cleanMove(s: ColorState, m: Move | null | undefined): Move | null {
+  if (!m || typeof m !== "object") return null;
+  if (s.options.tool === "paint") {
+    if (!isValidMix(m.mix)) return null;
+    return { ...mixToHsb(m.mix)!, mix: [...m.mix] };
+  }
+  return isLegal(m) ? { h: m.h, s: m.s, b: m.b } : null;
+}
+
 /* ── scoring ──────────────────────────────────────────────────────── */
 
 /** Pure round scoring — shared by the engine, the board's preview and the bots. */
@@ -237,6 +273,7 @@ function resolve(s: ColorState): ColorState {
     if (answered >= 2 && r.ranks[seat] === 1) t = tallyAdd(t, seat, "roundTops");
     t = tallyMax(t, seat, "maxRound", Math.round(p));
     t = tallyAdd(t, seat, `mode_${s.options.mode}`);
+    if (s.options.tool === "paint") t = tallyAdd(t, seat, "tool_paint");
   });
   const scores = s.scores.map((x, seat) => round1(x + r.points[seat]));
   const best = s.best.map((x, seat) => Math.max(x, r.points[seat]));
@@ -271,8 +308,9 @@ export function applyAction(s: ColorState, a: EngineAction): ColorState {
     if (s.phase !== "reveal" || a.seat < 0 || a.seat >= s.playerCount) return s;
     const hash = s.commits[a.seat];
     if (!hash || hash === "x" || s.moves[a.seat] !== null) return s;
-    const ok = !!a.move && isLegal(a.move) && moveHash(a.move, a.salt) === hash;
-    const moves = s.moves.map((m, i) => (i === a.seat && ok ? { h: a.move.h, s: a.move.s, b: a.move.b } : m));
+    const clean = cleanMove(s, a.move);
+    const ok = !!clean && moveHash(a.move, a.salt) === hash;
+    const moves = s.moves.map((m, i) => (i === a.seat && ok ? clean : m));
     const commits = ok ? s.commits : s.commits.map((c, i) => (i === a.seat ? "x" : c));
     const next = { ...s, moves, commits };
     return moves.every((m, i) => m !== null || commits[i] === "x") ? resolve(next) : next;
@@ -300,7 +338,7 @@ export function phaseMs(s: ColorState): number {
     case "memorize":
       return s.options.memoSec * 1000;
     case "make":
-      return MAKE_MS[s.options.mode];
+      return makeMsOf(s.options);
     case "reveal":
       return REVEAL_MS;
     case "resolved":
@@ -355,5 +393,6 @@ export function shareText(s: ColorState, seat: Seat): string {
   const squares = s.history.map((r) => (r.moves[seat] ? ["🟪", "🟩", "🟨", "🟧", "🟥"][["perfect", "great", "good", "close", "miss"].indexOf(tierOf(r.points[seat]))] : "⬛")).join("");
   const m = MODE_INFO[s.options.mode];
   const memo = s.options.mode === "memory" ? ` ${s.options.memoSec}초` : "";
-  return `🎨 그 색 그대로 ${m.icon} ${m.label}${memo} · ${s.options.rounds}색 · ${s.scores[seat].toFixed(1)}/${maxTotal(s)}\n${squares}`;
+  const tool = s.options.tool === "paint" ? " · 🎨 물감" : "";
+  return `🎨 그 색 그대로 ${m.icon} ${m.label}${memo}${tool} · ${s.options.rounds}색 · ${s.scores[seat].toFixed(1)}/${maxTotal(s)}\n${squares}`;
 }

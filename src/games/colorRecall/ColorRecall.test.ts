@@ -97,7 +97,7 @@ describe("setup", () => {
   });
 
   it("sanitizes options and is deterministic", () => {
-    expect(sanitizeOptions({ mode: "nope" as never, rounds: 7 as never, memoSec: 9 as never })).toEqual({ mode: "memory", rounds: 5, memoSec: 3 });
+    expect(sanitizeOptions({ mode: "nope" as never, rounds: 7 as never, memoSec: 9 as never })).toEqual({ mode: "memory", rounds: 5, memoSec: 3, tool: "slider" });
     expect(startGame(4, 77, { mode: "match" })).toEqual(startGame(4, 77, { mode: "match" }));
   });
 
@@ -243,5 +243,53 @@ describe("bots and sound", () => {
     expect(cue(s1, s2)).toContain("hide");
     s = play(s2, [targetOf(s2).color]);
     expect(cue(s2, s)).toEqual(expect.arrayContaining(["reveal", "perfect"]));
+  });
+});
+
+describe("🎨 paint tool", () => {
+  it("mixes like paint, not like light", async () => {
+    const { mixToHsb, isValidMix } = await import("./paint");
+    const { familyOf } = await import("./color");
+    expect(familyOf(mixToHsb([0, 1, 1, 0, 0])!)).toBe("초록");
+    expect(familyOf(mixToHsb([1, 1, 0, 0, 0])!)).toBe("주황");
+    expect(familyOf(mixToHsb([1, 0, 1, 0, 0])!)).toBe("보라");
+    expect(familyOf(mixToHsb([0, 0, 0, 1, 1])!)).toBe("회색");
+    expect(mixToHsb([2, 0, 2, 0, 0])).toEqual(mixToHsb([1, 0, 1, 0, 0]));
+    expect(mixToHsb([0, 0, 0, 0, 0])).toBeNull();
+    expect(isValidMix([0, 0, 0, 0, 0])).toBe(false);
+    expect(isValidMix([11, 0, 0, 0, 0])).toBe(false);
+    expect(isValidMix([1, 0, 0, 0])).toBe(false);
+  });
+
+  it("name mode can't use paint; targets carry recipes; exact recipe scores 100", async () => {
+    const { mixToHsb } = await import("./paint");
+    expect(sanitizeOptions({ mode: "name", tool: "paint" }).tool).toBe("slider");
+    let s = startGame(2, 42, { mode: "match", tool: "paint" });
+    for (const t of s.targets) expect(mixToHsb(t.mix!)).toEqual(t.color);
+    const mix = targetOf(s).mix!;
+    // seat 1 claims the exact target colour without a recipe → rejected
+    s = play(s, [{ ...mixToHsb(mix)!, mix }, { ...targetOf(s).color }]);
+    expect(s.last!.points[0]).toBe(100);
+    expect(s.last!.moves[1]).toBeNull();
+  });
+
+  it("paint colour comes from the recipe, not the claimed h/s/b", async () => {
+    const { mixToHsb } = await import("./paint");
+    let s = startGame(1, 7, { mode: "memory", tool: "paint" });
+    const mix = [0, 0, 1, 0, 0];
+    s = play(s, [{ h: 0, s: 0, b: 100, mix }]);
+    expect(s.last!.moves[0]).toEqual({ ...mixToHsb(mix)!, mix });
+    expect(phaseMs({ ...s, phase: "make" })).toBe(30_000);
+  });
+
+  it("paint bots return valid recipes", async () => {
+    const { isValidMix, mixToHsb } = await import("./paint");
+    const s = toMake(startGame(3, 9, { mode: "memory", tool: "paint" }));
+    const rng = seededRng(1);
+    for (const lv of [1, 5, 10]) {
+      const m = chooseBotMove(s, 0, lv as never, rng);
+      expect(isValidMix(m.mix)).toBe(true);
+      expect(mixToHsb(m.mix!)).toEqual({ h: m.h, s: m.s, b: m.b });
+    }
   });
 });

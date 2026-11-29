@@ -19,6 +19,7 @@ export const DAY_GROUP_COLLAPSE_AT = 4;
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-11-29": {
     "anchor-drop": "⚓ 새 게임 닻 내리기 — 앵커링 효과 심리 추정 게임, 문제 난이도별 확신 폭과 문제 정리",
+    "color-recall": "🎨 새 게임 그 색 그대로 — 기억한 색 다시 만들기, 🎨 물감 방울을 섞어 만드는 방식 추가",
     common: "✨ 허브 새 단장과 옆으로 넘기는 추천 배너(플레이 영상), 🎥 3D 1인칭 화면 멈춤 수정, 🌐 공개방 목록 자동 복구, 🤖 봇 채운 방 입장 개선",
   },
   "2026-11-25": {
