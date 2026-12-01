@@ -1,0 +1,745 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
+import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
+import { characterVoice, speakLineAs } from "@/lib/audio/characterVoice";
+import { isHangulSyllable } from "@/games/piecesOfLanguage/hangul";
+import {
+  MAX_HINTS,
+  MAX_WORD,
+  MIN_WORD,
+  SEAT_ICONS,
+  actError,
+  composeError,
+  computeRankings,
+  hintText,
+  knowsAnswer,
+  pendingSeats,
+  solveGain,
+  solversOf,
+  type Act,
+  type EngineAction,
+  type GameState,
+  type Seat,
+  type StepEvent,
+} from "./engine";
+import { CATEGORIES, CATEGORY_INFO, PUZZLES, diffIndex, puzzlePool, type Category } from "./puzzles";
+import { getOneLetterOffSound, oneLetterIntensity, oneLetterSoundCues } from "./oneLetterOffSound";
+
+/**
+ * 한끗 차이 board. Always renders the viewer's own `oneView` — the answer, the changed position
+ * (unless this seat found it), other seats' probes and whispers are simply not in it. The stage
+ * panel is always dark (a classroom after hours), the whiteboard always white, so nothing inside
+ * carries `light:` overrides.
+ *
+ * Reveal staging never leaks a position: another seat's probe sweeps the *whole* board evenly and
+ * only shows ✨/💨; your own probe highlights the exact tile on your device only.
+ */
+
+interface Props {
+  state: GameState;
+  viewerSeat: Seat;
+  names: Record<Seat, string>;
+  deadlineMs: number | null;
+  nowMs: number;
+  onAction: (a: EngineAction) => void;
+  onGameEnd: () => void;
+  onRulebook: () => void;
+}
+
+const sound = getOneLetterOffSound;
+const HOST_VOICE_SEAT = 7;
+const voiceOf = (seat: number) => characterVoice(seat);
+const ordinal = (i: number) => `${i + 1}번째`;
+
+/* ── whiteboard ───────────────────────────────────────────────────── */
+
+type TileMark = "none" | "ok" | "changed" | "picked";
+
+function Whiteboard({
+  word,
+  marks,
+  sweep,
+  pickable,
+  onPick,
+  fix,
+  caption,
+}: {
+  word: string;
+  marks: TileMark[];
+  sweep?: boolean;
+  pickable?: (i: number) => boolean;
+  onPick?: (i: number) => void;
+  /** Round end: the changed tile is crossed out and the original letter written in. */
+  fix?: { pos: number; letter: string } | null;
+  caption?: string;
+}) {
+  return (
+    <div className="relative overflow-hidden rounded-2xl border-[6px] border-[#8b8f98] bg-gradient-to-b from-white to-[#eef1f4] px-3 pb-3 pt-2 shadow-[inset_0_2px_8px_rgba(0,0,0,0.12)]">
+      <div className="mb-1 flex items-center justify-between text-[10px] font-semibold text-slate-400">
+        <span>{caption ?? "한 글자가 틀렸어요"}</span>
+        <span className="flex gap-1" aria-hidden>
+          <i className="h-2 w-5 rounded-full bg-rose-400/80" />
+          <i className="h-2 w-5 rounded-full bg-sky-500/80" />
+          <i className="h-2 w-5 rounded-full bg-slate-700/80" />
+        </span>
+      </div>
+      {sweep && <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-1/3 animate-[olo-sweep_0.9s_ease-in-out] bg-gradient-to-r from-transparent via-amber-200/70 to-transparent" />}
+      <div className="flex justify-center gap-1.5 sm:gap-2.5" role="group" aria-label={`문제 단어 ${word}`}>
+        {[...word].map((ch, i) => {
+          const mark = marks[i] ?? "none";
+          const can = !!pickable?.(i);
+          const fixed = fix && fix.pos === i;
+          return (
+            <button
+              key={i}
+              type="button"
+              disabled={!can}
+              onClick={() => onPick?.(i)}
+              aria-label={`${ordinal(i)} 글자 ${ch}${mark === "ok" ? " — 맞는 글자" : mark === "changed" ? " — 바뀐 글자" : ""}`}
+              className={`relative flex h-[68px] w-[56px] flex-col items-center justify-center rounded-xl border-2 font-black transition sm:h-[88px] sm:w-[74px] ${
+                mark === "picked"
+                  ? "-translate-y-1 border-amber-500 bg-amber-100 shadow-lg"
+                  : mark === "changed"
+                    ? "animate-[olo-wobble_0.5s_ease-in-out_2] border-rose-500 bg-rose-50"
+                    : mark === "ok"
+                      ? "border-emerald-500/70 bg-emerald-50"
+                      : can
+                        ? "border-dashed border-amber-500/80 bg-white hover:-translate-y-0.5 hover:bg-amber-50"
+                        : "border-transparent bg-transparent"
+              } ${can ? "cursor-pointer" : "cursor-default"}`}
+            >
+              <span
+                className={`text-[38px] leading-none sm:text-[52px] ${fixed ? "text-slate-400 line-through decoration-rose-500 decoration-4" : mark === "changed" ? "text-rose-600" : "text-slate-800"}`}
+                style={{ fontFamily: "'Nanum Pen Script', 'Gaegu', 'Comic Sans MS', cursive" }}
+              >
+                {ch}
+              </span>
+              {fixed && (
+                <span className="absolute -top-3 right-0 animate-[olo-write_0.6s_ease-out] rounded-md bg-sky-600 px-1.5 text-2xl font-black text-white shadow sm:text-3xl" style={{ fontFamily: "'Nanum Pen Script', 'Gaegu', cursive" }}>
+                  {fix.letter}
+                </span>
+              )}
+              <span className="absolute bottom-0.5 text-[10px] font-bold">
+                {mark === "ok" ? <span className="text-emerald-700">✓ 맞음</span> : mark === "changed" ? <span className="text-rose-600">✗ 바뀜</span> : <span className="text-slate-300">{i + 1}</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ── seats ────────────────────────────────────────────────────────── */
+
+function SeatStrip({ v, me, nameOf, raised }: { v: GameState; me: Seat; nameOf: (s: Seat) => string; raised: Set<Seat> }) {
+  return (
+    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+      {Array.from({ length: v.seatCount }, (_, seat) => {
+        const setter = seat === v.setter;
+        const status = setter ? "✏️ 출제" : v.phase === "step" ? (v.submitted[seat] ? "✔ 결정" : "💭 고민") : v.phase === "compose" ? "⏳ 대기" : "";
+        return (
+          <div
+            key={seat}
+            className={`relative flex flex-col items-center rounded-xl border px-1 py-1.5 text-center ${seat === me ? "border-amber-300/60 bg-amber-300/10" : "border-white/10 bg-white/5"}`}
+          >
+            <span className={`text-2xl leading-none ${raised.has(seat) ? "animate-[olo-hand_0.4s_ease-out] " : ""}`} aria-hidden>
+              {SEAT_ICONS[seat] ?? "🙂"}
+              {raised.has(seat) && <span className="absolute -right-0 top-0 text-lg">🙋</span>}
+            </span>
+            <span className="mt-0.5 w-full truncate text-[11px] font-bold">{seat === me ? `${nameOf(seat)} (나)` : nameOf(seat)}</span>
+            <span className="text-sm font-black tabular-nums text-amber-200">{v.scores[seat]}점</span>
+            <span className="flex flex-wrap justify-center gap-0.5 text-[10px] text-white/70">
+              {status && <span>{status}</span>}
+              {v.found[seat] && <span className="rounded bg-rose-500/30 px-1 text-rose-100">🔎 찾음</span>}
+              {v.hintsUsed[seat] > 0 && <span className="rounded bg-sky-500/25 px-1 text-sky-100">👂×{v.hintsUsed[seat]}</span>}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── my turn ──────────────────────────────────────────────────────── */
+
+function ActionPanel({ v, me, onAct, mode, setMode, picked, setPicked }: { v: GameState; me: Seat; onAct: (a: Act) => void; mode: "probe" | "guess" | null; setMode: (m: "probe" | "guess" | null) => void; picked: number | null; setPicked: (n: number | null) => void }) {
+  const shown = v.puzzle.shown;
+  const knownPos = v.puzzle.pos;
+  const probed = v.probes[me] ?? [];
+  const canProbe = !v.found[me] && probed.length < shown.length;
+  const hintsLeft = MAX_HINTS - v.hintsUsed[me];
+  const [word, setWord] = useState("");
+  const [syl, setSyl] = useState("");
+  const [full, setFull] = useState(knownPos < 0);
+  const [err, setErr] = useState<string | null>(null);
+
+  function submit(act: Act) {
+    const e = actError(v, me, act);
+    if (e) {
+      setErr(e);
+      sound().play("invalid");
+      return;
+    }
+    sound().play("lock");
+    onAct(act);
+  }
+  function submitGuess() {
+    if (!full && knownPos >= 0) {
+      const s = syl.trim();
+      if (!isHangulSyllable(s)) {
+        setErr("완성된 글자 하나를 써 주세요");
+        sound().play("invalid");
+        return;
+      }
+      submit({ kind: "guess", word: shown.slice(0, knownPos) + s + shown.slice(knownPos + 1) });
+    } else submit({ kind: "guess", word: word.trim() });
+  }
+  const onEnter = (e: KeyboardEvent) => {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      submitGuess();
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-amber-300/30 bg-amber-300/5 p-2.5">
+      <p className="text-center text-xs font-bold text-amber-100">
+        내 차례 — 하나를 몰래 고르세요 <span className="font-normal text-white/50">(모두 고르면 한꺼번에 공개)</span>
+      </p>
+      <div className="grid grid-cols-4 gap-1.5">
+        {[
+          { k: "probe" as const, icon: "🔍", label: "짚기", sub: canProbe ? "칸 확인" : v.found[me] ? "찾았어요" : "다 짚음", dis: !canProbe },
+          { k: "guess" as const, icon: "📣", label: "외치기", sub: `정답 +${solveGain(v.step)}`, dis: false },
+          { k: "hint" as const, icon: "🤫", label: "귓속말", sub: `${hintsLeft}번 남음`, dis: hintsLeft <= 0 },
+          { k: "pass" as const, icon: "⏭", label: "넘기기", sub: "생각 더", dis: false },
+        ].map((b) => (
+          <button
+            key={b.k}
+            type="button"
+            disabled={b.dis}
+            onClick={() => {
+              setErr(null);
+              sound().play("ui");
+              if (b.k === "hint" || b.k === "pass") {
+                submit({ kind: b.k });
+                return;
+              }
+              setPicked(null);
+              setMode(mode === b.k ? null : b.k);
+            }}
+            className={`flex min-h-[56px] flex-col items-center justify-center rounded-xl border text-xs font-bold transition disabled:opacity-35 ${mode === b.k ? "border-amber-300 bg-amber-300/25" : "border-white/15 bg-white/5 hover:border-white/35"}`}
+          >
+            <span className="text-xl leading-none">{b.icon}</span>
+            {b.label}
+            <span className="text-[10px] font-normal text-white/50">{b.sub}</span>
+          </button>
+        ))}
+      </div>
+
+      {mode === "probe" && (
+        <div className="flex flex-col items-center gap-1.5 text-xs">
+          <p className="break-keep text-white/70">위 화이트보드에서 &quot;여기가 바뀐 글자?&quot; 싶은 칸을 누르세요. 어느 칸인지는 나만 알아요.</p>
+          <button
+            type="button"
+            disabled={picked === null}
+            onClick={() => picked !== null && submit({ kind: "probe", pos: picked })}
+            className="min-h-[44px] rounded-xl bg-amber-400 px-5 text-sm font-black text-slate-900 disabled:opacity-40"
+          >
+            {picked === null ? "칸을 고르세요" : `🔍 ${ordinal(picked)} 칸 '${shown[picked]}' 짚기`}
+          </button>
+        </div>
+      )}
+
+      {mode === "guess" && (
+        <div className="flex flex-col gap-1.5 text-xs">
+          {!full && knownPos >= 0 ? (
+            <div className="flex items-center justify-center gap-1.5">
+              <span className="text-2xl font-black tracking-wider">{shown.slice(0, knownPos)}</span>
+              <input
+                autoFocus
+                value={syl}
+                onChange={(e) => setSyl(e.target.value.slice(0, 2))}
+                onKeyDown={onEnter}
+                placeholder="?"
+                aria-label={`${ordinal(knownPos)} 칸에 넣을 글자`}
+                className="h-12 w-14 rounded-lg border-2 border-sky-400 bg-white text-center text-2xl font-black text-slate-900 focus:outline-none"
+              />
+              <span className="text-2xl font-black tracking-wider">{shown.slice(knownPos + 1)}</span>
+            </div>
+          ) : (
+            <input
+              autoFocus
+              value={word}
+              onChange={(e) => setWord(e.target.value.slice(0, MAX_WORD + 2))}
+              onKeyDown={onEnter}
+              placeholder={`${shown.length}글자, 한 글자만 바꿔서 (예: ${shown})`}
+              className="h-11 rounded-lg border border-white/20 bg-white px-3 text-center text-lg font-bold text-slate-900 placeholder:text-sm placeholder:font-normal placeholder:text-slate-400 focus:border-sky-400 focus:outline-none"
+            />
+          )}
+          <div className="flex items-center justify-center gap-2">
+            {knownPos >= 0 && (
+              <button type="button" onClick={() => setFull((f) => !f)} className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/60">
+                {full ? "바뀐 칸만 입력" : "단어 전체로 입력"}
+              </button>
+            )}
+            <button type="button" onClick={submitGuess} className="min-h-[44px] rounded-xl bg-sky-500 px-5 text-sm font-black text-white">
+              📣 외치기
+            </button>
+          </div>
+          <p className="break-keep text-center text-[10px] text-white/45">외친 단어는 모두에게 들려요. 틀리면 −1점, 그리고 내가 노린 칸이 들통나요!</p>
+        </div>
+      )}
+      {err && <p className="rounded-lg bg-rose-500/15 px-2 py-1 text-center text-xs text-rose-200">{err}</p>}
+    </div>
+  );
+}
+
+/* ── setter ───────────────────────────────────────────────────────── */
+
+function ComposePanel({ v, me, onAction }: { v: GameState; me: Seat; onAction: (a: EngineAction) => void }) {
+  const [answer, setAnswer] = useState("");
+  const [pos, setPos] = useState<number | null>(null);
+  const [syl, setSyl] = useState("");
+  const [cat, setCat] = useState<Category | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const a = answer.trim();
+  const preview = pos !== null && pos < a.length && isHangulSyllable(syl.trim()) ? a.slice(0, pos) + syl.trim() + a.slice(pos + 1) : null;
+
+  function suggest() {
+    const pool = puzzlePool(v.options.difficulty);
+    const p = PUZZLES[pool[Math.floor(Math.random() * pool.length)]];
+    const at = diffIndex(p.answer, p.shown);
+    setAnswer(p.answer);
+    setPos(at);
+    setSyl(p.shown[at]);
+    setCat(p.category);
+    setErr(null);
+    sound().play("ui");
+  }
+  function send() {
+    const e = composeError(v, me, a, pos ?? -1, syl.trim(), cat ?? "");
+    if (e) {
+      setErr(e);
+      sound().play("invalid");
+      return;
+    }
+    sound().play("marker");
+    onAction({ type: "COMPOSE", seat: me, stage: v.stage, answer: a, pos: pos!, syllable: syl.trim(), category: cat! });
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-sky-300/30 bg-sky-300/5 p-3 text-xs">
+      <p className="text-center text-sm font-black text-sky-100">✏️ 내가 출제자! 문제를 적어 주세요</p>
+      <p className="break-keep text-center text-[11px] text-white/55">정답 단어에서 한 글자만 바꿔 화이트보드에 적어요. 바꾼 단어도 진짜 단어면 더 헷갈려요(햄버거 → 디버거). 3스텝 이후에 풀리면 +4점, 너무 빨리 풀리면 +1점, 아무도 못 풀면 0점.</p>
+      <label className="flex flex-col gap-1">
+        <span className="text-white/60">① 정답 단어 ({MIN_WORD}~{MAX_WORD}글자, 사전에 있는 낱말)</span>
+        <input
+          value={answer}
+          onChange={(e) => {
+            setAnswer(e.target.value.slice(0, MAX_WORD + 2));
+            setPos(null);
+          }}
+          placeholder="예: 햄버거"
+          className="h-10 rounded-lg bg-white px-3 text-base font-bold text-slate-900 focus:outline-none"
+        />
+      </label>
+      {a.length >= MIN_WORD && (
+        <div className="flex flex-col gap-1">
+          <span className="text-white/60">② 바꿀 칸</span>
+          <div className="flex gap-1.5">
+            {[...a].map((ch, i) => (
+              <button key={i} type="button" onClick={() => setPos(i)} className={`h-10 w-10 rounded-lg border-2 text-lg font-black ${pos === i ? "border-amber-400 bg-amber-300/30" : "border-white/20 bg-white/10"}`}>
+                {ch}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {pos !== null && (
+        <label className="flex items-center gap-2">
+          <span className="text-white/60">③ 대신 넣을 글자</span>
+          <input value={syl} onChange={(e) => setSyl(e.target.value.slice(0, 2))} placeholder="디" className="h-10 w-14 rounded-lg bg-white text-center text-lg font-black text-slate-900 focus:outline-none" />
+        </label>
+      )}
+      <div className="flex flex-col gap-1">
+        <span className="text-white/60">④ 분류 (첫 번째 귓속말로 쓰여요)</span>
+        <div className="flex flex-wrap gap-1">
+          {CATEGORIES.map((c) => (
+            <button key={c} type="button" onClick={() => setCat(c)} className={`rounded-lg border px-2 py-1 ${cat === c ? "border-sky-300 bg-sky-300/25" : "border-white/15"}`}>
+              {CATEGORY_INFO[c].icon} {c}
+            </button>
+          ))}
+        </div>
+      </div>
+      {preview && (
+        <p className="text-center text-sm">
+          화이트보드: <b className="text-lg text-amber-200">{preview}</b> <span className="text-white/45">(정답 {a})</span>
+        </p>
+      )}
+      {err && <p className="rounded-lg bg-rose-500/15 px-2 py-1 text-center text-rose-200">{err}</p>}
+      <div className="flex justify-center gap-2">
+        <button type="button" onClick={suggest} className="min-h-[44px] rounded-xl border border-white/20 px-3 font-bold">
+          🎲 추천 문제
+        </button>
+        <button type="button" onClick={send} className="min-h-[44px] rounded-xl bg-sky-500 px-5 text-sm font-black text-white">
+          ✏️ 화이트보드에 적기
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ── reveal ───────────────────────────────────────────────────────── */
+
+function eventLine(e: StepEvent, mine: boolean, v: GameState, myProbe: number | null): { icon: string; text: string; tone: "good" | "bad" | "info" } {
+  if (e.kind === "probe") {
+    if (mine && myProbe !== null) {
+      const ch = v.puzzle.shown[myProbe];
+      return e.ok ? { icon: "✨", text: `${ordinal(myProbe)} 칸 '${ch}' — 바뀐 글자 찾음!`, tone: "good" } : { icon: "💨", text: `${ordinal(myProbe)} 칸 '${ch}' — 원래 맞는 글자`, tone: "bad" };
+    }
+    return e.ok ? { icon: "✨", text: "🔍 짚기 성공! 바뀐 칸을 찾았어요", tone: "good" } : { icon: "💨", text: "🔍 짚기 실패 — 한 칸은 지웠어요", tone: "bad" };
+  }
+  if (e.kind === "guess") return e.ok ? { icon: "🎉", text: `"${e.word}" — 정답!`, tone: "good" } : { icon: "❌", text: `"${e.word}" — 땡!`, tone: "bad" };
+  if (e.kind === "hint") return { icon: "👂", text: mine ? "귓속말을 들었어요" : "귓속말을 들었어요 (내용은 비밀)", tone: "info" };
+  return { icon: "⏭", text: e.auto ? "시간 초과로 넘어감" : "넘어감", tone: "info" };
+}
+
+function RevealPanel({ v, me, nameOf, onReady, onShown }: { v: GameState; me: Seat; nameOf: (s: Seat) => string; onReady: () => void; onShown: (seat: Seat | null, sweep: boolean) => void }) {
+  const items = useMemo(() => v.events.filter((e) => e.kind !== "pass"), [v.events]);
+  const passers = v.events.filter((e) => e.kind === "pass");
+  const [n, setN] = useState(0);
+  const myProbeThisStep = v.events.some((e) => e.seat === me && e.kind === "probe") ? (v.probes[me]?.[v.probes[me].length - 1] ?? null) : null;
+  const myNewHint = v.events.some((e) => e.seat === me && e.kind === "hint") ? v.hints[me]?.[v.hints[me].length - 1] : undefined;
+
+  useEffect(() => {
+    if (n >= items.length) {
+      onShown(null, false);
+      return;
+    }
+    const id = window.setTimeout(() => setN((x) => x + 1), n === 0 ? 450 : 1250);
+    return () => window.clearTimeout(id);
+  }, [n, items.length, onShown]);
+
+  // sound + voice for the item that just appeared
+  useEffect(() => {
+    if (n === 0) return;
+    const e = items[n - 1];
+    if (!e) return;
+    const mine = e.seat === me;
+    onShown(e.seat, e.kind === "probe" && !mine);
+    sound().play("hand");
+    if (e.kind === "probe") sound().play(e.ok ? "probeHit" : "probeMiss");
+    else if (e.kind === "guess") {
+      speakLineAs(voiceOf(e.seat), `${e.word}!`, 1, true);
+      window.setTimeout(() => sound().play(e.ok ? "correct" : "wrong"), 650);
+    } else if (e.kind === "hint") {
+      sound().play("whisper");
+      if (mine && myNewHint) speakLineAs(voiceOf(v.setter >= 0 ? v.setter : HOST_VOICE_SEAT), hintText(myNewHint), 0.4, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per revealed item
+  }, [n]);
+
+  const done = n >= items.length;
+  return (
+    <div className="flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-black/30 p-2.5">
+      <p className="text-center text-xs font-bold text-white/70">
+        📢 {v.step}스텝 공개 {items.length === 0 && "— 모두 넘어갔어요"}
+      </p>
+      <ul className="flex flex-col gap-1">
+        {items.slice(0, n).map((e, i) => {
+          const mine = e.seat === me;
+          const line = eventLine(e, mine, v, mine ? myProbeThisStep : null);
+          return (
+            <li
+              key={i}
+              className={`flex animate-[olo-pop_0.3s_ease-out] items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm ${line.tone === "good" ? "bg-emerald-500/20" : line.tone === "bad" ? "bg-rose-500/15" : "bg-sky-500/15"}`}
+            >
+              <span className="text-lg">{SEAT_ICONS[e.seat]}🙋</span>
+              <b className="shrink-0">{mine ? "나" : nameOf(e.seat)}</b>
+              <span className="min-w-0 flex-1 break-keep">
+                {line.icon} {line.text}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {myNewHint && done && (
+        <div className="animate-[olo-pop_0.3s_ease-out] rounded-xl border border-sky-300/40 bg-sky-300/10 px-3 py-2 text-center text-sm">
+          🤫 <span className="text-white/60">{v.setter >= 0 ? nameOf(v.setter) : "진행자"}의 귓속말:</span> <b className="text-sky-100">&quot;{hintText(myNewHint)}&quot;</b>
+        </div>
+      )}
+      {done && passers.length > 0 && <p className="text-center text-[11px] text-white/45">⏭ 넘김: {passers.map((e) => (e.seat === me ? "나" : nameOf(e.seat))).join(", ")}</p>}
+      {done && (
+        <button type="button" onClick={onReady} disabled={v.ready[me]} className="mx-auto min-h-[40px] rounded-xl bg-white/90 px-5 text-sm font-bold text-slate-900 disabled:opacity-40">
+          {v.ready[me] ? "다른 사람 기다리는 중…" : v.roundOver ? "정답 보기 ▶" : "다음 스텝 ▶"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* ── round end / game end ─────────────────────────────────────────── */
+
+function RoundEndCard({ v, me, nameOf, onReady }: { v: GameState; me: Seat; nameOf: (s: Seat) => string; onReady: () => void }) {
+  const r = v.history[v.history.length - 1];
+  if (!r) return null;
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-2xl border border-amber-300/30 bg-amber-300/5 p-3 text-center">
+      <p className="text-lg font-black">
+        <span className="text-white/50 line-through decoration-rose-400">{r.shown}</span> <span className="mx-1">→</span> <span className="text-amber-200">{r.answer}</span>
+      </p>
+      <p className="text-xs text-white/60">
+        {CATEGORY_INFO[r.category].icon} {r.category} · {ordinal(r.pos)} 글자 &apos;{r.shown[r.pos]}&apos; → &apos;{r.answer[r.pos]}&apos; · {r.steps}스텝
+      </p>
+      <p className="break-keep text-sm font-bold">
+        {r.solvers.length ? `🎉 ${r.solvers.map((s) => (s === me ? "나" : nameOf(s))).join(", ")} 정답!` : "😶 아무도 못 맞혔어요"}
+        {r.setter >= 0 && !v.autoComposed && <span className="ml-1 text-sky-200">· ✏️ 출제자 {nameOf(r.setter)} +{r.gains[r.setter] ?? 0}</span>}
+      </p>
+      <div className="flex flex-wrap justify-center gap-1 text-[11px]">
+        {r.gains.map((g, s) =>
+          g !== 0 ? (
+            <span key={s} className={`rounded px-1.5 ${g > 0 ? "bg-emerald-500/25" : "bg-rose-500/25"}`}>
+              {s === me ? "나" : nameOf(s)} {g > 0 ? `+${g}` : g}
+            </span>
+          ) : null,
+        )}
+      </div>
+      <button type="button" onClick={onReady} disabled={v.ready[me]} className="min-h-[40px] rounded-xl bg-white/90 px-5 text-sm font-bold text-slate-900 disabled:opacity-40">
+        {v.ready[me] ? "다른 사람 기다리는 중…" : v.round >= v.totalRounds ? "최종 결과 ▶" : "다음 라운드 ▶"}
+      </button>
+    </div>
+  );
+}
+
+function EndCard({ v, me, nameOf, onGameEnd }: { v: GameState; me: Seat; nameOf: (s: Seat) => string; onGameEnd: () => void }) {
+  const ranks = computeRankings(v);
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-black/30 p-3">
+      <p className="text-center text-lg font-black">🏆 최종 결과</p>
+      <ol className="flex flex-col gap-1">
+        {ranks.map((r) => {
+          const t = v.tally?.[r.seat] ?? {};
+          return (
+            <li key={r.seat} className={`flex items-center gap-2 rounded-xl px-3 py-1.5 ${r.rank === 1 ? "bg-amber-300/20" : "bg-white/5"}`}>
+              <b className="w-6 text-center">{r.rank === 1 ? "👑" : r.rank}</b>
+              <span className="text-xl">{SEAT_ICONS[r.seat]}</span>
+              <b className="min-w-0 flex-1 truncate">{r.seat === me ? `${nameOf(r.seat)} (나)` : nameOf(r.seat)}</b>
+              <span className="text-[11px] text-white/55">
+                정답 {t.solves ?? 0} · 짚기 {t.probeHits ?? 0}/{t.probes ?? 0} · 땡 {t.wrongGuesses ?? 0}
+              </span>
+              <b className="w-12 text-right tabular-nums text-amber-200">{v.scores[r.seat]}점</b>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex flex-col gap-0.5 text-xs">
+        <p className="font-bold text-white/60">📋 오늘의 문제</p>
+        {v.history.map((h) => (
+          <p key={h.round} className="flex flex-wrap gap-x-1.5 text-white/75">
+            <span className="text-white/40">R{h.round}</span>
+            <span className="line-through decoration-rose-400/80">{h.shown}</span>→<b className="text-amber-100">{h.answer}</b>
+            <span className="text-white/45">· {h.solvers.length ? `${h.solvers.map((s) => (s === me ? "나" : nameOf(s))).join(", ")} ${h.steps}스텝` : "미해결"}</span>
+            {h.setter >= 0 && <span className="text-sky-200/70">· 출제 {nameOf(h.setter)}</span>}
+          </p>
+        ))}
+      </div>
+      <button type="button" onClick={onGameEnd} className="mx-auto min-h-[44px] rounded-xl bg-white px-5 py-2 text-sm font-bold text-slate-900">
+        결과 확인 ▶
+      </button>
+    </div>
+  );
+}
+
+/* ── main ─────────────────────────────────────────────────────────── */
+
+export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, deadlineMs, nowMs, onAction, onGameEnd, onRulebook }: Props) {
+  useSoundCues(v, sound, oneLetterSoundCues);
+  useSuiteBgm(sound, v.phase !== "ended", oneLetterIntensity(v));
+
+  const nameOf = (s: Seat) => names[s] ?? `${s + 1}번`;
+  const ended = v.phase === "ended";
+  const myTurn = pendingSeats(v).includes(me);
+  const secLeft = deadlineMs ? Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000)) : null;
+  const iAmSetter = v.setter === me;
+  const solving = solversOf(v).includes(me);
+
+  const tickRef = useRef(-1);
+  useEffect(() => {
+    if (!myTurn || (v.phase !== "step" && v.phase !== "compose") || secLeft === null || secLeft > 5 || secLeft <= 0 || tickRef.current === secLeft) return;
+    tickRef.current = secLeft;
+    sound().play("tick");
+  }, [myTurn, secLeft, v.phase]);
+
+  // my-turn UI state, reset each step
+  const [mode, setMode] = useState<"probe" | "guess" | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [seenStage, setSeenStage] = useState(v.stage);
+  // reveal staging: who has a hand up, whether to sweep the board
+  const [raised, setRaised] = useState<Set<Seat>>(new Set());
+  const [sweepKey, setSweepKey] = useState(0);
+  if (seenStage !== v.stage) {
+    setSeenStage(v.stage);
+    setMode(null);
+    setPicked(null);
+    setRaised(new Set());
+  }
+  const onShown = useMemo(
+    () => (seat: Seat | null, sweep: boolean) => {
+      if (seat === null) return;
+      setRaised((r) => new Set(r).add(seat));
+      if (sweep) setSweepKey((k) => k + 1);
+    },
+    [],
+  );
+
+  // whiteboard marks for me
+  const marks = useMemo(() => {
+    const n = v.puzzle.shown.length;
+    const out: TileMark[] = Array(n).fill("none");
+    for (const p of v.probes[me] ?? []) if (p !== v.puzzle.pos) out[p] = "ok";
+    if (v.puzzle.pos >= 0 && (v.found[me] || knowsAnswer(v, me))) out[v.puzzle.pos] = "changed";
+    if (mode === "probe" && picked !== null) out[picked] = "picked";
+    return out;
+  }, [v, me, mode, picked]);
+  const probeable = (i: number) => mode === "probe" && myTurn && v.phase === "step" && !(v.probes[me] ?? []).includes(i) && !v.found[me];
+
+  const myHints = v.hints[me] ?? [];
+  const showBoard = v.phase !== "compose" && !ended && v.puzzle.shown;
+
+  return (
+    <div className="relative flex flex-col gap-2 overflow-hidden rounded-3xl bg-gradient-to-b from-[#1d2533] via-[#202a36] to-[#15202b] p-2 text-white sm:p-3">
+      <style>{`@keyframes olo-sweep{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}@keyframes olo-wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}@keyframes olo-pop{0%{transform:scale(0.85);opacity:0}100%{transform:scale(1);opacity:1}}@keyframes olo-hand{0%{transform:translateY(6px)}100%{transform:translateY(0)}}@keyframes olo-write{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}`}</style>
+
+      {/* header */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-bold">
+          <span className="text-xl">🔤</span>
+          <span className="break-keep">한끗 차이</span>
+          {!ended && (
+            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-amber-100">
+              {v.round} / {v.totalRounds} 라운드{v.phase !== "compose" && v.step > 0 ? ` · ${v.step}/${v.maxSteps}스텝` : ""}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          {secLeft !== null && !ended && (
+            <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>
+          )}
+          <SuiteSoundHud suite={sound} icon="🔤" label="Whiteboard Quiz" preview="correct" />
+          <button type="button" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+            📖 룰북
+          </button>
+        </div>
+      </div>
+
+      {ended ? (
+        <EndCard v={v} me={me} nameOf={nameOf} onGameEnd={onGameEnd} />
+      ) : (
+        <>
+          <p className="text-center text-[11px] text-white/55">
+            {v.setter >= 0 ? (
+              <>
+                ✏️ 출제자 <b className="text-sky-200">{iAmSetter ? "나" : nameOf(v.setter)}</b>
+                {v.autoComposed && " (시간 초과 — 진행자가 대신 출제)"}
+              </>
+            ) : (
+              "🧑‍🏫 진행자가 화이트보드에 문제를 적었어요"
+            )}
+          </p>
+
+          {showBoard ? (
+            <Whiteboard
+              key={`wb${sweepKey}`}
+              word={v.puzzle.shown}
+              marks={marks}
+              sweep={sweepKey > 0 && v.phase === "reveal"}
+              pickable={probeable}
+              onPick={(i) => {
+                sound().play("ui");
+                setPicked(i);
+              }}
+              fix={v.phase === "roundEnd" && v.puzzle.answer ? { pos: v.puzzle.pos, letter: v.puzzle.answer[v.puzzle.pos] } : null}
+              caption={v.phase === "roundEnd" ? "정답 공개!" : v.found[me] ? "바뀐 칸을 찾았어요 — 원래 글자는?" : undefined}
+            />
+          ) : (
+            <div className="flex h-[120px] items-center justify-center rounded-2xl border-[6px] border-[#8b8f98] bg-gradient-to-b from-white to-[#eef1f4] text-slate-500">
+              <span className="animate-pulse text-sm font-bold">✏️ {iAmSetter ? "문제를 적어 주세요" : `${nameOf(v.setter)}님이 문제를 적는 중…`}</span>
+            </div>
+          )}
+
+          {iAmSetter && v.puzzle.answer && v.phase !== "roundEnd" && (
+            <p className="text-center text-xs text-sky-200">
+              🔒 출제자만 보여요 — 정답 <b>{v.puzzle.answer}</b> ({ordinal(v.puzzle.pos)} 글자)
+            </p>
+          )}
+
+          <SeatStrip v={v} me={me} nameOf={nameOf} raised={v.phase === "reveal" ? raised : new Set()} />
+
+          {v.phase === "compose" && iAmSetter && <ComposePanel key={`c${v.stage}`} v={v} me={me} onAction={onAction} />}
+
+          {v.phase === "step" && solving && myTurn && (
+            <ActionPanel key={`a${v.stage}`} v={v} me={me} onAct={(act) => onAction({ type: "ACT", seat: me, stage: v.stage, act })} mode={mode} setMode={setMode} picked={picked} setPicked={setPicked} />
+          )}
+          {v.phase === "step" && (!solving || !myTurn) && (
+            <div className="flex flex-col items-center gap-1 rounded-2xl border border-white/10 bg-white/5 px-3 py-3 text-center">
+              <span className="animate-pulse text-2xl">{iAmSetter ? "👀" : "🤔"}</span>
+              <p className="break-keep text-sm font-bold">{iAmSetter ? "풀이자들이 고민 중… 너무 쉽지도, 어렵지도 않기를!" : "다른 사람이 고르는 중…"}</p>
+              {v.choices[me] && (
+                <p className="text-xs text-amber-200">
+                  내 선택:{" "}
+                  {v.choices[me]!.kind === "probe"
+                    ? `🔍 ${ordinal((v.choices[me] as { pos: number }).pos)} 칸 짚기`
+                    : v.choices[me]!.kind === "guess"
+                      ? `📣 "${(v.choices[me] as { word: string }).word}"`
+                      : v.choices[me]!.kind === "hint"
+                        ? "🤫 귓속말"
+                        : "⏭ 넘기기"}
+                </p>
+              )}
+            </div>
+          )}
+
+          {v.phase === "reveal" && <RevealPanel key={`r${v.stage}`} v={v} me={me} nameOf={nameOf} onReady={() => onAction({ type: "READY", seat: me, stage: v.stage })} onShown={onShown} />}
+          {v.phase === "roundEnd" && <RoundEndCard v={v} me={me} nameOf={nameOf} onReady={() => onAction({ type: "READY", seat: me, stage: v.stage })} />}
+
+          {/* my notes + public clues */}
+          {v.phase !== "compose" && v.phase !== "roundEnd" && (
+            <div className="grid gap-1.5 text-[11px] sm:grid-cols-2">
+              <div className="rounded-xl border border-white/10 bg-black/25 p-2">
+                <p className="mb-0.5 font-bold text-white/60">🔒 내 단서 (나만 보여요)</p>
+                {iAmSetter ? (
+                  <p className="text-white/50">출제자는 지켜봐요.</p>
+                ) : (
+                  <>
+                    <p className="text-white/75">
+                      🔍 {v.found[me] ? <b className="text-rose-200">{ordinal(v.puzzle.pos)} 칸이 바뀐 글자!</b> : (v.probes[me] ?? []).length ? `맞는 글자: ${(v.probes[me] ?? []).map((p) => `${ordinal(p)} '${v.puzzle.shown[p]}'`).join(", ")}` : "아직 짚은 칸 없음"}
+                    </p>
+                    {myHints.length > 0 ? myHints.map((h, i) => <p key={i} className="text-sky-200">🤫 &quot;{hintText(h)}&quot;</p>) : <p className="text-white/45">🤫 귓속말 {MAX_HINTS}번 남음 (1: 분류, 2: 바뀐 글자 초성)</p>}
+                  </>
+                )}
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/25 p-2">
+                <p className="mb-0.5 font-bold text-white/60">📢 모두가 아는 것</p>
+                {v.wrong.length > 0 ? <p className="text-rose-200">❌ 틀린 외침: {v.wrong.join(", ")}</p> : <p className="text-white/45">아직 틀린 외침 없음</p>}
+                {v.found.some((f, i) => f && i !== me) && (
+                  <p className="text-amber-200">
+                    🔎 바뀐 칸을 찾은 사람:{" "}
+                    {v.found
+                      .map((f, i) => (f && i !== me ? nameOf(i) : null))
+                      .filter(Boolean)
+                      .join(", ")}{" "}
+                    — 서둘러요!
+                  </p>
+                )}
+                <p className="text-white/45">정답 {solveGain(Math.max(1, v.step))}점 → 스텝마다 1점씩 줄어요 (최소 2점)</p>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

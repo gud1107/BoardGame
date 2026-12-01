@@ -6,6 +6,7 @@ import { cctvSecure } from "@/games/cctvAlibi/secure";
 import { examSecure } from "@/games/cheatExam/secure";
 import { anchorSecure } from "@/games/anchorDrop/secure";
 import { duelSecure } from "@/games/diamondDuel/secure";
+import { oneLetterSecure } from "@/games/oneLetterOff/secure";
 
 /** Games whose online matches can run server-authoritative. Add an entry per migrated game. */
 export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
@@ -16,4 +17,5 @@ export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
   "cheat-exam": examSecure as unknown as SecureGameDef<unknown, unknown>,
   "anchor-drop": anchorSecure as unknown as SecureGameDef<unknown, unknown>,
   "diamond-duel": duelSecure as unknown as SecureGameDef<unknown, unknown>,
+  "one-letter-off": oneLetterSecure as unknown as SecureGameDef<unknown, unknown>,
 };

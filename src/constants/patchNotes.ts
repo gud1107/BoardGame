@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.226.0",
+    releaseDate: "2026-12-01",
+    title: "🔤 새 게임 한끗 차이",
+    changes: [
+      { game: "one-letter-off", type: "FEAT", desc: "🔤 새 게임 — 화이트보드의 \"디버거\", 딱 한 글자가 틀렸어요. 원래 단어(햄버거)를 먼저 맞혀라! 2~6인 · AI 봇 Lv.1~10" },
+      { game: "one-letter-off", type: "FEAT", desc: "🔍 짚은 칸은 나만, 성공·실패는 모두가 · 📣 외친 단어는 음성으로 모두에게 · 🤫 나만 듣는 귓속말 힌트 2번" },
+      { game: "one-letter-off", type: "FEAT", desc: "✏️ 돌아가며 출제하는 출제자 모드 · 🔒 정답은 서버가 숨김 · 화이트보드 퀴즈 BGM · 업적 8종" },
+    ],
+  },
+  {
     version: "v1.225.0",
     releaseDate: "2026-11-29",
     title: "⚾ 새 게임 야구 수싸움",

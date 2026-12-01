@@ -42,6 +42,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "cheat-exam": "2d",
   "anchor-drop": "2d",
   "diamond-duel": "2d",
+  "one-letter-off": "2d",
   century: "both",
   "city-chase": "both",
   coup: "both",

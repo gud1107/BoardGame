@@ -89,7 +89,8 @@ describe("game sound suites", () => {
     // + trick shot (트릭샷 쇼).
     // + bomb range (시한폭탄 사격장).
     // + diamond duel (야구 수싸움).
-    expect(suites.length).toBe(80);
+    // + one letter off (한끗 차이).
+    expect(suites.length).toBe(81);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

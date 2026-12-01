@@ -34,6 +34,7 @@ export const GAME_DIFFICULTY: Record<string, 1 | 2 | 3 | 4 | 5> = {
   "cheat-exam": 2,
   "anchor-drop": 2,
   "diamond-duel": 2,
+  "one-letter-off": 1,
   "tagger-among-us": 2,
   "fog-manor": 3,
   "lantern-keepers": 2,

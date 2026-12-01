@@ -1456,6 +1456,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "one-letter-off",
+    name: "한끗 차이",
+    nameEn: "One Letter Off",
+    description:
+      "화이트보드에 적힌 \"디버거\" — 사실 딱 한 글자가 틀렸어요. 원래 단어는? (정답: 햄버거) 매 스텝 모두가 몰래 🔍 글자 짚기 · 📣 정답 외치기 · 🤫 귓속말 힌트 중 하나를 고르고 한꺼번에 공개! 내가 짚은 칸은 나만 알지만 성공·실패는 모두가 알고, 외친 단어는 음성으로 모두에게 들려요 — 틀리면 −1점에 내가 노린 칸까지 들통. 빨리 맞힐수록 높은 점수. 돌아가며 문제를 내는 ✏️ 출제자 모드(너무 쉬워도, 너무 어려워도 손해)까지. 2~6인 · 정답은 서버가 숨겨요 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 6 },
+    playTime: { minMinutes: 8, maxMinutes: 20 },
+    category: "party",
+    thumbnail: { emoji: "🔤", gradient: ["#f5f3ea", "#3b4a63"] },
+    tags: ["단어", "한글", "추리", "동시행동", "숨겨진정보", "출제", "음성", "AI봇"],
+    genres: ["party", "family"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "fog-manor",
     name: "안개 저택 살인사건",
     nameEn: "Fog Manor Murder",

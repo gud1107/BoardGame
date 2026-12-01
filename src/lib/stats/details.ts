@@ -480,6 +480,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🔮 미션 추리 · 🏅 가장 가까움 · 🐑 따라 고침", value: (d) => `${n(d.guessOk)} / ${n(d.guesses)} · ${n(d.closest)} · ${n(d.herdRevised)}` },
     { label: "⚓ 앵커 횟수 · 데려간 사람 · 🎭 큰 거짓말 · 🤝 믿음", value: (d) => `${n(d.anchorTurns)} · ${n(d.anchorSucc)} / ${n(d.anchorFaced)} · ${n(d.bigLies)} · ${n(d.trustWins)}` },
   ],
+  "one-letter-off": [
+    { label: "우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
+    { label: "📣 정답 · ⚡ 1스텝 정답 · 🎯 짚기 전 정답 · ❌ 땡", value: (d) => `${n(d.solves)} · ${n(d.firstStepSolves)} · ${n(d.blindSolves)} · ${n(d.wrongGuesses)}` },
+    { label: "🔍 짚기 성공 / 짚기 · 🤫 귓속말", value: (d) => `${n(d.probeHits)} / ${n(d.probes)} · ${n(d.hints)}` },
+    { label: "✏️ 출제 · 출제 점수 · 골디락스", value: (d) => `${n(d.composed)} · ${n(d.setterPoints)} · ${n(d.goldilocks)}` },
+  ],
   "diamond-duel": [
     { label: "승 · 무 / 최다 득점", value: (d) => `${n(d.gamesWon)} · ${n(d.draws)} / ${n(d.maxRuns)}` },
     { label: "🏏 타율 (안타/타수) · 홈런 · 타점", value: (d) => `${d.ab ? ((d.hits ?? 0) / d.ab).toFixed(3).replace(/^0/, "") : "—"} (${n(d.hits)}/${n(d.ab)}) · ${n(d.hr)} · ${n(d.rbi)}` },

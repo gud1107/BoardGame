@@ -104,6 +104,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "cheat-exam": dynamic(() => import("./cheatExam/CheatExamGame"), { ssr: false }),
   "anchor-drop": dynamic(() => import("./anchorDrop/AnchorDropGame"), { ssr: false }),
   "diamond-duel": dynamic(() => import("./diamondDuel/DiamondDuelGame"), { ssr: false }),
+  "one-letter-off": dynamic(() => import("./oneLetterOff/OneLetterOffGame"), { ssr: false }),
   "fog-manor": dynamic(() => import("./fogManor/FogManorGame"), { ssr: false }),
   "lantern-keepers": dynamic(() => import("./lanternKeepers/LanternKeepersGame"), { ssr: false }),
   "morph-hide": dynamic(() => import("./morphHide/MorphHideGame"), { ssr: false }),

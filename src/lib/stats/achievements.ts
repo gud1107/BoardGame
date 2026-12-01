@@ -627,6 +627,16 @@ const GAME_SPECS: Record<string, Spec[]> = {
     ["closest-15", "🏅", "근접왕", "가장 가까운 추정 누적 15번", 15, k("closest")],
     ["score-80", "🏆", "만선", "한 판 80점 이상", 80, k("maxScore")],
   ],
+  "one-letter-off": [
+    ["win-1", "🔤", "첫 우승", "한 판 우승하기", 1, k("gamesWon")],
+    ["win-10", "🏆", "국어 시간의 왕", "누적 10번 우승", 10, k("gamesWon")],
+    ["solve-30", "📣", "정답 제조기", "정답 누적 30번", 30, k("solves")],
+    ["first-5", "⚡", "보자마자", "1스텝 만에 정답 누적 5번", 5, k("firstStepSolves")],
+    ["blind-10", "🎯", "짚지도 않고", "칸을 짚기 전에 정답 누적 10번", 10, k("blindSolves")],
+    ["nohint-20", "🙉", "귓속말은 필요 없어", "귓속말 없이 정답 누적 20번", 20, k("noHintSolves")],
+    ["probe-30", "🔍", "족집게", "짚기 성공 누적 30번", 30, k("probeHits")],
+    ["gold-5", "✏️", "골디락스 출제자", "3스텝 이후에 풀리는 문제 내기 누적 5번", 5, k("goldilocks")],
+  ],
   "diamond-duel": [
     ["win-1", "⚾", "첫 승", "경기에서 이기기", 1, k("gamesWon")],
     ["win-10", "🏆", "에이스 구단", "누적 10승", 10, k("gamesWon")],

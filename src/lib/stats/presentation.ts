@@ -353,6 +353,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "앵커로 데려간 사람", key: "anchorSucc", unit: "명" },
     { label: "최종 점수", key: "maxScore", unit: "점" },
   ],
+  "one-letter-off": [
+    { label: "정답", key: "solves", unit: "번" },
+    { label: "짚기 성공", key: "probeHits", unit: "번" },
+    { label: "틀린 외침", key: "wrongGuesses", unit: "번" },
+    { label: "최종 점수", key: "maxScore", unit: "점" },
+  ],
   "diamond-duel": [
     { label: "안타", key: "hits", unit: "개" },
     { label: "홈런", key: "hr", unit: "개" },
@@ -687,6 +693,11 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
     { id: "ad-narrow", label: "🎯 좁게 적중", num: "narrowHits", format: "count", unit: "번" },
     { id: "ad-mind", label: "🔮 미션 추리 성공", num: "guessOk", format: "count", unit: "번" },
     { id: "ad-best", label: "⚓ 최고 점수", num: "maxScore", format: "count", unit: "점" },
+  ],
+  "one-letter-off": [
+    { id: "olo-solve", label: "📣 정답", num: "solves", format: "count", unit: "번" },
+    { id: "olo-fast", label: "⚡ 1스텝 정답", num: "firstStepSolves", format: "count", unit: "번" },
+    { id: "olo-win", label: "🔤 우승", num: "gamesWon", format: "count", unit: "번" },
   ],
   "diamond-duel": [
     { id: "dd-hr", label: "🎆 홈런", num: "hr", format: "count", unit: "개" },
