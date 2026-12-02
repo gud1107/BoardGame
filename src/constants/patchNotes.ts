@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.228.0",
+    releaseDate: "2026-12-03",
+    title: "🚪 이상한 복도 — 실제 건물 맵 4종 + 변신 숨바꼭질식 움직임",
+    changes: [
+      { game: "strange-corridor", type: "FEAT", desc: "🏢 복도가 판마다 오피스·병원 병동·학교·호텔 중 하나로 — 카펫·인조석·다마스크 벽지·핸드레일·엘리베이터 홀까지 건물마다 달라요" },
+      { game: "strange-corridor", type: "IMPROVE", desc: "✨ 문틀·레버 손잡이·번호판, 진짜 같은 시계·소화기·자판기·액자, 창밖 밤 도시와 은은한 조명 반사로 화질을 높였어요" },
+      { game: "strange-corridor", type: "FEAT", desc: "🕹️ 변신 숨바꼭질처럼 부드러운 시점 · Space 점프 · 우클릭 마우스 시점 · 휠 줌 · 바닥 눌러 이동 · R 뒤돌기" },
+    ],
+  },
+  {
     version: "v1.227.0",
     releaseDate: "2026-12-02",
     title: "🔈 앱처럼 — 메뉴 효과음",

@@ -1,24 +1,47 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import { AdaptiveResolution } from "@/games/shared/three/sceneFx";
+import { AdaptiveResolution, PostFx, StudioEnvironment } from "@/games/shared/three/sceneFx";
 import { resolveLook } from "@/games/shared/three/SeatedPerson";
-import VrmBody, { addWalk, setBone, BODY } from "@/games/shared/three/VrmBody";
+import VrmBody, { addCrouch, addWalk, setBone, BODY } from "@/games/shared/three/VrmBody";
 import { useMyCharacter } from "@/lib/character/myCharacter";
 import { emojiTexture, FONTS, paintedTexture } from "@/games/shared/three/tableKit";
-import { CORRIDOR_H, CORRIDOR_LEN, CORRIDOR_W, type ShownProp } from "../engine";
+import { CORRIDOR_H, CORRIDOR_LEN, CORRIDOR_W, floorOf, THEME_INFO, type CorridorTheme, type ShownProp } from "../engine";
+import {
+  brushedTexture,
+  ceilingTexture,
+  clockTexture,
+  exitSignTexture,
+  FLOOR_TILE_M,
+  floorSignTexture,
+  floorTexture,
+  louverTexture,
+  nightCityTexture,
+  paintingTexture,
+  plateTexture,
+  posterTexture,
+  stainTexture,
+  vendingTexture,
+  wainscotTexture,
+  WALL_TILE_M,
+  wallTexture,
+  woodTexture,
+} from "./corridorTextures";
 
 /**
- * 이상한 복도 3D (rulebook §7). A long night corridor lit by four
- * fluorescent panels. The player walks it freely — WASD / arrow keys (Shift
- * to hurry) or the on-screen stick — and drags to look around; each new
- * corridor puts them back at the entrance. The default view sits over the
- * shoulder of the player's own profile VRM (like 변신 숨바꼭질); 👁️ switches
- * to first-person eyes. Every prop is tappable — a missing
- * prop leaves an invisible hit box where it used to be. Lint: per-frame
- * camera / light mutation lives in plain functions outside components.
+ * 이상한 복도 3D (rulebook §7). A night corridor inside one of four real-world
+ * buildings (office / hospital ward / school / hotel — picked from the seed):
+ * textured floors, painted walls, T-bar ceilings, recessed lights, framed doors
+ * with number plates, an elevator lobby behind you and a city outside the end
+ * window. The player walks it like 변신 숨바꼭질: the look follows the input with
+ * an exponential ease, the camera pivot trails the body, Space jumps, right-click
+ * locks the mouse (left-click then picks whatever the crosshair is on), the wheel
+ * zooms, tapping the floor walks there, R turns around. 👁️ switches to
+ * first-person eyes. Every prop is tappable — a missing prop leaves an
+ * invisible hit box where it used to be. Lint: per-frame camera / light
+ * mutation lives in plain functions outside components.
  *
  * World: x across (left wall −W/2), y up, z = −distance down the hall.
  */
@@ -36,6 +59,8 @@ export interface CorridorSceneProps {
   onPick: ((id: string) => void) | null;
   /** Viewer's seat — picks the default look when no profile character is set. */
   seat: number;
+  /** Which building this game's corridor is in. */
+  theme: CorridorTheme;
 }
 
 const W2 = CORRIDOR_W / 2;
@@ -43,23 +68,59 @@ const START_Z = 0.6;
 const BODY_R = 0.28;
 const WALK_SPEED = 1.9;
 const RUN_SPEED = 3.4;
-/** The wall behind the entrance (a small vestibule so the 3rd-person camera fits behind you). */
+const JUMP_V = 4.4;
+const GRAVITY = 14;
+/** The wall behind the entrance (an elevator lobby so the 3rd-person camera fits behind you). */
 const BACK_Z = 2.8;
 /** Head-bone height of the player's VRM. */
 const HEAD_Y = 1.42;
-const CAM_DIST = 2.1;
-const CAM_SHOULDER = 0.42;
+const EYE_Y = HEAD_Y + 0.14;
+const CAM_DIST = 2.5;
+const CAM_SHOULDER = 0.48;
 const CAM_PAD = 0.14;
+const LOOK_X = 0.0032;
+const LOOK_Y = 0.0026;
 
 export type CorridorCam = "third" | "first";
 const CAM_KEY = "strange-corridor:cam";
+
+/* ── per-building look ─────────────────────────────────────────────── */
+
+interface ThemeLook {
+  /** Colour of the fluorescent / LED light. */
+  light: string;
+  lightPower: number;
+  fog: string;
+  ambient: string;
+  floorRough: number;
+  /** Baseboard / skirting colour. */
+  skirting: string;
+  casing: string;
+  casingMetal: number;
+  handle: string;
+  plate: "metal" | "brass" | "school" | "white";
+  /** Height of the lower-wall finish (0 = none). */
+  wainscot: number;
+}
+
+const LOOKS: Record<CorridorTheme, ThemeLook> = {
+  office: { light: "#eef3ff", lightPower: 1, fog: "#06070a", ambient: "#dbe4f5", floorRough: 0.95, skirting: "#5b6068", casing: "#8b9097", casingMetal: 0.55, handle: "#c4c8cc", plate: "metal", wainscot: 0 },
+  hospital: { light: "#f2fbff", lightPower: 1.08, fog: "#050807", ambient: "#dff5ee", floorRough: 0.22, skirting: "#7aa293", casing: "#e2e8e5", casingMetal: 0.1, handle: "#c9cdd1", plate: "white", wainscot: 0.2 },
+  school: { light: "#f3ffe6", lightPower: 0.95, fog: "#070806", ambient: "#eef7d8", floorRough: 0.3, skirting: "#3b2a1c", casing: "#5a3a22", casingMetal: 0, handle: "#b8bcc0", plate: "school", wainscot: 1.0 },
+  hotel: { light: "#ffd39a", lightPower: 0.82, fog: "#0a0604", ambient: "#ffe2bd", floorRough: 0.98, skirting: "#24160d", casing: "#2b1b12", casingMetal: 0, handle: "#caa255", plate: "brass", wainscot: 0.9 },
+};
+
+/** Layout default colours — an untouched prop takes the building's own finish instead. */
+const LAMP_DEFAULT = "#f0fdf4";
+const CLOCK_DEFAULT = "#e7e5e4";
+const WINDOW_DEFAULT = "#1e293b";
 
 /** Where a prop sits and which way it faces. */
 function placement(p: ShownProp): { pos: [number, number, number]; rotY: number; rotX: number } {
   const z = -p.z;
   if (p.side === "L") return { pos: [-W2 + 0.04, p.y, z], rotY: Math.PI / 2, rotX: 0 };
   if (p.side === "R") return { pos: [W2 - 0.04, p.y, z], rotY: -Math.PI / 2, rotX: 0 };
-  if (p.side === "E") return { pos: [p.kind === "figure" ? 0.4 : p.kind === "exitSign" ? 0 : 0, p.y, p.kind === "figure" ? z : -CORRIDOR_LEN + 0.04], rotY: 0, rotX: 0 };
+  if (p.side === "E") return { pos: [p.kind === "figure" ? 0.4 : 0, p.y, p.kind === "figure" ? z : -CORRIDOR_LEN + 0.04], rotY: 0, rotX: 0 };
   if (p.side === "C") return { pos: [0, p.y, z], rotY: 0, rotX: Math.PI / 2 };
   return { pos: [0.3, 0.006, z], rotY: 0, rotX: -Math.PI / 2 };
 }
@@ -75,10 +136,14 @@ function Pic({ icon, w, h, z = 0.03 }: { icon: string; w: number; h: number; z?:
   );
 }
 
-/** Plain painted text (door numbers, poster captions, the exit sign). */
-function textTexture(text: string, fg: string) {
-  return paintedTexture(`corridor-text:${text}:${fg}`, 256, 64, (ctx, w, h) => {
+/** Plain painted text (wall signs). */
+function textTexture(text: string, fg: string, bg = "") {
+  return paintedTexture(`corridor-text:${text}:${fg}:${bg}`, 256, 64, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
+    if (bg) {
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+    }
     ctx.fillStyle = fg;
     ctx.font = `800 40px ${FONTS.text}`;
     ctx.textAlign = "center";
@@ -87,168 +152,546 @@ function textTexture(text: string, fg: string) {
   });
 }
 
-function Label({ text, color, w, y = 0, z = 0.04 }: { text: string; color: string; w: number; y?: number; z?: number }) {
+/** A thin box — the building block of frames, rails and trims. */
+function Slab({ size, pos, color, rough = 0.6, metal = 0, map, rot }: { size: [number, number, number]; pos: [number, number, number]; color: string; rough?: number; metal?: number; map?: THREE.Texture; rot?: [number, number, number] }) {
   return (
-    <mesh position={[0, y, z]}>
-      <planeGeometry args={[w, w / 4]} />
-      <meshBasicMaterial map={textTexture(text, color)} transparent toneMapped={false} />
+    <mesh position={pos} rotation={rot}>
+      <boxGeometry args={size} />
+      <meshStandardMaterial color={color} roughness={rough} metalness={metal} map={map} />
     </mesh>
   );
 }
 
-/** The prop's body — simple shapes, coloured by `p.color`. */
-function Body({ p }: { p: ShownProp }) {
+/* ── props ─────────────────────────────────────────────────────────── */
+
+function Door({ p, theme }: { p: ShownProp; theme: CorridorTheme }) {
+  const L = LOOKS[theme];
   const c = p.color;
-  switch (p.kind) {
-    case "door":
-      return (
-        <group>
-          <mesh position={[0, 0, 0.03]}>
-            <boxGeometry args={[p.w, p.h, 0.06]} />
-            <meshStandardMaterial color={c} roughness={0.7} />
+  const w = p.w;
+  const h = p.h;
+  const wood = theme !== "hospital" ? woodTexture() : undefined;
+  const post = 0.07;
+  const metal = { color: L.handle, metalness: 0.85, roughness: 0.28 };
+  return (
+    <group>
+      {/* casing */}
+      <Slab size={[post, h + post, 0.06]} pos={[-w / 2 - post / 2 + 0.02, post / 2, 0.03]} color={L.casing} metal={L.casingMetal} rough={0.45} />
+      <Slab size={[post, h + post, 0.06]} pos={[w / 2 + post / 2 - 0.02, post / 2, 0.03]} color={L.casing} metal={L.casingMetal} rough={0.45} />
+      <Slab size={[w + post * 2 - 0.04, post, 0.06]} pos={[0, h / 2 + post / 2, 0.03]} color={L.casing} metal={L.casingMetal} rough={0.45} />
+      {/* leaf */}
+      <mesh position={[0, -0.01, 0.025]}>
+        <boxGeometry args={[w - 0.04, h - 0.02, 0.045]} />
+        <meshStandardMaterial color={c} roughness={theme === "hospital" ? 0.42 : 0.55} map={wood} />
+      </mesh>
+      {theme === "office" && <Glass w={0.14} h={0.95} pos={[-0.26, 0.2, 0.05]} frame={L.casing} />}
+      {theme === "hospital" && (
+        <>
+          <Glass w={0.36} h={0.5} pos={[0, 0.38, 0.05]} frame="#cbd5d1" wired />
+          <mesh position={[0, -h / 2 + 0.16, 0.049]}>
+            <planeGeometry args={[w - 0.1, 0.26]} />
+            <meshStandardMaterial map={brushedTexture()} metalness={0.8} roughness={0.35} />
           </mesh>
-          <mesh position={[0.36, -0.05, 0.08]}>
-            <sphereGeometry args={[0.045, 10, 8]} />
-            <meshStandardMaterial color="#d6d3d1" metalness={0.8} roughness={0.3} />
+        </>
+      )}
+      {theme === "school" &&
+        [0, 1].map((r) =>
+          [0, 1, 2].map((k) => <Glass key={`${r}-${k}`} w={0.25} h={0.3} pos={[-0.29 + k * 0.29, 0.62 - r * 0.34, 0.05]} frame={L.casing} />),
+        )}
+      {theme === "hotel" && (
+        <>
+          {[0.42, -0.42].map((y) => (
+            <group key={y} position={[0, y, 0.05]}>
+              <Slab size={[w - 0.28, 0.7, 0.012]} pos={[0, 0, 0]} color={c} rough={0.5} map={wood} />
+              <Slab size={[w - 0.22, 0.03, 0.02]} pos={[0, 0.37, 0]} color="#1a0f08" />
+              <Slab size={[w - 0.22, 0.03, 0.02]} pos={[0, -0.37, 0]} color="#1a0f08" />
+            </group>
+          ))}
+          <mesh position={[0, 0.5, 0.05]} rotation-x={Math.PI / 2}>
+            <cylinderGeometry args={[0.012, 0.012, 0.01, 12]} />
+            <meshStandardMaterial {...metal} />
           </mesh>
-          <mesh position={[0, 0.7, 0.065]}>
-            <planeGeometry args={[0.42, 0.16]} />
-            <meshStandardMaterial color="#e7e5e4" />
+          {/* card lock */}
+          <Slab size={[0.07, 0.16, 0.025]} pos={[0.36, 0.1, 0.06]} color="#1f2937" rough={0.3} />
+          <mesh position={[0.36, 0.15, 0.074]}>
+            <circleGeometry args={[0.006, 8]} />
+            <meshBasicMaterial color="#22c55e" toneMapped={false} />
           </mesh>
-          {p.label && <Label text={p.label} color="#111" w={0.4} y={0.7} z={0.07} />}
-        </group>
-      );
-    case "painting":
-    case "poster":
-      return (
-        <group>
-          <mesh position={[0, 0, 0.02]}>
-            <boxGeometry args={[p.w, p.h, 0.04]} />
-            <meshStandardMaterial color={c} roughness={0.6} />
-          </mesh>
-          <Pic icon={p.icon} w={p.w * 0.8} h={p.h * 0.7} z={0.045} />
-          {p.label && <Label text={p.label} color="#111" w={p.w * 0.9} y={-p.h * 0.36} z={0.046} />}
-        </group>
-      );
-    case "clock":
-      return (
-        <group>
-          <mesh position={[0, 0, 0.02]} rotation-x={Math.PI / 2}>
-            <cylinderGeometry args={[p.w / 2, p.w / 2, 0.05, 24]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
-          <Pic icon={p.icon} w={p.w * 0.9} h={p.h * 0.9} z={0.05} />
-        </group>
-      );
-    case "extinguisher":
-      return (
-        <mesh position={[0, 0, 0.14]}>
-          <cylinderGeometry args={[p.w / 2, p.w / 2, p.h, 14]} />
-          <meshStandardMaterial color={c} roughness={0.4} />
+        </>
+      )}
+      {/* lever handle */}
+      <mesh position={[0.37, -0.05, 0.06]} rotation-x={Math.PI / 2}>
+        <cylinderGeometry args={[0.028, 0.028, 0.02, 16]} />
+        <meshStandardMaterial {...metal} />
+      </mesh>
+      <mesh position={[0.31, -0.05, 0.1]} rotation-z={Math.PI / 2}>
+        <capsuleGeometry args={[0.012, 0.12, 4, 8]} />
+        <meshStandardMaterial {...metal} />
+      </mesh>
+      {/* number plate */}
+      {p.label && (
+        <mesh position={[0, theme === "hotel" ? 0.02 : 0.78, 0.052]}>
+          <planeGeometry args={[0.3, 0.11]} />
+          <meshStandardMaterial map={plateTexture(p.label, L.plate)} roughness={0.35} metalness={L.plate === "brass" ? 0.6 : 0.2} />
         </mesh>
-      );
-    case "plant":
-      return (
-        <group position={[0, 0, 0.3]}>
-          <mesh position={[0, -0.25, 0]}>
-            <cylinderGeometry args={[0.18, 0.14, 0.4, 12]} />
-            <meshStandardMaterial color="#7c2d12" />
-          </mesh>
-          <mesh position={[0, 0.15, 0]}>
-            <sphereGeometry args={[0.3, 12, 10]} />
-            <meshStandardMaterial color={c} roughness={0.9} />
-          </mesh>
-        </group>
-      );
-    case "vending":
-      return (
-        <group position={[0, 0, 0.35]}>
+      )}
+      {/* school: a class sign sticking out over the door, readable from down the hall */}
+      {theme === "school" && p.label && (
+        <group position={[0, h / 2 + 0.2, 0.2]} rotation-y={Math.PI / 2}>
           <mesh>
-            <boxGeometry args={[p.w, p.h, 0.7]} />
-            <meshStandardMaterial color={c} roughness={0.5} />
+            <boxGeometry args={[0.36, 0.13, 0.015]} />
+            <meshStandardMaterial color="#f8fafc" />
           </mesh>
-          <mesh position={[-0.1, 0.25, 0.36]}>
-            <planeGeometry args={[0.55, 0.9]} />
-            <meshStandardMaterial color="#e0f2fe" emissive="#7dd3fc" emissiveIntensity={0.9} />
-          </mesh>
-          <group position={[-0.1, 0.25, 0.37]}>
-            <Pic icon={p.icon} w={0.3} h={0.3} z={0} />
-          </group>
-        </group>
-      );
-    case "bench":
-      return (
-        <mesh position={[0, 0, 0.3]}>
-          <boxGeometry args={[p.w, 0.12, 0.45]} />
-          <meshStandardMaterial color={c} roughness={0.8} />
-        </mesh>
-      );
-    case "cctv":
-      return (
-        <group rotation-x={-Math.PI / 2}>
-          <mesh position={[0, -0.12, 0]} rotation-x={0.4}>
-            <boxGeometry args={[0.16, 0.12, 0.32]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
-          <mesh position={[0, -0.16, 0.17]}>
-            <sphereGeometry args={[0.025, 8, 6]} />
-            <meshBasicMaterial color="#ef4444" toneMapped={false} />
-          </mesh>
-        </group>
-      );
-    case "lamp":
-      return (
-        <mesh>
-          <boxGeometry args={[p.w, p.h, 0.05]} />
-          <meshStandardMaterial color={c} emissive={c} emissiveIntensity={1.6} toneMapped={false} />
-        </mesh>
-      );
-    case "exitSign":
-      return (
-        <group>
-          <mesh>
-            <boxGeometry args={[p.w, p.h, 0.06]} />
-            <meshStandardMaterial color={c} emissive={c} emissiveIntensity={1.4} toneMapped={false} />
-          </mesh>
-          {p.label && <Label text={`🏃 ${p.label}`} color="#ffffff" w={p.w * 0.95} z={0.035} />}
-        </group>
-      );
-    case "window":
-      return (
-        <group>
-          <mesh position={[0, 0, 0.01]}>
-            <boxGeometry args={[p.w + 0.1, p.h + 0.1, 0.03]} />
-            <meshStandardMaterial color="#d6d3d1" />
-          </mesh>
-          <mesh position={[0, 0, 0.03]}>
-            <planeGeometry args={[p.w, p.h]} />
-            <meshStandardMaterial color={c} emissive="#0f172a" emissiveIntensity={0.6} />
-          </mesh>
-          <Pic icon={p.icon} w={0.45} h={0.45} z={0.04} />
-        </group>
-      );
-    case "figure":
-      return (
-        <group>
-          <mesh>
-            <capsuleGeometry args={[0.22, 1.25, 6, 12]} />
-            <meshBasicMaterial color={c} />
-          </mesh>
-          <mesh position={[0, 0.98, 0]}>
-            <sphereGeometry args={[0.2, 12, 10]} />
-            <meshBasicMaterial color={c} />
-          </mesh>
-          {[-0.07, 0.07].map((x) => (
-            <mesh key={x} position={[x, 1.0, 0.19]}>
-              <sphereGeometry args={[0.025, 8, 6]} />
-              <meshBasicMaterial color="#f87171" toneMapped={false} />
+          {[0.0081, -0.0081].map((z) => (
+            <mesh key={z} position={[0, 0, z]} rotation-y={z < 0 ? Math.PI : 0}>
+              <planeGeometry args={[0.35, 0.12]} />
+              <meshBasicMaterial map={plateTexture(p.label!, "school")} toneMapped={false} />
             </mesh>
           ))}
+          <Slab size={[0.02, 0.02, 0.2]} pos={[0, 0.07, 0]} color="#64748b" rot={[0, Math.PI / 2, 0]} />
         </group>
+      )}
+    </group>
+  );
+}
+
+function Glass({ w, h, pos, frame, wired }: { w: number; h: number; pos: [number, number, number]; frame: string; wired?: boolean }) {
+  return (
+    <group position={pos}>
+      <Slab size={[w + 0.04, h + 0.04, 0.012]} pos={[0, 0, -0.004]} color={frame} rough={0.5} />
+      <mesh position={[0, 0, 0.004]}>
+        <planeGeometry args={[w, h]} />
+        <meshStandardMaterial color="#0a1216" roughness={0.04} metalness={0.6} map={wired ? wiredGlass() : undefined} />
+      </mesh>
+    </group>
+  );
+}
+
+function wiredGlass() {
+  return paintedTexture("corridor-wired-glass", 64, 64, (ctx, w, h) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(110,120,130,0.9)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= w; i += 12) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, h);
+      ctx.moveTo(0, i);
+      ctx.lineTo(w, i);
+      ctx.stroke();
+    }
+  });
+}
+
+function Painting({ p }: { p: ShownProp }) {
+  const gold = p.color === "#a16207";
+  const fw = 0.07;
+  const mat = { color: gold ? "#b48a3a" : p.color, roughness: gold ? 0.32 : 0.5, metalness: gold ? 0.75 : 0.1 };
+  return (
+    <group>
+      {[
+        [0, p.h / 2 - fw / 2, p.w, fw],
+        [0, -p.h / 2 + fw / 2, p.w, fw],
+        [-p.w / 2 + fw / 2, 0, fw, p.h],
+        [p.w / 2 - fw / 2, 0, fw, p.h],
+      ].map(([x, y, w, h], i) => (
+        <mesh key={i} position={[x, y, 0.035]}>
+          <boxGeometry args={[w, h, 0.05]} />
+          <meshStandardMaterial {...mat} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0, 0.015]}>
+        <planeGeometry args={[p.w - fw, p.h - fw]} />
+        <meshStandardMaterial color="#efe9dc" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 0, 0.02]}>
+        <planeGeometry args={[p.w - fw - 0.1, p.h - fw - 0.08]} />
+        <meshStandardMaterial map={paintingTexture(p.icon)} roughness={0.45} />
+      </mesh>
+    </group>
+  );
+}
+
+function Clock({ p }: { p: ShownProp }) {
+  const r = p.w / 2;
+  const rim = p.color === CLOCK_DEFAULT ? "#2a2a2c" : p.color;
+  return (
+    <group>
+      <mesh position={[0, 0, 0.025]} rotation-x={Math.PI / 2}>
+        <cylinderGeometry args={[r, r, 0.05, 40]} />
+        <meshStandardMaterial color={rim} roughness={0.35} />
+      </mesh>
+      <mesh position={[0, 0, 0.0505]}>
+        <circleGeometry args={[r - 0.025, 40]} />
+        <meshStandardMaterial map={clockTexture(p.icon)} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0, 0.055]}>
+        <circleGeometry args={[r - 0.02, 40]} />
+        <meshStandardMaterial color="#ffffff" transparent opacity={0.12} roughness={0.03} metalness={0.2} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function Extinguisher({ p }: { p: ShownProp }) {
+  const c = p.color;
+  return (
+    <group position={[0, 0, 0.12]}>
+      <mesh position={[0, -0.06, 0]}>
+        <cylinderGeometry args={[0.085, 0.085, 0.46, 24]} />
+        <meshStandardMaterial color={c} roughness={0.28} metalness={0.15} />
+      </mesh>
+      <mesh position={[0, 0.17, 0]} scale={[1, 0.55, 1]}>
+        <sphereGeometry args={[0.085, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color={c} roughness={0.28} metalness={0.15} />
+      </mesh>
+      {/* label band */}
+      <mesh position={[0, -0.04, 0]}>
+        <cylinderGeometry args={[0.0865, 0.0865, 0.16, 24, 1, true, -0.9, 1.8]} />
+        <meshStandardMaterial color="#f5f5f4" roughness={0.6} />
+      </mesh>
+      <Slab size={[0.05, 0.07, 0.05]} pos={[0, 0.24, 0]} color="#1c1c1c" rough={0.4} metal={0.5} />
+      <Slab size={[0.16, 0.02, 0.03]} pos={[0.04, 0.29, 0]} color="#2b2b2b" rough={0.4} metal={0.6} rot={[0, 0, -0.15]} />
+      <mesh position={[-0.035, 0.23, 0.03]} rotation-x={Math.PI / 2}>
+        <cylinderGeometry args={[0.02, 0.02, 0.012, 14]} />
+        <meshStandardMaterial color="#e5e5e5" metalness={0.6} roughness={0.3} />
+      </mesh>
+      {/* hose */}
+      <mesh position={[0.07, 0.03, 0.04]} rotation-z={0.15}>
+        <torusGeometry args={[0.16, 0.011, 6, 18, Math.PI * 0.9]} />
+        <meshStandardMaterial color="#111" roughness={0.7} />
+      </mesh>
+      {/* floor stand */}
+      <mesh position={[0, -0.34, 0]}>
+        <cylinderGeometry args={[0.12, 0.13, 0.05, 20]} />
+        <meshStandardMaterial color="#3f3f46" roughness={0.6} metalness={0.4} />
+      </mesh>
+      {/* 소화기 sign on the wall */}
+      <group position={[0, 0.62, -0.115]}>
+        <mesh>
+          <planeGeometry args={[0.36, 0.1]} />
+          <meshBasicMaterial map={textTexture("소화기", "#ffffff", "#c81e1e")} toneMapped={false} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+const LEAVES = Array.from({ length: 11 }, (_, i) => {
+  const a = (i / 11) * Math.PI * 2 + (i % 3) * 0.4;
+  return { a, tilt: 0.12 + ((i * 37) % 10) / 40, len: 0.32 + ((i * 53) % 10) / 40 };
+});
+
+function Plant({ p }: { p: ShownProp }) {
+  return (
+    <group position={[0, 0, 0.3]}>
+      <mesh position={[0, -0.24, 0]}>
+        <cylinderGeometry args={[0.19, 0.14, 0.42, 28]} />
+        <meshStandardMaterial color="#e8e2d6" roughness={0.35} />
+      </mesh>
+      <mesh position={[0, -0.03, 0]} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[0.185, 0.012, 8, 28]} />
+        <meshStandardMaterial color="#d6cfc1" roughness={0.35} />
+      </mesh>
+      <mesh position={[0, -0.04, 0]} rotation-x={-Math.PI / 2}>
+        <circleGeometry args={[0.18, 24]} />
+        <meshStandardMaterial color="#2b1d12" roughness={1} />
+      </mesh>
+      {LEAVES.map((l, i) => (
+        <group key={i} position={[0, -0.04, 0]} rotation={[Math.sin(l.a) * l.tilt, 0, Math.cos(l.a) * l.tilt]}>
+          <mesh position={[0, l.len, 0]} rotation-y={l.a} scale={[0.055, l.len, 0.012]}>
+            <sphereGeometry args={[1, 10, 8]} />
+            <meshStandardMaterial color={p.color} roughness={0.55} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Vending({ p }: { p: ShownProp }) {
+  const w = p.w;
+  const h = p.h;
+  return (
+    <group position={[0, 0, 0.35]}>
+      <mesh>
+        <boxGeometry args={[w, h, 0.7]} />
+        <meshStandardMaterial color={p.color} roughness={0.3} metalness={0.35} />
+      </mesh>
+      {/* lit product window */}
+      <mesh position={[-0.1, 0.22, 0.351]}>
+        <planeGeometry args={[0.6, 1.08]} />
+        <meshBasicMaterial map={vendingTexture()} color="#e6eef3" toneMapped={false} />
+      </mesh>
+      <mesh position={[-0.1, 0.22, 0.356]}>
+        <planeGeometry args={[0.62, 1.1]} />
+        <meshStandardMaterial color="#ffffff" transparent opacity={0.1} roughness={0.02} metalness={0.3} depthWrite={false} />
+      </mesh>
+      {/* header band */}
+      <mesh position={[0, h / 2 - 0.11, 0.352]}>
+        <planeGeometry args={[w - 0.06, 0.16]} />
+        <meshBasicMaterial color="#f8fafc" toneMapped={false} />
+      </mesh>
+      <group position={[-0.25, h / 2 - 0.11, 0.354]}>
+        <Pic icon={p.icon} w={0.14} h={0.14} z={0} />
+      </group>
+      <mesh position={[0.08, h / 2 - 0.11, 0.354]}>
+        <planeGeometry args={[0.44, 0.11]} />
+        <meshBasicMaterial map={textTexture("COLD DRINKS", "#0f172a")} transparent toneMapped={false} />
+      </mesh>
+      {/* control column */}
+      <mesh position={[0.32, 0.22, 0.352]}>
+        <planeGeometry args={[0.18, 1.08]} />
+        <meshStandardMaterial color="#1f2937" roughness={0.4} />
+      </mesh>
+      {Array.from({ length: 6 }, (_, i) => (
+        <mesh key={i} position={[0.32, 0.6 - i * 0.07, 0.356]}>
+          <planeGeometry args={[0.1, 0.04]} />
+          <meshBasicMaterial color={i === 2 ? "#22c55e" : "#e2e8f0"} toneMapped={false} />
+        </mesh>
+      ))}
+      <mesh position={[0.32, 0.05, 0.356]}>
+        <planeGeometry args={[0.1, 0.06]} />
+        <meshBasicMaterial color="#ef4444" toneMapped={false} />
+      </mesh>
+      <Slab size={[0.02, 0.07, 0.01]} pos={[0.32, -0.08, 0.356]} color="#9ca3af" metal={0.8} rough={0.3} />
+      {/* dispensing bay */}
+      <mesh position={[-0.05, -0.68, 0.352]}>
+        <planeGeometry args={[0.62, 0.2]} />
+        <meshStandardMaterial color="#09090b" roughness={0.8} />
+      </mesh>
+      <Slab size={[0.64, 0.03, 0.04]} pos={[-0.05, -0.57, 0.35]} color="#111827" rough={0.4} />
+      <Slab size={[w + 0.02, 0.08, 0.72]} pos={[0, -h / 2 + 0.04, 0]} color="#111827" rough={0.6} />
+    </group>
+  );
+}
+
+function Bench({ p }: { p: ShownProp }) {
+  const wood = woodTexture();
+  return (
+    <group position={[0, 0, 0.3]}>
+      {[-0.13, 0, 0.13].map((z) => (
+        <mesh key={z} position={[0, 0.2, z]}>
+          <boxGeometry args={[p.w, 0.035, 0.11]} />
+          <meshStandardMaterial color={p.color} map={wood} roughness={0.55} />
+        </mesh>
+      ))}
+      {[-p.w / 2 + 0.14, p.w / 2 - 0.14].map((x) => (
+        <group key={x} position={[x, 0, 0]}>
+          <Slab size={[0.04, 0.43, 0.04]} pos={[0, -0.03, 0.15]} color="#2f3237" metal={0.7} rough={0.35} />
+          <Slab size={[0.04, 0.43, 0.04]} pos={[0, -0.03, -0.15]} color="#2f3237" metal={0.7} rough={0.35} />
+          <Slab size={[0.04, 0.04, 0.38]} pos={[0, 0.17, 0]} color="#2f3237" metal={0.7} rough={0.35} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Cctv({ p }: { p: ShownProp }) {
+  // world-aligned frame (undo the ceiling placement's x-rotation); the ceiling is at +0.25
+  return (
+    <group rotation-x={-Math.PI / 2}>
+      <mesh position={[0, 0.235, 0]}>
+        <cylinderGeometry args={[0.07, 0.07, 0.03, 20]} />
+        <meshStandardMaterial color="#e5e7eb" roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0.15, 0]}>
+        <cylinderGeometry args={[0.018, 0.018, 0.16, 10]} />
+        <meshStandardMaterial color="#d1d5db" metalness={0.5} roughness={0.35} />
+      </mesh>
+      <group position={[0, 0.06, 0.02]} rotation-x={-0.35}>
+        <mesh rotation-x={Math.PI / 2}>
+          <cylinderGeometry args={[0.055, 0.06, 0.26, 20]} />
+          <meshStandardMaterial color={p.color} roughness={0.35} metalness={0.2} />
+        </mesh>
+        <Slab size={[0.15, 0.015, 0.3]} pos={[0, 0.065, 0.02]} color={p.color} rough={0.35} />
+        <mesh position={[0, 0, 0.131]}>
+          <circleGeometry args={[0.04, 20]} />
+          <meshStandardMaterial color="#020617" roughness={0.05} metalness={0.8} />
+        </mesh>
+        <mesh position={[0.035, -0.035, 0.132]}>
+          <sphereGeometry args={[0.007, 8, 6]} />
+          <meshBasicMaterial color="#ef4444" toneMapped={false} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+function Lamp({ p, theme }: { p: ShownProp; theme: CorridorTheme }) {
+  const c = p.color === LAMP_DEFAULT ? LOOKS[theme].light : p.color;
+  // local frame: x across, y along the hall, +z points down into the hall
+  if (theme === "school") {
+    return (
+      <group>
+        <Slab size={[p.w + 0.05, 0.14, 0.06]} pos={[0, 0, 0.03]} color="#f1f5f9" rough={0.5} />
+        {[-0.035, 0.035].map((y) => (
+          <mesh key={y} position={[0, y, 0.075]} rotation-z={Math.PI / 2}>
+            <cylinderGeometry args={[0.016, 0.016, p.w - 0.08, 10]} />
+            <meshStandardMaterial color={c} emissive={c} emissiveIntensity={2.4} toneMapped={false} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+  if (theme === "hotel") {
+    return (
+      <group>
+        {[-0.3, 0.3].map((x) => (
+          <group key={x} position={[x, 0, 0]}>
+            <mesh position={[0, 0, 0.012]} rotation-x={Math.PI / 2}>
+              <cylinderGeometry args={[0.13, 0.13, 0.025, 28]} />
+              <meshStandardMaterial color="#b08a45" metalness={0.8} roughness={0.3} />
+            </mesh>
+            <mesh position={[0, 0, 0.026]} scale={[1, 1, 0.45]}>
+              <sphereGeometry args={[0.11, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshStandardMaterial color={c} emissive={c} emissiveIntensity={1.8} toneMapped={false} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    );
+  }
+  // office / hospital: recessed troffer with a louvred diffuser
+  return (
+    <group>
+      <Slab size={[p.w + 0.06, 0.36, 0.02]} pos={[0, 0, 0.004]} color="#d4d6d8" metal={0.4} rough={0.4} />
+      <mesh position={[0, 0, 0.016]}>
+        <planeGeometry args={[p.w - 0.02, 0.28]} />
+        <meshStandardMaterial color={c} emissive={c} emissiveIntensity={1.9} emissiveMap={louverTexture()} map={louverTexture()} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function ExitSign({ p }: { p: ShownProp }) {
+  return (
+    <group>
+      <Slab size={[p.w + 0.04, p.h + 0.04, 0.07]} pos={[0, 0, 0.035]} color="#e5e7eb" rough={0.5} />
+      <mesh position={[0, 0, 0.071]}>
+        <planeGeometry args={[p.w, p.h]} />
+        <meshBasicMaterial map={exitSignTexture(p.label ?? "비상구", p.color)} toneMapped={false} />
+      </mesh>
+      <pointLight position={[0, -0.1, 0.4]} color={p.color} intensity={0.9} distance={3.2} decay={1.6} />
+    </group>
+  );
+}
+
+function Window({ p }: { p: ShownProp }) {
+  const tint = p.color === WINDOW_DEFAULT ? "#c3ccd9" : p.color;
+  const f = "#c8ccd0";
+  return (
+    <group>
+      <Slab size={[p.w + 0.12, 0.06, 0.06]} pos={[0, p.h / 2 + 0.03, 0.03]} color={f} metal={0.6} rough={0.35} />
+      <Slab size={[p.w + 0.24, 0.05, 0.18]} pos={[0, -p.h / 2 - 0.025, 0.09]} color="#e7e5e4" rough={0.5} />
+      <Slab size={[0.06, p.h, 0.06]} pos={[-p.w / 2 - 0.03, 0, 0.03]} color={f} metal={0.6} rough={0.35} />
+      <Slab size={[0.06, p.h, 0.06]} pos={[p.w / 2 + 0.03, 0, 0.03]} color={f} metal={0.6} rough={0.35} />
+      <Slab size={[0.04, p.h, 0.05]} pos={[0, 0, 0.035]} color={f} metal={0.6} rough={0.35} />
+      <mesh position={[0, 0, 0.012]}>
+        <planeGeometry args={[p.w, p.h]} />
+        <meshBasicMaterial map={nightCityTexture()} color={tint} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0, 0.02]}>
+        <planeGeometry args={[p.w, p.h]} />
+        <meshStandardMaterial color="#ffffff" transparent opacity={0.1} roughness={0.02} metalness={0.4} depthWrite={false} />
+      </mesh>
+      {p.icon !== "🌙" && <Pic icon={p.icon} w={0.5} h={0.5} z={0.025} />}
+    </group>
+  );
+}
+
+function Figure({ p }: { p: ShownProp }) {
+  const m = <meshStandardMaterial color={p.color} roughness={1} />;
+  return (
+    <group position={[0, -0.9, 0]}>
+      {[-0.1, 0.1].map((x) => (
+        <mesh key={x} position={[x, 0.42, 0]}>
+          <capsuleGeometry args={[0.075, 0.7, 4, 10]} />
+          {m}
+        </mesh>
+      ))}
+      <mesh position={[0, 1.15, 0]} scale={[1, 1, 0.7]}>
+        <capsuleGeometry args={[0.2, 0.45, 6, 12]} />
+        {m}
+      </mesh>
+      {[-0.27, 0.27].map((x) => (
+        <mesh key={x} position={[x, 1.02, 0]} rotation-z={x > 0 ? 0.08 : -0.08}>
+          <capsuleGeometry args={[0.055, 0.62, 4, 8]} />
+          {m}
+        </mesh>
+      ))}
+      <mesh position={[0, 1.66, 0]} scale={[0.9, 1.1, 0.95]}>
+        <sphereGeometry args={[0.13, 16, 12]} />
+        {m}
+      </mesh>
+      {[-0.045, 0.045].map((x) => (
+        <mesh key={x} position={[x, 1.68, 0.115]}>
+          <sphereGeometry args={[0.016, 8, 6]} />
+          <meshBasicMaterial color="#ff3b3b" toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function Stain({ p }: { p: ShownProp }) {
+  const tex = stainTexture(p.icon, p.color);
+  if (p.kind === "footprints") {
+    return (
+      <group>
+        {[-0.45, 0, 0.45].map((y, i) => (
+          <mesh key={y} position={[i % 2 ? 0.08 : -0.08, y, 0.004]}>
+            <planeGeometry args={[0.42, 0.42]} />
+            <meshStandardMaterial map={tex} transparent opacity={0.85} roughness={0.9} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+  return (
+    <mesh position={[0, 0, 0.012]}>
+      <planeGeometry args={[p.w, p.w]} />
+      <meshStandardMaterial map={tex} transparent opacity={0.9} roughness={0.4} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+    </mesh>
+  );
+}
+
+/** The prop's body, built for the building it's in. */
+function Body({ p, theme }: { p: ShownProp; theme: CorridorTheme }) {
+  switch (p.kind) {
+    case "door":
+      return <Door p={p} theme={theme} />;
+    case "painting":
+      return <Painting p={p} />;
+    case "poster":
+      return (
+        <mesh position={[0, 0, 0.012]}>
+          <planeGeometry args={[p.w, p.h]} />
+          <meshStandardMaterial map={posterTexture(p.icon, p.label ?? "")} color={p.color} roughness={0.85} />
+        </mesh>
       );
+    case "clock":
+      return <Clock p={p} />;
+    case "extinguisher":
+      return <Extinguisher p={p} />;
+    case "plant":
+      return <Plant p={p} />;
+    case "vending":
+      return <Vending p={p} />;
+    case "bench":
+      return <Bench p={p} />;
+    case "cctv":
+      return <Cctv p={p} />;
+    case "lamp":
+      return <Lamp p={p} theme={theme} />;
+    case "exitSign":
+      return <ExitSign p={p} />;
+    case "window":
+      return <Window p={p} />;
+    case "figure":
+      return <Figure p={p} />;
     default:
-      // handprint / footprints: a decal
-      return <Pic icon={p.icon} w={p.w} h={p.w} z={0.01} />;
+      return <Stain p={p} />;
   }
 }
 
@@ -257,7 +700,7 @@ function HitBox({ p }: { p: ShownProp }) {
   const d = p.kind === "vending" ? 0.8 : p.kind === "plant" || p.kind === "bench" ? 0.6 : 0.25;
   const pad = 0.12;
   return (
-    <mesh position={[0, 0, d / 2]}>
+    <mesh position={[0, 0, d / 2]} userData={{ pickId: p.id }}>
       <boxGeometry args={[Math.max(0.4, p.w + pad), Math.max(0.4, p.h + pad), d]} />
       <meshBasicMaterial transparent opacity={0} depthWrite={false} />
     </mesh>
@@ -277,7 +720,7 @@ function Outline({ p, color, pulse }: { p: ShownProp; color: string; pulse: bool
   );
 }
 
-function PropNode({ p, selected, revealed, onPick }: { p: ShownProp; selected: boolean; revealed: boolean; onPick: ((id: string) => void) | null }) {
+function PropNode({ p, theme, selected, revealed, onPick }: { p: ShownProp; theme: CorridorTheme; selected: boolean; revealed: boolean; onPick: ((id: string) => void) | null }) {
   const { pos, rotY, rotX } = placement(p);
   const click = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -287,7 +730,7 @@ function PropNode({ p, selected, revealed, onPick }: { p: ShownProp; selected: b
   return (
     <group position={pos} rotation={[rotX, rotY, 0]}>
       <group rotation-z={p.tilt} scale={p.scale}>
-        {!p.hidden && <Body p={p} />}
+        {!p.hidden && <Body p={p} theme={theme} />}
         {revealed && p.hidden && (
           // the ghost of what's gone
           <mesh position={[0, 0, 0.05]}>
@@ -305,53 +748,196 @@ function PropNode({ p, selected, revealed, onPick }: { p: ShownProp; selected: b
   );
 }
 
-function Shell() {
+/* ── the building shell ────────────────────────────────────────────── */
+
+/** Stretches of wall (z0 < z1, world −z) on one side that are free of doors and floor props. */
+function freeRuns(props: ShownProp[], side: "L" | "R"): [number, number][] {
+  const cuts = props
+    .filter((p) => p.side === side && (p.kind === "door" || p.kind === "vending" || p.kind === "bench" || p.kind === "plant"))
+    .map((p) => [p.z - p.w / 2 - 0.12, p.z + p.w / 2 + 0.12] as [number, number])
+    .sort((a, b) => a[0] - b[0]);
+  const out: [number, number][] = [];
+  let at = -BACK_Z + 0.1;
+  for (const [a, b] of cuts) {
+    if (a - at > 0.3) out.push([at, a]);
+    at = Math.max(at, b);
+  }
+  if (CORRIDOR_LEN - 0.1 - at > 0.3) out.push([at, CORRIDOR_LEN - 0.1]);
+  return out;
+}
+
+function Shell({ theme, props, high, onFloor }: { theme: CorridorTheme; props: ShownProp[]; high: boolean; onFloor: (e: ThreeEvent<MouseEvent>) => void }) {
+  const L = LOOKS[theme];
   const len = CORRIDOR_LEN + BACK_Z;
+  const cz = -len / 2 + BACK_Z;
+  const ft = FLOOR_TILE_M[theme];
+  const floorMap = floorTexture(theme, [CORRIDOR_W / ft, len / ft]);
+  const wallMap = wallTexture(theme, [len / WALL_TILE_M, CORRIDOR_H / WALL_TILE_M]);
+  const endMap = wallTexture(theme, [CORRIDOR_W / WALL_TILE_M, CORRIDOR_H / WALL_TILE_M]);
+  const ceilMap = ceilingTexture(theme, [CORRIDOR_W / 1.2, len / 1.2]);
+  const wains = L.wainscot > 0 ? wainscotTexture(theme, [len, 1]) : null;
+  const endWains = L.wainscot > 0 ? wainscotTexture(theme, [CORRIDOR_W, 1]) : null;
+  const runs = useMemo(() => (theme === "hospital" ? { L: freeRuns(props, "L"), R: freeRuns(props, "R") } : null), [theme, props]);
+  const floorNo = floorOf(props);
+  const bump = high ? 1 : 0;
   return (
     <group>
-      {/* floor, ceiling, walls */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0, -len / 2 + BACK_Z]}>
+      {/* floor (tap to walk there) */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0, cz]} onClick={onFloor}>
         <planeGeometry args={[CORRIDOR_W, len]} />
-        <meshStandardMaterial color="#3f3f37" roughness={0.35} metalness={0.05} />
+        <meshStandardMaterial map={floorMap} bumpMap={high ? floorMap : null} bumpScale={0.9 * bump} roughness={L.floorRough} metalness={0.02} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.003, -len / 2 + BACK_Z]}>
-        <planeGeometry args={[1.1, len]} />
-        <meshStandardMaterial color="#4a2a24" roughness={0.9} />
-      </mesh>
-      <mesh rotation-x={Math.PI / 2} position={[0, CORRIDOR_H, -len / 2 + BACK_Z]}>
+      {/* ceiling */}
+      <mesh rotation-x={Math.PI / 2} position={[0, CORRIDOR_H, cz]}>
         <planeGeometry args={[CORRIDOR_W, len]} />
-        <meshStandardMaterial color="#cbd5c0" roughness={0.9} />
+        <meshStandardMaterial map={ceilMap} bumpMap={high ? ceilMap : null} bumpScale={0.8 * bump} roughness={0.95} />
       </mesh>
+      {theme === "hotel" &&
+        [-1, 1].map((s) => <Slab key={s} size={[0.09, 0.09, len]} pos={[s * (W2 - 0.045), CORRIDOR_H - 0.045, cz]} color="#f3efe6" rough={0.6} />)}
+      {/* side walls */}
       {[-1, 1].map((s) => (
         <group key={s}>
-          <mesh rotation-y={(-s * Math.PI) / 2} position={[s * W2, CORRIDOR_H / 2, -len / 2 + BACK_Z]}>
+          <mesh rotation-y={(-s * Math.PI) / 2} position={[s * W2, CORRIDOR_H / 2, cz]}>
             <planeGeometry args={[len, CORRIDOR_H]} />
-            <meshStandardMaterial color="#9ca38f" roughness={0.85} />
+            <meshStandardMaterial map={wallMap} bumpMap={high ? wallMap : null} bumpScale={0.4 * bump} roughness={theme === "hotel" ? 0.8 : 0.88} />
           </mesh>
-          <mesh rotation-y={(-s * Math.PI) / 2} position={[s * (W2 - 0.01), 0.06, -len / 2 + BACK_Z]}>
-            <planeGeometry args={[len, 0.12]} />
-            <meshStandardMaterial color="#3f3f46" />
-          </mesh>
+          {wains && (
+            <mesh rotation-y={(-s * Math.PI) / 2} position={[s * (W2 - 0.006), theme === "hospital" ? 0.95 : L.wainscot / 2, cz]}>
+              <planeGeometry args={[len, theme === "hospital" ? 0.2 : L.wainscot]} />
+              <meshStandardMaterial map={wains} roughness={theme === "hospital" ? 0.45 : 0.55} />
+            </mesh>
+          )}
+          {(theme === "school" || theme === "hotel") && <Slab size={[0.035, 0.05, len]} pos={[s * (W2 - 0.018), L.wainscot, cz]} color={theme === "school" ? "#5a3a22" : "#2b1b12"} rough={0.5} />}
+          <Slab size={[0.02, 0.1, len]} pos={[s * (W2 - 0.01), 0.05, cz]} color={L.skirting} rough={0.55} />
         </group>
       ))}
+      {/* hospital handrails, broken at doors and floor props */}
+      {runs &&
+        (["L", "R"] as const).flatMap((side) =>
+          runs[side].map(([a, b]) => {
+            const s = side === "L" ? -1 : 1;
+            const mid = -(a + b) / 2;
+            return (
+              <group key={`${side}${a}`} position={[s * (W2 - 0.07), 0.88, mid]}>
+                <mesh rotation-x={Math.PI / 2}>
+                  <cylinderGeometry args={[0.022, 0.022, b - a, 12]} />
+                  <meshStandardMaterial color="#f1f5f4" roughness={0.3} />
+                </mesh>
+                {[-(b - a) / 2 + 0.1, (b - a) / 2 - 0.1].map((z) => (
+                  <Slab key={z} size={[0.07, 0.02, 0.02]} pos={[s * 0.035, -0.02, z]} color="#9ca3af" metal={0.6} rough={0.35} />
+                ))}
+              </group>
+            );
+          }),
+        )}
+      {/* end wall */}
       <mesh position={[0, CORRIDOR_H / 2, -CORRIDOR_LEN]}>
         <planeGeometry args={[CORRIDOR_W, CORRIDOR_H]} />
-        <meshStandardMaterial color="#8a917e" roughness={0.85} />
+        <meshStandardMaterial map={endMap} roughness={0.88} />
       </mesh>
-      {/* behind the entrance: a closed wall, so looking back isn't a void */}
+      {endWains && (
+        <mesh position={[0, theme === "hospital" ? 0.95 : L.wainscot / 2, -CORRIDOR_LEN + 0.006]}>
+          <planeGeometry args={[CORRIDOR_W, theme === "hospital" ? 0.2 : L.wainscot]} />
+          <meshStandardMaterial map={endWains} roughness={0.5} />
+        </mesh>
+      )}
+      <Slab size={[CORRIDOR_W, 0.1, 0.02]} pos={[0, 0.05, -CORRIDOR_LEN + 0.01]} color={L.skirting} rough={0.55} />
+      {/* behind the entrance: the elevator lobby (or the school notice board) */}
       <mesh position={[0, CORRIDOR_H / 2, BACK_Z]} rotation-y={Math.PI}>
         <planeGeometry args={[CORRIDOR_W, CORRIDOR_H]} />
-        <meshStandardMaterial color="#57534e" roughness={0.9} />
+        <meshStandardMaterial map={endMap} roughness={0.88} />
+      </mesh>
+      <group position={[0, 0, BACK_Z - 0.01]} rotation-y={Math.PI}>
+        {theme === "school" ? <NoticeBoard /> : <Elevator theme={theme} />}
+        <mesh position={[theme === "school" ? 1.12 : -1.1, 1.65, 0.01]}>
+          <planeGeometry args={[0.42, 0.21]} />
+          <meshStandardMaterial map={floorSignTexture(`${floorNo}F`, THEME_INFO[theme].name)} roughness={0.4} />
+        </mesh>
+        <Slab size={[CORRIDOR_W, 0.1, 0.02]} pos={[0, 0.05, 0.01]} color={L.skirting} rough={0.55} />
+      </group>
+      {/* ceiling services between the lamps: smoke detectors, sprinkler heads, a return grille */}
+      {theme !== "hotel" &&
+        [3.2, 6.6, 10].map((z, i) => (
+          <group key={z} position={[i === 1 ? -0.8 : 0.8, CORRIDOR_H, -z]}>
+            <mesh position={[0, -0.015, 0]}>
+              <cylinderGeometry args={[0.065, 0.07, 0.03, 20]} />
+              <meshStandardMaterial color="#f5f5f4" roughness={0.5} />
+            </mesh>
+            <mesh position={[i === 1 ? 0.5 : -0.5, -0.02, 0.6]}>
+              <cylinderGeometry args={[0.02, 0.03, 0.04, 10]} />
+              <meshStandardMaterial color="#d4d4d8" metalness={0.8} roughness={0.3} />
+            </mesh>
+          </group>
+        ))}
+      {theme !== "hotel" && (
+        <mesh position={[0, CORRIDOR_H - 0.004, -7.8]} rotation-x={Math.PI / 2}>
+          <planeGeometry args={[0.6, 0.6]} />
+          <meshStandardMaterial map={louverTexture()} color="#cfd3d6" roughness={0.6} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+function Elevator({ theme }: { theme: CorridorTheme }) {
+  const steel = brushedTexture();
+  const frame = theme === "hotel" ? "#a8843f" : "#9aa0a6";
+  return (
+    <group position={[0.2, 0, 0]}>
+      <Slab size={[1.3, 2.3, 0.06]} pos={[0, 1.15, 0.03]} color={frame} metal={0.8} rough={0.3} />
+      {[-0.27, 0.27].map((x) => (
+        <mesh key={x} position={[x, 1.08, 0.065]}>
+          <planeGeometry args={[0.53, 2.12]} />
+          <meshStandardMaterial map={steel} metalness={0.85} roughness={0.28} />
+        </mesh>
+      ))}
+      <Slab size={[0.006, 2.12, 0.01]} pos={[0, 1.08, 0.07]} color="#3f3f46" />
+      {/* call buttons + floor display */}
+      <Slab size={[0.1, 0.22, 0.02]} pos={[0.85, 1.1, 0.01]} color={frame} metal={0.8} rough={0.3} />
+      {[1.15, 1.05].map((y) => (
+        <mesh key={y} position={[0.85, y, 0.022]}>
+          <circleGeometry args={[0.022, 16]} />
+          <meshBasicMaterial color={y > 1.1 ? "#fde68a" : "#e5e7eb"} toneMapped={false} />
+        </mesh>
+      ))}
+      <mesh position={[0, 2.42, 0.01]}>
+        <planeGeometry args={[0.36, 0.1]} />
+        <meshBasicMaterial map={textTexture("▼ 1", "#f87171", "#0b0b0c")} toneMapped={false} />
       </mesh>
     </group>
   );
 }
 
-/** One point light under each ceiling panel; colour / presence follow the (possibly altered) lamp. */
-function Lights({ lamps, dread }: { lamps: ShownProp[]; dread: number }) {
+function NoticeBoard() {
+  const papers = [
+    [-0.45, 1.55, "#fef3c7", -0.04],
+    [-0.05, 1.62, "#e0f2fe", 0.03],
+    [0.38, 1.5, "#fce7f3", -0.02],
+    [-0.3, 1.18, "#ecfccb", 0.05],
+    [0.15, 1.2, "#ffffff", -0.03],
+  ] as const;
+  return (
+    <group position={[-0.25, 0, 0]}>
+      <Slab size={[1.5, 1.0, 0.03]} pos={[0, 1.4, 0.015]} color="#a16b3d" rough={0.9} />
+      <Slab size={[1.4, 0.9, 0.01]} pos={[0, 1.4, 0.032]} color="#b98a5c" rough={1} />
+      {papers.map(([x, y, c, r], i) => (
+        <mesh key={i} position={[x, y, 0.04 + i * 0.001]} rotation-z={r}>
+          <planeGeometry args={[0.3, 0.36]} />
+          <meshStandardMaterial color={c} roughness={0.9} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/* ── lights ────────────────────────────────────────────────────────── */
+
+/** One point light under each ceiling fixture; colour / presence follow the (possibly altered) lamp. */
+function Lights({ lamps, dread, theme }: { lamps: ShownProp[]; dread: number; theme: CorridorTheme }) {
   const refs = useRef<(THREE.PointLight | null)[]>([]);
   const flickerIdx = lamps.length > 0 ? Math.floor(lamps.length / 2) : -1;
-  useFrame(({ clock }) => flickerFrame(refs.current, flickerIdx, clock.elapsedTime, dread));
+  const L = LOOKS[theme];
+  useFrame(({ clock }) => flickerFrame(refs.current, flickerIdx, clock.elapsedTime, dread, L.lightPower));
   return (
     <group>
       {lamps.map((l, i) =>
@@ -361,10 +947,10 @@ function Lights({ lamps, dread }: { lamps: ShownProp[]; dread: number }) {
             ref={(el) => {
               refs.current[i] = el;
             }}
-            position={[0, CORRIDOR_H - 0.3, -l.z]}
-            color={l.color}
+            position={[0, CORRIDOR_H - 0.35, -l.z]}
+            color={l.color === LAMP_DEFAULT ? L.light : l.color}
             intensity={2.4}
-            distance={7}
+            distance={7.5}
             decay={1.4}
           />
         ),
@@ -373,8 +959,8 @@ function Lights({ lamps, dread }: { lamps: ShownProp[]; dread: number }) {
   );
 }
 
-function flickerFrame(lights: (THREE.PointLight | null)[], idx: number, t: number, dread: number) {
-  const base = 2.6 - dread * 1.1;
+function flickerFrame(lights: (THREE.PointLight | null)[], idx: number, t: number, dread: number, power: number) {
+  const base = (2.7 - dread * 1.1) * power;
   lights.forEach((l, i) => {
     if (!l) return;
     let k = 1;
@@ -386,25 +972,46 @@ function flickerFrame(lights: (THREE.PointLight | null)[], idx: number, t: numbe
   });
 }
 
-/** Player body: position on the floor + look angles + current stick / key input. */
+/* ── walking (변신 숨바꼭질-style controls) ────────────────────────── */
+
+/** Player body + camera state. Inputs write the targets; rigFrame eases toward them. */
 interface Walker {
   x: number;
   z: number;
+  y: number;
+  vy: number;
+  grounded: boolean;
+  /** Eased look angles (yaw 0 looks down −z, + turns left; pitch + looks up) and their targets. */
   yaw: number;
   pitch: number;
+  tYaw: number;
+  tPitch: number;
+  /** Seconds (scene clock) until which the look eases slowly (after a 180° turn). */
+  slowUntil: number;
   /** Stick input (−1..1; z forward). */
   sx: number;
   sz: number;
   keys: Set<string>;
   run: boolean;
+  jump: boolean;
+  turn: boolean;
+  /** Tapped floor point to walk to. */
+  moveTo: [number, number] | null;
   bobT: number;
-  /** Body state the VRM reads: moving / hurrying, facing (rotation.y), stride phase. */
+  /** Body state the VRM reads: moving / hurrying / airborne, facing (rotation.y), stride phase. */
   moving: boolean;
   hurry: boolean;
+  air: boolean;
   face: number;
   phase: number;
-  /** Current (wall-shortened) camera distance behind the shoulder. */
+  /** Camera pivot trailing the body. */
+  px: number;
+  py: number;
+  pz: number;
+  /** Current (wall-shortened) camera distance and the wheel zoom factor. */
   dist: number;
+  zoom: number;
+  fov: number;
 }
 
 interface Blocker {
@@ -464,7 +1071,7 @@ function axis(keys: Set<string>, plus: string[], minus: string[]) {
 }
 
 function CameraRig({ walker, blocks, mode, body }: { walker: RefObject<Walker>; blocks: Blocker[]; mode: CorridorCam; body: RefObject<THREE.Group | null> }) {
-  useFrame(({ camera }, dt) => rigFrame(camera, walker.current, blocks, mode, body.current, Math.min(dt, 0.1)));
+  useFrame(({ camera, clock, size }, dt) => rigFrame(camera as THREE.PerspectiveCamera, walker.current, blocks, mode, body.current, Math.min(dt, 0.1), clock.elapsedTime, size.width / Math.max(1, size.height)));
   return null;
 }
 
@@ -489,50 +1096,116 @@ const vFwd = new THREE.Vector3();
 const vOrigin = new THREE.Vector3();
 const vBack = new THREE.Vector3();
 
-function rigFrame(camera: THREE.Camera, w: Walker, blocks: Blocker[], mode: CorridorCam, body: THREE.Group | null, dt: number) {
-  let f = axis(w.keys, KEY_FWD, KEY_BACK) + w.sz;
-  let s = axis(w.keys, KEY_RIGHT, KEY_LEFT) + w.sx;
-  const l = Math.hypot(f, s);
-  if (l > 1) {
-    f /= l;
-    s /= l;
+function rigFrame(camera: THREE.PerspectiveCamera, w: Walker, blocks: Blocker[], mode: CorridorCam, body: THREE.Group | null, dt: number, now: number, aspect: number) {
+  // look: inputs set the target, the view eases after it (slower right after a turn-around)
+  if (w.turn) {
+    w.turn = false;
+    w.tYaw += Math.PI;
+    w.slowUntil = now + 0.45;
   }
-  const moving = l > 0.05;
-  const hurry = moving && (w.run || w.keys.has("ShiftLeft") || w.keys.has("ShiftRight"));
-  // yaw 0 looks down −z; positive yaw turns left
+  const kLook = 1 - Math.exp(-dt * (now < w.slowUntil ? 11 : 26));
+  w.yaw += wrapAngle(w.tYaw - w.yaw) * kLook;
+  w.pitch += (w.tPitch - w.pitch) * kLook;
+
+  const f = axis(w.keys, KEY_FWD, KEY_BACK) + w.sz;
+  const s = axis(w.keys, KEY_RIGHT, KEY_LEFT) + w.sx;
   const sin = Math.sin(w.yaw);
   const cos = Math.cos(w.yaw);
-  if (moving) {
-    const sp = (hurry ? RUN_SPEED : WALK_SPEED) * dt;
-    const mx = -sin * f + cos * s;
-    const mz = -cos * f - sin * s;
+  let mx = -sin * f + cos * s;
+  let mz = -cos * f - sin * s;
+  let run = w.run || w.keys.has("ShiftLeft") || w.keys.has("ShiftRight");
+  if (Math.hypot(f, s) > 0.05) w.moveTo = null;
+  else if (w.moveTo) {
+    const dx = w.moveTo[0] - w.x;
+    const dz = w.moveTo[1] - w.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.3) w.moveTo = null;
+    else {
+      mx = dx / d;
+      mz = dz / d;
+      run = d > 6;
+    }
+  }
+  const l = Math.hypot(mx, mz);
+  if (l > 1) {
+    mx /= l;
+    mz /= l;
+  }
+  const want = l > 0.05;
+  let moving = false;
+  if (want) {
+    const sp = (run ? RUN_SPEED : WALK_SPEED) * dt;
+    const ox = w.x;
+    const oz = w.z;
     [w.x, w.z] = collide(w.x + mx * sp, w.z + mz * sp, blocks);
-    w.bobT += dt * (hurry ? 11 : 8);
-    w.phase += dt * (hurry ? 13 : 7.5);
-    // the body turns toward where it walks (VRM faces +z → rotation.y = atan2(x, z))
-    w.face += wrapAngle(Math.atan2(mx, mz) - w.face) * (1 - Math.exp(-dt * 10));
+    const moved = Math.hypot(w.x - ox, w.z - oz);
+    moving = moved > sp * 0.2;
+    if (w.moveTo && !moving) w.moveTo = null; // walked into something
+    if (moving) {
+      w.bobT += dt * (run ? 11 : 8);
+      w.phase += dt * (run ? 13 : 7.5);
+      // the body turns toward where it walks (VRM faces +z → rotation.y = atan2(x, z))
+      w.face += wrapAngle(Math.atan2(w.x - ox, w.z - oz) - w.face) * (1 - Math.exp(-dt * 13));
+    }
+  }
+  // jump
+  if (w.jump && w.grounded) {
+    w.vy = JUMP_V;
+    w.grounded = false;
+  }
+  w.jump = false;
+  if (!w.grounded) {
+    w.vy -= GRAVITY * dt;
+    w.y += w.vy * dt;
+    if (w.y + 1.78 > CORRIDOR_H - 0.05) {
+      w.y = CORRIDOR_H - 0.05 - 1.78;
+      w.vy = Math.min(0, w.vy);
+    }
+    if (w.y <= 0) {
+      w.y = 0;
+      w.vy = 0;
+      w.grounded = true;
+    }
   }
   w.moving = moving;
-  w.hurry = hurry;
+  w.hurry = moving && run;
+  w.air = !w.grounded;
 
   if (body) {
-    body.position.set(w.x, 0, w.z);
+    body.position.set(w.x, w.y, w.z);
     body.rotation.y = w.face;
   }
+  // pivot trails the body: fast across the floor, slower in height (jumps don't jolt the view)
+  const kh = 1 - Math.exp(-dt * 20);
+  const kv = 1 - Math.exp(-dt * 9);
+  w.px += (w.x - w.px) * kh;
+  w.pz += (w.z - w.pz) * kh;
+  w.py += (w.y + EYE_Y - w.py) * kv;
+
+  // field of view: a fixed horizontal width (~82°) whatever the screen shape
+  const hfov = mode === "first" ? 86 : 82;
+  const vfov = Math.min(78, Math.max(42, (2 * Math.atan(Math.tan((hfov * Math.PI) / 360) / aspect) * 180) / Math.PI));
+  w.fov += (vfov - w.fov) * (1 - Math.exp(-dt * 12));
+  if (Math.abs(camera.fov - w.fov) > 0.01) {
+    camera.fov = w.fov;
+    camera.updateProjectionMatrix();
+  }
+
   if (mode === "first") {
     if (body) body.visible = false;
-    const bob = moving ? Math.sin(w.bobT) * 0.018 : 0;
-    camera.position.set(w.x, 1.6 + bob, w.z);
+    const bob = moving && w.grounded ? Math.sin(w.bobT) * 0.018 : 0;
+    camera.position.set(w.x, w.py + 0.06 + bob, w.z);
     camera.rotation.set(w.pitch, w.yaw, 0, "YXZ");
     return;
   }
   // over the right shoulder: pull in at once when a wall / the ceiling is in the way, ease back out
   const cp = Math.cos(w.pitch);
   vFwd.set(-sin * cp, Math.sin(w.pitch), -cos * cp);
-  vOrigin.set(w.x + cos * CAM_SHOULDER, HEAD_Y + 0.12, w.z - sin * CAM_SHOULDER);
+  vOrigin.set(w.px + cos * CAM_SHOULDER, w.py, w.pz - sin * CAM_SHOULDER);
   vOrigin.x = Math.max(-W2 + CAM_PAD, Math.min(W2 - CAM_PAD, vOrigin.x));
+  vOrigin.y = Math.min(CORRIDOR_H - CAM_PAD, vOrigin.y);
   vBack.copy(vFwd).negate();
-  const free = Math.max(0, roomExit(vOrigin, vBack, CAM_DIST) - 0.05);
+  const free = Math.max(0, roomExit(vOrigin, vBack, CAM_DIST * w.zoom) - 0.05);
   if (free < w.dist) w.dist = free;
   else w.dist += (free - w.dist) * (1 - Math.exp(-dt * 3.2));
   if (body) body.visible = w.dist > 0.55;
@@ -540,8 +1213,38 @@ function rigFrame(camera: THREE.Camera, w: Walker, blocks: Blocker[], mode: Corr
   camera.rotation.set(w.pitch, w.yaw, 0, "YXZ");
 }
 
-function freshWalker(keys: Set<string>): Walker {
-  return { x: 0, z: START_Z, yaw: 0, pitch: -0.04, sx: 0, sz: 0, keys, run: false, bobT: 0, moving: false, hurry: false, face: Math.PI, phase: 0, dist: CAM_DIST };
+function freshWalker(keys: Set<string>, zoom = 1): Walker {
+  return {
+    x: 0,
+    z: START_Z,
+    y: 0,
+    vy: 0,
+    grounded: true,
+    yaw: 0,
+    pitch: -0.06,
+    tYaw: 0,
+    tPitch: -0.06,
+    slowUntil: 0,
+    sx: 0,
+    sz: 0,
+    keys,
+    run: false,
+    jump: false,
+    turn: false,
+    moveTo: null,
+    bobT: 0,
+    moving: false,
+    hurry: false,
+    air: false,
+    face: Math.PI,
+    phase: 0,
+    px: 0,
+    py: EYE_Y,
+    pz: START_Z,
+    dist: CAM_DIST * zoom,
+    zoom,
+    fov: 62,
+  };
 }
 
 /** The player's own profile VRM. Position / facing are written by rigFrame; this only poses the bones. */
@@ -552,7 +1255,11 @@ function Player({ walker, body, seat, lowDetail }: { walker: RefObject<Walker>; 
     const w = walker.current;
     setBone(o, "rightUpperArm", 0, 0, -0.12);
     setBone(o, "leftUpperArm", 0, 0, 0.12);
-    if (w.moving) {
+    if (w.air) {
+      addCrouch(o, 0.45);
+      setBone(o, "rightUpperArm", -0.5, 0, -0.5);
+      setBone(o, "leftUpperArm", -0.5, 0, 0.5);
+    } else if (w.moving) {
       addWalk(o, w.phase, w.hurry ? 1 : 0.8);
       if (w.hurry) o[BODY.spine] += 0.1;
     } else {
@@ -564,7 +1271,7 @@ function Player({ walker, body, seat, lowDetail }: { walker: RefObject<Walker>; 
     o[BODY.head] += Math.max(-0.3, Math.min(0.3, -w.pitch * 0.5));
   };
   return (
-    <group ref={body} position={[0, 0, START_Z]} rotation-y={Math.PI}>
+    <group ref={body} position={[0, 0, START_Z]} rotation-y={Math.PI} userData={{ player: true }}>
       <VrmBody
         look={look}
         seed={seat * 17 + 3}
@@ -582,6 +1289,34 @@ function Player({ walker, body, seat, lowDetail }: { walker: RefObject<Walker>; 
       />
     </group>
   );
+}
+
+/** While the mouse is locked, a left click picks whatever the crosshair (screen centre) is on. */
+function CenterPicker({ pickRef }: { pickRef: RefObject<(() => string | null) | null> }) {
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    const ray = new THREE.Raycaster();
+    const centre = new THREE.Vector2(0, 0);
+    pickRef.current = () => {
+      const { camera, scene } = get();
+      ray.setFromCamera(centre, camera);
+      for (const hit of ray.intersectObjects(scene.children, true)) {
+        let o: THREE.Object3D | null = hit.object;
+        let player = false;
+        while (o) {
+          if (o.userData?.pickId) return String(o.userData.pickId);
+          if (o.userData?.player) player = true;
+          o = o.parent;
+        }
+        if (!player && hit.object.visible) return null; // a wall / the floor is in front
+      }
+      return null;
+    };
+    return () => {
+      pickRef.current = null;
+    };
+  }, [get, pickRef]);
+  return null;
 }
 
 function readCam(): CorridorCam {
@@ -662,23 +1397,43 @@ function isTyping(t: EventTarget | null) {
 
 export default function CorridorScene(p: CorridorSceneProps) {
   const walker = useRef<Walker>(freshWalker(new Set()));
-  const drag = useRef<{ x: number; y: number; id: number; yaw: number; pitch: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; id: number; moved: boolean; touch: boolean } | null>(null);
   const body = useRef<THREE.Group>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const pickAtCentre = useRef<(() => string | null) | null>(null);
+  const onPickRef = useRef(p.onPick);
   const [cam, setCam] = useState<CorridorCam>(readCam);
+  const [locked, setLocked] = useState(false);
+  const [touch] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches);
   const lamps = p.props.filter((x) => x.kind === "lamp");
   const blocks = useMemo(() => blockersOf(p.props), [p.props]);
-  const nodes: ReactNode[] = p.props.map((x) => <PropNode key={x.id} p={x} selected={x.id === p.selectedId} revealed={x.id === p.revealId} onPick={p.onPick} />);
+  const nodes: ReactNode[] = p.props.map((x) => <PropNode key={x.id} p={x} theme={p.theme} selected={x.id === p.selectedId} revealed={x.id === p.revealId} onPick={p.onPick} />);
   const high = !p.lowDetail;
+  const L = LOOKS[p.theme];
 
-  // back to the entrance for every new corridor
   useEffect(() => {
-    walker.current = freshWalker(walker.current.keys);
+    onPickRef.current = p.onPick;
+  }, [p.onPick]);
+
+  // back to the entrance for every new corridor (the zoom stays)
+  useEffect(() => {
+    walker.current = freshWalker(walker.current.keys, walker.current.zoom);
   }, [p.resetKey]);
 
   useEffect(() => {
     const k = walker.current.keys;
     const down = (e: KeyboardEvent) => {
-      if (!MOVE_KEYS.has(e.code) || isTyping(e.target)) return;
+      if (isTyping(e.target)) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (!e.repeat) walker.current.jump = true;
+        return;
+      }
+      if (e.code === "KeyR" && !e.repeat) {
+        walker.current.turn = true;
+        return;
+      }
+      if (!MOVE_KEYS.has(e.code)) return;
       if (e.code.startsWith("Arrow")) e.preventDefault();
       k.add(e.code);
     };
@@ -695,19 +1450,72 @@ export default function CorridorScene(p: CorridorSceneProps) {
     };
   }, []);
 
+  // right-click mouse lock (ESC releases), wheel zoom
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const onLock = () => setLocked(document.pointerLockElement === el);
+    const onMove = (e: MouseEvent) => {
+      if (document.pointerLockElement !== el) return;
+      const w = walker.current;
+      w.tYaw -= e.movementX * LOOK_X;
+      w.tPitch = Math.max(-1.1, Math.min(0.6, w.tPitch - e.movementY * LOOK_Y));
+    };
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const w = walker.current;
+      w.zoom = Math.max(0.6, Math.min(1.5, w.zoom * (e.deltaY > 0 ? 1.07 : 0.93)));
+    };
+    const noMenu = (e: Event) => e.preventDefault();
+    document.addEventListener("pointerlockchange", onLock);
+    document.addEventListener("mousemove", onMove);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("contextmenu", noMenu);
+    return () => {
+      document.removeEventListener("pointerlockchange", onLock);
+      document.removeEventListener("mousemove", onMove);
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("contextmenu", noMenu);
+      if (document.pointerLockElement === el) document.exitPointerLock?.();
+    };
+  }, []);
+
+  const onFloor = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 8 || document.pointerLockElement) return;
+    e.stopPropagation();
+    walker.current.moveTo = [e.point.x, e.point.z];
+  };
+
   return (
     <div
+      ref={stage}
       className="relative h-full w-full"
-      style={{ touchAction: "none", cursor: p.onPick ? "pointer" : "grab" }}
+      style={{ touchAction: "none", cursor: locked ? "none" : p.onPick ? "pointer" : "grab" }}
       onPointerDown={(e) => {
+        if (e.pointerType === "mouse" && e.button === 2) {
+          if (!locked) stage.current?.requestPointerLock?.();
+          return;
+        }
+        if (locked && e.pointerType === "mouse" && e.button === 0) {
+          const id = pickAtCentre.current?.();
+          if (id && onPickRef.current) onPickRef.current(id);
+          return;
+        }
         if (drag.current) return;
-        drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, yaw: walker.current.yaw, pitch: walker.current.pitch };
+        drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, touch: e.pointerType === "touch" };
       }}
       onPointerMove={(e) => {
         const d = drag.current;
         if (!d || d.id !== e.pointerId) return;
-        walker.current.yaw = d.yaw + (e.clientX - d.x) * 0.006;
-        walker.current.pitch = Math.max(-0.8, Math.min(0.7, d.pitch + (e.clientY - d.y) * 0.004));
+        const dx = e.clientX - d.x;
+        const dy = e.clientY - d.y;
+        if (!d.moved && Math.hypot(dx, dy) < 6) return;
+        d.moved = true;
+        const w = walker.current;
+        w.tYaw -= dx * LOOK_X * (d.touch ? 1.5 : 1.1);
+        w.tPitch = Math.max(-1.1, Math.min(0.6, w.tPitch - dy * LOOK_Y * (d.touch ? 1.3 : 1.1)));
+        d.x = e.clientX;
+        d.y = e.clientY;
       }}
       onPointerUp={(e) => {
         if (drag.current?.id === e.pointerId) drag.current = null;
@@ -720,17 +1528,23 @@ export default function CorridorScene(p: CorridorSceneProps) {
       }}
     >
       <Canvas dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 62, position: [0, 1.6, START_Z], near: 0.05, far: 40 }}>
-        <color attach="background" args={["#050605"]} />
-        <fog attach="fog" args={["#050605", 6, 17 - p.dread * 4]} />
+        <color attach="background" args={[L.fog]} />
+        <fog attach="fog" args={[L.fog, 7, 19 - p.dread * 4]} />
         <AdaptiveResolution max={1.75} />
         <CameraRig walker={walker} blocks={blocks} mode={cam} body={body} />
+        <CenterPicker pickRef={pickAtCentre} />
         <Player walker={walker} body={body} seat={p.seat} lowDetail={p.lowDetail} />
-        <ambientLight intensity={0.22 - p.dread * 0.08} color="#d9f99d" />
-        <hemisphereLight args={["#e2e8f0", "#1c1917", 0.18]} />
-        <Lights lamps={lamps} dread={p.dread} />
-        <Shell />
+        <StudioEnvironment intensity={0.12 - p.dread * 0.05} />
+        <ambientLight intensity={0.16 - p.dread * 0.06} color={L.ambient} />
+        <hemisphereLight args={[L.ambient, "#1c1917", 0.14]} />
+        <Lights lamps={lamps} dread={p.dread} theme={p.theme} />
+        <Shell theme={p.theme} props={p.props} high={high} onFloor={onFloor} />
         {nodes}
+        {high && <PostFx bloom={0.45} ao />}
       </Canvas>
+      {locked && (
+        <div className="pointer-events-none absolute top-1/2 left-1/2 z-20 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/50 bg-white/90" />
+      )}
       <button
         type="button"
         className="absolute top-10 left-2 z-20 rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white/85 hover:bg-black/70"
@@ -750,11 +1564,28 @@ export default function CorridorScene(p: CorridorSceneProps) {
       >
         {cam === "third" ? "👤 3인칭" : "👁️ 1인칭"}
       </button>
+      <span className="pointer-events-none absolute top-[4.6rem] left-2 z-20 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-bold text-white/70">
+        {THEME_INFO[p.theme].icon} {THEME_INFO[p.theme].name} {floorOf(p.props)}층
+      </span>
+      {touch && (
+        <button
+          type="button"
+          className="absolute right-3 bottom-16 z-20 flex h-14 w-14 touch-none items-center justify-center rounded-full border-2 border-white/40 bg-white/15 text-[11px] font-bold text-white/90 select-none active:bg-white/30"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            walker.current.jump = true;
+          }}
+          aria-label="점프"
+        >
+          점프
+        </button>
+      )}
       <Stick
         onMove={(v) => {
           walker.current.sx = v?.x ?? 0;
           walker.current.sz = v?.z ?? 0;
           walker.current.run = !!v && Math.hypot(v.x, v.z) > 0.92;
+          if (v) walker.current.moveTo = null;
         }}
       />
     </div>

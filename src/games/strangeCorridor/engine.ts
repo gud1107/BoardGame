@@ -115,6 +115,32 @@ export const ANOMALY_TEXT: Record<AnomalyKind, string> = {
   extra: "원래 없던 게 나타났어요",
 };
 
+/* ── building (map) ─────────────────────────────────────────────────── */
+
+/**
+ * Which real-world building this game's corridor is in. Picked from the seed with its own
+ * stream, so the layout / script random sequence is unchanged. Presentation + door colour only.
+ */
+export type CorridorTheme = "office" | "hospital" | "school" | "hotel";
+export const THEMES: CorridorTheme[] = ["office", "hospital", "school", "hotel"];
+export const THEME_INFO: Record<CorridorTheme, { name: string; icon: string; door: string }> = {
+  office: { name: "오피스 빌딩", icon: "🏢", door: "#9a7350" },
+  hospital: { name: "대학병원 병동", icon: "🏥", door: "#b9c4bf" },
+  school: { name: "학교 본관", icon: "🏫", door: "#7a5232" },
+  hotel: { name: "호텔 객실층", icon: "🏨", door: "#4a3324" },
+};
+
+export function corridorTheme(seed: number): CorridorTheme {
+  const rng = seededRng((seed ^ 0x7e3a11) | 0);
+  return THEMES[Math.floor(rng() * THEMES.length)];
+}
+
+/** The building floor, read back from the door numbers (a swapped number keeps its hundreds). */
+export function floorOf(props: Prop[]): number {
+  const n = props.filter((p) => p.kind === "door").map((p) => Math.floor(Number(p.label) / 100)).filter((v) => Number.isFinite(v) && v > 0);
+  return n.length ? Math.min(...n) : 1;
+}
+
 /* ── layout ─────────────────────────────────────────────────────────── */
 
 const PAINTINGS = ["🌄", "🌊", "🌻", "⛵", "🏔️", "🐟", "🌳", "🏠"];
@@ -130,12 +156,13 @@ const POSTERS: [string, string][] = [
 export function buildLayout(seed: number): Prop[] {
   const rng = seededRng((seed ^ 0xc0441d0) | 0);
   const floor = 2 + Math.floor(rng() * 7);
+  const doorColor = THEME_INFO[corridorTheme(seed)].door;
   const props: Prop[] = [];
   // doors alternate down both walls
   const doorZ = [2.5, 6.5, 10.5];
   doorZ.forEach((z, i) => {
-    props.push({ id: `door-L${i}`, kind: "door", side: "L", z, y: 1.05, w: 1, h: 2.1, color: "#6b4f3a", icon: "", label: `${floor}0${i * 2 + 1}` });
-    props.push({ id: `door-R${i}`, kind: "door", side: "R", z: z + 1.6, y: 1.05, w: 1, h: 2.1, color: "#6b4f3a", icon: "", label: `${floor}0${i * 2 + 2}` });
+    props.push({ id: `door-L${i}`, kind: "door", side: "L", z, y: 1.05, w: 1, h: 2.1, color: doorColor, icon: "", label: `${floor}0${i * 2 + 1}` });
+    props.push({ id: `door-R${i}`, kind: "door", side: "R", z: z + 1.6, y: 1.05, w: 1, h: 2.1, color: doorColor, icon: "", label: `${floor}0${i * 2 + 2}` });
   });
   // wall props in the gaps between doors
   const slots: { side: Side; z: number }[] = [];
