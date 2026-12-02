@@ -43,6 +43,17 @@ export interface AudioSettings {
   bgmVolume: number;
   /** 0..1, applied to one-shot sound effects in soundEngine.ts. */
   sfxVolume: number;
+  /**
+   * Menu/navigation sounds (uiSound.ts — lobby taps, card focus ticks, modal
+   * open/close). Deliberately independent of `masterMuted`: the site's
+   * default is "all game audio muted", but the app-like UI feel needs these
+   * on from the first visit. The header's "mute everything" click sets this
+   * too, and the first sound ever played shows a one-time "끌까요?" toast
+   * (`uiPromptSeen`), so anyone who dislikes it is one tap from silence.
+   */
+  uiMuted: boolean;
+  /** The one-time first-UI-sound toast has been answered/dismissed. */
+  uiPromptSeen: boolean;
 }
 
 export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
@@ -51,6 +62,8 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   sfxMuted: true,
   bgmVolume: 0.4,
   sfxVolume: 0.7,
+  uiMuted: false,
+  uiPromptSeen: false,
 };
 
 function clampVolume(v: number): number {
@@ -65,6 +78,8 @@ function snapshot(s: AudioSettings): AudioSettings {
     sfxMuted: s.sfxMuted,
     bgmVolume: s.bgmVolume,
     sfxVolume: s.sfxVolume,
+    uiMuted: s.uiMuted,
+    uiPromptSeen: s.uiPromptSeen,
   };
 }
 
@@ -89,6 +104,8 @@ function loadInitial(): AudioSettings {
         sfxMuted: parsed.sfxMuted ?? DEFAULT_AUDIO_SETTINGS.sfxMuted,
         bgmVolume: clampVolume(parsed.bgmVolume ?? DEFAULT_AUDIO_SETTINGS.bgmVolume),
         sfxVolume: clampVolume(parsed.sfxVolume ?? DEFAULT_AUDIO_SETTINGS.sfxVolume),
+        uiMuted: parsed.uiMuted ?? DEFAULT_AUDIO_SETTINGS.uiMuted,
+        uiPromptSeen: parsed.uiPromptSeen ?? DEFAULT_AUDIO_SETTINGS.uiPromptSeen,
       };
     }
   } catch {
@@ -127,6 +144,8 @@ interface AudioSettingsStore extends AudioSettings {
   toggleSfxMuted: () => void;
   setBgmVolume: (v: number) => void;
   setSfxVolume: (v: number) => void;
+  setUiMuted: (muted: boolean) => void;
+  markUiPromptSeen: () => void;
 }
 
 export const useAudioSettingsStore = create<AudioSettingsStore>((set, get) => ({
@@ -139,6 +158,8 @@ export const useAudioSettingsStore = create<AudioSettingsStore>((set, get) => ({
   toggleSfxMuted: () => get().setSfxMuted(!get().sfxMuted),
   setBgmVolume: (v) => set(() => { const next = { ...snapshot(get()), bgmVolume: clampVolume(v) }; persist(next); return next; }),
   setSfxVolume: (v) => set(() => { const next = { ...snapshot(get()), sfxVolume: clampVolume(v) }; persist(next); return next; }),
+  setUiMuted: (muted) => set(() => { const next = { ...snapshot(get()), uiMuted: muted }; persist(next); return next; }),
+  markUiPromptSeen: () => set(() => { const next = { ...snapshot(get()), uiPromptSeen: true }; persist(next); return next; }),
 }));
 
 export function isBgmEffectivelyMuted(s: AudioSettings): boolean {

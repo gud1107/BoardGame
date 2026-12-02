@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import DragHandle from "@/components/common/DragHandle";
 import { useSwipeToDismiss } from "@/hooks/useSwipeToDismiss";
+import { playUiSound } from "@/lib/audio/uiSound";
 
 /**
  * Rendered via a portal into document.body. Without this, a `fixed`
@@ -30,6 +31,10 @@ export default function Overlay({
   wide?: boolean | "xl";
 }) {
   const { dragY, dragging, handlers } = useSwipeToDismiss(onClose);
+  // App-style "panel opens" whoosh (uiSound.ts) — never starts audio on its own, only if a click already did.
+  useEffect(() => {
+    playUiSound("open", { fromGesture: false });
+  }, []);
 
   // Callers only ever render this after a user interaction (button click
   // opening a modal), never during SSR, so `document` is always available

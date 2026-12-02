@@ -80,6 +80,25 @@ export default function SoundSettingsModal({ onClose }: { onClose: () => void })
           />
         </section>
 
+        <section className="flex flex-col gap-1 rounded-xl border border-white/10 bg-white/5 p-3 light:border-slate-200 light:bg-slate-50">
+          <label className="flex items-center justify-between gap-3">
+            <span>메뉴 효과음 (UI)</span>
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-rose-500"
+              checked={settings.uiMuted}
+              onChange={(e) => {
+                settings.setUiMuted(e.target.checked);
+                settings.markUiPromptSeen();
+              }}
+              aria-label="메뉴 효과음 음소거"
+            />
+          </label>
+          <p className="text-xs text-white/40 light:text-slate-400">
+            버튼·게임 카드를 고를 때 나는 짧은 소리예요. 전체 음소거와 따로 켜고 끌 수 있어요.
+          </p>
+        </section>
+
         <p className="text-xs text-white/40 light:text-slate-400">
           체크박스가 켜져 있으면(✓) 음소거 상태입니다. 설정은 이 브라우저에 저장되어 다음 방문에도 유지됩니다.
         </p>

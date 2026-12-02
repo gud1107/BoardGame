@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.227.0",
+    releaseDate: "2026-12-02",
+    title: "🔈 앱처럼 — 메뉴 효과음",
+    changes: [
+      { game: "common", type: "FEAT", desc: "🔈 버튼·게임 카드를 고를 때 짧은 메뉴 효과음 — 카드 위로 마우스를 옮기면 톡, 들어가면 띠링, 닫으면 뚜둥" },
+      { game: "common", type: "FEAT", desc: "⌨️ 로비에서 방향키로 게임 카드 사이를 이동 (반짝이는 테두리 + 효과음), Enter로 입장" },
+      { game: "common", type: "FEAT", desc: "🤫 첫 소리가 나면 \"소리 끄기\"를 바로 물어봐요 · 헤더 스피커 버튼 🔈→🔊→🔇 · 설정에 메뉴 효과음 따로" },
+      { game: "common", type: "FEAT", desc: "📱 홈 화면에 추가하면 주소창 없는 앱 화면으로 열려요 (앱 아이콘 추가)" },
+    ],
+  },
+  {
     version: "v1.226.0",
     releaseDate: "2026-12-01",
     title: "🔤 새 게임 한끗 차이",

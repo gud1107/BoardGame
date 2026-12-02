@@ -17,6 +17,9 @@ export const DAY_GROUP_COLLAPSE_AT = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2026-12-02": {
+    common: "🔈 앱처럼 쓰는 허브 — 메뉴 효과음, 방향키 카드 이동, 첫 소리 때 끄기 안내, 홈 화면 앱 설치",
+  },
   "2026-11-29": {
     "anchor-drop": "⚓ 새 게임 닻 내리기 — 앵커링 효과 심리 추정 게임, 문제 난이도별 확신 폭과 문제 정리",
     "color-recall": "🎨 새 게임 그 색 그대로 — 기억한 색 다시 만들기, 🎨 물감 방울을 섞어 만드는 방식 추가",

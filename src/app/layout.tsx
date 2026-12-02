@@ -8,6 +8,7 @@ import AnalyticsVisitTracker from "@/components/AnalyticsVisitTracker";
 import PlayerStatsSync from "@/components/stats/PlayerStatsSync";
 import HostedRoomControls from "@/components/lobby/HostedRoomControls";
 import RoomEntryToasts from "@/components/lobby/RoomEntryToasts";
+import AppUiSounds from "@/components/audio/AppUiSounds";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/contexts/ThemeContext";
 import { KAKAO_INAPP_ESCAPE_SCRIPT } from "@/lib/kakaoInAppEscape";
 
@@ -35,6 +36,8 @@ const displaySerif = Noto_Serif_KR({
 export const metadata: Metadata = {
   title: "보드게임 허브",
   description: "핸드폰과 데스크톱에서 함께 즐기는 보드게임 모음 + 내기 정산 시스템",
+  // Home-screen install on iOS (Android/desktop read app/manifest.ts).
+  appleWebApp: { capable: true, title: "보드게임", statusBarStyle: "black" },
 };
 
 export default function RootLayout({
@@ -67,6 +70,7 @@ export default function RootLayout({
           <BettingSidebar />
           <HostedRoomControls />
           <RoomEntryToasts />
+          <AppUiSounds />
         </ThemeProvider>
       </body>
     </html>

@@ -6600,3 +6600,46 @@ html[data-game-full] [data-site-chrome] {
   .lobby-hero-fade, .lobby-hero-rise > *, .lobby-hero-pop { animation: none; }
   .lobby-hero-progress { animation: none; width: 100%; }
 }
+
+/* ── App feel (2026-12-02, AppUiSounds.tsx) ─────────────────────────────
+   No grey tap flash / long-press link preview / accidental text selection
+   on controls, so taps feel like an app rather than a web page. Text in
+   chat, rulebooks etc. stays selectable — only interactive chrome opts out. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+[role="button"],
+[role="tab"],
+[data-ui-nav],
+main a[href^="/games/"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Console-style focus highlight when arrow keys walk the lobby cards. */
+[data-ui-nav]:focus-visible,
+main a[href^="/games/"]:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 3px;
+  border-radius: 1rem;
+  animation: app-nav-focus-pulse 1.2s ease-in-out infinite;
+}
+@keyframes app-nav-focus-pulse {
+  0%, 100% { outline-color: #fbbf24; }
+  50% { outline-color: #fde68a; }
+}
+.app-sound-prompt {
+  animation: app-sound-prompt-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes app-sound-prompt-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ui-nav]:focus-visible,
+  main a[href^="/games/"]:focus-visible,
+  .app-sound-prompt {
+    animation: none;
+  }
+}

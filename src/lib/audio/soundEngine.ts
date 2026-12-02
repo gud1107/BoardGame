@@ -109,6 +109,16 @@ class SoundEngine {
     });
   }
 
+  /** Shared AudioContext for other procedural kits (uiSound.ts) so the page never holds two contexts. Creates/resumes it — call from a gesture the first time. */
+  getAudioContext(): AudioContext | null {
+    return this.ensureContext();
+  }
+
+  /** True once the shared context exists and is running — lets hover sounds skip instead of creating a context outside a gesture. */
+  isContextRunning(): boolean {
+    return this.ctx !== null && this.ctx.state === "running";
+  }
+
   /** Call from any click/tap handler to unlock audio ahead of time. */
   unlock() {
     this.ensureContext();
