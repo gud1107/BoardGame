@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.229.0",
+    releaseDate: "2026-12-03",
+    title: "🚪 이상한 복도 — 손가락으로 톡, 체크! + 모든 동작에 효과음",
+    changes: [
+      { game: "strange-corridor", type: "IMPROVE", desc: "👆 이상한 곳을 누르면 손가락이 톡 누르고 ✔ 마커 체크를 그려요 — 고른 물건 위엔 체크 배지가 떠 있어요" },
+      { game: "strange-corridor", type: "IMPROVE", desc: "🔊 걸음마다 발소리, 점프·착지, 뒤돌기, 부딪힘, 줌, 시점 전환, 등 깜빡임까지 모든 동작에 효과음이 나요" },
+    ],
+  },
+  {
     version: "v1.228.0",
     releaseDate: "2026-12-03",
     title: "🚪 이상한 복도 — 실제 건물 맵 4종 + 변신 숨바꼭질식 움직임",

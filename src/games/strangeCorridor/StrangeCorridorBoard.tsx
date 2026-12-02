@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -22,6 +22,7 @@ import {
   type Seat,
 } from "./engine";
 import Corridor2D from "./Corridor2D";
+import HandCheck, { HAND_CHECK_MS, type HandCheckFx } from "./HandCheck";
 import { corridorIntensity, getStrangeCorridorSound, strangeCorridorCues } from "./strangeCorridorSound";
 import RulebookModal from "./RulebookModal";
 
@@ -72,6 +73,10 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
   const [rules, setRules] = useState(false);
   const [selRaw, setSel] = useState<{ step: number; id: string } | null>(null);
   const sel = selRaw && selRaw.step === state.step ? selRaw.id : null;
+  const stageRef = useRef<HTMLDivElement>(null);
+  const lastPtr = useRef<{ x: number; y: number } | null>(null);
+  const fxSeq = useRef(0);
+  const [checks, setChecks] = useState<HandCheckFx[]>([]);
   const name = useCallback((s: Seat) => (s === viewerSeat ? "나" : (names[s] ?? `${s + 1}번`)), [names, viewerSeat]);
 
   useSuiteBgm(getStrangeCorridorSound, state.phase !== "ended", corridorIntensity(state));
@@ -91,7 +96,7 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
   const answer = useCallback(
     (pick: string) => {
       if (!canAnswer) return;
-      getStrangeCorridorSound().play("confirm");
+      getStrangeCorridorSound().play(pick === "none" ? "calm" : "confirm");
       onAction({ type: "answer", seat: viewerSeat, step: state.step, pick, ms: Math.min(LOOK_MS, Date.now() - phaseStart) });
     },
     [canAnswer, onAction, viewerSeat, state.step, phaseStart],
@@ -101,6 +106,15 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
       if (!canAnswer) return;
       getStrangeCorridorSound().play("select");
       setSel({ step: state.step, id });
+      // the hand taps where you clicked (the crosshair while the mouse is locked)
+      const box = stageRef.current?.getBoundingClientRect();
+      if (box) {
+        const locked = !!document.pointerLockElement;
+        const pt = !locked && lastPtr.current ? lastPtr.current : { x: box.width / 2, y: box.height / 2 };
+        const key = ++fxSeq.current;
+        setChecks((c) => [...c.slice(-2), { key, ...pt }]);
+        window.setTimeout(() => setChecks((c) => c.filter((x) => x.key !== key)), HAND_CHECK_MS + 50);
+      }
     },
     [canAnswer, state.step],
   );
@@ -140,13 +154,24 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
         <div className="ml-auto flex items-center gap-1.5">
           <SuiteSoundHud suite={getStrangeCorridorSound} icon="💡" label="Fluorescent Hum" preview="flicker" />
           <ViewToggle board={board} />
-          <button onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
+          <button
+            onClick={() => {
+              getStrangeCorridorSound().play("page");
+              setRules(true);
+            }} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
         </div>
       </div>
 
-      <div className="relative z-10 h-[360px] w-full overflow-hidden rounded-2xl border border-black/50 bg-black sm:h-[480px]">
+      <div
+        ref={stageRef}
+        className="relative z-10 h-[360px] w-full overflow-hidden rounded-2xl border border-black/50 bg-black sm:h-[480px]"
+        onPointerDownCapture={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          lastPtr.current = { x: e.clientX - r.left, y: e.clientY - r.top };
+        }}
+      >
         {board.view === "3d" ? (
           <CorridorScene
             props={shown}
@@ -162,6 +187,7 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
         ) : (
           <Corridor2D props={shown} selectedId={sel} revealId={revealId} onPick={canAnswer ? pick : null} />
         )}
+        <HandCheck fx={checks} />
         {flash && <div key={state.step} className="pointer-events-none absolute inset-0 animate-pulse bg-rose-700/25" />}
         <span className={`pointer-events-none absolute top-2 left-1/2 max-w-[94%] -translate-x-1/2 truncate rounded-full px-3 py-1 text-xs font-bold ${state.phase === "reveal" && lastResult?.anomaly ? "bg-rose-900/85 text-rose-50" : "bg-black/60 text-white/85"}`}>{hint}</span>
         {board.view === "3d" && state.phase !== "reveal" && <span className="pointer-events-none absolute right-2 bottom-2 max-w-[58%] rounded-2xl bg-black/55 px-2.5 py-1 text-right text-[11px] leading-snug text-white/70"><span className="hidden sm:inline">WASD 걷기 · Shift 달리기 · Space 점프 · R 뒤돌기<br />우클릭 마우스 시점(ESC 해제) · 휠 줌 · 바닥 클릭 이동<br /></span>드래그 둘러보기 · 탭 고르기</span>}

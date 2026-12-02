@@ -8,6 +8,7 @@ import { resolveLook } from "@/games/shared/three/SeatedPerson";
 import VrmBody, { addCrouch, addWalk, setBone, BODY } from "@/games/shared/three/VrmBody";
 import { useMyCharacter } from "@/lib/character/myCharacter";
 import { emojiTexture, FONTS, paintedTexture } from "@/games/shared/three/tableKit";
+import { getStrangeCorridorSound } from "../strangeCorridorSound";
 import { CORRIDOR_H, CORRIDOR_LEN, CORRIDOR_W, floorOf, THEME_INFO, type CorridorTheme, type ShownProp } from "../engine";
 import {
   brushedTexture,
@@ -720,6 +721,56 @@ function Outline({ p, color, pulse }: { p: ShownProp; color: string; pulse: bool
   );
 }
 
+let checkTex: THREE.CanvasTexture | null = null;
+/** A marker-drawn ✔ in a disc — what the hand leaves on the spot you picked. */
+function checkTexture() {
+  if (checkTex) return checkTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  g.beginPath();
+  g.arc(64, 64, 56, 0, Math.PI * 2);
+  g.fillStyle = "#0c4a6e";
+  g.fill();
+  g.lineWidth = 8;
+  g.strokeStyle = "#ffffff";
+  g.stroke();
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.beginPath();
+  g.moveTo(34, 66);
+  g.lineTo(56, 88);
+  g.lineTo(96, 40);
+  g.lineWidth = 15;
+  g.strokeStyle = "#38bdf8";
+  g.stroke();
+  checkTex = new THREE.CanvasTexture(c);
+  checkTex.colorSpace = THREE.SRGBColorSpace;
+  return checkTex;
+}
+
+/** Pops in over the picked prop (once the hand has tapped), then bobs so it reads from down the hall. */
+function CheckBadge({ p }: { p: ShownProp }) {
+  const ref = useRef<THREE.Sprite>(null);
+  const born = useRef<number | null>(null);
+  const top = (p.h * p.scale) / 2 + 0.24;
+  useFrame(({ clock }) => {
+    const sp = ref.current;
+    if (!sp) return;
+    if (born.current === null) born.current = clock.elapsedTime;
+    const t = clock.elapsedTime - born.current;
+    const k = t < 0.25 ? 0 : t < 0.42 ? ((t - 0.25) / 0.17) * 1.25 : t < 0.6 ? 1.25 - ((t - 0.42) / 0.18) * 0.25 : 1;
+    const sc = 0.34 * k;
+    sp.scale.set(sc, sc, sc);
+    sp.position.y = top + Math.sin(clock.elapsedTime * 3) * 0.025;
+  });
+  return (
+    <sprite ref={ref} position={[0, top, 0.22]} scale={0.001} renderOrder={10}>
+      <spriteMaterial map={checkTexture()} transparent depthTest={false} toneMapped={false} />
+    </sprite>
+  );
+}
+
 function PropNode({ p, theme, selected, revealed, onPick }: { p: ShownProp; theme: CorridorTheme; selected: boolean; revealed: boolean; onPick: ((id: string) => void) | null }) {
   const { pos, rotY, rotX } = placement(p);
   const click = (e: ThreeEvent<MouseEvent>) => {
@@ -743,6 +794,7 @@ function PropNode({ p, theme, selected, revealed, onPick }: { p: ShownProp; them
         <HitBox p={p} />
       </group>
       {selected && <Outline p={p} color="#38bdf8" pulse={false} />}
+      {selected && !revealed && <CheckBadge p={p} />}
       {revealed && <Outline p={p} color="#f43f5e" pulse />}
     </group>
   );
@@ -937,7 +989,17 @@ function Lights({ lamps, dread, theme }: { lamps: ShownProp[]; dread: number; th
   const refs = useRef<(THREE.PointLight | null)[]>([]);
   const flickerIdx = lamps.length > 0 ? Math.floor(lamps.length / 2) : -1;
   const L = LOOKS[theme];
-  useFrame(({ clock }) => flickerFrame(refs.current, flickerIdx, clock.elapsedTime, dread, L.lightPower));
+  const dark = useRef({ on: false, at: -9 });
+  useFrame(({ clock }) => {
+    const off = flickerFrame(refs.current, flickerIdx, clock.elapsedTime, dread, L.lightPower);
+    const d = dark.current;
+    // the lamp buzzes as it cuts out (not on every blink of a long flicker)
+    if (off && !d.on && clock.elapsedTime - d.at > 0.7) {
+      d.at = clock.elapsedTime;
+      getStrangeCorridorSound().play("flicker");
+    }
+    d.on = off;
+  });
   return (
     <group>
       {lamps.map((l, i) =>
@@ -959,17 +1021,21 @@ function Lights({ lamps, dread, theme }: { lamps: ShownProp[]; dread: number; th
   );
 }
 
+/** Sets the lamp intensities; returns true while the flickering lamp is cut out. */
 function flickerFrame(lights: (THREE.PointLight | null)[], idx: number, t: number, dread: number, power: number) {
   const base = (2.7 - dread * 1.1) * power;
+  let off = false;
   lights.forEach((l, i) => {
     if (!l) return;
     let k = 1;
     if (i === idx && dread > 0.25) {
       const n = Math.sin(t * 31) * Math.sin(t * 7.7) + Math.sin(t * 2.1);
       k = n > 1.2 - dread * 0.8 ? 0.15 : 1;
+      off = k < 1;
     }
     l.intensity = base * k;
   });
+  return off;
 }
 
 /* ── walking (변신 숨바꼭질-style controls) ────────────────────────── */
@@ -1012,6 +1078,11 @@ interface Walker {
   dist: number;
   zoom: number;
   fov: number;
+  /** Sounds rigFrame asks for this frame (name, arg) — CameraRig plays them. */
+  sfx: [string, number][];
+  /** Footfall counter (stride phase / π) and whether the last frame walked into something. */
+  foot: number;
+  blocked: boolean;
 }
 
 interface Blocker {
@@ -1071,8 +1142,18 @@ function axis(keys: Set<string>, plus: string[], minus: string[]) {
 }
 
 function CameraRig({ walker, blocks, mode, body }: { walker: RefObject<Walker>; blocks: Blocker[]; mode: CorridorCam; body: RefObject<THREE.Group | null> }) {
-  useFrame(({ camera, clock, size }, dt) => rigFrame(camera as THREE.PerspectiveCamera, walker.current, blocks, mode, body.current, Math.min(dt, 0.1), clock.elapsedTime, size.width / Math.max(1, size.height)));
+  useFrame(({ camera, clock, size }, dt) => {
+    rigFrame(camera as THREE.PerspectiveCamera, walker.current, blocks, mode, body.current, Math.min(dt, 0.1), clock.elapsedTime, size.width / Math.max(1, size.height));
+    playQueued(walker.current);
+  });
   return null;
+}
+
+function playQueued(w: Walker) {
+  if (w.sfx.length === 0) return;
+  const snd = getStrangeCorridorSound();
+  for (const [name, arg] of w.sfx) snd.play(name, arg);
+  w.sfx.length = 0;
 }
 
 function wrapAngle(a: number) {
@@ -1102,6 +1183,7 @@ function rigFrame(camera: THREE.PerspectiveCamera, w: Walker, blocks: Blocker[],
     w.turn = false;
     w.tYaw += Math.PI;
     w.slowUntil = now + 0.45;
+    w.sfx.push(["turn", 0]);
   }
   const kLook = 1 - Math.exp(-dt * (now < w.slowUntil ? 11 : 26));
   w.yaw += wrapAngle(w.tYaw - w.yaw) * kLook;
@@ -1132,6 +1214,7 @@ function rigFrame(camera: THREE.PerspectiveCamera, w: Walker, blocks: Blocker[],
     mz /= l;
   }
   const want = l > 0.05;
+  if (!want) w.blocked = false;
   let moving = false;
   if (want) {
     const sp = (run ? RUN_SPEED : WALK_SPEED) * dt;
@@ -1140,10 +1223,17 @@ function rigFrame(camera: THREE.PerspectiveCamera, w: Walker, blocks: Blocker[],
     [w.x, w.z] = collide(w.x + mx * sp, w.z + mz * sp, blocks);
     const moved = Math.hypot(w.x - ox, w.z - oz);
     moving = moved > sp * 0.2;
+    if (!moving && !w.blocked && w.grounded) w.sfx.push(["bump", 0]);
+    w.blocked = !moving;
     if (w.moveTo && !moving) w.moveTo = null; // walked into something
     if (moving) {
       w.bobT += dt * (run ? 11 : 8);
       w.phase += dt * (run ? 13 : 7.5);
+      const foot = Math.floor(w.phase / Math.PI);
+      if (foot !== w.foot) {
+        w.foot = foot;
+        if (w.grounded) w.sfx.push(["step", run ? 1 : 0]);
+      }
       // the body turns toward where it walks (VRM faces +z → rotation.y = atan2(x, z))
       w.face += wrapAngle(Math.atan2(w.x - ox, w.z - oz) - w.face) * (1 - Math.exp(-dt * 13));
     }
@@ -1152,6 +1242,7 @@ function rigFrame(camera: THREE.PerspectiveCamera, w: Walker, blocks: Blocker[],
   if (w.jump && w.grounded) {
     w.vy = JUMP_V;
     w.grounded = false;
+    w.sfx.push(["jump", 0]);
   }
   w.jump = false;
   if (!w.grounded) {
@@ -1165,6 +1256,7 @@ function rigFrame(camera: THREE.PerspectiveCamera, w: Walker, blocks: Blocker[],
       w.y = 0;
       w.vy = 0;
       w.grounded = true;
+      w.sfx.push(["land", 0]);
     }
   }
   w.moving = moving;
@@ -1244,6 +1336,9 @@ function freshWalker(keys: Set<string>, zoom = 1): Walker {
     dist: CAM_DIST * zoom,
     zoom,
     fov: 62,
+    sfx: [],
+    foot: 0,
+    blocked: false,
   };
 }
 
@@ -1391,6 +1486,9 @@ function Stick({ onMove }: { onMove: (v: { x: number; z: number } | null) => voi
 
 const MOVE_KEYS = new Set([...KEY_FWD, ...KEY_BACK, ...KEY_LEFT, ...KEY_RIGHT, "ShiftLeft", "ShiftRight"]);
 
+/** A pointing-hand cursor (fingertip = hotspot) while you can pick; falls back to the system hand. */
+const HAND_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><text x="16" y="29" font-size="26" text-anchor="middle">👆</text></svg>')}") 15 4, pointer`;
+
 function isTyping(t: EventTarget | null) {
   return t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 }
@@ -1454,7 +1552,14 @@ export default function CorridorScene(p: CorridorSceneProps) {
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
-    const onLock = () => setLocked(document.pointerLockElement === el);
+    let was = false;
+    const onLock = () => {
+      const now = document.pointerLockElement === el;
+      if (now !== was) getStrangeCorridorSound().play(now ? "lock" : "unlock");
+      was = now;
+      setLocked(now);
+    };
+    let zoomAt = 0;
     const onMove = (e: MouseEvent) => {
       if (document.pointerLockElement !== el) return;
       const w = walker.current;
@@ -1464,7 +1569,12 @@ export default function CorridorScene(p: CorridorSceneProps) {
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const w = walker.current;
-      w.zoom = Math.max(0.6, Math.min(1.5, w.zoom * (e.deltaY > 0 ? 1.07 : 0.93)));
+      const z = Math.max(0.6, Math.min(1.5, w.zoom * (e.deltaY > 0 ? 1.07 : 0.93)));
+      if (z !== w.zoom && performance.now() - zoomAt > 70) {
+        zoomAt = performance.now();
+        getStrangeCorridorSound().play("zoom", e.deltaY > 0 ? 1 : 0);
+      }
+      w.zoom = z;
     };
     const noMenu = (e: Event) => e.preventDefault();
     document.addEventListener("pointerlockchange", onLock);
@@ -1484,13 +1594,14 @@ export default function CorridorScene(p: CorridorSceneProps) {
     if (e.delta > 8 || document.pointerLockElement) return;
     e.stopPropagation();
     walker.current.moveTo = [e.point.x, e.point.z];
+    getStrangeCorridorSound().play("moveTo");
   };
 
   return (
     <div
       ref={stage}
       className="relative h-full w-full"
-      style={{ touchAction: "none", cursor: locked ? "none" : p.onPick ? "pointer" : "grab" }}
+      style={{ touchAction: "none", cursor: locked ? "none" : p.onPick ? HAND_CURSOR : "grab" }}
       onPointerDown={(e) => {
         if (e.pointerType === "mouse" && e.button === 2) {
           if (!locked) stage.current?.requestPointerLock?.();
@@ -1552,6 +1663,7 @@ export default function CorridorScene(p: CorridorSceneProps) {
         onClick={(e) => {
           e.stopPropagation();
           const next: CorridorCam = cam === "third" ? "first" : "third";
+          getStrangeCorridorSound().play("cam");
           setCam(next);
           try {
             localStorage.setItem(CAM_KEY, next);

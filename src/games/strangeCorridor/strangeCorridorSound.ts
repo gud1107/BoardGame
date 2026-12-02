@@ -12,8 +12,42 @@ import { correctPick, type CorridorState } from "./engine";
 const SFX = {
   /** Footsteps down the hall — a new round starts. */
   steps: [0, 0.42, 0.84, 1.26].map((at, i) => fx.thud(i % 2 ? 120 : 105, 0.09, 0.22, at)),
-  /** Tapping a prop to select it (board). */
-  select: [fx.click(1500, 0.12)],
+  /** Tapping a prop to select it: the finger taps, then a marker scribbles a check. */
+  select: [
+    fx.thud(220, 0.08, 0.3),
+    fx.click(2200, 0.1),
+    { wave: "noise", at: 0.12, dur: 0.07, peak: 0.09, attack: 0.01, filter: { type: "bandpass", freq: 2400, to: 3400, q: 1.4 } },
+    { wave: "noise", at: 0.2, dur: 0.16, peak: 0.11, attack: 0.02, filter: { type: "bandpass", freq: 3000, to: 5200, q: 1.4 } },
+    { inst: "glock", note: "B5", at: 0.3, dur: 0.35, gain: 0.3 },
+  ],
+  /** Answering "nothing strange here". */
+  calm: [fx.pop(520, 700, 0.14), { inst: "epiano", note: "E5", at: 0.06, dur: 0.5, gain: 0.3 }, { inst: "epiano", note: "B4", at: 0.14, dur: 0.5, gain: 0.25 }],
+  /** One footstep; arg 1 = running (harder, brighter). Pitch wobbles so steps don't repeat. */
+  step: (run: number) => {
+    const p = 0.9 + Math.random() * 0.2;
+    return [
+      fx.thud((run ? 130 : 105) * p, run ? 0.08 : 0.1, run ? 0.32 : 0.22),
+      { wave: "noise", dur: run ? 0.05 : 0.07, peak: run ? 0.07 : 0.045, attack: 0.004, filter: { type: "bandpass", freq: (run ? 1500 : 1100) * p, q: 0.9 } },
+    ];
+  },
+  /** Jump take-off and landing. */
+  jump: [fx.whoosh(500, 1600, 0.2, 0.08), fx.thud(150, 0.06, 0.18)],
+  land: [fx.thud(90, 0.16, 0.42), { wave: "noise", dur: 0.09, peak: 0.07, attack: 0.003, filter: { type: "lowpass", freq: 900 } }],
+  /** R — turning on the spot. */
+  turn: [fx.whoosh(1800, 500, 0.3, 0.1), fx.thud(110, 0.07, 0.15, 0.18)],
+  /** Walked into a wall / a prop. */
+  bump: [fx.thud(75, 0.18, 0.35), { wave: "noise", dur: 0.05, peak: 0.04, filter: { type: "lowpass", freq: 600 } }],
+  /** Tapped the floor — walking there. */
+  moveTo: [{ inst: "tock", note: "C5", gain: 0.7 }, fx.click(1100, 0.07, 0.05)],
+  /** Wheel zoom (arg 1 = out). */
+  zoom: (out: number) => [{ wave: "sine", freq: out ? 900 : 1300, to: out ? 700 : 1600, glide: 0.04, dur: 0.05, peak: 0.05, attack: 0.002 }],
+  /** 👤 / 👁️ camera switch. */
+  cam: [fx.click(1400, 0.1), fx.whoosh(800, 2200, 0.18, 0.06, 0.02)],
+  /** Right-click mouse lock on / off. */
+  lock: [fx.click(900, 0.12), fx.click(1600, 0.1, 0.05)],
+  unlock: [fx.click(1600, 0.1), fx.click(900, 0.1, 0.05)],
+  /** Opening the rulebook. */
+  page: [fx.cardSlide(0, 0.1)],
   /** Confirming an answer. */
   confirm: [fx.pop(380, 760, 0.16), { inst: "epiano", note: "B4", at: 0.05, dur: 0.4, gain: 0.35 }],
   /** I got it right. */
@@ -26,7 +60,7 @@ const SFX = {
   clear: [{ inst: "epiano", note: "E4", dur: 0.6, gain: 0.35 }, { inst: "epiano", note: "B4", at: 0.12, dur: 0.6, gain: 0.3 }],
   /** 🧍 the figure at the end of the hall. */
   scare: [fx.thud(45, 1, 0.7), { wave: "sawtooth", freq: 740, to: 1100, glide: 0.2, dur: 0.5, peak: 0.05, attack: 0.005, filter: { type: "bandpass", freq: 1800, q: 2 } }, { inst: "gong", note: "C2", at: 0.05, gain: 0.6 }],
-  /** A lamp flickers. */
+  /** A lamp flickers (also when the hall lamp actually cuts out). */
   flicker: [{ wave: "square", freq: 120, dur: 0.12, peak: 0.03, attack: 0.002 }, { wave: "square", freq: 120, dur: 0.08, peak: 0.03, at: 0.2, attack: 0.002 }],
   /** Somebody answered. */
   answered: [{ inst: "tock", note: "C5", gain: 0.5 }],

@@ -74,6 +74,13 @@ export default function Corridor2D({ props, selectedId, revealId, onPick }: { pr
               </>
             )}
             {(sel || rev) && <rect x={-Math.max(w, 14) / 2 - 3} y={-Math.max(h, 14) / 2 - 3} width={Math.max(w, 14) + 6} height={Math.max(h, 14) + 6} fill="none" stroke={rev ? "#f43f5e" : "#38bdf8"} strokeWidth={2} className={rev ? "animate-pulse" : ""} />}
+            {sel && !rev && (
+              // ✔ marker check left by the hand
+              <g transform={`translate(${Math.max(w, 14) / 2} ${-Math.max(h, 14) / 2})`} pointerEvents="none">
+                <circle r={9} fill="#0c4a6e" stroke="#fff" strokeWidth={1.5} />
+                <path d="M-4.5 0.5 L-1.2 3.8 L4.6 -3.6" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+            )}
           </g>
         );
       })}
