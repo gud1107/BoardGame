@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.231.0",
+    releaseDate: "2026-12-03",
+    title: "🎨 그 색 그대로 — 붓으로 찍고 나이프로 섞는 물감 팔레트",
+    changes: [
+      { game: "color-recall", type: "IMPROVE", desc: "🖌️ 물감 섞기가 화가 동작으로 — 통에 붓을 담그고, 팔레트를 톡 눌러 떨어뜨리고, 문질러 나이프로 섞어야 진짜 색이 보여요" },
+      { game: "color-recall", type: "FEAT", desc: "↩️ 되돌리기(Ctrl+Z)·✕ 한 방울 덜어내기·🗑️ 비우기(Delete) — 슬라이더 모드도 되돌리기·처음으로 가능" },
+      { game: "color-recall", type: "IMPROVE", desc: "⏱ 남은 시간이 큰 원형 시계 + 굵은 막대로 위에 붙어 다니고, 5초 남으면 빨갛게 깜빡이며 콩닥거려요" },
+    ],
+  },
+  {
     version: "v1.230.0",
     releaseDate: "2026-12-03",
     title: "🎙️ 큐플레이 — 문제 푸는 중 ✍️ · 선택! 도장",

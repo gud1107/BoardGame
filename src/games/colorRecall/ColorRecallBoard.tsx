@@ -23,7 +23,8 @@ import {
 } from "./engine";
 import { colorRecallCues, getColorRecallSound } from "./colorRecallSound";
 import RulebookModal from "./RulebookModal";
-import { EMPTY_MIX, MAX_DROPS, mixLabel, mixToHsb, mixTotal, PAINTS, type Mix } from "./paint";
+import { MAX_DROPS, mixLabel, mixToHsb, PAINTS, type Mix } from "./paint";
+import PaintStudio, { dishMix, EMPTY_DISH, type Dish } from "./PaintStudio";
 
 const PANEL = "rounded-2xl border border-white/10 bg-white/[0.04] p-3 light:border-slate-200 light:bg-white light:shadow-sm";
 const TIER_TEXT: Record<Tier, string> = {
@@ -41,6 +42,8 @@ const CSS = `
 @keyframes cr-shine { 0% { transform: translateX(-120%) rotate(20deg) } 100% { transform: translateX(220%) rotate(20deg) } }
 @keyframes cr-drip { 0% { transform: scale(.2); opacity: .9 } 100% { transform: scale(2.6); opacity: 0 } }
 @keyframes cr-pulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.06) } }
+@keyframes cr-alarm { 0%,100% { box-shadow: 0 0 0 1px rgba(244,63,94,.35) } 50% { box-shadow: 0 0 0 3px rgba(244,63,94,.85), 0 0 24px rgba(244,63,94,.35) } }
+@keyframes cr-beat { 0%,100% { transform: scale(1) } 15% { transform: scale(1.18) } 30% { transform: scale(1) } }
 @media (prefers-reduced-motion: reduce) { .cr-anim { animation: none !important } }
 .cr-range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; border-radius: 14px; outline: none; cursor: pointer; touch-action: pan-y; border: 1px solid rgba(255,255,255,.18); }
 .cr-range:focus-visible { box-shadow: 0 0 0 3px rgba(56,189,248,.7) }
@@ -101,7 +104,11 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
   const [showNums, setShowNums] = useState(false);
   const [copied, setCopied] = useState(false);
   const [draftRaw, setDraft] = useState<{ round: number; c: Hsb } | null>(null);
-  const [mixRaw, setMixRaw] = useState<{ round: number; mix: Mix } | null>(null);
+  const [studio, setStudio] = useState<{ round: number; dish: Dish; undo: Dish[]; merged?: number[] } | null>(null);
+  const [brush, setBrush] = useState<number | null>(null);
+  const [slUndo, setSlUndo] = useState<{ round: number; stack: Hsb[] } | null>(null);
+  const blobId = useRef(1);
+  const lastPush = useRef(0);
   const name = useCallback((s: Seat) => (s === viewerSeat ? "나" : (names[s] ?? `${s + 1}번`)), [names, viewerSeat]);
 
   const playing = viewerSeat >= 0 && viewerSeat < state.playerCount;
@@ -110,7 +117,12 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
   const named = namedOf(target);
   const ended = state.phase === "ended";
   const paint = state.options.tool === "paint";
-  const mix: Mix = myCommitted?.mix ?? (mixRaw && mixRaw.round === state.round ? mixRaw.mix : EMPTY_MIX);
+  const liveDish = studio && studio.round === state.round ? studio.dish : null;
+  const committedMix = myCommitted?.mix;
+  const dish: Dish = useMemo(() => liveDish ?? (committedMix ? { mixed: committedMix, pending: [] } : EMPTY_DISH), [liveDish, committedMix]);
+  const dishUndo = useMemo(() => (studio && studio.round === state.round ? studio.undo : []), [studio, state.round]);
+  const sliderUndo = useMemo(() => (slUndo && slUndo.round === state.round ? slUndo.stack : []), [slUndo, state.round]);
+  const mix: Mix = useMemo(() => committedMix ?? dishMix(dish), [committedMix, dish]);
   const mixColor = mixToHsb(mix);
   const touched = paint ? !!mixColor : !!draftRaw && draftRaw.round === state.round;
   const draft: Hsb = useMemo(() => (!paint && touched ? draftRaw!.c : playing && !paint ? startColor(state, viewerSeat) : { h: 0, s: 0, b: 50 }), [paint, touched, draftRaw, playing, state, viewerSeat]);
@@ -132,6 +144,10 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
     (k: keyof Hsb, v: number) => {
       if (!canMake) return;
       const c = clampHsb({ ...draft, [k]: v });
+      const now0 = performance.now();
+      // one undo step per gesture: a pause of 0.6 s starts a new one
+      if (now0 - lastPush.current > 600) setSlUndo({ round: state.round, stack: [...sliderUndo, draft].slice(-60) });
+      lastPush.current = now0;
       setDraft({ round: state.round, c });
       onDraft?.(state.step, c);
       const now = performance.now();
@@ -140,25 +156,101 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
         getColorRecallSound().play("slide");
       }
     },
-    [canMake, draft, state.round, state.step, onDraft],
+    [canMake, draft, sliderUndo, state.round, state.step, onDraft],
   );
-  const setDrop = useCallback(
-    (i: number, delta: number) => {
-      if (!canMake) return;
-      const next = mix.map((v, j) => (j === i ? Math.max(0, Math.min(MAX_DROPS, v + delta)) : v));
-      if (next[i] === mix[i]) return;
-      setMixRaw({ round: state.round, mix: next });
-      const c = mixToHsb(next);
-      onDraft?.(state.step, c ? { ...c, mix: next } : null);
-      getColorRecallSound().play("slide");
-    },
-    [canMake, mix, state.round, state.step, onDraft],
-  );
-  const clearCup = useCallback(() => {
+  const undoSlider = useCallback(() => {
+    if (!canMake || !sliderUndo.length) return;
+    const prev = sliderUndo[sliderUndo.length - 1];
+    setSlUndo({ round: state.round, stack: sliderUndo.slice(0, -1) });
+    setDraft({ round: state.round, c: prev });
+    onDraft?.(state.step, prev);
+    lastPush.current = 0;
+    getColorRecallSound().play("undo");
+  }, [canMake, sliderUndo, state.round, state.step, onDraft]);
+  const resetSlider = useCallback(() => {
     if (!canMake) return;
-    setMixRaw({ round: state.round, mix: EMPTY_MIX });
-    onDraft?.(state.step, null);
-  }, [canMake, state.round, state.step, onDraft]);
+    const start = startColor(state, viewerSeat);
+    setSlUndo({ round: state.round, stack: [...sliderUndo, draft].slice(-60) });
+    setDraft({ round: state.round, c: start });
+    onDraft?.(state.step, start);
+    lastPush.current = 0;
+    getColorRecallSound().play("wipe");
+  }, [canMake, state, viewerSeat, sliderUndo, draft, onDraft]);
+
+  /* 🎨 palette: every change that alters the recipe is one undo step and a fresh draft. */
+  const applyDish = useCallback(
+    (next: Dish) => {
+      if (!canMake) return;
+      setStudio((s) => ({ round: state.round, dish: next, undo: [...dishUndo, dish].slice(-60), merged: s && s.round === state.round ? s.merged : [] }));
+      const m = dishMix(next);
+      const c = mixToHsb(m);
+      onDraft?.(state.step, c ? { ...c, mix: m } : null);
+    },
+    [canMake, state.round, state.step, dishUndo, dish, onDraft],
+  );
+  const pickBrush = useCallback(
+    (i: number) => {
+      if (!canMake) return;
+      setBrush(i);
+      getColorRecallSound().play("dip");
+    },
+    [canMake],
+  );
+  const dab = useCallback(
+    (x: number, y: number, p: number | null = brush) => {
+      if (!canMake || p === null) return;
+      if (mix[p] >= MAX_DROPS) {
+        getColorRecallSound().play("nope");
+        return;
+      }
+      applyDish({ mixed: dish.mixed, pending: [...dish.pending, { id: blobId.current++, p, x, y }] });
+      getColorRecallSound().play("dab");
+    },
+    [canMake, brush, mix, dish, applyDish],
+  );
+  const mergeBlobs = useCallback(
+    (ids: number[]) => {
+      setStudio((s) => {
+        if (!s || s.round !== state.round) return s;
+        const mixed = [...s.dish.mixed];
+        const pending = s.dish.pending.filter((b) => {
+          if (!ids.includes(b.id)) return true;
+          mixed[b.p] += 1;
+          return false;
+        });
+        return { ...s, dish: { mixed, pending }, merged: [...(s.merged ?? []), ...ids] };
+      });
+    },
+    [state.round],
+  );
+  const removeOne = useCallback(
+    (i: number) => {
+      if (!canMake || mix[i] <= 0) return;
+      const at = dish.pending.findLastIndex((b) => b.p === i);
+      if (at >= 0) applyDish({ mixed: dish.mixed, pending: dish.pending.filter((_, k) => k !== at) });
+      else applyDish({ mixed: dish.mixed.map((v, j) => (j === i ? v - 1 : v)), pending: dish.pending });
+      getColorRecallSound().play("wipe");
+    },
+    [canMake, mix, dish, applyDish],
+  );
+  const undoDish = useCallback(() => {
+    if (!canMake || !dishUndo.length) return;
+    // blobs that have since been stirred in stay stirred — undo takes back the action, not the stirring
+    const merged = new Set(studio && studio.round === state.round ? (studio.merged ?? []) : []);
+    const back = dishUndo[dishUndo.length - 1];
+    const prev: Dish = { mixed: [...back.mixed], pending: back.pending.filter((b) => !merged.has(b.id)) };
+    for (const b of back.pending) if (merged.has(b.id)) prev.mixed[b.p] += 1;
+    setStudio({ round: state.round, dish: prev, undo: dishUndo.slice(0, -1), merged: [...merged] });
+    const m = dishMix(prev);
+    const c = mixToHsb(m);
+    onDraft?.(state.step, c ? { ...c, mix: m } : null);
+    getColorRecallSound().play("undo");
+  }, [canMake, dishUndo, studio, state.round, state.step, onDraft]);
+  const clearDish = useCallback(() => {
+    if (!canMake || dishMix(dish).every((v) => v === 0)) return;
+    applyDish(EMPTY_DISH);
+    getColorRecallSound().play("wipe");
+  }, [canMake, dish, applyDish]);
   const commit = useCallback(() => {
     if (!canMake) return;
     if (paint) {
@@ -178,19 +270,40 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
         e.preventDefault();
         commit();
       }
-      // 🎨 paint: 1–5 adds a drop of that paint, Shift + 1–5 takes one out
-      const n = /^Digit([1-5])$/.exec(e.code);
-      if (paint && canMake && n && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (!canMake) return;
+      // Ctrl/Cmd+Z undo, Delete clears (paint) / resets (sliders)
+      if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z") && !e.shiftKey) {
         e.preventDefault();
-        setDrop(Number(n[1]) - 1, e.shiftKey ? -1 : 1);
+        if (paint) undoDish();
+        else undoSlider();
+        return;
+      }
+      if (e.key === "Delete" && !(e.target instanceof HTMLInputElement)) {
+        e.preventDefault();
+        if (paint) clearDish();
+        else resetSlider();
+        return;
+      }
+      // 🎨 paint: 1–5 dips the brush and dabs a drop, Shift + 1–5 scoops one out
+      const n = /^Digit([1-5])$/.exec(e.code);
+      if (paint && n && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        const i = Number(n[1]) - 1;
+        if (e.shiftKey) removeOne(i);
+        else {
+          setBrush(i);
+          const a = Math.random() * Math.PI * 2;
+          const r = 0.15 + Math.random() * 0.45;
+          dab(Math.cos(a) * r, Math.sin(a) * r, i);
+        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [canMake, commit, paint, setDrop]);
+  }, [canMake, commit, paint, undoDish, undoSlider, clearDish, resetSlider, removeOne, dab]);
 
   useEffect(() => {
-    if (hurry && left > 0 && canMake) getColorRecallSound().play("tick");
+    if (hurry && left > 0 && canMake) getColorRecallSound().play(left <= 3 ? "tock" : "tick");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [left]);
 
@@ -213,7 +326,6 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
         </span>
         <span className="text-xs text-white/60 light:text-slate-500">
           {Math.min(state.round, state.options.rounds)} / {state.options.rounds}번째 색
-          {state.phase === "make" && <b className={`ml-1 tabular-nums ${hurry ? "text-rose-300 light:text-rose-600" : ""}`}>⏱ {left}초</b>}
         </span>
         <div className="ml-auto flex items-center gap-1.5">
           <SuiteSoundHud suite={getColorRecallSound} icon="🎨" label="Paint Water" preview="perfect" />
@@ -223,15 +335,8 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
         </div>
       </div>
 
-      <div className={`${PANEL} flex flex-col gap-3`}>
-        {!ended && (
-          <div className="h-1.5 overflow-hidden rounded-full bg-white/10 light:bg-slate-200" aria-hidden>
-            <div
-              className={`h-full rounded-full ${state.phase === "make" ? (hurry ? "bg-rose-400" : "bg-sky-400") : state.phase === "memorize" ? "bg-amber-300" : "bg-white/30 light:bg-slate-400"}`}
-              style={{ width: `${frac * 100}%`, transition: "width .2s linear" }}
-            />
-          </div>
-        )}
+      <div className={`${PANEL} flex flex-col gap-3`} style={hurry && canMake ? { animation: "cr-alarm 1s ease-in-out infinite" } : undefined}>
+        {!ended && <Countdown phase={state.phase} left={left} frac={frac} hurry={hurry} locked={iLocked} />}
 
         {state.phase === "ready" && (
           <div key={`ready${state.round}`} className="cr-anim flex h-64 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 text-center light:border-slate-300" style={{ animation: "cr-pop .45s ease-out" }}>
@@ -265,20 +370,26 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
                 <span className="text-xs text-white/60 light:text-slate-500">{named.hint}</span>
               </div>
             )}
-            {mode === "match" && targetVisible(state) ? (
+            {paint && playing && state.phase === "make" ? (
+              mode === "match" && targetVisible(state) ? (
+                <Swatch color={target.color} className="flex h-20 items-center justify-center p-2 sm:h-24" label="목표 색">
+                  <b className="rounded-full bg-black/30 px-3 py-1 text-xs text-white">🎯 목표 색 — 팔레트에서 똑같이 섞어요</b>
+                </Swatch>
+              ) : mode === "memory" ? (
+                <p className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-center text-xs font-bold text-white/70 light:border-slate-200 light:bg-slate-50 light:text-slate-600">🙈 목표 색은 숨겨졌어요 — 기억을 믿고 섞어요</p>
+              ) : null
+            ) : mode === "match" && targetVisible(state) ? (
               <div className="grid grid-cols-2 gap-2">
                 <Swatch color={target.color} className="flex h-40 items-end p-2 sm:h-52" label="목표 색">
                   <b className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] text-white">🎯 목표</b>
                 </Swatch>
                 <Swatch color={shown} className="flex h-40 items-end p-2 sm:h-52" label="내가 만든 색">
                   <b className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] text-white">{cupEmpty ? "🫙 빈 컵" : paint ? "🎨 내 컵" : "🖌️ 내 색"}</b>
-                  {paint && <Drip k={mixTotal(mix)} />}
                 </Swatch>
               </div>
             ) : (
               <Swatch color={shown} className="flex h-44 items-end justify-between p-2 sm:h-56" label="내가 만든 색">
                 <b className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] text-white">{cupEmpty ? "🫙 빈 컵 — 물감을 넣어요" : paint ? "🎨 내 컵" : "🖌️ 내 색"}</b>
-                {paint && <Drip k={mixTotal(mix)} />}
                 {mode === "memory" && <span className="rounded-full bg-black/25 px-2 py-0.5 text-[11px] text-white">🙈 목표 색은 숨겨졌어요</span>}
               </Swatch>
             )}
@@ -287,16 +398,33 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
               <>
                 {paint ? (
                   <>
-                    <PaintMixer mix={mix} disabled={!canMake} onDrop={setDrop} onClear={clearCup} />
-                    <p className="break-keep text-center text-[11px] text-white/50 light:text-slate-500">
-                      {touched ? `방울 ${mixTotal(mix)}개 · 물감을 누르면 한 방울, − 로 빼기 (키보드 1~5 / Shift+1~5)` : "⚠️ 물감을 하나도 안 넣으면 이번 색은 0점"}
-                    </p>
+                    <PaintStudio
+                      dish={dish}
+                      brush={brush}
+                      disabled={!canMake}
+                      onPickBrush={pickBrush}
+                      onDab={dab}
+                      onMerged={mergeBlobs}
+                      onRemoveOne={removeOne}
+                      onUndo={undoDish}
+                      onClear={clearDish}
+                      canUndo={dishUndo.length > 0}
+                    />
+                    {!touched && <p className="break-keep text-center text-[11px] text-white/50 light:text-slate-500">⚠️ 물감을 하나도 안 넣으면 이번 색은 0점</p>}
                   </>
                 ) : (
                   <>
                     <Sliders color={shown} disabled={!canMake} showNums={showNums} onChange={setChannel} />
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-white/50 light:text-slate-500">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/50 light:text-slate-500">
                       <span className="break-keep">{touched || myCommitted ? "슬라이더를 끌거나 ←→ 키로 미세 조정" : "⚠️ 슬라이더를 안 움직이면 이번 색은 0점"}</span>
+                      <span className="flex shrink-0 gap-1">
+                        <button type="button" disabled={!canMake || !sliderUndo.length} onClick={undoSlider} title="되돌리기 (Ctrl+Z)" className="rounded-full border border-white/15 px-2 py-0.5 font-bold disabled:opacity-30 light:border-slate-300">
+                          ↩️ 되돌리기
+                        </button>
+                        <button type="button" disabled={!canMake || !touched} onClick={resetSlider} title="처음 색으로 (Delete)" className="rounded-full border border-rose-400/40 px-2 py-0.5 font-bold text-rose-200 disabled:opacity-30 light:text-rose-700">
+                          🗑️ 처음으로
+                        </button>
+                      </span>
                       <button type="button" onClick={() => setShowNums((v) => !v)} aria-pressed={showNums} className={`shrink-0 rounded-full border px-2 py-0.5 font-bold ${showNums ? "border-sky-400 text-sky-200 light:text-sky-700" : "border-white/15 light:border-slate-300"}`}>
                         🔢 숫자 {showNums ? "켬" : "끔"}
                       </button>
@@ -559,52 +687,6 @@ function Palette({ state, seat }: { state: ColorState; seat: Seat }) {
   );
 }
 
-/** A drop ripple on the cup each time the drop count changes. */
-function Drip({ k }: { k: number }) {
-  if (k <= 0) return null;
-  return <span key={k} className="cr-anim pointer-events-none absolute left-1/2 top-1/2 -ml-6 -mt-6 h-12 w-12 rounded-full border-2 border-white/70" style={{ animation: "cr-drip .6s ease-out both" }} aria-hidden />;
-}
-
-/** 🎨 Five paint pots: tap the pot for a drop, − to take one out. */
-function PaintMixer({ mix, disabled, onDrop, onClear }: { mix: Mix; disabled: boolean; onDrop: (i: number, delta: number) => void; onClear: () => void }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-5 gap-1.5">
-        {PAINTS.map((p, i) => {
-          const lightInk = p.key === "blue" || p.key === "black" || p.key === "red";
-          return (
-            <div key={p.key} className="flex flex-col items-center gap-1">
-              <button
-                type="button"
-                disabled={disabled || mix[i] >= MAX_DROPS}
-                onClick={() => onDrop(i, 1)}
-                aria-label={`${p.name} 한 방울 넣기 (지금 ${mix[i]}방울)`}
-                className="flex h-16 w-full flex-col items-center justify-center rounded-2xl border-2 border-white/25 shadow-inner transition active:scale-95 disabled:opacity-50 light:border-slate-300"
-                style={{ background: p.hex, color: lightInk ? "#fff" : "#111" }}
-              >
-                <b className="text-xl font-black tabular-nums leading-none">{mix[i]}</b>
-                <span className="text-[10px] font-bold opacity-80">{p.name}</span>
-              </button>
-              <button
-                type="button"
-                disabled={disabled || mix[i] <= 0}
-                onClick={() => onDrop(i, -1)}
-                aria-label={`${p.name} 한 방울 빼기`}
-                className="h-9 w-full rounded-xl border border-white/15 text-lg font-black text-white/80 disabled:opacity-30 light:border-slate-300 light:text-slate-700"
-              >
-                −
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      <button type="button" disabled={disabled || mixTotal(mix) === 0} onClick={onClear} className="self-end rounded-full border border-white/15 px-3 py-1 text-[11px] font-bold text-white/70 disabled:opacity-30 light:border-slate-300 light:text-slate-600">
-        🧽 컵 비우기
-      </button>
-    </div>
-  );
-}
-
 function RecipeRow({ label, mix }: { label: string; mix: Mix }) {
   return (
     <span className="flex flex-wrap items-center justify-center gap-1 text-white/75 light:text-slate-600" aria-label={`${label}: ${mixLabel(mix)}`}>
@@ -618,5 +700,51 @@ function RecipeRow({ label, mix }: { label: string; mix: Mix }) {
         ) : null,
       )}
     </span>
+  );
+}
+
+/**
+ * The round clock, big enough to read at a glance: a ring with the seconds
+ * plus a thick bar. It sticks to the top while you scroll down to the
+ * paints, and turns red and beats in the last 5 seconds.
+ */
+function Countdown({ phase, left, frac, hurry, locked }: { phase: ColorState["phase"]; left: number; frac: number; hurry: boolean; locked: boolean }) {
+  const big = phase === "make" || phase === "memorize";
+  if (!big)
+    return (
+      <div className="h-1.5 overflow-hidden rounded-full bg-white/10 light:bg-slate-200" aria-hidden>
+        <div className="h-full rounded-full bg-white/30 light:bg-slate-400" style={{ width: `${frac * 100}%`, transition: "width .2s linear" }} />
+      </div>
+    );
+  const memo = phase === "memorize";
+  const color = memo ? "#fcd34d" : locked ? "#94a3b8" : hurry ? "#fb7185" : frac < 0.5 ? "#fbbf24" : "#38bdf8";
+  const C = 2 * Math.PI * 22;
+  return (
+    <div
+      className={`sticky top-1 z-20 -mx-1 flex items-center gap-3 rounded-2xl border px-2.5 py-2 backdrop-blur ${hurry && !locked ? "border-rose-400/60 bg-rose-950/70 light:bg-rose-50/95" : "border-white/10 bg-slate-950/70 light:border-slate-200 light:bg-white/95"}`}
+      role="timer"
+      aria-label={`${memo ? "외우는" : "남은"} 시간 ${left}초`}
+    >
+      <div key={hurry && !locked ? left : "calm"} className="cr-anim relative h-14 w-14 shrink-0" style={hurry && !locked ? { animation: "cr-beat .9s ease-out" } : undefined}>
+        <svg viewBox="0 0 50 50" className="h-full w-full -rotate-90" aria-hidden>
+          <circle cx="25" cy="25" r="22" fill="none" stroke="currentColor" strokeWidth="5" className="text-white/10 light:text-slate-200" />
+          <circle cx="25" cy="25" r="22" fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} style={{ transition: "stroke-dashoffset .25s linear, stroke .3s" }} />
+        </svg>
+        <b className="absolute inset-0 flex items-center justify-center text-2xl font-black tabular-nums" style={{ color }}>
+          {left}
+        </b>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-baseline justify-between gap-2">
+          <b className="text-sm font-black text-white light:text-slate-900">{memo ? "👀 외우는 시간" : locked ? "🔒 제출 완료" : hurry ? "⏰ 서둘러요!" : "⏱ 남은 시간"}</b>
+          <span className="text-xs font-bold tabular-nums" style={{ color }}>
+            {left}초
+          </span>
+        </div>
+        <div className="h-3 overflow-hidden rounded-full bg-white/10 light:bg-slate-200">
+          <div className="h-full rounded-full" style={{ width: `${frac * 100}%`, background: color, transition: "width .25s linear, background .3s" }} />
+        </div>
+      </div>
+    </div>
   );
 }

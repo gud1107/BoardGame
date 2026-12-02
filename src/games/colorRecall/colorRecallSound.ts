@@ -31,6 +31,22 @@ const SFX = {
   close: [{ inst: "marimba", note: "G4", gain: 0.5 }, { inst: "marimba", note: "E4", at: 0.15, gain: 0.45 }],
   miss: [fx.buzz(260, 140, 0.4, 0.08), { inst: "marimba", note: "C4", at: 0.1, gain: 0.5 }, { inst: "marimba", note: "B3", at: 0.25, gain: 0.5 }],
   tick: [{ inst: "woodblock", note: 1, gain: 0.55 }],
+  /** Last 3 seconds — a sharper tick. */
+  tock: [{ inst: "woodblock", note: 1, gain: 0.8 }, fx.click(2400, 0.12, 0.01)],
+  /** 🎨 Brush dipped into a paint pot. */
+  dip: [fx.whoosh(900, 300, 0.12, 0.06), fx.thud(260, 0.12, 0.18, 0.05), { inst: "marimba", note: "G5", at: 0.06, gain: 0.25 }],
+  /** 🎨 A drop dabbed onto the palette. */
+  dab: [fx.thud(200, 0.14, 0.3), fx.pop(520, 260, 0.14, 0.01), fx.whoosh(2400, 1200, 0.08, 0.04, 0.02)],
+  /** 🎨 Palette knife scraping round (throttled while stirring). */
+  stir: [fx.whoosh(500, 1100, 0.2, 0.05)],
+  /** 🎨 A drop has fully melted into the mix. */
+  mixed: [...fx.arp("kalimba", ["E5", "G5", "C6"], 0.05, 0.3, 0.45)],
+  /** ↩️ Undo. */
+  undo: [fx.whoosh(1400, 500, 0.14, 0.07), { inst: "kalimba", note: "G4", at: 0.05, gain: 0.35 }],
+  /** 🗑️ Palette wiped / a drop scooped out. */
+  wipe: [fx.whoosh(900, 200, 0.3, 0.1), fx.thud(120, 0.2, 0.25, 0.08)],
+  /** Not allowed (no paint on the brush, pot full). */
+  nope: [fx.buzz(240, 180, 0.12, 0.06)],
   victory: [...fx.arp("brass", ["C4", "E4", "G4", "C5"], 0.12, 0.8, 0.7), ...fx.chord("strings", ["C3", "G3", "E4"], 2, 0.5, 0.5), ...fx.coin(0.6, 3000, 0.1)],
 } satisfies Record<string, SfxRecipe>;
 
