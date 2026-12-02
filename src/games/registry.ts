@@ -1465,7 +1465,7 @@ export const GAME_REGISTRY: GameMeta[] = [
     playTime: { minMinutes: 8, maxMinutes: 20 },
     category: "party",
     thumbnail: { emoji: "🔤", gradient: ["#f5f3ea", "#3b4a63"] },
-    tags: ["단어", "한글", "추리", "동시행동", "숨겨진정보", "출제", "음성", "AI봇"],
+    tags: ["단어", "한글", "추리", "동시행동", "숨겨진정보", "출제", "음성", "3D", "AI봇"],
     genres: ["party", "family"],
     playable: true,
     supportsAutoRanking: true,

@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
+import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { resolveLook } from "@/lib/character/avatar";
+import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { characterVoice, speakLineAs } from "@/lib/audio/characterVoice";
 import { isHangulSyllable } from "@/games/piecesOfLanguage/hangul";
@@ -27,6 +31,8 @@ import {
 } from "./engine";
 import { CATEGORIES, CATEGORY_INFO, PUZZLES, diffCells, puzzlePool, type Category } from "./puzzles";
 import { getOneLetterOffSound, oneLetterIntensity, oneLetterSoundCues } from "./oneLetterOffSound";
+
+const OneLetterOffStage3D = dynamic(() => import("./three/OneLetterOffStage3D"), { ssr: false, loading: () => <Loading3D /> });
 
 /**
  * 한끗 차이 board. Always renders the viewer's own `oneView` — the answer, the changed position
@@ -458,7 +464,7 @@ function eventLine(e: StepEvent, mine: boolean, v: GameState, myProbe: number | 
   return { icon: "⏭", text: e.auto ? "시간 초과로 넘어감" : "넘어감", tone: "info" };
 }
 
-function RevealPanel({ v, me, nameOf, onReady, onShown }: { v: GameState; me: Seat; nameOf: (s: Seat) => string; onReady: () => void; onShown: (seat: Seat | null, sweep: boolean) => void }) {
+function RevealPanel({ v, me, nameOf, onReady, onShown }: { v: GameState; me: Seat; nameOf: (s: Seat) => string; onReady: () => void; onShown: (seat: Seat | null, sweep: boolean, shown: number, e?: StepEvent) => void }) {
   const items = useMemo(() => v.events.filter((e) => e.kind !== "pass"), [v.events]);
   const passers = v.events.filter((e) => e.kind === "pass");
   const [n, setN] = useState(0);
@@ -467,7 +473,7 @@ function RevealPanel({ v, me, nameOf, onReady, onShown }: { v: GameState; me: Se
 
   useEffect(() => {
     if (n >= items.length) {
-      onShown(null, false);
+      onShown(null, false, n);
       return;
     }
     const id = window.setTimeout(() => setN((x) => x + 1), n === 0 ? 450 : 1250);
@@ -480,7 +486,7 @@ function RevealPanel({ v, me, nameOf, onReady, onShown }: { v: GameState; me: Se
     const e = items[n - 1];
     if (!e) return;
     const mine = e.seat === me;
-    onShown(e.seat, e.kind === "probe" && !mine);
+    onShown(e.seat, e.kind === "probe" && !mine, n, e);
     sound().play("hand");
     if (e.kind === "probe") sound().play(e.ok ? "probeHit" : "probeMiss");
     else if (e.kind === "guess") {
@@ -631,14 +637,18 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
   // reveal staging: who has a hand up, whether to sweep the board
   const [raised, setRaised] = useState<Set<Seat>>(new Set());
   const [sweepKey, setSweepKey] = useState(0);
+  // the reveal item on screen now (3D stage: who lifts a board / raises a hand)
+  const [reveal, setReveal] = useState<{ shown: number; cur: { e: StepEvent; idx: number } | null }>({ shown: 0, cur: null });
   if (seenStage !== v.stage) {
     setSeenStage(v.stage);
     setMode(null);
     setPicked(null);
     setRaised(new Set());
+    setReveal({ shown: 0, cur: null });
   }
   const onShown = useMemo(
-    () => (seat: Seat | null, sweep: boolean) => {
+    () => (seat: Seat | null, sweep: boolean, shown: number, e?: StepEvent) => {
+      setReveal((r) => (r.shown === shown && (!e || r.cur?.idx === shown - 1) ? r : { shown, cur: e ? { e, idx: shown - 1 } : r.cur }));
       if (seat === null) return;
       setRaised((r) => new Set(r).add(seat));
       if (sweep) setSweepKey((k) => k + 1);
@@ -661,6 +671,28 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
   const myHints = v.hints[me] ?? [];
   const showBoard = v.phase !== "compose" && !ended && v.puzzle.shown;
 
+  // 3D quiz-show stage (default) or the flat whiteboard
+  const board3d = useBoardView("one-letter-off-view");
+  const [lowDetail] = useState(preferLowDetail);
+  const byName = useRoomCharacters((s) => s.byName);
+  const looks = useMemo(() => Array.from({ length: v.seatCount }, (_, s) => resolveLook(s, undefined, roomCharacterOf(byName, names[s]))), [v.seatCount, byName, names]);
+  const hostLook = useMemo(() => resolveLook(7), []);
+  const fix = v.phase === "roundEnd" && v.puzzle.answer ? v.puzzle.cells.map((p) => ({ pos: p, letter: v.puzzle.answer[p] })) : null;
+  const caption =
+    v.phase === "roundEnd"
+      ? "정답 공개!"
+      : v.found[me]
+        ? v.options.changes > 1
+          ? "바뀐 칸을 다 찾았어요 — 원래 글자는?"
+          : "바뀐 칸을 찾았어요 — 원래 글자는?"
+        : v.options.changes > 1 && v.puzzle.cells.length > 0 && !iAmSetter
+          ? `두 글자가 틀렸어요 — ${v.puzzle.cells.length}개 찾음`
+          : undefined;
+  const pickTile = (i: number) => {
+    sound().play("ui");
+    setPicked(i);
+  };
+
   return (
     <div className="relative flex flex-col gap-2 overflow-hidden rounded-3xl bg-gradient-to-b from-[#1d2533] via-[#202a36] to-[#15202b] p-2 text-white sm:p-3">
       <style>{`@keyframes olo-sweep{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}@keyframes olo-wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}@keyframes olo-pop{0%{transform:scale(0.85);opacity:0}100%{transform:scale(1);opacity:1}}@keyframes olo-hand{0%{transform:translateY(6px)}100%{transform:translateY(0)}}@keyframes olo-write{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}`}</style>
@@ -680,6 +712,7 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
           {secLeft !== null && !ended && (
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>
           )}
+          <ViewToggle board={board3d} />
           <SuiteSoundHud suite={sound} icon="🔤" label="Whiteboard Quiz" preview="correct" />
           <button type="button" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
@@ -702,31 +735,26 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
             )}
           </p>
 
-          {showBoard ? (
-            <Whiteboard
-              key={`wb${sweepKey}`}
-              word={v.puzzle.shown}
-              marks={marks}
-              sweep={sweepKey > 0 && v.phase === "reveal"}
-              pickable={probeable}
-              onPick={(i) => {
-                sound().play("ui");
-                setPicked(i);
-              }}
-              changes={v.options.changes}
-              fix={v.phase === "roundEnd" && v.puzzle.answer ? v.puzzle.cells.map((p) => ({ pos: p, letter: v.puzzle.answer[p] })) : null}
-              caption={
-                v.phase === "roundEnd"
-                  ? "정답 공개!"
-                  : v.found[me]
-                    ? v.options.changes > 1
-                      ? "바뀐 칸을 다 찾았어요 — 원래 글자는?"
-                      : "바뀐 칸을 찾았어요 — 원래 글자는?"
-                    : v.options.changes > 1 && v.puzzle.cells.length > 0 && !iAmSetter
-                      ? `두 글자가 틀렸어요 — ${v.puzzle.cells.length}개 찾음`
-                      : undefined
-              }
-            />
+          {board3d.view === "3d" ? (
+            <Frame3D tall hint={mode === "probe" ? "🔍 큰 화이트보드의 칸을 눌러 고르세요" : v.phase === "step" ? "💭 각자 보드에 끄적이는 중 · 고르기는 아래에서" : v.phase === "compose" ? "✏️ 출제자가 큰 보드에 적는 중" : undefined}>
+              <OneLetterOffStage3D
+                v={v}
+                me={me}
+                names={names}
+                looks={looks}
+                hostLook={hostLook}
+                marks={marks}
+                caption={caption ?? (v.options.changes > 1 ? "두 글자가 틀렸어요" : "한 글자가 틀렸어요")}
+                fix={fix}
+                pickable={probeable}
+                onPick={pickTile}
+                current={reveal.cur}
+                shown={reveal.shown}
+                lowDetail={lowDetail}
+              />
+            </Frame3D>
+          ) : showBoard ? (
+            <Whiteboard key={`wb${sweepKey}`} word={v.puzzle.shown} marks={marks} sweep={sweepKey > 0 && v.phase === "reveal"} pickable={probeable} onPick={pickTile} changes={v.options.changes} fix={fix} caption={caption} />
           ) : (
             <div className="flex h-[120px] items-center justify-center rounded-2xl border-[6px] border-[#8b8f98] bg-gradient-to-b from-white to-[#eef1f4] text-slate-500">
               <span className="animate-pulse text-sm font-bold">✏️ {iAmSetter ? "문제를 적어 주세요" : `${nameOf(v.setter)}님이 문제를 적는 중…`}</span>

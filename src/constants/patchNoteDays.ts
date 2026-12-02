@@ -19,6 +19,7 @@ export const DAY_GROUP_COLLAPSE_AT = 4;
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-03": {
     "strange-corridor": "🚪 이상한 복도 — 실제 건물 맵 4종·변신 숨바꼭질식 움직임, 손가락 ✔ 체크 연출과 모든 동작 효과음",
+    "one-letter-off": "🔤 한끗 차이 — ✌️ 두 글자가 바뀐 문제 모드와 🧊 VRM 캐릭터가 손 화이트보드를 들고 외치는 3D 퀴즈쇼 무대",
   },
   "2026-12-02": {
     common: "🔈 앱처럼 쓰는 허브 — 메뉴 효과음, 방향키 카드 이동, 첫 소리 때 끄기 안내, 홈 화면 앱 설치",

@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.235.0",
+    releaseDate: "2026-12-03",
+    title: "🔤 한끗 차이 — 🧊 3D 퀴즈쇼 무대",
+    changes: [
+      { game: "one-letter-off", type: "FEAT", desc: "🧊 3D 퀴즈쇼 무대 — 내 캐릭터가 작은 화이트보드를 들고 서서, 외칠 땐 쓴 단어를 머리 위로 번쩍 들어요 (🖼️ 2D로 전환 가능)" },
+      { game: "one-letter-off", type: "IMPROVE", desc: "🔍 3D에선 큰 화이트보드 칸을 눌러 짚고, 내 짚기만 돋보기가 그 칸으로 · 남의 짚기는 보드 전체가 훑어져요 · 귓속말엔 진행자가 돌아봐요" },
+    ],
+  },
+  {
     version: "v1.234.0",
     releaseDate: "2026-12-03",
     title: "🧱 무너지는 탑 오르기 — 착지 안내 · 더 넓은 탑 · 새 석조 기둥",
