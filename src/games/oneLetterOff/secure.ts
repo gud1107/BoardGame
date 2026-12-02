@@ -35,9 +35,11 @@ export const oneLetterSecure: SecureGameDef<GameState, EngineAction> = {
         const act = parseAct(a.act);
         return act ? { type: "ACT", seat, stage: a.stage, act } : null;
       }
-      case "COMPOSE":
-        if (!str(a.answer, 8) || !int(a.pos) || !str(a.syllable, 1) || !CATEGORIES.includes(a.category as Category)) return null;
-        return { type: "COMPOSE", seat, stage: a.stage, answer: a.answer, pos: a.pos, syllable: a.syllable, category: a.category as Category };
+      case "COMPOSE": {
+        const cells = Array.isArray(a.cells) ? a.cells : null;
+        if (!str(a.answer, 8) || !cells || cells.length < 1 || cells.length > 2 || !cells.every(int) || !str(a.syllables, 2) || !CATEGORIES.includes(a.category as Category)) return null;
+        return { type: "COMPOSE", seat, stage: a.stage, answer: a.answer, cells: cells as number[], syllables: a.syllables, category: a.category as Category };
+      }
       case "READY":
         return { type: "READY", seat, stage: a.stage };
       default:

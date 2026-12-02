@@ -1,12 +1,12 @@
 import { tallyAdd, tallyMax, type StatTally } from "@/games/shared/statTally";
 import { seededRng } from "@/lib/rng";
 import { decomposeSyllable, isHangulSyllable, isPureHangulWord } from "@/games/piecesOfLanguage/hangul";
-import { CATEGORIES, CATEGORY_INFO, PUZZLES, diffIndex, puzzlePool, type Category, type Difficulty } from "./puzzles";
+import { CATEGORIES, CATEGORY_INFO, PUZZLES, diffCells, puzzlePool, type Category, type Difficulty } from "./puzzles";
 
 /**
  * 한끗 차이 (one-letter-off) — 규칙 원전: boardGameRule/한끗차이/한끗차이.md
  *
- * 화이트보드에 정답에서 한 음절만 바꾼 단어(디버거)가 적힌다. 풀이자는 매 스텝 동시에 몰래
+ * 화이트보드에 정답에서 한 음절만 바꾼 단어(디버거)가 적힌다 — "두 글자" 옵션이면 두 음절(고양이 → 고무줄). 풀이자는 매 스텝 동시에 몰래
  * 🔍 글자 짚기(그 칸이 바뀐 칸인가?) · 📣 정답 외치기 · 🤫 귓속말 힌트 · ⏭ 넘기기 중 하나를 고르고,
  * 한꺼번에 공개한다. 짚은 **칸은 본인만**, 성공/실패는 모두가 안다. 외친 단어는 모두에게 들린다.
  *
@@ -20,6 +20,8 @@ export const ROUND_OPTIONS = [3, 5, 7] as const;
 export const STEP_SECONDS = [15, 20, 30] as const;
 export const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard"];
 export type SetterMode = "auto" | "rotate";
+export const CHANGE_OPTIONS = [1, 2] as const;
+export type Changes = (typeof CHANGE_OPTIONS)[number];
 
 export interface GameOptions {
   rounds: (typeof ROUND_OPTIONS)[number];
@@ -27,8 +29,10 @@ export interface GameOptions {
   difficulty: Difficulty;
   /** auto = 진행자(시스템)가 출제, rotate = 3인 이상에서 한 명씩 돌아가며 출제. */
   setter: SetterMode;
+  /** 바뀐 음절 수 — 1 = 한 글자(기본), 2 = 두 글자. */
+  changes: Changes;
 }
-export const DEFAULT_OPTIONS: GameOptions = { rounds: 5, stepSeconds: 20, difficulty: "normal", setter: "auto" };
+export const DEFAULT_OPTIONS: GameOptions = { rounds: 5, stepSeconds: 20, difficulty: "normal", setter: "auto", changes: 1 };
 
 export function sanitizeOptions(o: Partial<GameOptions> | null | undefined): GameOptions {
   const x = o ?? {};
@@ -37,6 +41,7 @@ export function sanitizeOptions(o: Partial<GameOptions> | null | undefined): Gam
     stepSeconds: STEP_SECONDS.includes(x.stepSeconds as never) ? (x.stepSeconds as GameOptions["stepSeconds"]) : DEFAULT_OPTIONS.stepSeconds,
     difficulty: DIFFICULTIES.includes(x.difficulty as Difficulty) ? (x.difficulty as Difficulty) : DEFAULT_OPTIONS.difficulty,
     setter: x.setter === "rotate" ? "rotate" : "auto",
+    changes: x.changes === 2 ? 2 : 1,
   };
 }
 
@@ -51,6 +56,11 @@ export const COMPOSE_MS = 60_000;
 export const SEAT_ICONS = ["🐰", "🦊", "🐻", "🐼", "🐯", "🐸"];
 export const MIN_WORD = 3;
 export const MAX_WORD = 5;
+
+export const CHANGES_INFO: Record<Changes, { label: string; hint: string; short: string }> = {
+  1: { label: "☝️ 한 글자", hint: "디버거 → 햄버거", short: "한 글자" },
+  2: { label: "✌️ 두 글자", hint: "고무줄 → 고양이 · 두 칸 다 찾아야 해요", short: "두 글자" },
+};
 
 /* ── types ────────────────────────────────────────────────────────── */
 
@@ -76,8 +86,8 @@ export interface Puzzle {
   shown: string;
   /** 정답 — 모르는 좌석의 보기에서는 "". */
   answer: string;
-  /** 바뀐 칸(0부터) — 모르는 좌석의 보기에서는 -1. */
-  pos: number;
+  /** 바뀐 칸들(0부터, 오름차순). 보기에서는 그 좌석이 아는 칸만 남는다(출제자·라운드 끝 = 전부, 풀이자 = 짚어서 찾은 칸). */
+  cells: number[];
   /** 분류 — 모르는 좌석의 보기에서는 "". */
   category: Category | "";
 }
@@ -86,7 +96,7 @@ export interface RoundRecord {
   round: number;
   shown: string;
   answer: string;
-  pos: number;
+  cells: number[];
   category: Category;
   setter: Seat | -1;
   solvers: Seat[];
@@ -117,7 +127,9 @@ export interface GameState {
   submitted: boolean[];
   /** 좌석별로 이번 라운드에 짚은 칸(본인 것만 보임). */
   probes: number[][];
-  /** 바뀐 칸을 찾았나 — 공개(짚기 성공은 모두가 안다). */
+  /** 바뀐 칸을 몇 개 찾았나 — 공개(짚기 성공은 모두가 안다). */
+  hits: number[];
+  /** 바뀐 칸을 전부 찾았나 — 공개. */
   found: boolean[];
   hintsUsed: number[];
   /** 좌석별 귓속말 내용(본인 것만 보임). */
@@ -143,7 +155,7 @@ export interface GameState {
 
 export type EngineAction =
   | { type: "ACT"; seat: Seat; stage: number; act: Act }
-  | { type: "COMPOSE"; seat: Seat; stage: number; answer: string; pos: number; syllable: string; category: Category }
+  | { type: "COMPOSE"; seat: Seat; stage: number; answer: string; cells: number[]; syllables: string; category: Category }
   | { type: "READY"; seat: Seat; stage: number }
   | { type: "TIMEOUT"; stage: number };
 
@@ -204,18 +216,20 @@ export function choChar(syllable: string): string {
 }
 
 export function hintText(h: Hint): string {
-  return h.kind === "cat" ? `${CATEGORY_INFO[h.value as Category]?.whisper ?? h.value}` : `바뀐 글자의 원래 초성은 '${h.value}'이야`;
+  if (h.kind === "cat") return `${CATEGORY_INFO[h.value as Category]?.whisper ?? h.value}`;
+  const chos = [...h.value];
+  return chos.length > 1 ? `바뀐 글자들의 원래 초성은 앞에서부터 ${chos.map((c) => `'${c}'`).join(", ")}이야` : `바뀐 글자의 원래 초성은 '${h.value}'이야`;
 }
 
 /* ── validation ───────────────────────────────────────────────────── */
 
-export function guessError(shown: string, word: string): string | null {
+export function guessError(shown: string, word: string, changes: Changes = 1): string | null {
   const w = word.trim();
   if (!w) return "단어를 입력하세요";
   if (!isPureHangulWord(w)) return "완성된 한글 글자로만 써 주세요";
   if (w.length !== shown.length) return `${shown.length}글자로 써 주세요`;
   if (w === shown) return "문제와 똑같은 단어예요";
-  if (diffIndex(shown, w) < 0) return "딱 한 글자만 바꿔서 외칠 수 있어요";
+  if (diffCells(shown, w)?.length !== changes) return changes === 1 ? "딱 한 글자만 바꿔서 외칠 수 있어요" : "딱 두 글자만 바꿔서 외칠 수 있어요";
   return null;
 }
 
@@ -226,11 +240,11 @@ export function actError(s: GameState, seat: Seat, act: Act): string | null {
   switch (act.kind) {
     case "probe":
       if (!Number.isInteger(act.pos) || act.pos < 0 || act.pos >= s.puzzle.shown.length) return "칸을 골라 주세요";
-      if (s.found[seat]) return "이미 바뀐 칸을 찾았어요";
+      if (s.found[seat]) return s.options.changes > 1 ? "바뀐 칸을 다 찾았어요" : "이미 바뀐 칸을 찾았어요";
       if (s.probes[seat]?.includes(act.pos)) return "이미 짚어 본 칸이에요";
       return null;
     case "guess": {
-      const e = guessError(s.puzzle.shown, act.word);
+      const e = guessError(s.puzzle.shown, act.word, s.options.changes);
       if (e) return e;
       if (s.wrong.includes(act.word.trim())) return "이미 누가 외쳐서 틀린 단어예요";
       return null;
@@ -244,14 +258,17 @@ export function actError(s: GameState, seat: Seat, act: Act): string | null {
   }
 }
 
-export function composeError(s: GameState, seat: Seat, answer: string, pos: number, syllable: string, category: string): string | null {
+export function composeError(s: GameState, seat: Seat, answer: string, cells: number[], syllables: string, category: string): string | null {
   if (s.phase !== "compose" || seat !== s.setter) return "지금은 출제할 때가 아니에요";
+  const k = s.options.changes;
   const a = answer.trim();
   if (!isPureHangulWord(a)) return "정답은 완성된 한글로만 써 주세요";
   if (a.length < MIN_WORD || a.length > MAX_WORD) return `정답은 ${MIN_WORD}~${MAX_WORD}글자로 해 주세요`;
-  if (!Number.isInteger(pos) || pos < 0 || pos >= a.length) return "바꿀 칸을 골라 주세요";
-  if (!isHangulSyllable(syllable)) return "바꿔 넣을 글자 하나를 써 주세요";
-  if (syllable === a[pos]) return "원래 글자와 다른 글자를 넣어 주세요";
+  if (!Array.isArray(cells) || cells.length !== k || new Set(cells).size !== k || cells.some((p) => !Number.isInteger(p) || p < 0 || p >= a.length))
+    return k > 1 ? `바꿀 칸을 ${k}개 골라 주세요` : "바꿀 칸을 골라 주세요";
+  if (typeof syllables !== "string" || syllables.length !== k || ![...syllables].every(isHangulSyllable))
+    return k > 1 ? "바꿔 넣을 글자를 칸마다 하나씩 써 주세요" : "바꿔 넣을 글자 하나를 써 주세요";
+  if (cells.some((p, i) => syllables[i] === a[p])) return "원래 글자와 다른 글자를 넣어 주세요";
   if (!CATEGORIES.includes(category as Category)) return "분류를 골라 주세요";
   return null;
 }
@@ -272,12 +289,13 @@ export function startGame(playerCount: number, seed: number, options: Partial<Ga
     totalRounds: opts.setter === "rotate" && n >= 3 ? n : opts.rounds,
     setter: -1,
     autoComposed: false,
-    puzzle: { shown: "", answer: "", pos: -1, category: "" },
+    puzzle: { shown: "", answer: "", cells: [], category: "" },
     step: 0,
     maxSteps: 0,
     choices: fill(n, null),
     submitted: fill(n, false),
     probes: seats(n).map(() => []),
+    hits: fill(n, 0),
     found: fill(n, false),
     hintsUsed: fill(n, 0),
     hints: seats(n).map(() => []),
@@ -300,12 +318,13 @@ export function startGame(playerCount: number, seed: number, options: Partial<Ga
 
 /** 이 라운드의 자동 출제 문제(시드로 결정 — 서버만 시드를 안다). */
 export function autoPuzzle(s: Pick<GameState, "seed" | "options" | "used">, round: number): { idx: number; puzzle: Puzzle } {
-  let pool = puzzlePool(s.options.difficulty).filter((i) => !s.used.includes(i));
-  if (pool.length === 0) pool = puzzlePool(s.options.difficulty);
+  const all = puzzlePool(s.options.difficulty, s.options.changes);
+  let pool = all.filter((i) => !s.used.includes(i));
+  if (pool.length === 0) pool = all;
   const rng = seededRng((s.seed ^ Math.imul(round + 1, 0x9e3779b1)) >>> 0);
   const idx = pool[Math.floor(rng() * pool.length)];
   const p = PUZZLES[idx];
-  return { idx, puzzle: { shown: p.shown, answer: p.answer, pos: diffIndex(p.answer, p.shown), category: p.category } };
+  return { idx, puzzle: { shown: p.shown, answer: p.answer, cells: diffCells(p.answer, p.shown) ?? [], category: p.category } };
 }
 
 function beginRound(s: GameState, round: number): GameState {
@@ -318,6 +337,7 @@ function beginRound(s: GameState, round: number): GameState {
     choices: fill(n, null),
     submitted: fill(n, false),
     probes: seats(n).map(() => []),
+    hits: fill(n, 0),
     found: fill(n, false),
     hintsUsed: fill(n, 0),
     hints: seats(n).map(() => []),
@@ -333,19 +353,20 @@ function beginRound(s: GameState, round: number): GameState {
   };
   if (isRotate(s)) {
     const setter = (round - 1) % n;
-    return { ...fresh, phase: "compose", setter, puzzle: { shown: "", answer: "", pos: -1, category: "" }, maxSteps: 0 };
+    return { ...fresh, phase: "compose", setter, puzzle: { shown: "", answer: "", cells: [], category: "" }, maxSteps: 0 };
   }
   const { idx, puzzle } = autoPuzzle(s, round);
   return startSteps({ ...fresh, setter: -1, used: [...s.used, idx] }, puzzle);
 }
 
 function startSteps(s: GameState, puzzle: Puzzle): GameState {
-  return { ...s, phase: "step", puzzle, step: 1, maxSteps: puzzle.shown.length + 3, choices: fill(s.seatCount, null), submitted: fill(s.seatCount, false), events: [] };
+  return { ...s, phase: "step", puzzle, step: 1, maxSteps: puzzle.shown.length + 2 + puzzle.cells.length, choices: fill(s.seatCount, null), submitted: fill(s.seatCount, false), events: [] };
 }
 
 function resolveStep(s: GameState, timedOut: boolean[]): GameState {
   const n = s.seatCount;
   const probes = s.probes.map((p) => [...p]);
+  const hits = [...s.hits];
   const found = [...s.found];
   const hintsUsed = [...s.hintsUsed];
   const hints = s.hints.map((h) => [...h]);
@@ -355,14 +376,15 @@ function resolveStep(s: GameState, timedOut: boolean[]): GameState {
   const solvedBy: Seat[] = [...s.solvedBy];
   const events: StepEvent[] = [];
   let t = s.tally;
-  const { answer, pos, shown } = s.puzzle;
+  const { answer, cells, shown } = s.puzzle;
 
   for (const seat of solversOf(s)) {
     const act: Act = s.choices[seat] ?? { kind: "pass" };
     if (act.kind === "probe") {
-      const ok = act.pos === pos;
+      const ok = cells.includes(act.pos);
       probes[seat].push(act.pos);
-      if (ok) found[seat] = true;
+      if (ok) hits[seat] += 1;
+      if (hits[seat] >= cells.length) found[seat] = true;
       t = tallyAdd(t, seat, "probes");
       if (ok) t = tallyAdd(t, seat, "probeHits");
       events.push({ seat, kind: "probe", ok });
@@ -388,7 +410,7 @@ function resolveStep(s: GameState, timedOut: boolean[]): GameState {
       events.push({ seat, kind: "guess", ok, word });
     } else if (act.kind === "hint") {
       hintsUsed[seat] += 1;
-      hints[seat].push(hintsUsed[seat] === 1 ? { kind: "cat", value: s.puzzle.category } : { kind: "cho", value: choChar(answer[pos]) });
+      hints[seat].push(hintsUsed[seat] === 1 ? { kind: "cat", value: s.puzzle.category } : { kind: "cho", value: cells.map((p) => choChar(answer[p])).join("") });
       t = tallyAdd(t, seat, "hints");
       events.push({ seat, kind: "hint" });
     } else {
@@ -412,6 +434,7 @@ function resolveStep(s: GameState, timedOut: boolean[]): GameState {
     phase: "reveal",
     stage: s.stage + 1,
     probes,
+    hits,
     found,
     hintsUsed,
     hints,
@@ -437,7 +460,7 @@ function afterReveal(s: GameState): GameState {
     round: s.round,
     shown: p.shown,
     answer: p.answer,
-    pos: p.pos,
+    cells: p.cells,
     category: p.category as Category,
     setter: s.setter,
     solvers: s.solvedBy,
@@ -473,12 +496,15 @@ export function applyAction(state: GameState, a: EngineAction): GameState {
       return solversOf(next).every((i) => submitted[i]) ? resolveStep(next, fill(s.seatCount, false)) : next;
     }
     case "COMPOSE": {
-      if (composeError(s, a.seat, a.answer, a.pos, a.syllable, a.category)) return s;
+      if (composeError(s, a.seat, a.answer, a.cells, a.syllables, a.category)) return s;
       const answer = a.answer.trim();
-      const shown = answer.slice(0, a.pos) + a.syllable + answer.slice(a.pos + 1);
+      const chars = [...answer];
+      a.cells.forEach((p, i) => (chars[p] = a.syllables[i]));
+      const shown = chars.join("");
+      const cells = diffCells(answer, shown) ?? [];
       const idleStreak = s.idleStreak.map((v, i) => (i === a.seat ? 0 : v));
       const tally = tallyAdd(s.tally, a.seat, "composed");
-      return startSteps({ ...s, idleStreak, tally, stage: s.stage + 1 }, { shown, answer, pos: a.pos, category: a.category });
+      return startSteps({ ...s, idleStreak, tally, stage: s.stage + 1 }, { shown, answer, cells, category: a.category });
     }
     case "READY": {
       if ((s.phase !== "reveal" && s.phase !== "roundEnd") || s.ready[a.seat] !== false) return s;
@@ -516,19 +542,21 @@ export function knowsAnswer(s: Pick<GameState, "phase" | "setter">, seat: Seat):
 
 /**
  * `seat`가 볼 수 있는 것: 시드·문제 번호는 없고, 정답·분류는 출제자와 라운드 끝에만, 바뀐 칸은
- * 거기에 더해 그 칸을 찾은 본인에게만. 남이 짚은 칸·남의 귓속말·남의 이번 스텝 선택은 비운다.
+ * 거기에 더해 그 칸을 짚어서 찾은 본인에게만(두 글자 모드면 찾은 칸만). 남이 짚은 칸·남의 귓속말·
+ * 남의 이번 스텝 선택은 비운다.
  */
 export function oneView(state: GameState, seat: Seat): GameState {
   const me = seat >= 0 && seat < state.seatCount ? seat : -1;
   const knows = knowsAnswer(state, me);
-  const knowsPos = knows || (me >= 0 && state.found[me]);
   const p = state.puzzle;
+  const mine = me >= 0 ? (state.probes[me] ?? []) : [];
+  const cells = knows ? p.cells : p.cells.filter((c) => mine.includes(c));
   return {
     ...state,
     seed: 0,
     viewer: me,
     used: [],
-    puzzle: { shown: p.shown, answer: knows ? p.answer : "", pos: knowsPos ? p.pos : -1, category: knows ? p.category : "" },
+    puzzle: { shown: p.shown, answer: knows ? p.answer : "", cells, category: knows ? p.category : "" },
     choices: state.choices.map((c, i) => (i === me ? c : null)),
     probes: state.probes.map((x, i) => (i === me ? x : [])),
     hints: state.hints.map((x, i) => (i === me ? x : [])),

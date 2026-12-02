@@ -16,6 +16,9 @@ export default function OneLetterOffRulebookModal({ onClose }: { onClose: () => 
           <p className="break-keep text-white/70 light:text-slate-600">
             화이트보드에 <b>&quot;디버거&quot;</b>라고 적혀 있어요. 그런데 이 단어는 <span className={EM}>딱 한 글자가 틀렸어요</span>. 어느 칸이 틀렸고, 원래 단어는 뭘까요? (정답: <b>햄버거</b>) 2~6인, 한 판 약 10분.
           </p>
+          <p className="mt-2 break-keep rounded-lg border border-white/10 px-3 py-2 text-xs text-white/65 light:border-slate-200 light:text-slate-600">
+            ✌️ <b>두 글자 모드</b>(방 옵션 &quot;바뀐 글자 수&quot;): 두 칸이 바뀌어 있어요 — <b>고무줄</b> → <b>고양이</b>. 짚기로 바뀐 칸을 하나 찾을 때마다 다른 사람에겐 &quot;1/2&quot;처럼 개수만 보이고, 외칠 때는 정확히 두 글자를 바꿔야 해요. 2번째 귓속말은 바뀐 두 글자의 원래 초성을 앞에서부터 알려 줘요. 라운드는 (글자 수 + 4)스텝까지.
+          </p>
         </section>
 
         <section>

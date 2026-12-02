@@ -29,6 +29,8 @@ export const CATEGORY_INFO: Record<Category, { icon: string; whisper: string }> 
 
 export interface PuzzleEntry {
   answer: string;
+  /** 바뀐 음절 수 — 1 = 기본(한끗), 2 = "두끗" 모드. */
+  changes: 1 | 2;
   shown: string;
   category: Category;
   level: 1 | 2 | 3;
@@ -144,7 +146,65 @@ const RAW: [string, string, Category, 1 | 2 | 3][] = [
   ["대한민국", "대한제국", "나라", 2],
 ];
 
-export const PUZZLES: PuzzleEntry[] = RAW.map(([answer, shown, category, level]) => ({ answer, shown, category, level }));
+/**
+ * 두 글자 모드(바뀐 글자 2개) — 대개 첫 글자는 그대로 두고 두 음절을 바꿔, 바꾼 쪽도 진짜 단어가 되게
+ * 골랐다(고양이 → 고무줄). 3글자에 두 칸이 바뀌면 남는 글자가 하나뿐이라, 같은 분류의 다른 정답이
+ * 그 한 글자를 공유하지 않게 골랐다(테스트가 확인).
+ */
+const RAW2: [string, string, Category, 1 | 2 | 3][] = [
+  // 음식
+  ["비빔밥", "볶음밥", "음식", 1],
+  ["햄버거", "햄스터", "음식", 1],
+  ["김치찌개", "된장찌개", "음식", 2],
+  ["아이스크림", "아이스하키", "음식", 3],
+  ["오징어", "오리발", "음식", 2],
+  // 동물
+  ["강아지", "강낭콩", "동물", 1],
+  ["코끼리", "코뿔소", "동물", 1],
+  ["다람쥐", "다리미", "동물", 1],
+  ["원숭이", "원피스", "동물", 1],
+  ["고양이", "고무줄", "동물", 1],
+  ["거북이", "거짓말", "동물", 1],
+  ["호랑이", "호박죽", "동물", 1],
+  ["병아리", "병따개", "동물", 2],
+  ["엉덩이", "엉터리", "몸", 2],
+  // 물건
+  ["냉장고", "냉동실", "물건", 1],
+  ["텔레비전", "텔레파시", "물건", 2],
+  ["선풍기", "선생님", "물건", 1],
+  ["지우개", "지하철", "물건", 1],
+  // 탈것
+  ["자전거", "자장면", "탈것", 1],
+  ["비행기", "비상구", "탈것", 1],
+  ["소방차", "소나무", "탈것", 1],
+  ["우주선", "우체국", "탈것", 2],
+  ["오토바이", "오토매틱", "탈것", 3],
+  // 장소
+  ["도서관", "도시락", "장소", 1],
+  ["수영장", "수제비", "장소", 1],
+  ["미술관", "미용실", "장소", 1],
+  ["경찰서", "경복궁", "장소", 2],
+  ["운동장", "운전석", "장소", 2],
+  ["고속도로", "고속버스", "장소", 3],
+  ["놀이공원", "놀이기구", "장소", 3],
+  // 사람
+  ["요리사", "요술봉", "사람", 2],
+  ["간호사", "간이역", "사람", 2],
+  // 자연
+  ["무지개", "무궁화", "자연", 1],
+  ["사과나무", "사과주스", "자연", 3],
+  // 몸
+  ["손가락", "손수건", "몸", 1],
+  ["발가락", "발자국", "몸", 1],
+  ["콧구멍", "콧노래", "몸", 2],
+  // 나라
+  ["캐나다", "캐러멜", "나라", 2],
+];
+
+export const PUZZLES: PuzzleEntry[] = [
+  ...RAW.map(([answer, shown, category, level]) => ({ answer, shown, category, level, changes: 1 as const })),
+  ...RAW2.map(([answer, shown, category, level]) => ({ answer, shown, category, level, changes: 2 as const })),
+];
 
 /**
  * 봇이 "떠올릴 수 있는" 말들 — 정답·문제 말고도 같은 틀에 들어맞는 헷갈리는 후보
@@ -177,9 +237,10 @@ export const VOCAB: { word: string; weight: number }[] = (() => {
 
 export type Difficulty = "easy" | "normal" | "hard";
 
-/** 난이도 옵션별로 쓰는 문제 번호(PUZZLES 인덱스). */
-export function puzzlePool(d: Difficulty): number[] {
+/** 난이도·바뀐 글자 수 옵션별로 쓰는 문제 번호(PUZZLES 인덱스). */
+export function puzzlePool(d: Difficulty, changes: 1 | 2 = 1): number[] {
   return PUZZLES.map((p, i) => ({ p, i }))
+    .filter(({ p }) => p.changes === changes)
     .filter(({ p }) => (d === "easy" ? p.level === 1 : d === "normal" ? p.level <= 2 && p.answer.length === 3 : p.level >= 2))
     .map(({ i }) => i);
 }
@@ -194,4 +255,12 @@ export function diffIndex(a: string, b: string): number {
     at = i;
   }
   return at;
+}
+
+/** 같은 길이의 두 단어에서 다른 음절 위치들(오름차순). 길이가 다르면 null. */
+export function diffCells(a: string, b: string): number[] | null {
+  if (a.length !== b.length) return null;
+  const out: number[] = [];
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) out.push(i);
+  return out;
 }

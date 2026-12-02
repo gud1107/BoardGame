@@ -6,6 +6,7 @@ import {
   composeError,
   computeRankings,
   guessError,
+  hintText,
   oneView,
   pendingSeats,
   solveGain,
@@ -13,7 +14,7 @@ import {
   type Act,
   type GameState,
 } from "./engine";
-import { CATEGORIES, PUZZLES, VOCAB, diffIndex, puzzlePool } from "./puzzles";
+import { CATEGORIES, PUZZLES, VOCAB, diffCells, puzzlePool } from "./puzzles";
 import { botThink, chooseBotAction } from "./bot";
 import { oneLetterSecure } from "./secure";
 import { oneLetterStats } from "./stats";
@@ -32,28 +33,31 @@ function readyAll(s: GameState): GameState {
 }
 
 describe("puzzle bank", () => {
-  it("every pair differs in exactly one syllable and is pure Hangul", () => {
+  it("every pair differs in exactly its number of syllables and is pure Hangul", () => {
     for (const p of PUZZLES) {
       expect(isPureHangulWord(p.answer) && isPureHangulWord(p.shown), p.answer).toBe(true);
-      expect(diffIndex(p.answer, p.shown), `${p.answer}/${p.shown}`).toBeGreaterThanOrEqual(0);
+      expect(diffCells(p.answer, p.shown)?.length, `${p.answer}/${p.shown}`).toBe(p.changes);
       expect(CATEGORIES).toContain(p.category);
     }
   });
 
-  it("has no duplicate answers or puzzles", () => {
-    expect(new Set(PUZZLES.map((p) => p.answer)).size).toBe(PUZZLES.length);
-    expect(new Set(PUZZLES.map((p) => p.shown)).size).toBe(PUZZLES.length);
+  it("has no duplicate answers or puzzles within a mode", () => {
+    for (const k of [1, 2] as const) {
+      const ps = PUZZLES.filter((p) => p.changes === k);
+      expect(new Set(ps.map((p) => p.answer)).size, `changes ${k}`).toBe(ps.length);
+      expect(new Set(ps.map((p) => p.shown)).size, `changes ${k}`).toBe(ps.length);
+    }
   });
 
   it("no other puzzle answer of the same category fits a puzzle (unfair ambiguity)", () => {
     for (const p of PUZZLES) {
-      const rivals = PUZZLES.filter((q) => q.answer !== p.answer && q.category === p.category && diffIndex(p.shown, q.answer) >= 0);
+      const rivals = PUZZLES.filter((q) => q.answer !== p.answer && q.changes === p.changes && q.category === p.category && diffCells(p.shown, q.answer)?.length === p.changes);
       expect(rivals.map((q) => q.answer), p.shown).toEqual([]);
     }
   });
 
-  it("every difficulty has enough puzzles for 7 rounds", () => {
-    for (const d of ["easy", "normal", "hard"] as const) expect(puzzlePool(d).length).toBeGreaterThanOrEqual(14);
+  it("every difficulty has enough puzzles for 7 rounds in both modes", () => {
+    for (const k of [1, 2] as const) for (const d of ["easy", "normal", "hard"] as const) expect(puzzlePool(d, k).length, `${d}/${k}`).toBeGreaterThanOrEqual(14);
   });
 
   it("bot vocabulary contains every answer", () => {
@@ -70,7 +74,8 @@ describe("rules", () => {
     expect(s.phase).toBe("step");
     expect(s.setter).toBe(-1);
     expect(s.puzzle.shown.length).toBeGreaterThanOrEqual(3);
-    expect(diffIndex(s.puzzle.answer, s.puzzle.shown)).toBe(s.puzzle.pos);
+    expect(diffCells(s.puzzle.answer, s.puzzle.shown)).toEqual(s.puzzle.cells);
+    expect(s.puzzle.cells.length).toBe(1);
     expect(pendingSeats(s)).toEqual([0, 1, 2]);
     expect(s.maxSteps).toBe(s.puzzle.shown.length + 3);
   });
@@ -85,7 +90,7 @@ describe("rules", () => {
 
   it("a probe tells the seat privately; others only learn success/failure", () => {
     let s = base();
-    const { pos } = s.puzzle;
+    const [pos] = s.puzzle.cells;
     const miss = (pos + 1) % s.puzzle.shown.length;
     s = step(s, { 0: { kind: "probe", pos }, 1: { kind: "probe", pos: miss } });
     expect(s.phase).toBe("reveal");
@@ -94,9 +99,9 @@ describe("rules", () => {
     const v0 = oneView(s, 0);
     const v1 = oneView(s, 1);
     const v2 = oneView(s, 2);
-    expect(v0.puzzle.pos).toBe(pos);
+    expect(v0.puzzle.cells).toEqual([pos]);
     expect(v0.puzzle.answer).toBe("");
-    expect(v1.puzzle.pos).toBe(-1);
+    expect(v1.puzzle.cells).toEqual([]);
     expect(v1.probes[1]).toEqual([miss]);
     expect(v2.probes[0]).toEqual([]);
     expect(v2.probes[1]).toEqual([]);
@@ -105,7 +110,7 @@ describe("rules", () => {
 
   it("other seats' views don't change when the hidden answer, position or probes change", () => {
     const s = step(base(), { 0: { kind: "probe", pos: 0 }, 1: { kind: "hint" } });
-    const twisted: GameState = { ...s, seed: 999, used: [1, 2, 3], puzzle: { ...s.puzzle, answer: "가나다", pos: 2 }, probes: [[2], s.probes[1], []], hints: [[], [{ kind: "cat", value: "동물" }], []] };
+    const twisted: GameState = { ...s, seed: 999, used: [1, 2, 3], puzzle: { ...s.puzzle, answer: "가나다", cells: [2] }, probes: [[2], s.probes[1], []], hints: [[], [{ kind: "cat", value: "동물" }], []] };
     // seat 2 found nothing and took no hint: its view must be identical either way
     expect(JSON.stringify(oneView(twisted, 2))).toBe(JSON.stringify(oneView({ ...s, found: twisted.found }, 2)));
   });
@@ -115,7 +120,8 @@ describe("rules", () => {
     // give seat 1 a point first so the −1 shows
     s = { ...s, scores: [0, 3, 0] };
     const answer = s.puzzle.answer;
-    const wrongWord = s.puzzle.shown.slice(0, s.puzzle.pos) + (s.puzzle.shown[s.puzzle.pos] === "가" ? "나" : "가") + s.puzzle.shown.slice(s.puzzle.pos + 1);
+    const [cp] = s.puzzle.cells;
+    const wrongWord = s.puzzle.shown.slice(0, cp) + (s.puzzle.shown[cp] === "가" ? "나" : "가") + s.puzzle.shown.slice(cp + 1);
     s = step(s, { 0: { kind: "guess", word: answer }, 1: { kind: "guess", word: wrongWord } });
     expect(s.roundOver).toBe(true);
     expect(s.scores).toEqual([solveGain(1), 2, 0]);
@@ -132,7 +138,7 @@ describe("rules", () => {
   it("the same wrong word can't be shouted twice; probes can't repeat", () => {
     let s = base();
     const p = s.puzzle;
-    const other = (p.pos + 1) % p.shown.length;
+    const other = (p.cells[0] + 1) % p.shown.length;
     const w = p.shown.slice(0, other) + (p.shown[other] === "가" ? "나" : "가") + p.shown.slice(other + 1);
     s = readyAll(step(s, { 0: { kind: "guess", word: w }, 1: { kind: "probe", pos: other } }));
     expect(actError(s, 2, { kind: "guess", word: w })).not.toBeNull();
@@ -166,8 +172,9 @@ describe("rules", () => {
     expect(s.totalRounds).toBe(3);
     expect(s.phase).toBe("compose");
     expect(s.setter).toBe(0);
-    expect(composeError(s, 0, "햄버거", 0, "햄", "음식")).not.toBeNull();
-    s = applyAction(s, { type: "COMPOSE", seat: 0, stage: s.stage, answer: "햄버거", pos: 0, syllable: "디", category: "음식" });
+    expect(composeError(s, 0, "햄버거", [0], "햄", "음식")).not.toBeNull();
+    expect(composeError(s, 0, "햄버거", [0, 1], "디디", "음식")).not.toBeNull();
+    s = applyAction(s, { type: "COMPOSE", seat: 0, stage: s.stage, answer: "햄버거", cells: [0], syllables: "디", category: "음식" });
     expect(s.puzzle.shown).toBe("디버거");
     expect(pendingSeats(s)).toEqual([1, 2]);
     expect(oneView(s, 1).puzzle.answer).toBe("");
@@ -188,6 +195,40 @@ describe("rules", () => {
     expect(s.phase).toBe("step");
     expect(s.autoComposed).toBe(true);
     expect(s.idleStreak[0]).toBe(1);
+  });
+
+  it("two-letter mode: both tiles must be found, guesses change exactly two, hint 2 gives both initials", () => {
+    let s = startGame(3, 21, { changes: 2 });
+    const { cells, shown, answer } = s.puzzle;
+    expect(cells.length).toBe(2);
+    expect(s.maxSteps).toBe(shown.length + 4);
+    expect(guessError(shown, answer, 2)).toBeNull();
+    const one = shown.slice(0, cells[0]) + answer[cells[0]] + shown.slice(cells[0] + 1);
+    expect(actError(s, 0, { kind: "guess", word: one })).not.toBeNull();
+    // seat 0 finds the first tile, seat 1 asks for a whisper
+    s = step(s, { 0: { kind: "probe", pos: cells[0] }, 1: { kind: "hint" } });
+    expect(s.hits).toEqual([1, 0, 0]);
+    expect(s.found).toEqual([false, false, false]);
+    expect(oneView(s, 0).puzzle.cells).toEqual([cells[0]]);
+    expect(oneView(s, 1).puzzle.cells).toEqual([]);
+    expect(oneView(s, 2).hits).toEqual([1, 0, 0]);
+    s = readyAll(s);
+    s = step(s, { 0: { kind: "probe", pos: cells[1] }, 1: { kind: "hint" } });
+    expect(s.found).toEqual([true, false, false]);
+    expect(oneView(s, 0).puzzle.cells).toEqual(cells);
+    expect(actError(readyAll(s), 0, { kind: "probe", pos: (cells[1] + 1) % shown.length })).not.toBeNull();
+    const cho = s.hints[1][1];
+    expect(cho.kind).toBe("cho");
+    expect(cho.value.length).toBe(2);
+    expect(hintText(cho)).toContain("앞에서부터");
+  });
+
+  it("two-letter rotate mode: setter writes two syllables", () => {
+    let s = startGame(3, 7, { setter: "rotate", changes: 2 });
+    expect(composeError(s, 0, "고양이", [1], "무", "동물")).not.toBeNull();
+    s = applyAction(s, { type: "COMPOSE", seat: 0, stage: s.stage, answer: "고양이", cells: [1, 2], syllables: "무줄", category: "동물" });
+    expect(s.puzzle.shown).toBe("고무줄");
+    expect(s.puzzle.cells).toEqual([1, 2]);
   });
 
   it("rankings share ranks on ties", () => {
@@ -228,14 +269,20 @@ describe("bots", () => {
     const { state } = playOut([5, 5, 5, 5], 3, { setter: "rotate" });
     expect(state.phase).toBe("ended");
     expect(state.history.length).toBe(4);
+    for (let seed = 1; seed <= 20; seed++) {
+      const two = playOut([3, 6, 9], seed, { changes: 2 }).state;
+      expect(two.phase).toBe("ended");
+      expect(two.history.every((r) => r.cells.length === 2)).toBe(true);
+    }
+    expect(playOut([5, 5, 5, 5], 3, { setter: "rotate", changes: 2 }).state.phase).toBe("ended");
   });
 
   it("think: knowing the position narrows candidates", () => {
     const s = startGame(2, 5);
-    const v = oneView({ ...s, found: [true, false] }, 0);
+    const v = oneView({ ...s, probes: [[...s.puzzle.cells], []], hits: [1, 0], found: [true, false] }, 0);
     const t = botThink(v, 0, 10);
-    expect(t.knownPos).toBe(s.puzzle.pos);
-    expect(t.candidates.every((c) => c.pos === s.puzzle.pos)).toBe(true);
+    expect(t.knownCells).toEqual(s.puzzle.cells);
+    expect(t.candidates.every((c) => c.cells.join() === s.puzzle.cells.join())).toBe(true);
   });
 
   it("balance report (self-play)", () => {
@@ -266,5 +313,28 @@ describe("bots", () => {
     expect(report.lv10vs2).toBeGreaterThan(0.65);
     expect(report.avgSteps).toBeGreaterThan(2);
     expect(report.unsolved).toBeLessThan(0.3);
+  });
+
+  it("balance report, two-letter mode (self-play)", () => {
+    const games = 200;
+    let winsHi = 0;
+    let stepsSum = 0;
+    let rounds = 0;
+    let unsolved = 0;
+    for (let seed = 1; seed <= games; seed++) {
+      const { state } = playOut(seed % 2 ? [10, 2] : [2, 10], seed, { changes: 2 });
+      const hi = seed % 2 ? 0 : 1;
+      if (state.outcome!.winners.length === 1 && state.outcome!.winners[0] === hi) winsHi++;
+      for (const r of state.history) {
+        rounds++;
+        stepsSum += r.steps;
+        if (r.solvers.length === 0) unsolved++;
+      }
+    }
+    const report = { lv10vs2: winsHi / games, avgSteps: stepsSum / rounds, unsolved: unsolved / rounds };
+    console.log("one-letter-off two-letter balance", report);
+    expect(report.lv10vs2).toBeGreaterThan(0.6);
+    expect(report.avgSteps).toBeGreaterThan(2);
+    expect(report.unsolved).toBeLessThan(0.35);
   });
 });

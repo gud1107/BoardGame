@@ -73,6 +73,15 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     ],
   },
   {
+    version: "v1.232.0",
+    releaseDate: "2026-12-03",
+    title: "🔤 한끗 차이 — ✌️ 두 글자가 바뀐 문제",
+    changes: [
+      { game: "one-letter-off", type: "FEAT", desc: "✌️ 방 옵션 '바뀐 글자 수: 두 글자' — 고무줄 → 고양이처럼 두 칸이 바뀌어요. 짚기로 두 칸 다 찾아야 하고, 문제 38개 새로 추가" },
+      { game: "one-letter-off", type: "IMPROVE", desc: "🤫 두 글자 모드의 2번째 귓속말은 바뀐 글자 둘의 초성을 앞에서부터 알려 줘요 · 출제자 모드도 두 칸을 골라 적어요" },
+    ],
+  },
+  {
     version: "v1.231.0",
     releaseDate: "2026-12-03",
     title: "🎨 그 색 그대로 — 붓으로 찍고 나이프로 섞는 물감 팔레트",

@@ -14,6 +14,8 @@ import type { PlayableGameProps } from "@/games/types";
 import { seatToken, startSecureMatch, storeMatchId, storedMatchId, useSecureMatch } from "@/lib/secureMatch/client";
 import {
   DEFAULT_OPTIONS,
+  CHANGE_OPTIONS,
+  CHANGES_INFO,
   DIFFICULTIES,
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -1066,6 +1068,12 @@ export default function OneLetterOffGame({ onComplete }: PlayableGameProps) {
             {options.setter === "auto" || targetPlayerCount < 3 ? (
               <OptionRow label="라운드" value={options.rounds} options={ROUND_OPTIONS.map((n) => ({ value: n, label: `${n}라운드` }))} onChange={(v) => setOpt("rounds", v)} />
             ) : null}
+            <OptionRow
+              label="바뀐 글자 수"
+              value={options.changes}
+              options={CHANGE_OPTIONS.map((c) => ({ value: c, label: CHANGES_INFO[c].label, hint: CHANGES_INFO[c].hint }))}
+              onChange={(v) => setOpt("changes", v)}
+            />
             <OptionRow label="문제 난이도" value={options.difficulty} options={DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_INFO[d].label, hint: DIFFICULTY_INFO[d].hint }))} onChange={(v) => setOpt("difficulty", v)} />
             <OptionRow
               label="한 스텝 고민 시간"
@@ -1108,7 +1116,7 @@ export default function OneLetterOffGame({ onComplete }: PlayableGameProps) {
             </button>
             {isHost && (
               <p className="break-keep text-xs text-white/40 light:text-slate-400">
-                {options.setter === "rotate" ? "✏️ 돌아가며 출제" : `🧑‍🏫 진행자 출제 · ${options.rounds}라운드`} · {DIFFICULTY_INFO[options.difficulty].label} · ⏱ 스텝 {options.stepSeconds}초
+                {options.setter === "rotate" ? "✏️ 돌아가며 출제" : `🧑‍🏫 진행자 출제 · ${options.rounds}라운드`} · {CHANGES_INFO[options.changes].label} · {DIFFICULTY_INFO[options.difficulty].label} · ⏱ 스텝 {options.stepSeconds}초
               </p>
             )}
             <p className="text-xs text-white/50 light:text-slate-500">

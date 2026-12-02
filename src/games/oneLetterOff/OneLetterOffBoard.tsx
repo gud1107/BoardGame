@@ -6,6 +6,7 @@ import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { characterVoice, speakLineAs } from "@/lib/audio/characterVoice";
 import { isHangulSyllable } from "@/games/piecesOfLanguage/hangul";
 import {
+  CHANGES_INFO,
   MAX_HINTS,
   MAX_WORD,
   MIN_WORD,
@@ -24,7 +25,7 @@ import {
   type Seat,
   type StepEvent,
 } from "./engine";
-import { CATEGORIES, CATEGORY_INFO, PUZZLES, diffIndex, puzzlePool, type Category } from "./puzzles";
+import { CATEGORIES, CATEGORY_INFO, PUZZLES, diffCells, puzzlePool, type Category } from "./puzzles";
 import { getOneLetterOffSound, oneLetterIntensity, oneLetterSoundCues } from "./oneLetterOffSound";
 
 /**
@@ -52,6 +53,7 @@ const sound = getOneLetterOffSound;
 const HOST_VOICE_SEAT = 7;
 const voiceOf = (seat: number) => characterVoice(seat);
 const ordinal = (i: number) => `${i + 1}번째`;
+const ordinals = (cells: number[]) => cells.map((i) => i + 1).join("·") + "번째";
 
 /* ── whiteboard ───────────────────────────────────────────────────── */
 
@@ -65,20 +67,22 @@ function Whiteboard({
   onPick,
   fix,
   caption,
+  changes = 1,
 }: {
   word: string;
   marks: TileMark[];
   sweep?: boolean;
   pickable?: (i: number) => boolean;
   onPick?: (i: number) => void;
-  /** Round end: the changed tile is crossed out and the original letter written in. */
-  fix?: { pos: number; letter: string } | null;
+  /** Round end: each changed tile is crossed out and its original letter written in. */
+  fix?: { pos: number; letter: string }[] | null;
   caption?: string;
+  changes?: 1 | 2;
 }) {
   return (
     <div className="relative overflow-hidden rounded-2xl border-[6px] border-[#8b8f98] bg-gradient-to-b from-white to-[#eef1f4] px-3 pb-3 pt-2 shadow-[inset_0_2px_8px_rgba(0,0,0,0.12)]">
       <div className="mb-1 flex items-center justify-between text-[10px] font-semibold text-slate-400">
-        <span>{caption ?? "한 글자가 틀렸어요"}</span>
+        <span>{caption ?? (changes > 1 ? "두 글자가 틀렸어요" : "한 글자가 틀렸어요")}</span>
         <span className="flex gap-1" aria-hidden>
           <i className="h-2 w-5 rounded-full bg-rose-400/80" />
           <i className="h-2 w-5 rounded-full bg-sky-500/80" />
@@ -90,7 +94,7 @@ function Whiteboard({
         {[...word].map((ch, i) => {
           const mark = marks[i] ?? "none";
           const can = !!pickable?.(i);
-          const fixed = fix && fix.pos === i;
+          const fixed = fix?.find((f) => f.pos === i);
           return (
             <button
               key={i}
@@ -118,7 +122,7 @@ function Whiteboard({
               </span>
               {fixed && (
                 <span className="absolute -top-3 right-0 animate-[olo-write_0.6s_ease-out] rounded-md bg-sky-600 px-1.5 text-2xl font-black text-white shadow sm:text-3xl" style={{ fontFamily: "'Nanum Pen Script', 'Gaegu', cursive" }}>
-                  {fix.letter}
+                  {fixed.letter}
                 </span>
               )}
               <span className="absolute bottom-0.5 text-[10px] font-bold">
@@ -153,7 +157,13 @@ function SeatStrip({ v, me, nameOf, raised }: { v: GameState; me: Seat; nameOf: 
             <span className="text-sm font-black tabular-nums text-amber-200">{v.scores[seat]}점</span>
             <span className="flex flex-wrap justify-center gap-0.5 text-[10px] text-white/70">
               {status && <span>{status}</span>}
-              {v.found[seat] && <span className="rounded bg-rose-500/30 px-1 text-rose-100">🔎 찾음</span>}
+              {v.found[seat] ? (
+                <span className="rounded bg-rose-500/30 px-1 text-rose-100">🔎 {v.options.changes > 1 ? "다 찾음" : "찾음"}</span>
+              ) : (v.hits?.[seat] ?? 0) > 0 ? (
+                <span className="rounded bg-rose-500/20 px-1 text-rose-100">
+                  🔎 {v.hits[seat]}/{v.options.changes}
+                </span>
+              ) : null}
               {v.hintsUsed[seat] > 0 && <span className="rounded bg-sky-500/25 px-1 text-sky-100">👂×{v.hintsUsed[seat]}</span>}
             </span>
           </div>
@@ -167,13 +177,16 @@ function SeatStrip({ v, me, nameOf, raised }: { v: GameState; me: Seat; nameOf: 
 
 function ActionPanel({ v, me, onAct, mode, setMode, picked, setPicked }: { v: GameState; me: Seat; onAct: (a: Act) => void; mode: "probe" | "guess" | null; setMode: (m: "probe" | "guess" | null) => void; picked: number | null; setPicked: (n: number | null) => void }) {
   const shown = v.puzzle.shown;
-  const knownPos = v.puzzle.pos;
+  const k = v.options.changes;
   const probed = v.probes[me] ?? [];
+  const open = [...shown].map((_, i) => i).filter((i) => !probed.includes(i));
+  // every changed tile is known once all are found, or once the untouched tiles left equal the ones still missing
+  const known = v.puzzle.cells.length >= k ? v.puzzle.cells : open.length === k - v.puzzle.cells.length ? [...v.puzzle.cells, ...open].sort((a, b) => a - b) : null;
   const canProbe = !v.found[me] && probed.length < shown.length;
   const hintsLeft = MAX_HINTS - v.hintsUsed[me];
   const [word, setWord] = useState("");
-  const [syl, setSyl] = useState("");
-  const [full, setFull] = useState(knownPos < 0);
+  const [syls, setSyls] = useState<string[]>(() => Array(k).fill(""));
+  const [full, setFull] = useState(known === null);
   const [err, setErr] = useState<string | null>(null);
 
   function submit(act: Act) {
@@ -187,14 +200,16 @@ function ActionPanel({ v, me, onAct, mode, setMode, picked, setPicked }: { v: Ga
     onAct(act);
   }
   function submitGuess() {
-    if (!full && knownPos >= 0) {
-      const s = syl.trim();
-      if (!isHangulSyllable(s)) {
-        setErr("완성된 글자 하나를 써 주세요");
+    if (!full && known) {
+      const ss = syls.map((x) => x.trim());
+      if (!ss.every(isHangulSyllable)) {
+        setErr(k > 1 ? "칸마다 완성된 글자를 하나씩 써 주세요" : "완성된 글자 하나를 써 주세요");
         sound().play("invalid");
         return;
       }
-      submit({ kind: "guess", word: shown.slice(0, knownPos) + s + shown.slice(knownPos + 1) });
+      const chars = [...shown];
+      known.forEach((p, i) => (chars[p] = ss[i]));
+      submit({ kind: "guess", word: chars.join("") });
     } else submit({ kind: "guess", word: word.trim() });
   }
   const onEnter = (e: KeyboardEvent) => {
@@ -241,7 +256,10 @@ function ActionPanel({ v, me, onAct, mode, setMode, picked, setPicked }: { v: Ga
 
       {mode === "probe" && (
         <div className="flex flex-col items-center gap-1.5 text-xs">
-          <p className="break-keep text-white/70">위 화이트보드에서 &quot;여기가 바뀐 글자?&quot; 싶은 칸을 누르세요. 어느 칸인지는 나만 알아요.</p>
+          <p className="break-keep text-white/70">
+            위 화이트보드에서 &quot;여기가 바뀐 글자?&quot; 싶은 칸을 누르세요. 어느 칸인지는 나만 알아요.
+            {k > 1 && ` 바뀐 칸은 ${k}개 — ${v.puzzle.cells.length}개 찾음.`}
+          </p>
           <button
             type="button"
             disabled={picked === null}
@@ -255,19 +273,27 @@ function ActionPanel({ v, me, onAct, mode, setMode, picked, setPicked }: { v: Ga
 
       {mode === "guess" && (
         <div className="flex flex-col gap-1.5 text-xs">
-          {!full && knownPos >= 0 ? (
-            <div className="flex items-center justify-center gap-1.5">
-              <span className="text-2xl font-black tracking-wider">{shown.slice(0, knownPos)}</span>
-              <input
-                autoFocus
-                value={syl}
-                onChange={(e) => setSyl(e.target.value.slice(0, 2))}
-                onKeyDown={onEnter}
-                placeholder="?"
-                aria-label={`${ordinal(knownPos)} 칸에 넣을 글자`}
-                className="h-12 w-14 rounded-lg border-2 border-sky-400 bg-white text-center text-2xl font-black text-slate-900 focus:outline-none"
-              />
-              <span className="text-2xl font-black tracking-wider">{shown.slice(knownPos + 1)}</span>
+          {!full && known ? (
+            <div className="flex items-center justify-center gap-1">
+              {[...shown].map((ch, i) => {
+                const slot = known.indexOf(i);
+                return slot < 0 ? (
+                  <span key={i} className="text-2xl font-black">
+                    {ch}
+                  </span>
+                ) : (
+                  <input
+                    key={i}
+                    autoFocus={slot === 0}
+                    value={syls[slot]}
+                    onChange={(e) => setSyls((xs) => xs.map((x, j) => (j === slot ? e.target.value.slice(0, 2) : x)))}
+                    onKeyDown={onEnter}
+                    placeholder="?"
+                    aria-label={`${ordinal(i)} 칸에 넣을 글자`}
+                    className="h-12 w-12 rounded-lg border-2 border-sky-400 bg-white text-center text-2xl font-black text-slate-900 focus:outline-none"
+                  />
+                );
+              })}
             </div>
           ) : (
             <input
@@ -275,12 +301,12 @@ function ActionPanel({ v, me, onAct, mode, setMode, picked, setPicked }: { v: Ga
               value={word}
               onChange={(e) => setWord(e.target.value.slice(0, MAX_WORD + 2))}
               onKeyDown={onEnter}
-              placeholder={`${shown.length}글자, 한 글자만 바꿔서 (예: ${shown})`}
+              placeholder={`${shown.length}글자, ${CHANGES_INFO[k].short}만 바꿔서 (예: ${shown})`}
               className="h-11 rounded-lg border border-white/20 bg-white px-3 text-center text-lg font-bold text-slate-900 placeholder:text-sm placeholder:font-normal placeholder:text-slate-400 focus:border-sky-400 focus:outline-none"
             />
           )}
           <div className="flex items-center justify-center gap-2">
-            {knownPos >= 0 && (
+            {known && (
               <button type="button" onClick={() => setFull((f) => !f)} className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/60">
                 {full ? "바뀐 칸만 입력" : "단어 전체로 입력"}
               </button>
@@ -300,47 +326,59 @@ function ActionPanel({ v, me, onAct, mode, setMode, picked, setPicked }: { v: Ga
 /* ── setter ───────────────────────────────────────────────────────── */
 
 function ComposePanel({ v, me, onAction }: { v: GameState; me: Seat; onAction: (a: EngineAction) => void }) {
+  const k = v.options.changes;
   const [answer, setAnswer] = useState("");
-  const [pos, setPos] = useState<number | null>(null);
-  const [syl, setSyl] = useState("");
+  /** chosen tiles, kept sorted; syllable typed for each tile by position */
+  const [cells, setCells] = useState<number[]>([]);
+  const [sylAt, setSylAt] = useState<Record<number, string>>({});
   const [cat, setCat] = useState<Category | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const a = answer.trim();
-  const preview = pos !== null && pos < a.length && isHangulSyllable(syl.trim()) ? a.slice(0, pos) + syl.trim() + a.slice(pos + 1) : null;
+  const syllables = cells.map((p) => (sylAt[p] ?? "").trim()).join("");
+  const preview =
+    cells.length === k && cells.every((p) => p < a.length && isHangulSyllable((sylAt[p] ?? "").trim()))
+      ? [...a].map((ch, i) => (cells.includes(i) ? (sylAt[i] ?? "").trim() : ch)).join("")
+      : null;
 
+  function toggleCell(i: number) {
+    setCells((cs) => (cs.includes(i) ? cs.filter((c) => c !== i) : k === 1 ? [i] : cs.length >= k ? cs : [...cs, i].sort((x, y) => x - y)));
+  }
   function suggest() {
-    const pool = puzzlePool(v.options.difficulty);
+    const pool = puzzlePool(v.options.difficulty, k);
     const p = PUZZLES[pool[Math.floor(Math.random() * pool.length)]];
-    const at = diffIndex(p.answer, p.shown);
+    const at = diffCells(p.answer, p.shown) ?? [];
     setAnswer(p.answer);
-    setPos(at);
-    setSyl(p.shown[at]);
+    setCells(at);
+    setSylAt(Object.fromEntries(at.map((i) => [i, p.shown[i]])));
     setCat(p.category);
     setErr(null);
     sound().play("ui");
   }
   function send() {
-    const e = composeError(v, me, a, pos ?? -1, syl.trim(), cat ?? "");
+    const e = composeError(v, me, a, cells, syllables, cat ?? "");
     if (e) {
       setErr(e);
       sound().play("invalid");
       return;
     }
     sound().play("marker");
-    onAction({ type: "COMPOSE", seat: me, stage: v.stage, answer: a, pos: pos!, syllable: syl.trim(), category: cat! });
+    onAction({ type: "COMPOSE", seat: me, stage: v.stage, answer: a, cells, syllables, category: cat! });
   }
 
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-sky-300/30 bg-sky-300/5 p-3 text-xs">
       <p className="text-center text-sm font-black text-sky-100">✏️ 내가 출제자! 문제를 적어 주세요</p>
-      <p className="break-keep text-center text-[11px] text-white/55">정답 단어에서 한 글자만 바꿔 화이트보드에 적어요. 바꾼 단어도 진짜 단어면 더 헷갈려요(햄버거 → 디버거). 3스텝 이후에 풀리면 +4점, 너무 빨리 풀리면 +1점, 아무도 못 풀면 0점.</p>
+      <p className="break-keep text-center text-[11px] text-white/55">
+        정답 단어에서 {k > 1 ? "두 글자를" : "한 글자만"} 바꿔 화이트보드에 적어요. 바꾼 단어도 진짜 단어면 더 헷갈려요({k > 1 ? "고양이 → 고무줄" : "햄버거 → 디버거"}). 3스텝 이후에 풀리면 +4점, 너무 빨리 풀리면 +1점, 아무도 못 풀면 0점.
+      </p>
       <label className="flex flex-col gap-1">
         <span className="text-white/60">① 정답 단어 ({MIN_WORD}~{MAX_WORD}글자, 사전에 있는 낱말)</span>
         <input
           value={answer}
           onChange={(e) => {
             setAnswer(e.target.value.slice(0, MAX_WORD + 2));
-            setPos(null);
+            setCells([]);
+            setSylAt({});
           }}
           placeholder="예: 햄버거"
           className="h-10 rounded-lg bg-white px-3 text-base font-bold text-slate-900 focus:outline-none"
@@ -348,21 +386,32 @@ function ComposePanel({ v, me, onAction }: { v: GameState; me: Seat; onAction: (
       </label>
       {a.length >= MIN_WORD && (
         <div className="flex flex-col gap-1">
-          <span className="text-white/60">② 바꿀 칸</span>
+          <span className="text-white/60">
+            ② 바꿀 칸{k > 1 ? ` ${k}개 (${cells.length}/${k})` : ""}
+          </span>
           <div className="flex gap-1.5">
             {[...a].map((ch, i) => (
-              <button key={i} type="button" onClick={() => setPos(i)} className={`h-10 w-10 rounded-lg border-2 text-lg font-black ${pos === i ? "border-amber-400 bg-amber-300/30" : "border-white/20 bg-white/10"}`}>
+              <button key={i} type="button" onClick={() => toggleCell(i)} className={`h-10 w-10 rounded-lg border-2 text-lg font-black ${cells.includes(i) ? "border-amber-400 bg-amber-300/30" : "border-white/20 bg-white/10"}`}>
                 {ch}
               </button>
             ))}
           </div>
         </div>
       )}
-      {pos !== null && (
-        <label className="flex items-center gap-2">
+      {cells.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-white/60">③ 대신 넣을 글자</span>
-          <input value={syl} onChange={(e) => setSyl(e.target.value.slice(0, 2))} placeholder="디" className="h-10 w-14 rounded-lg bg-white text-center text-lg font-black text-slate-900 focus:outline-none" />
-        </label>
+          {cells.map((p) => (
+            <input
+              key={p}
+              value={sylAt[p] ?? ""}
+              onChange={(e) => setSylAt((m) => ({ ...m, [p]: e.target.value.slice(0, 2) }))}
+              placeholder={a[p] ?? "?"}
+              aria-label={`${ordinal(p)} 칸 대신 넣을 글자`}
+              className="h-10 w-14 rounded-lg bg-white text-center text-lg font-black text-slate-900 placeholder:text-slate-300 focus:outline-none"
+            />
+          ))}
+        </div>
       )}
       <div className="flex flex-col gap-1">
         <span className="text-white/60">④ 분류 (첫 번째 귓속말로 쓰여요)</span>
@@ -400,7 +449,9 @@ function eventLine(e: StepEvent, mine: boolean, v: GameState, myProbe: number | 
       const ch = v.puzzle.shown[myProbe];
       return e.ok ? { icon: "✨", text: `${ordinal(myProbe)} 칸 '${ch}' — 바뀐 글자 찾음!`, tone: "good" } : { icon: "💨", text: `${ordinal(myProbe)} 칸 '${ch}' — 원래 맞는 글자`, tone: "bad" };
     }
-    return e.ok ? { icon: "✨", text: "🔍 짚기 성공! 바뀐 칸을 찾았어요", tone: "good" } : { icon: "💨", text: "🔍 짚기 실패 — 한 칸은 지웠어요", tone: "bad" };
+    if (!e.ok) return { icon: "💨", text: "🔍 짚기 실패 — 한 칸은 지웠어요", tone: "bad" };
+    const k = v.options.changes;
+    return { icon: "✨", text: k > 1 ? `🔍 짚기 성공! 바뀐 칸 ${Math.min(k, v.hits?.[e.seat] ?? 1)}/${k}개 찾음` : "🔍 짚기 성공! 바뀐 칸을 찾았어요", tone: "good" };
   }
   if (e.kind === "guess") return e.ok ? { icon: "🎉", text: `"${e.word}" — 정답!`, tone: "good" } : { icon: "❌", text: `"${e.word}" — 땡!`, tone: "bad" };
   if (e.kind === "hint") return { icon: "👂", text: mine ? "귓속말을 들었어요" : "귓속말을 들었어요 (내용은 비밀)", tone: "info" };
@@ -492,7 +543,7 @@ function RoundEndCard({ v, me, nameOf, onReady }: { v: GameState; me: Seat; name
         <span className="text-white/50 line-through decoration-rose-400">{r.shown}</span> <span className="mx-1">→</span> <span className="text-amber-200">{r.answer}</span>
       </p>
       <p className="text-xs text-white/60">
-        {CATEGORY_INFO[r.category].icon} {r.category} · {ordinal(r.pos)} 글자 &apos;{r.shown[r.pos]}&apos; → &apos;{r.answer[r.pos]}&apos; · {r.steps}스텝
+        {CATEGORY_INFO[r.category].icon} {r.category} · {r.cells.map((p) => `${ordinal(p)} '${r.shown[p]}' → '${r.answer[p]}'`).join(" · ")} · {r.steps}스텝
       </p>
       <p className="break-keep text-sm font-bold">
         {r.solvers.length ? `🎉 ${r.solvers.map((s) => (s === me ? "나" : nameOf(s))).join(", ")} 정답!` : "😶 아무도 못 맞혔어요"}
@@ -599,8 +650,9 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
   const marks = useMemo(() => {
     const n = v.puzzle.shown.length;
     const out: TileMark[] = Array(n).fill("none");
-    for (const p of v.probes[me] ?? []) if (p !== v.puzzle.pos) out[p] = "ok";
-    if (v.puzzle.pos >= 0 && (v.found[me] || knowsAnswer(v, me))) out[v.puzzle.pos] = "changed";
+    for (const p of v.probes[me] ?? []) if (!v.puzzle.cells.includes(p)) out[p] = "ok";
+    // the view only carries changed tiles this seat may know (all for setter / round end, else the ones it found)
+    for (const p of v.puzzle.cells) if (knowsAnswer(v, me) || (v.probes[me] ?? []).includes(p)) out[p] = "changed";
     if (mode === "probe" && picked !== null) out[picked] = "picked";
     return out;
   }, [v, me, mode, picked]);
@@ -661,8 +713,19 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
                 sound().play("ui");
                 setPicked(i);
               }}
-              fix={v.phase === "roundEnd" && v.puzzle.answer ? { pos: v.puzzle.pos, letter: v.puzzle.answer[v.puzzle.pos] } : null}
-              caption={v.phase === "roundEnd" ? "정답 공개!" : v.found[me] ? "바뀐 칸을 찾았어요 — 원래 글자는?" : undefined}
+              changes={v.options.changes}
+              fix={v.phase === "roundEnd" && v.puzzle.answer ? v.puzzle.cells.map((p) => ({ pos: p, letter: v.puzzle.answer[p] })) : null}
+              caption={
+                v.phase === "roundEnd"
+                  ? "정답 공개!"
+                  : v.found[me]
+                    ? v.options.changes > 1
+                      ? "바뀐 칸을 다 찾았어요 — 원래 글자는?"
+                      : "바뀐 칸을 찾았어요 — 원래 글자는?"
+                    : v.options.changes > 1 && v.puzzle.cells.length > 0 && !iAmSetter
+                      ? `두 글자가 틀렸어요 — ${v.puzzle.cells.length}개 찾음`
+                      : undefined
+              }
             />
           ) : (
             <div className="flex h-[120px] items-center justify-center rounded-2xl border-[6px] border-[#8b8f98] bg-gradient-to-b from-white to-[#eef1f4] text-slate-500">
@@ -672,7 +735,7 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
 
           {iAmSetter && v.puzzle.answer && v.phase !== "roundEnd" && (
             <p className="text-center text-xs text-sky-200">
-              🔒 출제자만 보여요 — 정답 <b>{v.puzzle.answer}</b> ({ordinal(v.puzzle.pos)} 글자)
+              🔒 출제자만 보여요 — 정답 <b>{v.puzzle.answer}</b> ({ordinals(v.puzzle.cells)} 글자)
             </p>
           )}
 
@@ -715,20 +778,28 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
                 ) : (
                   <>
                     <p className="text-white/75">
-                      🔍 {v.found[me] ? <b className="text-rose-200">{ordinal(v.puzzle.pos)} 칸이 바뀐 글자!</b> : (v.probes[me] ?? []).length ? `맞는 글자: ${(v.probes[me] ?? []).map((p) => `${ordinal(p)} '${v.puzzle.shown[p]}'`).join(", ")}` : "아직 짚은 칸 없음"}
+                      🔍 {v.puzzle.cells.length > 0 && <b className="text-rose-200">{ordinals(v.puzzle.cells)} 칸이 바뀐 글자!{v.found[me] ? "" : ` (${v.options.changes - v.puzzle.cells.length}개 더)`} </b>}
+                      {(v.probes[me] ?? []).filter((p) => !v.puzzle.cells.includes(p)).length
+                        ? `맞는 글자: ${(v.probes[me] ?? [])
+                            .filter((p) => !v.puzzle.cells.includes(p))
+                            .map((p) => `${ordinal(p)} '${v.puzzle.shown[p]}'`)
+                            .join(", ")}`
+                        : v.puzzle.cells.length === 0
+                          ? "아직 짚은 칸 없음"
+                          : ""}
                     </p>
-                    {myHints.length > 0 ? myHints.map((h, i) => <p key={i} className="text-sky-200">🤫 &quot;{hintText(h)}&quot;</p>) : <p className="text-white/45">🤫 귓속말 {MAX_HINTS}번 남음 (1: 분류, 2: 바뀐 글자 초성)</p>}
+                    {myHints.length > 0 ? myHints.map((h, i) => <p key={i} className="text-sky-200">🤫 &quot;{hintText(h)}&quot;</p>) : <p className="text-white/45">🤫 귓속말 {MAX_HINTS}번 남음 (1: 분류, 2: 바뀐 글자{v.options.changes > 1 ? "들" : ""} 초성)</p>}
                   </>
                 )}
               </div>
               <div className="rounded-xl border border-white/10 bg-black/25 p-2">
                 <p className="mb-0.5 font-bold text-white/60">📢 모두가 아는 것</p>
                 {v.wrong.length > 0 ? <p className="text-rose-200">❌ 틀린 외침: {v.wrong.join(", ")}</p> : <p className="text-white/45">아직 틀린 외침 없음</p>}
-                {v.found.some((f, i) => f && i !== me) && (
+                {(v.hits ?? []).some((h, i) => h > 0 && i !== me) && (
                   <p className="text-amber-200">
                     🔎 바뀐 칸을 찾은 사람:{" "}
-                    {v.found
-                      .map((f, i) => (f && i !== me ? nameOf(i) : null))
+                    {(v.hits ?? [])
+                      .map((h, i) => (h > 0 && i !== me ? (v.options.changes > 1 ? `${nameOf(i)} ${h}/${v.options.changes}` : nameOf(i)) : null))
                       .filter(Boolean)
                       .join(", ")}{" "}
                     — 서둘러요!
