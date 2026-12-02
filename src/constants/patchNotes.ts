@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.230.0",
+    releaseDate: "2026-12-03",
+    title: "🎙️ 큐플레이 — 문제 푸는 중 ✍️ · 선택! 도장",
+    changes: [
+      { game: "qplay", type: "IMPROVE", desc: "✍️ 문제 아래에 사람마다 '푸는 중 ···'이 움직이고, 답을 고르면 '선택!' 도장이 쾅 — 무엇을 골랐는지는 공개 때까지 비밀" },
+      { game: "qplay", type: "IMPROVE", desc: "✨ 내가 보기를 고르면 버튼이 꾹 눌리며 테두리 물결·반짝이와 '✔ 선택!' 도장이 찍혀요" },
+    ],
+  },
+  {
     version: "v1.229.0",
     releaseDate: "2026-12-03",
     title: "🚪 이상한 복도 — 손가락으로 톡, 체크! + 모든 동작에 효과음",

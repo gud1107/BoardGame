@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -37,6 +37,16 @@ const QPlayStage3D = dynamic(() => import("./three/QPlayStage3D"), { ssr: false,
 
 export const SEAT_COLORS = ["#f43f5e", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#14b8a6", "#ec4899", "#84cc16"];
 const NUMS = ["①", "②", "③", "④"];
+/** 내 보기를 고를 때 튀는 반짝이 방향(px). */
+const SPARKS: [number, number][] = [
+  [-70, -26],
+  [70, -26],
+  [-48, 30],
+  [48, 30],
+  [0, -38],
+  [-90, 4],
+  [90, 4],
+];
 
 const PANEL = "rounded-2xl border border-white/10 bg-white/[0.04] p-4 light:border-slate-200 light:bg-white light:shadow-sm";
 const BTN = "rounded-xl px-4 py-2 text-sm font-bold transition disabled:opacity-40";
@@ -137,7 +147,7 @@ function ChoiceGrid({
             type="button"
             disabled={disabled}
             onClick={() => onPick(i)}
-            className={`relative flex min-h-14 items-center gap-2 rounded-2xl border-2 px-4 py-3 text-left font-bold transition active:scale-[0.98] disabled:cursor-default ${tone} ${ox ? "min-h-28 justify-center text-6xl" : "text-base"} ${reveal && !isAnswer && !mineWrong ? "opacity-50" : ""}`}
+            className={`relative flex min-h-14 items-center gap-2 rounded-2xl border-2 px-4 py-3 text-left font-bold transition active:scale-[0.98] disabled:cursor-default ${tone} ${ox ? "min-h-28 justify-center text-6xl" : "text-base"} ${reveal && !isAnswer && !mineWrong ? "opacity-50" : ""} ${mine && !reveal ? "qplay-thump" : ""}`}
           >
             {ox ? (
               <span aria-label={c === "O" ? "맞다" : "틀리다"}>{c === "O" ? "⭕" : "❌"}</span>
@@ -156,8 +166,70 @@ function ChoiceGrid({
                 ))}
               </span>
             )}
-            {mine && !reveal && <span className="absolute top-1 right-2 text-[10px] font-black text-amber-200 light:text-amber-700">내 선택</span>}
+            {mine && !reveal && (
+              // key = 보기 번호 → 다른 보기로 바꿀 때마다 새로 마운트돼 연출이 다시 돈다
+              <span key={`pick-${i}`} aria-hidden className="pointer-events-none absolute inset-0">
+                <span className="qplay-ripple absolute inset-0 rounded-2xl border-4 border-amber-300" />
+                {SPARKS.map(([dx, dy], k) => (
+                  <span key={k} className="qplay-spark absolute top-1/2 left-1/2 text-sm" style={{ "--dx": `${dx}px`, "--dy": `${dy}px` } as CSSProperties}>
+                    ✦
+                  </span>
+                ))}
+                <span className={`qplay-stamp absolute rounded-lg border-2 border-amber-300 bg-amber-400 px-2 py-0.5 font-black text-amber-950 shadow-lg ${ox ? "top-2 right-2 text-sm" : "top-1/2 right-2 -mt-3 text-xs"}`}>✔ 선택!</span>
+              </span>
+            )}
           </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── 답하는 중 줄 ─────────────────────────────────────────── */
+
+/** 문제 동안 사람마다 "✍️ 푸는 중 ···" → 답이 닿으면 "선택!" 도장이 쾅. 무엇을 골랐는지는 공개 전엔 숨긴다. */
+function AnsweringStrip({ state, viewerSeat, names }: { state: GameState; viewerSeat: Seat; names: Record<Seat, string> }) {
+  const chosung = currentQuestion(state)?.kind === "chosung";
+  const seats = eligibleSeats(state);
+  if (seats.length === 0) return null;
+  return (
+    <div className="flex flex-wrap justify-center gap-1.5" aria-label="답변 현황">
+      {seats.map((s) => {
+        const a = state.answers[s];
+        const done = hasFinished(state, s);
+        const color = SEAT_COLORS[s % SEAT_COLORS.length];
+        const me = s === viewerSeat;
+        const label = names[s]?.replace(/^🤖\s*(AI\s*)?/, "") ?? "?";
+        // 초성: 정답 / 기회 소진, 그 밖: 선택 완료. 답을 바꾸면 order가 바뀌어 도장을 다시 찍는다.
+        const stamp = !done ? null : chosung ? (a?.correct ? { text: "정답!", tone: "bg-emerald-500 text-white" } : { text: "✘ 실패", tone: "bg-slate-500 text-white" }) : { text: "선택!", tone: "bg-amber-400 text-amber-950" };
+        return (
+          <span
+            key={s}
+            className={`relative flex items-center gap-1.5 rounded-full border py-1 pr-2.5 pl-1 text-xs font-bold transition-colors ${
+              done ? "border-transparent bg-white/10 text-white light:bg-slate-100 light:text-slate-800" : "border-dashed border-white/20 text-white/70 light:border-slate-300 light:text-slate-500"
+            } ${me ? "ring-1 ring-amber-300/70" : ""}`}
+            style={done ? { boxShadow: `0 0 0 2px ${color}aa, 0 0 12px ${color}55` } : undefined}
+          >
+            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-white" style={{ background: color }}>
+              {initial(names[s] ?? "?")}
+            </span>
+            <span className="max-w-[4.5rem] truncate">{me ? "나" : label}</span>
+            {stamp ? (
+              <span key={`${state.stage}-${a?.order ?? 0}-${a?.correct ? 1 : 0}`} className={`qplay-stamp rounded-md px-1.5 py-px text-[10px] font-black ${stamp.tone}`}>
+                {stamp.text}
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 text-[10px] text-white/60 light:text-slate-500" title="문제 푸는 중">
+                <span className="qplay-write inline-block">✍️</span>
+                {chosung && a?.wrongs?.length ? <span className="qplay-shake text-rose-300 light:text-rose-600" key={a.wrongs.length}>✘{a.wrongs.length}</span> : null}
+                <span className="flex gap-0.5" aria-hidden>
+                  <i className="qplay-dot h-1 w-1 rounded-full bg-current" />
+                  <i className="qplay-dot h-1 w-1 rounded-full bg-current [animation-delay:.15s]" />
+                  <i className="qplay-dot h-1 w-1 rounded-full bg-current [animation-delay:.3s]" />
+                </span>
+              </span>
+            )}
+          </span>
         );
       })}
     </div>
@@ -600,6 +672,21 @@ export default function QPlayBoard({ state, viewerSeat, names, connectedSeats, i
         @keyframes qplay-break { 0% { transform: scale(1.6); filter: brightness(2) } 30% { transform: scale(1.2) rotate(-12deg) } 60% { transform: scale(1) rotate(10deg) } 100% { transform: none } }
         .qplay-break { display: inline-block; animation: qplay-break .7s ease-out both }
         .qplay-in { animation: qplay-pop .3s ease-out both }
+        @keyframes qplay-dot { 0%, 70%, 100% { transform: translateY(0); opacity: .35 } 35% { transform: translateY(-3px); opacity: 1 } }
+        @keyframes qplay-write { 0%, 100% { transform: rotate(-10deg) translateX(-1px) } 25% { transform: rotate(4deg) translate(1px, -1px) } 50% { transform: rotate(-6deg) translateX(2px) } 75% { transform: rotate(6deg) translate(0, 1px) } }
+        @keyframes qplay-stamp { 0% { transform: scale(2.6) rotate(-20deg); opacity: 0 } 55% { transform: scale(.88) rotate(-6deg); opacity: 1 } 75% { transform: scale(1.08) rotate(-6deg) } 100% { transform: scale(1) rotate(-6deg); opacity: 1 } }
+        @keyframes qplay-ripple { 0% { transform: scale(.96); opacity: .95 } 100% { transform: scale(1.12); opacity: 0 } }
+        @keyframes qplay-spark { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 1 } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1); opacity: 0 } }
+        @keyframes qplay-shake { 0%, 100% { transform: none } 25% { transform: translateX(-3px) } 75% { transform: translateX(3px) } }
+        @keyframes qplay-thump { 0% { transform: scale(1) } 30% { transform: scale(.94) } 65% { transform: scale(1.03) } 100% { transform: scale(1) } }
+        .qplay-dot { display: inline-block; animation: qplay-dot 1s ease-in-out infinite }
+        .qplay-write { animation: qplay-write .7s ease-in-out infinite; transform-origin: 20% 80% }
+        .qplay-stamp { display: inline-block; animation: qplay-stamp .45s cubic-bezier(.2,.9,.3,1.2) both }
+        .qplay-ripple { animation: qplay-ripple .55s ease-out both }
+        .qplay-spark { color: #fcd34d; animation: qplay-spark .6s ease-out both; text-shadow: 0 0 6px #fbbf24 }
+        .qplay-shake { display: inline-block; animation: qplay-shake .3s ease-in-out 2 }
+        .qplay-thump { animation: qplay-thump .35s ease-out both }
+        @media (prefers-reduced-motion: reduce) { .qplay-dot, .qplay-write, .qplay-stamp, .qplay-ripple, .qplay-spark, .qplay-shake, .qplay-thump { animation: none !important } .qplay-spark, .qplay-ripple { display: none } }
       `}</style>
 
       {/* 상단 */}
@@ -701,6 +788,7 @@ export default function QPlayBoard({ state, viewerSeat, names, connectedSeats, i
         <div className="relative flex flex-col gap-3">
           <QuestionCard key={`${state.miniIndex}-${state.qIndex}`} q={q} mini={mini} index={state.qIndex} total={state.questions.length} />
           {state.phase === "reveal" && <ShotBanner state={state} names={names} />}
+          {state.phase === "question" && q.kind !== "ox" && !judging && <AnsweringStrip state={state} viewerSeat={viewerSeat} names={names} />}
           {q.kind === "ox" && (
             <OxArena
               state={state}
