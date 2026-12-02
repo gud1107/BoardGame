@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.233.0",
+    releaseDate: "2026-12-03",
+    title: "⚡ 섬광전대 프리즘파이브 — 무한 기본 공격 · ⚙ 키 설정",
+    changes: [
+      { game: "prism-five", type: "FEAT", desc: "👊 기본 공격(J)을 누르고 있으면 끝없이 연타 — 5~6연격이 끝나면 바로 1타로 이어져요. 견제기(H)도 꾹 누르면 연사, 모바일은 버튼을 꾹" },
+      { game: "prism-five", type: "FEAT", desc: "⚙ 게임 화면 위쪽에 항상 보이는 설정 버튼 — 누르면 게임이 멈추고 모든 키를 바꿀 수 있어요(행동마다 2개, 기본값 복원). 소리·흔들림·번쩍임도 여기서" },
+    ],
+  },
+  {
     version: "v1.231.0",
     releaseDate: "2026-12-03",
     title: "🎨 그 색 그대로 — 붓으로 찍고 나이프로 섞는 물감 팔레트",

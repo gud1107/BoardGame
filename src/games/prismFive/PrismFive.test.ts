@@ -114,6 +114,29 @@ describe("engine", () => {
     expect(seen).toBe(true);
   });
 
+  it("holding light loops the chain forever: the last hit flows straight back into hit 1", () => {
+    for (const id of HERO_ORDER) {
+      const { w, h } = arena();
+      w.heroId = id;
+      w.hero = HEROES[id];
+      const chain = HEROES[id].chain;
+      let wraps = 0;
+      let prev: MoveDef | null = null;
+      let idle = 0;
+      for (let i = 0; i < 60 * 12; i++) {
+        h.hp = h.maxHp; // keep the test about input, not survival
+        step(w, press({ light: true }));
+        w.events.length = 0;
+        if (h.move !== prev && h.move === chain[0] && prev === chain[chain.length - 1]) wraps++;
+        if (h.state === "idle" || h.state === "walk") idle++;
+        prev = h.move;
+      }
+      expect(wraps, id).toBeGreaterThanOrEqual(3);
+      // 아이언 reloads in between, everybody else should essentially never stand still.
+      expect(idle, id).toBeLessThan(id === "yellow" ? 200 : 20);
+    }
+  });
+
   it("launcher puts a grunt in the air, and jump-cancel chases it", () => {
     const { w, h, e } = arena();
     step(w, press({ heavy: true }));

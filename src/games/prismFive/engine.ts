@@ -1521,11 +1521,18 @@ function heroControl(w: World, h: Actor, inp: Input) {
       startDodge(w, h, inp);
       return;
     }
-    if (!can) return;
     const chain = giant ? MECHA.chain : hd.chain;
     const ci = chain.indexOf(m);
+    // 무한 기본 공격: the chain's last hit loops straight back into hit 1 once it has landed its blow.
+    if (b.light && !b.heavy && !b.poke && ci === chain.length - 1 && h.moveT >= loopCancelAt(m)) {
+      b.light = 0;
+      faceInput(h, inp);
+      startMove(w, h, giant ? chain[0] : ammoGate(w, chain[0]));
+      return;
+    }
+    if (!can) return;
     const ai = hd.air.indexOf(m);
-    if (b.light && ci >= 0 && ci + 1 < chain.length) {
+    if (b.light && !b.heavy && !b.poke && ci >= 0 && ci + 1 < chain.length) {
       b.light = 0;
       faceInput(h, inp);
       startMove(w, h, giant ? chain[ci + 1] : ammoGate(w, chain[ci + 1]));
@@ -1638,6 +1645,15 @@ function heroControl(w: World, h: Actor, inp: Input) {
     h.state = next;
     h.t = 0;
   }
+}
+
+/** When a chain-ender may loop back into hit 1: a few ticks after its last hit / projectile. */
+function loopCancelAt(m: MoveDef): number {
+  if (m.cancel !== undefined) return m.cancel;
+  let last = 0;
+  for (const hit of m.hits) last = Math.max(last, hit.at + hit.len);
+  for (const p of m.proj ?? []) last = Math.max(last, p.at);
+  return Math.min(m.total, last + 8);
 }
 
 /** 아이언's light-chain shots spend rounds; an empty magazine turns the press into a reload. */

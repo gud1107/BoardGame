@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ASSIST_MAX, HEROES, MECHA, PRISM_MAX, VIEW_W, type Difficulty, type HeroId } from "./data";
 import { createWorld, NO_INPUT, step, type Input, type StageSummary, type World } from "./engine";
 import { drawWorld, newMemo, VIEW_H, type RenderMemo } from "./render";
 import { PrismAudio } from "./audio";
 import KeyHelpTable from "./KeyHelpTable";
+import SettingsPanel, { type PrismSettings } from "./SettingsPanel";
+import { codeMap, type BindAction } from "./keybinds";
 
 /**
  * requestAnimationFrame host for one stage: owns the mutable `World`, turns
@@ -28,39 +30,17 @@ interface Pad {
   score: number;
 }
 
-const KEYMAP: Record<string, keyof Omit<Input, "mx" | "mz" | "skill"> | "s1" | "s2" | "s3"> = {
-  KeyJ: "light",
-  KeyZ: "light",
-  KeyK: "heavy",
-  KeyX: "heavy",
-  Space: "jump",
-  KeyC: "jump",
-  KeyL: "dodge",
-  ShiftLeft: "dodge",
-  ShiftRight: "dodge",
-  KeyU: "s1",
-  Digit1: "s1",
-  KeyI: "s2",
-  Digit2: "s2",
-  KeyO: "s3",
-  Digit3: "s3",
-  KeyF: "ult",
-  KeyV: "ult",
-  KeyG: "assist",
-  KeyB: "assist",
-  KeyH: "poke",
-  KeyN: "poke",
-};
+/** Actions that keep firing while held (무한 기본 공격 / 견제 연사). */
+const HOLD_REPEAT = ["light", "poke"] as const;
+const PRESS_ACTIONS = new Set<BindAction>(["light", "heavy", "jump", "dodge", "s1", "s2", "s3", "ult", "assist", "poke"]);
 
 export default function PrismFiveCanvas({
   stage,
   hero,
   diff,
   seed,
-  muted,
-  onToggleMute,
-  noShake,
-  reduceFlash,
+  settings,
+  onSettings,
   onEnd,
   onQuit,
 }: {
@@ -68,10 +48,8 @@ export default function PrismFiveCanvas({
   hero: HeroId;
   diff: Difficulty;
   seed: number;
-  muted: boolean;
-  onToggleMute: () => void;
-  noShake: boolean;
-  reduceFlash: boolean;
+  settings: PrismSettings;
+  onSettings: (patch: Partial<PrismSettings>) => void;
   onEnd: (s: StageSummary) => void;
   onQuit: () => void;
 }) {
@@ -83,9 +61,14 @@ export default function PrismFiveCanvas({
   const keys = useRef(new Set<string>());
   const pressed = useRef(new Set<string>());
   const joy = useRef<{ id: number; ox: number; oy: number; x: number; y: number } | null>(null);
+  const { muted, noShake, reduceFlash } = settings;
   const pausedRef = useRef(false);
+  const bindRef = useRef(codeMap(settings.binds));
+  /** Touch buttons currently held down (꾹 누르기 연타). */
+  const touchHeld = useRef(new Set<string>());
   const optsRef = useRef({ noShake, calm: reduceFlash, touch: false });
   const onEndRef = useRef(onEnd);
+  const onToggleMute = () => onSettings({ muted: !muted });
   const muteRef = useRef(onToggleMute);
   const [paused, setPaused] = useState(false);
   const [touch, setTouch] = useState(false);
@@ -93,11 +76,17 @@ export default function PrismFiveCanvas({
   const [joyView, setJoyView] = useState<{ ox: number; oy: number; x: number; y: number } | null>(null);
   const [full, setFull] = useState(false);
   const [help, setHelp] = useState(false);
+  const [gear, setGear] = useState(false);
+  const gearRef = useRef(false);
+  useEffect(() => {
+    bindRef.current = codeMap(settings.binds);
+    keys.current.clear();
+  }, [settings.binds]);
 
   useEffect(() => {
     onEndRef.current = onEnd;
     muteRef.current = onToggleMute;
-  }, [onEnd, onToggleMute]);
+  });
   useEffect(() => {
     optsRef.current = { ...optsRef.current, noShake, calm: reduceFlash };
   }, [noShake, reduceFlash]);
@@ -142,11 +131,16 @@ export default function PrismFiveCanvas({
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
+    const held = (a: BindAction) => {
+      for (const c of keys.current) if (bindRef.current.get(c) === a) return true;
+      return touchHeld.current.has(a);
+    };
     const readInput = (): Input => {
-      const k = keys.current;
       const p = pressed.current;
-      let mx = (k.has("ArrowRight") || k.has("KeyD") ? 1 : 0) - (k.has("ArrowLeft") || k.has("KeyA") ? 1 : 0);
-      let mz = (k.has("ArrowDown") || k.has("KeyS") ? 1 : 0) - (k.has("ArrowUp") || k.has("KeyW") ? 1 : 0);
+      // 누르고 있는 동안 기본 공격·견제기는 매 틱 다시 입력된다 → 체인이 끝없이 이어짐.
+      for (const a of HOLD_REPEAT) if (held(a)) p.add(a);
+      let mx = (held("right") ? 1 : 0) - (held("left") ? 1 : 0);
+      let mz = (held("down") ? 1 : 0) - (held("up") ? 1 : 0);
       const j = joy.current;
       if (j) {
         const dx = j.x - j.ox;
@@ -222,27 +216,30 @@ export default function PrismFiveCanvas({
     raf = requestAnimationFrame(frame);
 
     const down = (e: KeyboardEvent) => {
-      if (e.code === "Escape" || e.code === "KeyP") {
+      if (gearRef.current) return; // ⚙ 설정 창이 키를 직접 처리
+      const action = bindRef.current.get(e.code);
+      if (e.code === "Escape" || action === "pause") {
+        if (e.repeat) return;
         setHelp(false);
         setPause(!pausedRef.current);
         return;
       }
-      if (e.code === "F1" || e.code === "Slash") {
+      if (action === "help") {
         e.preventDefault();
+        if (e.repeat) return;
         setHelp((v) => {
           setPause(!v);
           return !v;
         });
         return;
       }
-      if (e.code === "KeyM" && !e.repeat) {
-        muteRef.current();
+      if (action === "mute") {
+        if (!e.repeat) muteRef.current();
         return;
       }
       audio.unlock();
-      const action = KEYMAP[e.code];
       if (action || e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
-      if (!e.repeat && action) pressed.current.add(action);
+      if (!e.repeat && action && PRESS_ACTIONS.has(action)) pressed.current.add(action);
       keys.current.add(e.code);
     };
     const upKey = (e: KeyboardEvent) => keys.current.delete(e.code);
@@ -268,6 +265,26 @@ export default function PrismFiveCanvas({
   const press = (action: string) => {
     audioRef.current?.unlock();
     pressed.current.add(action);
+  };
+  /** Touch buttons that repeat while held (기본 공격·견제기). */
+  const holdDown = (action: string, e: ReactPointerEvent<HTMLButtonElement>) => {
+    press(action);
+    touchHeld.current.add(action);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const holdUp = (action: string) => touchHeld.current.delete(action);
+  const openGear = () => {
+    gearRef.current = true;
+    keys.current.clear();
+    touchHeld.current.clear();
+    setHelp(false);
+    setGear(true);
+    setPause(true);
+  };
+  const closeGear = () => {
+    gearRef.current = false;
+    setGear(false);
+    setPause(false);
   };
 
   const toggleFull = () => {
@@ -300,8 +317,18 @@ export default function PrismFiveCanvas({
         style={full ? { aspectRatio: `${VIEW_W} / ${VIEW_H}`, width: `min(100vw, calc(100dvh * ${VIEW_W} / ${VIEW_H}))` } : { aspectRatio: `${VIEW_W} / ${VIEW_H}` }}
         onPointerDown={() => audioRef.current?.unlock()}
       />
-      {/* Top-right controls */}
-      <div className="absolute top-1.5 left-1/2 flex -translate-x-1/2 gap-1">
+      {/* Top-center controls */}
+      <div className="absolute top-1.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1">
+        {/* ⚙ 설정 — 항상 보임(설정 창 위에서도), 누르면 게임이 멈추고 키 설정을 바꿀 수 있음 */}
+        <button
+          type="button"
+          onClick={() => (gear ? closeGear() : openGear())}
+          className={`flex h-8 w-8 items-center justify-center rounded-full border text-base text-white shadow-lg ${gear ? "border-yellow-300 bg-yellow-500/40" : "border-white/40 bg-black/60 hover:bg-black/80"}`}
+          aria-label="설정 (일시정지 · 키 설정)"
+          title="설정 (일시정지 · 키 설정)"
+        >
+          ⚙
+        </button>
         <button type="button" onClick={() => setPause(true)} className="rounded-md bg-black/50 px-2 py-0.5 text-xs text-white/80 hover:bg-black/70" aria-label="일시정지">
           ⏸
         </button>
@@ -396,7 +423,7 @@ export default function PrismFiveCanvas({
               </button>
             )}
             {pad && !pad.giant && (
-              <button type="button" onPointerDown={() => press("poke")} className="h-11 w-11 rounded-full border border-emerald-300/60 bg-emerald-500/25 text-[10px] font-black text-white">
+              <button type="button" onPointerDown={(e) => holdDown("poke", e)} onPointerUp={() => holdUp("poke")} onPointerCancel={() => holdUp("poke")} onLostPointerCapture={() => holdUp("poke")} className="h-11 w-11 rounded-full border border-emerald-300/60 bg-emerald-500/25 text-[10px] font-black text-white">
                 견제
               </button>
             )}
@@ -410,7 +437,7 @@ export default function PrismFiveCanvas({
             <button type="button" onPointerDown={() => press("heavy")} className="h-12 w-12 rounded-full border border-orange-300/60 bg-orange-500/30 text-[11px] font-black text-white">
               강공
             </button>
-            <button type="button" onPointerDown={() => press("light")} className="h-12 w-12 rounded-full border-2 border-white/60 text-[11px] font-black text-white" style={{ background: `${hd.color}66` }}>
+            <button type="button" onPointerDown={(e) => holdDown("light", e)} onPointerUp={() => holdUp("light")} onPointerCancel={() => holdUp("light")} onLostPointerCapture={() => holdUp("light")} className="h-12 w-12 rounded-full border-2 border-white/60 text-[11px] font-black text-white" style={{ background: `${hd.color}66` }}>
               공격
             </button>
           </div>
@@ -427,7 +454,7 @@ export default function PrismFiveCanvas({
       )}
 
       {help && (
-        <div className="absolute inset-0 z-10 flex flex-col rounded-xl bg-slate-950/95 p-3 text-white">
+        <div className="absolute inset-0 z-10 flex flex-col rounded-xl bg-slate-950/95 p-3 pt-11 text-white">
           <div className="mb-2 flex items-center justify-between">
             <div className="text-sm font-black">⌨️ 단축키 · 조작</div>
             <button
@@ -442,16 +469,25 @@ export default function PrismFiveCanvas({
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <KeyHelpTable compact={touch} />
+            <KeyHelpTable compact={touch} binds={settings.binds} />
           </div>
         </div>
       )}
 
-      {paused && !help && (
+      {gear && (
+        <div className="absolute inset-0 z-10 flex flex-col rounded-xl bg-slate-950/95 p-3 pt-11">
+          <SettingsPanel settings={settings} onChange={onSettings} onClose={closeGear} closeLabel="▶ 닫고 계속 (Esc)" touch={touch} />
+        </div>
+      )}
+
+      {paused && !help && !gear && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-black/70">
           <div className="text-lg font-black text-white">일시정지</div>
           <button type="button" onClick={() => setPause(false)} className="w-40 rounded-lg bg-white/90 px-3 py-2 text-sm font-bold text-slate-900">
             ▶ 계속하기
+          </button>
+          <button type="button" onClick={openGear} className="w-40 rounded-lg bg-white/15 px-3 py-2 text-sm font-bold text-white">
+            ⚙ 설정 · 키 변경
           </button>
           <button type="button" onClick={onQuit} className="w-40 rounded-lg bg-white/15 px-3 py-2 text-sm font-bold text-white">
             🏠 메뉴로 (기록 없음)

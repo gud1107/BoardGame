@@ -9,6 +9,7 @@ import type { StageSummary } from "./engine";
 import PrismFiveCanvas from "./PrismFiveCanvas";
 import RulebookModal from "./RulebookModal";
 import KeyHelpTable from "./KeyHelpTable";
+import SettingsPanel, { type PrismSettings } from "./SettingsPanel";
 import { drawPreview } from "./render";
 import { applySummary, bestKey, freshSave, loadSave, writeSave, type PrismSave } from "./save";
 
@@ -59,6 +60,7 @@ export default function PrismFiveGame({ participants, onComplete }: PlayableGame
   const [runKey, setRunKey] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [showRules, setShowRules] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const update = (fn: (s: PrismSave) => PrismSave) => {
     setSave((prev) => {
@@ -67,6 +69,9 @@ export default function PrismFiveGame({ participants, onComplete }: PlayableGame
       return next;
     });
   };
+
+  const settings: PrismSettings = { muted: save.muted, noShake: save.noShake, reduceFlash: save.reduceFlash, binds: save.binds };
+  const onSettings = (patch: Partial<PrismSettings>) => update((s) => ({ ...s, ...patch }));
 
   const start = (st: number) => {
     trackGameEvent("prism-five", "game_start", { isHost: true });
@@ -109,10 +114,8 @@ export default function PrismFiveGame({ participants, onComplete }: PlayableGame
         hero={save.hero}
         diff={save.diff}
         seed={runKey * 7919 + stage}
-        muted={save.muted}
-        onToggleMute={() => update((s) => ({ ...s, muted: !s.muted }))}
-        noShake={save.noShake}
-        reduceFlash={save.reduceFlash}
+        settings={settings}
+        onSettings={onSettings}
         onEnd={handleEnd}
         onQuit={() => setScreen("menu")}
       />
@@ -268,6 +271,9 @@ export default function PrismFiveGame({ participants, onComplete }: PlayableGame
             <button type="button" onClick={() => setShowRules(true)} className="rounded-xl border border-white/15 px-4 py-3 text-sm font-bold light:border-slate-300">
               📖 룰북
             </button>
+            <button type="button" onClick={() => setShowSettings(true)} className="rounded-xl border border-white/15 px-4 py-3 text-sm font-bold light:border-slate-300" aria-label="설정 · 키 변경">
+              ⚙ 설정
+            </button>
           </div>
 
           <div className="flex flex-wrap gap-3 text-xs text-white/60 light:text-slate-500">
@@ -288,7 +294,7 @@ export default function PrismFiveGame({ participants, onComplete }: PlayableGame
           <details className="rounded-xl border border-white/10 p-3 text-xs light:border-slate-200" open>
             <summary className="cursor-pointer text-sm font-bold">⌨️ 모든 단축키 · 조작 (게임 중 ? / F1)</summary>
             <div className="mt-2">
-              <KeyHelpTable />
+              <KeyHelpTable binds={save.binds} />
             </div>
           </details>
 
@@ -299,6 +305,13 @@ export default function PrismFiveGame({ participants, onComplete }: PlayableGame
       )}
 
       {showRules && <RulebookModal onClose={() => setShowRules(false)} />}
+      {showSettings && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-3" onClick={() => setShowSettings(false)}>
+          <div className="flex h-[min(90dvh,640px)] w-full max-w-lg flex-col rounded-2xl border border-white/15 bg-slate-950 p-4" onClick={(e) => e.stopPropagation()}>
+            <SettingsPanel settings={settings} onChange={onSettings} onClose={() => setShowSettings(false)} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

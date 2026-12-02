@@ -6,6 +6,8 @@
  * keep the two in sync.
  */
 
+import type { BindAction } from "./keybinds";
+
 export const TICK = 60;
 export const VIEW_W = 640;
 /** Depth band: z=0 is the back of the street, z=Z_MAX the front. */
@@ -851,24 +853,27 @@ export interface KeyHelp {
   pc: string;
   mobile: string;
   note?: string;
+  /** Rebindable actions this row shows; their live keys replace `pc` in the table. */
+  bind?: BindAction[];
 }
 
 export const KEY_HELP: KeyHelp[] = [
-  { group: "이동", action: "좌우 이동", pc: "A / D · ← / →", mobile: "왼쪽 조이스틱 좌우" },
-  { group: "이동", action: "안쪽·바깥쪽 라인 이동", pc: "W / S · ↑ / ↓", mobile: "왼쪽 조이스틱 위아래", note: "적 공격 라인을 피하는 기본 회피" },
+  { group: "이동", action: "좌우 이동", bind: ["left", "right"], pc: "A / D · ← / →", mobile: "왼쪽 조이스틱 좌우" },
+  { group: "이동", action: "안쪽·바깥쪽 라인 이동", bind: ["up", "down"], pc: "W / S · ↑ / ↓", mobile: "왼쪽 조이스틱 위아래", note: "적 공격 라인을 피하는 기본 회피" },
   { group: "이동", action: "달리기", pc: "같은 방향 두 번 빠르게", mobile: "조이스틱을 같은 방향으로 두 번", note: "달리며 J = 돌진기, K = 슬라이딩" },
-  { group: "이동", action: "점프", pc: "Space · C", mobile: "점프", note: "띄우기 적중 직후 누르면 점프 추격 / 떨어질 때 누르면 낙법" },
-  { group: "이동", action: "회피 (구르기)", pc: "L · Shift", mobile: "회피", note: "앞 0.25초 무적, 맞기 직전이면 섬광 회피 · 공격 적중 후 EN 10으로 회피 캔슬" },
-  { group: "공격", action: "약공격 (체인)", pc: "J · Z", mobile: "공격", note: "연타하면 히어로별 5~6연격" },
-  { group: "공격", action: "강공격 (띄우기)", pc: "K · X", mobile: "강공", note: "약공격 0~1타 뒤 = 띄우기, 2타 이상 뒤 = 피니셔" },
+  { group: "이동", action: "점프", bind: ["jump"], pc: "Space · C", mobile: "점프", note: "띄우기 적중 직후 누르면 점프 추격 / 떨어질 때 누르면 낙법" },
+  { group: "이동", action: "회피 (구르기)", bind: ["dodge"], pc: "L · Shift", mobile: "회피", note: "앞 0.25초 무적, 맞기 직전이면 섬광 회피 · 공격 적중 후 EN 10으로 회피 캔슬" },
+  { group: "공격", action: "기본 공격 (무한 연타)", bind: ["light"], pc: "J · Z", mobile: "공격 (꾹 누르기)", note: "누르고 있으면 끝없이 공격 — 히어로별 5~6연격이 끝나면 바로 1타로 이어짐 · EN·쿨타임 없음 (아이언은 탄이 떨어지면 자동 재장전 후 계속)" },
+  { group: "공격", action: "강공격 (띄우기)", bind: ["heavy"], pc: "K · X", mobile: "강공", note: "약공격 0~1타 뒤 = 띄우기, 2타 이상 뒤 = 피니셔" },
   { group: "공격", action: "강공격 추가타", pc: "띄우기 적중 후 K", mobile: "띄우기 적중 후 강공", note: "공중의 적을 내리꽂거나 더 높이 띄움" },
-  { group: "공격", action: "견제기", pc: "H · N", mobile: "견제", note: "EN·쿨타임 없는 히어로별 빠른 기본기 (아이언 권총은 탄 소모 없음)" },
+  { group: "공격", action: "견제기", bind: ["poke"], pc: "H · N", mobile: "견제 (꾹 누르기)", note: "EN·쿨타임 없는 히어로별 빠른 기본기, 누르고 있으면 연사 (아이언 권총은 탄 소모 없음)" },
   { group: "공격", action: "공중 공격 / 다이브", pc: "점프 중 J / 점프 중 K", mobile: "점프 중 공격 / 강공" },
-  { group: "스킬·필살", action: "스킬 1 · 2 · 3", pc: "U · I · O (또는 1 · 2 · 3)", mobile: "오른쪽 위 스킬 버튼", note: "EN 소모 + 쿨타임 · 일반기 적중 후 바로 캔슬 가능" },
-  { group: "스킬·필살", action: "필살기", pc: "F · V", mobile: "필살기! (게이지가 차면 나타남)", note: "필살 게이지 100 · 거대전에서는 체력 25% 이하에서 마무리 일격" },
-  { group: "스킬·필살", action: "팀 어시스트 / 5인 합동기", pc: "G · B", mobile: "팀×N / 합체!", note: "스톡 1개 = 동료 1명, 3개 = 오버드라이브 노바" },
-  { group: "시스템", action: "일시정지", pc: "Esc · P", mobile: "⏸" },
-  { group: "시스템", action: "단축키 보기", pc: "? · F1", mobile: "⌨️" },
-  { group: "시스템", action: "소리 켜기/끄기", pc: "M", mobile: "🔊" },
+  { group: "스킬·필살", action: "스킬 1 · 2 · 3", bind: ["s1", "s2", "s3"], pc: "U · I · O (또는 1 · 2 · 3)", mobile: "오른쪽 위 스킬 버튼", note: "EN 소모 + 쿨타임 · 일반기 적중 후 바로 캔슬 가능" },
+  { group: "스킬·필살", action: "필살기", bind: ["ult"], pc: "F · V", mobile: "필살기! (게이지가 차면 나타남)", note: "필살 게이지 100 · 거대전에서는 체력 25% 이하에서 마무리 일격" },
+  { group: "스킬·필살", action: "팀 어시스트 / 5인 합동기", bind: ["assist"], pc: "G · B", mobile: "팀×N / 합체!", note: "스톡 1개 = 동료 1명, 3개 = 오버드라이브 노바" },
+  { group: "시스템", action: "일시정지", bind: ["pause"], pc: "Esc · P", mobile: "⏸", note: "Esc는 키 설정과 상관없이 항상 일시정지" },
+  { group: "시스템", action: "단축키 보기", bind: ["help"], pc: "? · F1", mobile: "⌨️" },
+  { group: "시스템", action: "소리 켜기/끄기", bind: ["mute"], pc: "M", mobile: "🔊" },
   { group: "시스템", action: "전체 화면", pc: "⛶ 버튼", mobile: "⛶" },
+  { group: "시스템", action: "설정 · 키 변경", pc: "⚙ 버튼 (항상 화면 위쪽 가운데 맨 앞)", mobile: "⚙", note: "누르면 게임이 멈추고 키 설정·소리·화면 효과를 바꿀 수 있음" },
 ];

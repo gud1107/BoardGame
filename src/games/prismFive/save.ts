@@ -5,6 +5,7 @@
 
 import { HERO_ORDER, STAGES, type Difficulty, type HeroId } from "./data";
 import type { StageSummary } from "./engine";
+import { DEFAULT_BINDS, sanitizeBinds, type Binds } from "./keybinds";
 
 export interface StageBest {
   score: number;
@@ -28,13 +29,15 @@ export interface PrismSave {
   noShake: boolean;
   reduceFlash: boolean;
   tipsDismissed: boolean;
+  /** ⚙ 키 설정 (missing in older saves → defaults). */
+  binds: Binds;
 }
 
 const KEY = "prism-five-save-v1";
 
 export function freshSave(): PrismSave {
   const calm = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  return { version: 1, hero: "red", diff: "normal", unlocked: 1, best: {}, runs: 0, clears: 0, maxCombo: 0, muted: false, noShake: calm, reduceFlash: calm, tipsDismissed: false };
+  return { version: 1, hero: "red", diff: "normal", unlocked: 1, best: {}, runs: 0, clears: 0, maxCombo: 0, muted: false, noShake: calm, reduceFlash: calm, tipsDismissed: false, binds: { ...DEFAULT_BINDS } };
 }
 
 export function loadSave(): PrismSave {
@@ -46,6 +49,7 @@ export function loadSave(): PrismSave {
     if (!["easy", "normal", "hard"].includes(s.diff)) s.diff = "normal";
     s.unlocked = Math.max(1, Math.min(STAGES.length, Math.floor(Number(s.unlocked) || 1)));
     if (typeof s.best !== "object" || !s.best) s.best = {};
+    s.binds = sanitizeBinds(s.binds);
     return s;
   } catch {
     return freshSave();
