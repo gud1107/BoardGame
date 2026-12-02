@@ -43,15 +43,17 @@ export const ROUND_MAX_MS = 120_000;
 /* ── 탑 ─────────────────────────────────────────────────────────────── */
 
 /** 가운데 기둥 반지름 — 몸은 기둥을 뚫지 못한다 */
-export const PILLAR_R = 1.7;
+export const PILLAR_R = 2.3;
 /** 바닥(시작) 원판 바깥 반지름 */
-export const BASE_R = 6.8;
+export const BASE_R = 9.2;
 /** 발판이 놓이는 기둥 축 거리 범위 */
-export const LANE_MIN = 3.1;
-export const LANE_MAX = 5.7;
+export const LANE_MIN = 4.1;
+export const LANE_MAX = 7.7;
+/** 가운데 줄 (본길이 시작하는 줄 · 2D 펼침 기준) */
+export const LANE_MID = (LANE_MIN + LANE_MAX) / 2;
 /** 탑 높이 (꼭대기 왕관 발판 윗면 근처) */
-export const TOWER_H = 30;
-export const CROWN_R = 1.7;
+export const TOWER_H = 38;
+export const CROWN_R = 2.3;
 
 /* ── 몸 ─────────────────────────────────────────────────────────────── */
 
@@ -85,16 +87,16 @@ export type PlatformKind = "base" | "stone" | "crumbly" | "bouncy" | "moving" | 
 export const CRUMBLE_MS = 900;
 export const RESPAWN_MS = 3000;
 /** 움직이는 발판: 좌우로 흔드는 각도(rad)·주기 */
-export const SWAY_AMP = 0.32;
+export const SWAY_AMP = 0.26;
 export const SWAY_MS = 4200;
 
 /* ── 붕괴 ──────────────────────────────────────────────────────────── */
 
 /** 붕괴선 시작 높이와, 싸움 시작 뒤 오르기 시작하는 시간 */
 export const COLLAPSE_START_Y = -2;
-export const COLLAPSE_DELAY_MS = 7000;
+export const COLLAPSE_DELAY_MS = 9000;
 /** 붕괴 속도: 처음 0.3m/s에서 1초마다 0.015씩 빨라짐 (최대 1.6) */
-export const COLLAPSE_V0 = 0.3;
+export const COLLAPSE_V0 = 0.28;
 export const COLLAPSE_ACCEL = 0.015;
 export const COLLAPSE_VMAX = 1.6;
 /** 첫 등정자가 나오면 붕괴가 이만큼 빨라진다 */

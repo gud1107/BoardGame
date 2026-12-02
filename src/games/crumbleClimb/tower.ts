@@ -1,11 +1,12 @@
-import { BASE_R, CROWN_R, LANE_MAX, LANE_MIN, PILLAR_R, SWAY_AMP, SWAY_MS, TOWER_H, type PlatformKind } from "./data";
+import { BASE_R, CROWN_R, LANE_MAX, LANE_MID, LANE_MIN, PILLAR_R, SWAY_AMP, SWAY_MS, TOWER_H, type PlatformKind } from "./data";
 
 /**
  * 탑 모양 — 라운드마다 `towerSeed`로 다시 만든다(방장·손님이 같은 씨앗으로 같은 탑을 짓는다).
  *
- * 가운데 기둥(반지름 1.7m) 둘레를 나선으로 도는 **본길** 발판이 바닥부터 꼭대기 왕관까지 이어지고,
+ * 가운데 기둥(반지름 2.3m) 둘레를 나선으로 도는 **본길** 발판이 바닥부터 꼭대기 왕관까지 이어지고,
  * 본길 옆에 **샛길** 발판이 붙어 추월·우회 길을 만든다. 본길은 이웃 발판까지 늘 보통 점프로 닿게
- * (중심 거리 2.3~3.1m, 높이 차 0.55~0.95m) 만들어 운 나쁜 탑이 나오지 않는다.
+ * (가장자리 틈 0.2~0.9m, 높이 차 0.55~0.95m) 만들어 운 나쁜 탑이 나오지 않는다.
+ * 줄 폭이 넓어(기둥 축 4.1~7.7m) 샛길이 안쪽·바깥쪽 양옆에 붙을 수 있다.
  *
  * 좌표: x·z 평면(기둥 축 = 원점), y 위. 발판 높이 `y`는 윗면.
  */
@@ -63,7 +64,8 @@ export function buildTower(seed: number): Tower {
   ps.push({ i: 0, kind: "base", y: 0, r: BASE_R, rad: 0, ang: 0, chain: 0, main: true, phase: 0 });
   const mainPath = [0];
   let ang = rnd() * Math.PI * 2;
-  let rad = 4.4;
+  let rad = LANE_MID;
+  let prevR = 1.3;
   let y = 0;
   const dir = rnd() < 0.5 ? 1 : -1;
   let lastKind: PlatformKind = "stone";
@@ -71,9 +73,10 @@ export function buildTower(seed: number): Tower {
   while (y < TOWER_H - 1.2) {
     k++;
     const dy = k === 1 ? 0.7 : 0.55 + rnd() * 0.4;
-    const newRad = clamp(rad + (rnd() - 0.5) * 1.7, LANE_MIN, LANE_MAX);
-    const d = 2.3 + rnd() * 0.8;
-    const r = 0.95 + rnd() * 0.3;
+    const newRad = clamp(rad + (rnd() - 0.5) * 2.4, LANE_MIN, LANE_MAX);
+    const r = 1.15 + rnd() * 0.35;
+    // 가장자리 사이 틈 0.2~0.9m (발판이 커져도 점프 거리는 그대로)
+    const d = prevR + r + 0.2 + rnd() * 0.7;
     const c = clamp((rad * rad + newRad * newRad - d * d) / (2 * rad * newRad), -1, 1);
     ang += dir * Math.acos(c);
     rad = newRad;
@@ -85,13 +88,14 @@ export function buildTower(seed: number): Tower {
       else if (roll < 0.29) kind = "moving";
     }
     lastKind = kind;
+    prevR = r;
     ps.push({ i: ps.length, kind, y, r: kind === "moving" ? r * 1.05 : r, rad, ang, chain: k, main: true, phase: rnd() * Math.PI * 2 });
     mainPath.push(ps.length - 1);
   }
   // 왕관: 한 칸 더 위
   {
-    const newRad = 4.3;
-    const d = 2.7;
+    const newRad = LANE_MID;
+    const d = prevR + CROWN_R + 0.45;
     const c = clamp((rad * rad + newRad * newRad - d * d) / (2 * rad * newRad), -1, 1);
     ang += dir * Math.acos(c);
     y += 0.8;
@@ -104,14 +108,17 @@ export function buildTower(seed: number): Tower {
   const mains = ps.slice(1, crown);
   for (const m of mains) {
     // 아래쪽은 출발 혼잡을 풀려고 샛길을 더 자주 둔다
-    if (rnd() > (m.chain <= 4 ? 0.95 : 0.66)) continue;
-    for (let tryN = 0; tryN < 8; tryN++) {
+    // 줄이 넓어서 두 장까지 (안쪽·바깥쪽)
+    const want = rnd() < (m.chain <= 4 ? 0.6 : 0.25) ? 2 : rnd() < (m.chain <= 4 ? 0.95 : 0.7) ? 1 : 0;
+    let made = 0;
+    for (let tryN = 0; tryN < 12 && made < want; tryN++) {
       // 반대쪽 줄(안쪽↔바깥쪽)을 먼저, 안 되면 같은 줄에서 각도를 더 벌려 본다
-      const other = m.rad >= 4.4 ? m.rad - 1.95 : m.rad + 1.95;
-      const sideRad = clamp((tryN % 2 === 0 ? other : m.rad + (m.rad >= 4.4 ? -1 : 1) * 1.2) + (rnd() - 0.5) * 0.5, LANE_MIN, LANE_MAX);
-      const sAng = m.ang + dir * (rnd() - 0.35) * (0.7 + tryN * 0.12);
+      const out = m.rad >= LANE_MID;
+      const other = out ? m.rad - 2.6 : m.rad + 2.6;
+      const sideRad = clamp((tryN % 2 === 0 ? other : m.rad + (out ? -1 : 1) * 1.5) + (rnd() - 0.5) * 0.7, LANE_MIN, LANE_MAX);
+      const sAng = m.ang + dir * (rnd() - 0.35) * (0.55 + tryN * 0.1);
       const sy = m.y + (rnd() - 0.5) * 0.5;
-      const sr = 0.85 + rnd() * 0.25;
+      const sr = 1.0 + rnd() * 0.3;
       const sx = Math.cos(sAng) * sideRad;
       const sz = Math.sin(sAng) * sideRad;
       const clash = ps.some((o) => o.kind !== "base" && Math.abs(o.y - sy) < 0.8 && Math.hypot(Math.cos(o.ang) * o.rad - sx, Math.sin(o.ang) * o.rad - sz) < o.r + sr + 0.3);
@@ -122,7 +129,7 @@ export function buildTower(seed: number): Tower {
       const roll = rnd();
       const kind: PlatformKind = m.chain <= 2 ? "stone" : roll < 0.24 ? "crumbly" : roll < 0.42 ? "bouncy" : "stone";
       ps.push({ i: ps.length, kind, y: sy, r: sr, rad: sideRad, ang: sAng, chain: m.chain, main: false, phase: rnd() * Math.PI * 2 });
-      break;
+      made++;
     }
   }
   const tower: Tower = { seed, platforms: ps, mainPath, crown, top: ps[crown].y, next: [], hops: [] };

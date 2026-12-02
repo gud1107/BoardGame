@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.234.0",
+    releaseDate: "2026-12-03",
+    title: "🧱 무너지는 탑 오르기 — 착지 안내 · 더 넓은 탑 · 새 석조 기둥",
+    changes: [
+      { game: "crumble-climb", type: "FEAT", desc: "🎯 착지 안내 — 지금 뛰면 그리는 포물선·내려앉을 발판 테두리 빛남(못 내리면 ✕) · 공중에선 발밑 그림자" },
+      { game: "crumble-climb", type: "IMPROVE", desc: "탑이 더 크고 넓어졌어요(기둥 2.3m·높이 38m·발판 키움·샛길 두 장) · 발판 밝은 테두리·받침 보 · 층 띠·아치 창·횃불 기둥 · 바닥 성벽 · 낙석 경고 원" },
+    ],
+  },
+  {
     version: "v1.233.0",
     releaseDate: "2026-12-03",
     title: "⚡ 섬광전대 프리즘파이브 — 무한 기본 공격 · ⚙ 키 설정",

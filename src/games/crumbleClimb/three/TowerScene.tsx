@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { resolveLook } from "@/games/shared/three/SeatedPerson";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { AdaptiveResolution } from "@/games/shared/three/sceneFx";
-import { BASE_R, COLLAPSE_WARN_H, CRUMBLE_MS, ITEM_INFO, PILLAR_R, ROCK_R, ROCK_WARN_MS, SEAT_COLORS, SHAKE_MS, WIND_MS } from "../data";
+import { BASE_R, COLLAPSE_WARN_H, CRUMBLE_MS, ITEM_INFO, LANE_MAX, PILLAR_R, ROCK_R, ROCK_WARN_MS, SEAT_COLORS, SHAKE_MS, WIND_MS } from "../data";
 import { buildTower, platPos, type Platform } from "../tower";
+import { groundBelow, predictLanding } from "../guide";
 import { followSeat, type SceneShared } from "../view";
 import type { MatchState, PlayerState } from "../sim";
 import { FxLayer, type FxItem } from "./Fx";
@@ -106,60 +107,212 @@ function CloudSea({ quality }: { quality: "high" | "low" }) {
 
 /* ── 기둥 ───────────────────────────────────────────────────────────── */
 
+/** 다듬은 석재 벽: 줄눈 + 돌마다 다른 톤 + 모서리 음영 + 잔 얼룩 (기둥·바닥 울타리 공용) */
 function brickTexture(): THREE.Texture {
   const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 128;
+  c.width = 512;
+  c.height = 256;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#7b6a58";
-  g.fillRect(0, 0, 256, 128);
+  g.fillStyle = "#4a3f35";
+  g.fillRect(0, 0, 512, 256);
+  let seed = 11;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const rowH = 32;
   for (let row = 0; row < 8; row++) {
-    const off = row % 2 ? 16 : 0;
-    for (let col = -1; col < 9; col++) {
-      const x = col * 32 + off;
-      const y = row * 16;
-      const tone = 105 + ((row * 31 + col * 17) % 40);
-      g.fillStyle = `rgb(${tone + 25},${tone + 10},${tone - 10})`;
-      g.fillRect(x + 1, y + 1, 30, 14);
+    const off = row % 2 ? 36 : 0;
+    for (let col = -1; col < 8; col++) {
+      const w = 72;
+      const x = col * w + off;
+      const y = row * rowH;
+      const tone = 128 + Math.floor(rnd() * 42);
+      const warm = Math.floor(rnd() * 14);
+      g.fillStyle = `rgb(${tone + 18 + warm},${tone + 6},${tone - 12})`;
+      g.fillRect(x + 2, y + 2, w - 4, rowH - 4);
+      // 윗변 하이라이트 · 아랫변 그늘 → 돌이 살짝 튀어나와 보인다
+      g.fillStyle = "rgba(255,240,220,0.16)";
+      g.fillRect(x + 2, y + 2, w - 4, 3);
+      g.fillStyle = "rgba(20,10,0,0.22)";
+      g.fillRect(x + 2, y + rowH - 6, w - 4, 4);
+      for (let k = 0; k < 10; k++) {
+        g.fillStyle = `rgba(${rnd() < 0.5 ? "30,20,10" : "255,245,230"},${0.05 + rnd() * 0.07})`;
+        g.fillRect(x + 4 + rnd() * (w - 12), y + 4 + rnd() * (rowH - 10), 2 + rnd() * 6, 2 + rnd() * 4);
+      }
     }
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
   return t;
 }
 
-function Pillar({ top }: { top: number }) {
+const STONE_TRIM = "#6f6152";
+
+/** 아치 창: 돌 테두리 + 따뜻한 불빛 + 가운데 창살 */
+function windowTexture(): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 96;
+  const g = c.getContext("2d")!;
+  const arch = (inset: number) => {
+    g.beginPath();
+    g.moveTo(inset, 96 - inset);
+    g.lineTo(inset, 32);
+    g.arc(32, 32, 32 - inset, Math.PI, 0);
+    g.lineTo(64 - inset, 96 - inset);
+    g.closePath();
+  };
+  g.fillStyle = "#6f6152";
+  arch(0);
+  g.fill();
+  const grad = g.createLinearGradient(0, 10, 0, 90);
+  grad.addColorStop(0, "#ffe7a8");
+  grad.addColorStop(1, "#f59e42");
+  g.fillStyle = grad;
+  arch(8);
+  g.fill();
+  g.fillStyle = "#3b2f27";
+  g.fillRect(30, 12, 4, 80);
+  g.fillRect(8, 52, 48, 4);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** 횃불 하나: 쇠 받침 + 흔들리는 불꽃 + 은은한 빛무리 */
+function Torch({ a, y, flames }: { a: number; y: number; flames: (THREE.Object3D | null)[] }) {
+  const r = PILLAR_R + 0.02;
+  return (
+    <group position={[Math.cos(a) * r, y, Math.sin(a) * r]} rotation-y={-a}>
+      <mesh position={[0.12, -0.05, 0]}>
+        <boxGeometry args={[0.24, 0.06, 0.06]} />
+        <meshStandardMaterial color="#2b2522" metalness={0.6} roughness={0.5} />
+      </mesh>
+      <mesh position={[0.24, 0.04, 0]}>
+        <cylinderGeometry args={[0.09, 0.05, 0.16, 8]} />
+        <meshStandardMaterial color="#2b2522" metalness={0.6} roughness={0.5} />
+      </mesh>
+      <mesh ref={(m) => void flames.push(m)} position={[0.24, 0.24, 0]}>
+        <coneGeometry args={[0.08, 0.3, 8]} />
+        <meshBasicMaterial color="#ffb347" />
+      </mesh>
+      <mesh position={[0.24, 0.24, 0]}>
+        <sphereGeometry args={[0.28, 10, 8]} />
+        <meshBasicMaterial color="#ff9a3c" transparent opacity={0.16} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function Pillar({ top, quality }: { top: number; quality: "high" | "low" }) {
   const tex = useMemo(() => {
     const t = brickTexture();
-    t.repeat.set(5, Math.round((top + 14) / 2.2));
+    t.repeat.set(6, Math.round((top + 14) / 2.4));
     return t;
   }, [top]);
-  useEffect(() => () => tex.dispose(), [tex]);
-  const torches = useMemo(() => {
-    const out: { x: number; y: number; z: number; a: number }[] = [];
-    for (let y = 2; y < top; y += 3.2) {
-      const a = y * 1.7;
-      out.push({ x: Math.cos(a) * (PILLAR_R + 0.05), y, z: Math.sin(a) * (PILLAR_R + 0.05), a });
-    }
+  const winTex = useMemo(() => windowTexture(), []);
+  useEffect(
+    () => () => {
+      tex.dispose();
+      winTex.dispose();
+    },
+    [tex, winTex],
+  );
+  const H = top + 14;
+  // 4m마다 돌 띠(층 구분) · 그 사이 불 켜진 아치 창 · 횃불
+  const bands = useMemo(() => {
+    const out: number[] = [];
+    for (let y = 4; y < top; y += 4) out.push(y);
     return out;
   }, [top]);
-  const H = top + 14;
+  const windows = useMemo(() => {
+    const out: { a: number; y: number }[] = [];
+    for (let y = 2.4, k = 0; y < top; y += 4, k++) for (let j = 0; j < 3; j++) out.push({ a: k * 0.9 + (j / 3) * Math.PI * 2, y });
+    return out;
+  }, [top]);
+  const torches = useMemo(() => {
+    const out: { a: number; y: number }[] = [];
+    for (let y = 1.6, k = 0; y < top; y += quality === "high" ? 2.7 : 4.2, k++) out.push({ a: k * 2.1 + 0.6, y });
+    return out;
+  }, [top, quality]);
+  const flames = useRef<(THREE.Object3D | null)[]>([]);
+  flames.current = [];
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    flames.current.forEach((f, i) => {
+      if (!f) return;
+      const k = 0.85 + 0.2 * Math.sin(t * 11 + i * 1.7) + 0.1 * Math.sin(t * 23 + i);
+      f.scale.set(1, k, 1);
+    });
+  });
   return (
     <group>
       <mesh position-y={top - H / 2 + 2.5} castShadow receiveShadow>
-        <cylinderGeometry args={[PILLAR_R, PILLAR_R * 1.06, H, 28, 1]} />
-        <meshStandardMaterial map={tex} roughness={0.9} />
+        <cylinderGeometry args={[PILLAR_R, PILLAR_R * 1.06, H, 40, 1]} />
+        <meshStandardMaterial map={tex} roughness={0.92} />
       </mesh>
-      {/* 꼭대기 처마 */}
-      <mesh position-y={top + 2.6}>
-        <coneGeometry args={[PILLAR_R * 1.6, 2.2, 10]} />
-        <meshStandardMaterial color="#7f1d1d" roughness={0.7} />
-      </mesh>
+      {/* 층 띠: 살짝 튀어나온 다듬은 돌 + 아래 그늘선 */}
+      {bands.map((y) => (
+        <group key={y} position-y={y}>
+          <mesh>
+            <cylinderGeometry args={[PILLAR_R + 0.13, PILLAR_R + 0.13, 0.22, 40]} />
+            <meshStandardMaterial color={STONE_TRIM} roughness={0.8} />
+          </mesh>
+          <mesh position-y={-0.16}>
+            <cylinderGeometry args={[PILLAR_R + 0.06, PILLAR_R + 0.13, 0.1, 40]} />
+            <meshStandardMaterial color="#4a3f35" roughness={0.9} />
+          </mesh>
+        </group>
+      ))}
+      {/* 아치 창: 안쪽에 따뜻한 불빛 */}
+      {windows.map((w, i) => (
+        <mesh key={i} position={[Math.cos(w.a) * (PILLAR_R + 0.015), w.y, Math.sin(w.a) * (PILLAR_R + 0.015)]} rotation-y={Math.PI / 2 - w.a}>
+          <planeGeometry args={[0.6, 0.9]} />
+          <meshBasicMaterial map={winTex} transparent depthWrite={false} />
+        </mesh>
+      ))}
       {torches.map((t, i) => (
-        <mesh key={i} position={[t.x, t.y, t.z]}>
-          <boxGeometry args={[0.12, 0.22, 0.12]} />
-          <meshBasicMaterial color="#fbbf24" />
+        <Torch key={i} a={t.a} y={t.y} flames={flames.current} />
+      ))}
+      {/* 꼭대기: 처마 띠 + 기와 지붕 + 금 첨탑 */}
+      <mesh position-y={top + 1.4}>
+        <cylinderGeometry args={[PILLAR_R + 0.35, PILLAR_R + 0.2, 0.35, 40]} />
+        <meshStandardMaterial color={STONE_TRIM} roughness={0.8} />
+      </mesh>
+      <mesh position-y={top + 2.9} castShadow>
+        <coneGeometry args={[PILLAR_R * 1.55, 2.8, 16]} />
+        <meshStandardMaterial color="#7f1d1d" roughness={0.6} flatShading />
+      </mesh>
+      <mesh position-y={top + 4.55}>
+        <sphereGeometry args={[0.22, 12, 10]} />
+        <meshStandardMaterial color="#facc15" metalness={0.8} roughness={0.25} emissive="#a16207" emissiveIntensity={0.4} />
+      </mesh>
+    </group>
+  );
+}
+
+/** 바닥 원판 가장자리의 낮은 성벽 (시뮬: 바닥이 무너지기 전까지 밖으로 못 나가는 울타리) */
+function BaseWall() {
+  const n = 36;
+  const merlons = useMemo(() => Array.from({ length: n }, (_, i) => (i / n) * Math.PI * 2), []);
+  const R = BASE_R + 0.12;
+  return (
+    <group>
+      <mesh position-y={0.22}>
+        <cylinderGeometry args={[R, R, 0.44, 64, 1, true]} />
+        <meshStandardMaterial color="#8a7a68" roughness={0.9} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position-y={0.46} rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[R - 0.16, R + 0.16, 64]} />
+        <meshStandardMaterial color={STONE_TRIM} roughness={0.85} side={THREE.DoubleSide} />
+      </mesh>
+      {merlons.map((a, i) => (
+        <mesh key={i} position={[Math.cos(a) * R, 0.66, Math.sin(a) * R]} rotation-y={-a}>
+          <boxGeometry args={[0.3, 0.4, 0.9]} />
+          <meshStandardMaterial color="#7d6e5e" roughness={0.9} />
         </mesh>
       ))}
     </group>
@@ -234,26 +387,86 @@ function chevronTexture(): THREE.Texture {
 
 interface PlatRefs {
   group: THREE.Group | null;
+  /** 윗면 (밟는 곳 — 밝게) */
   mat: THREE.MeshStandardMaterial | null;
+  /** 옆면 (어둡게 — 윗면과 대비돼 모서리가 또렷하다) */
+  side: THREE.MeshStandardMaterial | null;
   shownAt: number;
   wasSolid: boolean;
 }
 
-function PlatformMesh({ p, bind, crackTex, chevTex }: { p: Platform; bind: (i: number, r: Partial<PlatRefs>) => void; crackTex: THREE.Texture; chevTex: THREE.Texture }) {
+const SIDE_SHADE = 0.6;
+const RIM_COLOR: Record<string, string> = { stone: "#fff6e3", crumbly: "#ffd3a1", bouncy: "#ecfccb", moving: "#dbeafe", crown: "#fff7d6", base: "#fff6e3" };
+
+/** 기둥에서 발판 밑으로 뻗은 돌 받침 (가로보 + 빗대) — 발판이 공중 어디쯤 떠 있는지 깊이를 읽게 해 준다 */
+function Strut({ p }: { p: Platform }) {
+  const parts = useMemo(() => {
+    const ca = Math.cos(p.ang);
+    const sa = Math.sin(p.ang);
+    const inner = p.rad - PILLAR_R; // 발판 중심 → 기둥 표면 거리 (기둥 쪽 = −방향)
+    const seg = (ax: number, ay: number, bx: number, by: number) => {
+      // 발판 중심 기준 지름 방향 좌표(x: 바깥 +) → 로컬 3D
+      const a = new THREE.Vector3(ca * ax, ay, sa * ax);
+      const b = new THREE.Vector3(ca * bx, by, sa * bx);
+      const mid = a.clone().add(b).multiplyScalar(0.5);
+      const len = a.distanceTo(b);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      return { mid, len, q };
+    };
+    // 빗대까지 달면 위쪽 발판 밑면이 너무 어수선해서 가로보 하나만
+    return seg(-inner, -PLAT_H - 0.06, -p.r * 0.2, -PLAT_H - 0.06);
+  }, [p]);
+  return (
+    <mesh position={parts.mid} quaternion={parts.q} castShadow>
+      <boxGeometry args={[0.2, parts.len, 0.16]} />
+      <meshStandardMaterial color="#6b5b4b" roughness={0.9} />
+    </mesh>
+  );
+}
+
+function PlatformMesh({ p, bind, crackTex, chevTex, struts }: { p: Platform; bind: (i: number, r: Partial<PlatRefs>) => void; crackTex: THREE.Texture; chevTex: THREE.Texture; struts: boolean }) {
   const color = COL[p.kind === "base" ? "base" : p.kind];
   const r = p.r;
+  const mats = useMemo(() => {
+    const crown = p.kind === "crown";
+    const top = new THREE.MeshStandardMaterial({ color, roughness: crown ? 0.35 : 0.8, metalness: crown ? 0.5 : 0 });
+    const side = new THREE.MeshStandardMaterial({ color: color.clone().multiplyScalar(SIDE_SHADE), roughness: crown ? 0.4 : 0.95, metalness: crown ? 0.5 : 0 });
+    return { top, side };
+  }, [p.kind, color]);
+  useEffect(() => {
+    bind(p.i, { mat: mats.top, side: mats.side });
+    return () => {
+      mats.top.dispose();
+      mats.side.dispose();
+    };
+  }, [mats, bind, p.i]);
+  const rim = RIM_COLOR[p.kind] ?? "#fff6e3";
   return (
     <group ref={(g) => bind(p.i, { group: g })}>
       {p.kind === "base" ? (
-        <mesh position-y={-0.5} receiveShadow castShadow>
-          <cylinderGeometry args={[BASE_R, BASE_R * 0.92, 1, 40]} />
-          <meshStandardMaterial ref={(m) => bind(p.i, { mat: m })} color={color} roughness={0.95} />
-        </mesh>
+        <>
+          <mesh position-y={-0.5} receiveShadow castShadow material={[mats.side, mats.top, mats.side]}>
+            <cylinderGeometry args={[BASE_R, BASE_R * 0.92, 1, 64]} />
+          </mesh>
+          <mesh rotation-x={-Math.PI / 2} position-y={0.008}>
+            <ringGeometry args={[PILLAR_R + 0.05, PILLAR_R + 0.35, 48]} />
+            <meshBasicMaterial color="#5e5145" transparent opacity={0.5} depthWrite={false} />
+          </mesh>
+          <BaseWall />
+        </>
       ) : (
-        <mesh position-y={-PLAT_H / 2} receiveShadow castShadow>
-          <cylinderGeometry args={[r, r * (p.kind === "crown" ? 0.7 : 0.82), PLAT_H, p.kind === "crumbly" ? 9 : 24]} />
-          <meshStandardMaterial ref={(m) => bind(p.i, { mat: m })} color={color} roughness={p.kind === "crown" ? 0.35 : 0.85} metalness={p.kind === "crown" ? 0.5 : 0} />
-        </mesh>
+        <>
+          <mesh position-y={-PLAT_H / 2} receiveShadow castShadow material={[mats.side, mats.top, mats.side]}>
+            <cylinderGeometry args={[r, r * (p.kind === "crown" ? 0.7 : 0.82), PLAT_H, p.kind === "crumbly" ? 9 : 32]} />
+          </mesh>
+          {/* 밝은 테두리: 어디까지 밟을 수 있나 한눈에 */}
+          <mesh rotation-x={-Math.PI / 2} position-y={0.01}>
+            {/* 금 간 발판은 9각 — 고리 꼭짓점을 원기둥 꼭짓점에 맞춘다 (thetaStart −π/2) */}
+            <ringGeometry args={p.kind === "crumbly" ? [r - 0.1, r, 9, 1, -Math.PI / 2] : [r - 0.1, r, 40]} />
+            <meshBasicMaterial color={rim} transparent opacity={0.75} depthWrite={false} />
+          </mesh>
+          {struts && p.kind !== "moving" && <Strut p={p} />}
+        </>
       )}
       {p.kind === "crumbly" && (
         <mesh rotation-x={-Math.PI / 2} position-y={0.012}>
@@ -317,7 +530,7 @@ function PlatformMesh({ p, bind, crackTex, chevTex }: { p: Platform; bind: (i: n
   );
 }
 
-function Platforms({ shared, seed }: { shared: MutableRefObject<SceneShared>; seed: number }) {
+function Platforms({ shared, seed, quality }: { shared: MutableRefObject<SceneShared>; seed: number; quality: "high" | "low" }) {
   const tower = useMemo(() => buildTower(seed), [seed]);
   const refs = useRef<PlatRefs[]>([]);
   const crackTex = useMemo(() => crackTexture(), []);
@@ -329,20 +542,26 @@ function Platforms({ shared, seed }: { shared: MutableRefObject<SceneShared>; se
     },
     [crackTex, chevTex],
   );
-  const bind = (i: number, r: Partial<PlatRefs>) => {
-    const cur = refs.current[i] ?? { group: null, mat: null, shownAt: 0, wasSolid: true };
+  const bind = useCallback((i: number, r: Partial<PlatRefs>) => {
+    const cur = refs.current[i] ?? { group: null, mat: null, side: null, shownAt: 0, wasSolid: true };
     refs.current[i] = { ...cur, ...r };
-  };
+  }, []);
   const tmp = useMemo(() => new THREE.Color(), []);
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const snap = shared.current.buf.latest();
     if (!snap || snap.towerSeed !== seed) return;
     const now = shared.current.buf.simNow(performance.now());
     const wall = performance.now();
+    const camY = camera.position.y;
     for (const p of tower.platforms) {
       const r = refs.current[p.i];
       if (!r?.group) continue;
       const g = r.group;
+      // 화면 밖(카메라 높이에서 한참 위·아래) 발판은 그리지 않는다
+      if (p.kind !== "crown" && p.kind !== "base" && Math.abs(p.y - camY) > 24) {
+        g.visible = false;
+        continue;
+      }
       const br = snap.broke[p.i] ?? 0;
       const gone = (snap.gone[p.i] ?? 0) !== 0;
       const solidNow = br === 0 && !gone;
@@ -391,13 +610,14 @@ function Platforms({ shared, seed }: { shared: MutableRefObject<SceneShared>; se
         m.color.copy(tmp);
         m.emissive.set((snap.icyUntil[p.i] ?? 0) > now ? "#7dd3fc" : "#000000");
         m.emissiveIntensity = 0.25;
+        if (r.side) r.side.color.copy(tmp).multiplyScalar(SIDE_SHADE);
       }
     }
   });
   return (
     <group>
       {tower.platforms.map((p) => (
-        <PlatformMesh key={`${seed}-${p.i}`} p={p} bind={bind} crackTex={crackTex} chevTex={chevTex} />
+        <PlatformMesh key={`${seed}-${p.i}`} p={p} bind={bind} crackTex={crackTex} chevTex={chevTex} struts={quality === "high"} />
       ))}
     </group>
   );
@@ -414,7 +634,7 @@ function Collapse({ shared, quality }: { shared: MutableRefObject<SceneShared>; 
     const pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       const a = i * 2.399963;
-      const r = 1.5 + ((i * 0.618034) % 1) * 9;
+      const r = PILLAR_R + ((i * 0.618034) % 1) * (BASE_R + 1);
       pos[i * 3] = Math.cos(a) * r;
       pos[i * 3 + 1] = ((i * 0.754877) % 1) * 2.6 - 0.6;
       pos[i * 3 + 2] = Math.sin(a) * r;
@@ -441,11 +661,11 @@ function Collapse({ shared, quality }: { shared: MutableRefObject<SceneShared>; 
     <group ref={group}>
       {/* 무너지는 먼지 구름 (아래는 짙게) */}
       <mesh position-y={-0.2}>
-        <cylinderGeometry args={[11, 11, 0.4, 40, 1]} />
+        <cylinderGeometry args={[BASE_R + 3.5, BASE_R + 3.5, 0.4, 48, 1]} />
         <meshBasicMaterial color="#4a3b30" transparent opacity={0.78} depthWrite={false} />
       </mesh>
       <mesh position-y={-3}>
-        <cylinderGeometry args={[11, 11, 5.6, 40, 1, true]} />
+        <cylinderGeometry args={[BASE_R + 3.5, BASE_R + 3.5, 5.6, 48, 1, true]} />
         <meshBasicMaterial color="#3a2e26" transparent opacity={0.55} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <points ref={dust} geometry={geo}>
@@ -453,7 +673,7 @@ function Collapse({ shared, quality }: { shared: MutableRefObject<SceneShared>; 
       </points>
       {/* 경고 띠: 이 높이보다 낮은 발판은 곧 삼켜진다 */}
       <mesh ref={band} rotation-x={-Math.PI / 2}>
-        <ringGeometry args={[PILLAR_R + 0.1, 8.5, 48]} />
+        <ringGeometry args={[PILLAR_R + 0.1, LANE_MAX + 2, 64]} />
         <meshBasicMaterial color="#ef4444" transparent opacity={0.25} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
     </group>
@@ -478,25 +698,46 @@ function Rocks({ shared }: { shared: MutableRefObject<SceneShared> }) {
       c.visible = true;
       const u = Math.max(0, Math.min(1, 1 - (r.at - now) / ROCK_WARN_MS));
       c.position.set(r.x, r.y, r.z);
+      // [0] 바깥 고리 · [1] 차오르는 위험 원(떨어질 때가 되면 꽉 참) · [2] 십자선 · [3] 돌 · [4] 돌 그림자
       const ring = c.children[0] as THREE.Mesh;
-      const rock = c.children[1] as THREE.Mesh;
-      ring.scale.setScalar(0.6 + u * 0.4);
-      ((ring.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.45 * Math.abs(Math.sin(now * 0.02)));
+      const fill = c.children[1] as THREE.Mesh;
+      const cross = c.children[2] as THREE.Mesh;
+      const rock = c.children[3] as THREE.Mesh;
+      const shadow = c.children[4] as THREE.Mesh;
+      const blink = Math.abs(Math.sin(now * (0.012 + u * 0.02)));
+      ((ring.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.4 * blink);
+      fill.scale.setScalar(Math.max(0.02, u));
+      ((fill.material as THREE.MeshBasicMaterial).opacity = 0.22 + 0.2 * u);
+      cross.rotation.z = now * 0.002;
       rock.position.y = 9 * (1 - u * u) + 0.4;
       rock.rotation.set(now * 0.004, now * 0.003, 0);
+      shadow.scale.setScalar(0.4 + u * 0.6);
+      ((shadow.material as THREE.MeshBasicMaterial).opacity = 0.15 + 0.35 * u);
     });
   });
   return (
     <group ref={group}>
       {Array.from({ length: 9 }, (_, i) => (
         <group key={i} visible={false}>
-          <mesh rotation-x={-Math.PI / 2} position-y={0.05}>
-            <ringGeometry args={[ROCK_R * 0.75, ROCK_R, 28]} />
+          <mesh rotation-x={-Math.PI / 2} position-y={0.04}>
+            <ringGeometry args={[ROCK_R * 0.86, ROCK_R, 40]} />
             <meshBasicMaterial color="#ef4444" transparent depthWrite={false} side={THREE.DoubleSide} />
           </mesh>
+          <mesh rotation-x={-Math.PI / 2} position-y={0.035}>
+            <circleGeometry args={[ROCK_R * 0.86, 40]} />
+            <meshBasicMaterial color="#ef4444" transparent depthWrite={false} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh rotation-x={-Math.PI / 2} position-y={0.045}>
+            <ringGeometry args={[ROCK_R * 0.18, ROCK_R * 0.3, 4, 1, Math.PI / 4]} />
+            <meshBasicMaterial color="#fff1f2" transparent opacity={0.9} depthWrite={false} side={THREE.DoubleSide} />
+          </mesh>
           <mesh castShadow>
-            <dodecahedronGeometry args={[0.45, 0]} />
-            <meshStandardMaterial color="#78716c" roughness={1} flatShading />
+            <icosahedronGeometry args={[0.5, 1]} />
+            <meshStandardMaterial color="#6b625a" roughness={1} flatShading />
+          </mesh>
+          <mesh rotation-x={-Math.PI / 2} position-y={0.03}>
+            <circleGeometry args={[0.55, 24]} />
+            <meshBasicMaterial color="#1c1917" transparent depthWrite={false} />
           </mesh>
         </group>
       ))}
@@ -506,7 +747,7 @@ function Rocks({ shared }: { shared: MutableRefObject<SceneShared> }) {
 
 function WindStreaks({ shared }: { shared: MutableRefObject<SceneShared> }) {
   const group = useRef<THREE.Group>(null);
-  const streaks = useMemo(() => Array.from({ length: 26 }, (_, i) => ({ a: i * 2.399963, r: 3.5 + ((i * 0.618) % 1) * 4, h: ((i * 0.754877) % 1) * 5 })), []);
+  const streaks = useMemo(() => Array.from({ length: 34 }, (_, i) => ({ a: i * 2.399963, r: PILLAR_R + 1.2 + ((i * 0.618) % 1) * 6, h: ((i * 0.754877) % 1) * 5 })), []);
   useFrame(({ clock }) => {
     const g = group.current;
     const snap = shared.current.buf.latest();
@@ -607,6 +848,184 @@ function Items({ shared, seed }: { shared: MutableRefObject<SceneShared>; seed: 
           </mesh>
         </group>
       ))}
+    </group>
+  );
+}
+
+/* ── 착지 안내 ─────────────────────────────────────────────────────── */
+
+const ARC_MAX = 48;
+const LAND_OK = new THREE.Color("#4ade80");
+const LAND_CRUMBLY = new THREE.Color("#fb923c");
+const LAND_BOUNCY = new THREE.Color("#a3e635");
+const LAND_SAME = new THREE.Color("#f8fafc");
+const arcDummy = new THREE.Object3D();
+
+/**
+ * "밟으려는 곳이 어디인지" 보여 준다 (룰북 §9):
+ * ① 낙하 그림자 — 공중에 뜬 사람 바로 아래 발판 윗면에 그림자 + 내 몸에서 내려오는 점선 기둥.
+ * ② 착지 예측 — 내가 달리는 중이면 "지금 뛰면" 그리는 포물선과 내려앉을 자리, 공중이면 "이대로 가면" 내려앉을 자리.
+ *    내려앉을 발판은 테두리가 초록(금 간 발판 = 주황, 트램펄린 = 연두)으로 빛나고, 아무 데도 못 내리면 빨간 ✕.
+ * 계산은 `guide.ts`(시뮬과 같은 착지 판정), 그리기만 여기서.
+ */
+function LandingGuide({ shared }: { shared: MutableRefObject<SceneShared> }) {
+  const shadows = useRef<(THREE.Mesh | null)[]>([]);
+  const beam = useRef<THREE.Mesh>(null);
+  const arc = useRef<THREE.InstancedMesh>(null);
+  const target = useRef<THREE.Group>(null);
+  const miss = useRef<THREE.Group>(null);
+  const rim = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const sh = shared.current;
+    const snap = sh.buf.latest();
+    const hideAll = () => {
+      shadows.current.forEach((m) => m && (m.visible = false));
+      if (beam.current) beam.current.visible = false;
+      if (arc.current) arc.current.visible = false;
+      if (target.current) target.current.visible = false;
+      if (miss.current) miss.current.visible = false;
+      if (rim.current) rim.current.visible = false;
+    };
+    if (!snap || snap.phase !== "climb") return hideAll();
+    const wall = performance.now();
+    const tNow = sh.buf.simNow(wall);
+    const tower = buildTower(snap.towerSeed);
+    const pulse = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 7);
+    // ① 모든 공중에 뜬 사람의 낙하 그림자
+    snap.players.forEach((p, seat) => {
+      const m = shadows.current[seat];
+      if (!m) return;
+      const pose = seat === sh.mySeat ? sh.buf.ahead(seat, wall) : sh.buf.body(seat, wall);
+      if (!pose || p.status !== "climb" || p.on >= 0) {
+        m.visible = false;
+        return;
+      }
+      const below = groundBelow(snap, tower, pose.x, pose.z, pose.y, tNow);
+      if (below < 0) {
+        m.visible = false;
+        return;
+      }
+      const py = tower.platforms[below].y;
+      const h = pose.y - py;
+      m.visible = true;
+      m.position.set(pose.x, py + 0.03, pose.z);
+      m.scale.setScalar(Math.max(0.55, 1 - h * 0.08));
+      (m.material as THREE.MeshBasicMaterial).opacity = Math.max(0.25, 0.6 - h * 0.05);
+      if (seat === sh.mySeat && beam.current) {
+        const b = beam.current;
+        b.visible = h > 0.35;
+        b.position.set(pose.x, py + h / 2, pose.z);
+        b.scale.set(1, Math.max(0.01, h), 1);
+      }
+    });
+    const me = snap.players[sh.mySeat];
+    if (!me || me.status !== "climb") return hideAll();
+    if (me.on >= 0 && beam.current) beam.current.visible = false;
+    // ② 착지 예측
+    const grounded = me.on >= 0;
+    const speed = Math.hypot(me.vx, me.vz);
+    const pose = sh.buf.ahead(sh.mySeat, wall);
+    if (!pose || (grounded && speed < 1.2)) {
+      if (arc.current) arc.current.visible = false;
+      if (target.current) target.current.visible = false;
+      if (miss.current) miss.current.visible = false;
+      if (rim.current) rim.current.visible = false;
+      return;
+    }
+    const start = grounded ? { x: pose.x, y: pose.y, z: pose.z, vx: me.vx, vy: 0, vz: me.vz } : { x: me.x, y: me.y, z: me.z, vx: me.vx, vy: me.vy, vz: me.vz };
+    const land = predictLanding(snap, tower, start, grounded ? tNow : snap.t, grounded);
+    const same = grounded && land.plat === me.on;
+    // 포물선 점: 달리는 중(뛰기 전)엔 옅게, 공중에선 또렷하게
+    const a = arc.current;
+    if (a) {
+      const n = Math.min(ARC_MAX, land.pts.length);
+      a.visible = n > 1 && !same;
+      for (let i = 0; i < n; i++) {
+        const q = land.pts[i];
+        arcDummy.position.set(q.x, q.y + 0.12, q.z);
+        arcDummy.scale.setScalar(1 - (i / n) * 0.4);
+        arcDummy.updateMatrix();
+        a.setMatrixAt(i, arcDummy.matrix);
+      }
+      a.count = n;
+      a.instanceMatrix.needsUpdate = true;
+      (a.material as THREE.MeshBasicMaterial).opacity = grounded ? 0.45 : 0.75;
+    }
+    const tg = target.current;
+    const ms = miss.current;
+    const rm = rim.current;
+    if (land.plat >= 0) {
+      const pl = tower.platforms[land.plat];
+      const col = same ? LAND_SAME : pl.kind === "crumbly" ? LAND_CRUMBLY : pl.kind === "bouncy" ? LAND_BOUNCY : LAND_OK;
+      if (ms) ms.visible = false;
+      if (tg) {
+        tg.visible = !same;
+        tg.position.set(land.x, land.y + 0.04, land.z);
+        tg.scale.setScalar(0.9 + pulse * 0.15);
+        tg.children.forEach((c) => (((c as THREE.Mesh).material as THREE.MeshBasicMaterial).color.copy(col)));
+      }
+      if (rm) {
+        rm.visible = !same && pl.kind !== "base";
+        const c = platPos(pl, tNow);
+        rm.position.set(c.x, pl.y + 0.03, c.z);
+        rm.scale.setScalar(pl.r);
+        const mat = rm.material as THREE.MeshBasicMaterial;
+        mat.color.copy(col);
+        mat.opacity = 0.55 + 0.45 * pulse;
+      }
+    } else {
+      if (tg) tg.visible = false;
+      if (rm) rm.visible = false;
+      if (ms) {
+        ms.visible = true;
+        const end = land.pts[Math.min(land.pts.length - 1, ARC_MAX - 1)];
+        ms.position.set(end.x, Math.max(end.y, snap.collapseY) + 0.5, end.z);
+        ms.rotation.y = clock.elapsedTime * 2;
+      }
+    }
+  });
+  return (
+    <group>
+      {Array.from({ length: 6 }, (_, i) => (
+        <mesh key={i} ref={(m) => void (shadows.current[i] = m)} rotation-x={-Math.PI / 2} visible={false} renderOrder={2}>
+          <circleGeometry args={[0.42, 24]} />
+          <meshBasicMaterial color="#0b0f1a" transparent opacity={0.5} depthWrite={false} />
+        </mesh>
+      ))}
+      {/* 내 몸 → 낙하 그림자 세로 안내선 */}
+      <mesh ref={beam} visible={false}>
+        <cylinderGeometry args={[0.025, 0.025, 1, 6]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.45} depthWrite={false} />
+      </mesh>
+      <instancedMesh ref={arc} args={[undefined, undefined, ARC_MAX]} visible={false} frustumCulled={false}>
+        <sphereGeometry args={[0.06, 8, 6]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.6} depthWrite={false} />
+      </instancedMesh>
+      {/* 착지 표적: 고리 + 가운데 점 */}
+      <group ref={target} visible={false} renderOrder={3}>
+        <mesh rotation-x={-Math.PI / 2}>
+          <ringGeometry args={[0.4, 0.55, 32]} />
+          <meshBasicMaterial transparent opacity={0.95} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh rotation-x={-Math.PI / 2}>
+          <circleGeometry args={[0.12, 16]} />
+          <meshBasicMaterial transparent opacity={0.95} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+      {/* 착지할 발판 테두리 강조 (scale = 발판 반지름) */}
+      <mesh ref={rim} rotation-x={-Math.PI / 2} visible={false}>
+        <ringGeometry args={[0.9, 1.04, 48]} />
+        <meshBasicMaterial transparent depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      {/* 못 내림: 빨간 ✕ */}
+      <group ref={miss} visible={false}>
+        {[Math.PI / 4, -Math.PI / 4].map((r) => (
+          <mesh key={r} rotation-z={r}>
+            <boxGeometry args={[0.7, 0.12, 0.12]} />
+            <meshBasicMaterial color="#ef4444" transparent opacity={0.9} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 }
@@ -730,8 +1149,9 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
   st.y += (wantY - st.y) * ky;
   sh.camAngle = st.ang;
   const aspect = size.width / Math.max(1, size.height);
-  const R = aspect < 0.8 ? 15.5 : 12.5;
-  const lift = aspect < 0.8 ? 3.4 : 2.6;
+  // 탑이 넓어진 만큼 뒤로 · 조금 위에서 내려다봐 발판 윗면(밟는 곳)이 보이게
+  const R = aspect < 0.8 ? 20 : 16.5;
+  const lift = aspect < 0.8 ? 5.4 : 4.4;
   const v = sh.shake;
   sh.shake = Math.max(0, v - dt * 2.5);
   const jx = v > 0 ? (Math.sin(now * 0.09) + Math.sin(now * 0.23)) * 0.12 * v : 0;
@@ -739,10 +1159,10 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
   const ca = Math.cos(st.ang);
   const sa = Math.sin(st.ang);
   camera.position.set(ca * R - sa * jx, st.y + lift + jy, sa * R + ca * jx);
-  camera.lookAt(ca * 1.2, st.y + 1.7, sa * 1.2);
+  camera.lookAt(ca * 3.4, st.y + 1.1, sa * 3.4);
   if (sun) {
-    sun.position.set(ca * 6 + 10, st.y + 16, sa * 6 - 8);
-    sun.target.position.set(ca * 3, st.y, sa * 3);
+    sun.position.set(ca * 8 + 6, st.y + 18, sa * 8 - 5);
+    sun.target.position.set(ca * 5, st.y, sa * 5);
     sun.target.updateMatrixWorld();
   }
   for (let s = 0; s < sh.labels.length; s++) {
@@ -793,10 +1213,10 @@ function CameraRig({ shared }: { shared: MutableRefObject<SceneShared> }) {
       castShadow
       shadow-mapSize-width={1024}
       shadow-mapSize-height={1024}
-      shadow-camera-left={-10}
-      shadow-camera-right={10}
-      shadow-camera-top={10}
-      shadow-camera-bottom={-10}
+      shadow-camera-left={-14}
+      shadow-camera-right={14}
+      shadow-camera-top={14}
+      shadow-camera-bottom={-14}
       shadow-camera-near={1}
       shadow-camera-far={50}
       shadow-bias={-0.0008}
@@ -829,8 +1249,8 @@ function TowerLayer({ shared, quality }: { shared: MutableRefObject<SceneShared>
   const top = buildTower(seed).top;
   return (
     <group key={seed}>
-      <Pillar top={top} />
-      <Platforms shared={shared} seed={seed} />
+      <Pillar top={top} quality={quality} />
+      <Platforms shared={shared} seed={seed} quality={quality} />
       <Items shared={shared} seed={seed} />
       <Collapse shared={shared} quality={quality} />
     </group>
@@ -841,7 +1261,7 @@ export default function TowerScene({ shared, names, seatCount, quality, fx, onFp
   const high = quality === "high";
   return (
     <Canvas shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 52, position: [0, 4, 12], near: 0.1, far: 400 }} style={{ touchAction: "none" }}>
-      <fog attach="fog" args={["#f0c3a6", 30, 120]} />
+      <fog attach="fog" args={["#f0c3a6", 38, 140]} />
       <Sky />
       <CloudSea quality={quality} />
       <hemisphereLight args={["#ffe9d6", "#5b4a6b", 0.8]} />
@@ -849,6 +1269,7 @@ export default function TowerScene({ shared, names, seatCount, quality, fx, onFp
       <TowerLayer shared={shared} quality={quality} />
       <Rocks shared={shared} />
       <WindStreaks shared={shared} />
+      <LandingGuide shared={shared} />
       {Array.from({ length: seatCount }, (_, seat) => (
         <ClimberSlot key={seat} seat={seat} names={names} shared={shared} lowDetail={!high} />
       ))}

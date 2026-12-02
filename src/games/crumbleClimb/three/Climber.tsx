@@ -44,6 +44,7 @@ export default function Climber({ look, seed, color, lowDetail, read }: { look: 
   const shield = useRef<THREE.Mesh>(null);
   const boots = useRef<THREE.Group>(null);
   const feather = useRef<THREE.Mesh>(null);
+  const foot = useRef<THREE.Group>(null);
   const anim = useRef({ phase: 0, modeAt: 0, mode: "idle" as ClimberMode });
 
   const pose = (o: Float32Array, t: number, dt: number) => {
@@ -64,6 +65,7 @@ export default function Climber({ look, seed, color, lowDetail, read }: { look: 
       shield.current.rotation.y = t * 1.5;
     }
     if (boots.current) boots.current.visible = f.boots;
+    if (foot.current) foot.current.visible = f.mode !== "jump" && f.mode !== "fall" && f.mode !== "bounce";
     if (feather.current) feather.current.visible = f.feather;
     setBone(o, "rightUpperArm", 0, 0, -1.2);
     setBone(o, "leftUpperArm", 0, 0, 1.2);
@@ -158,12 +160,15 @@ export default function Climber({ look, seed, color, lowDetail, read }: { look: 
 
   return (
     <group ref={root} visible={false}>
-      <mesh geometry={shadowGeo} rotation-x={-Math.PI / 2} position-y={0.02}>
-        <meshBasicMaterial color="#0b0f1a" transparent opacity={0.3} depthWrite={false} />
-      </mesh>
-      <mesh geometry={ringGeo} rotation-x={-Math.PI / 2} position-y={0.03}>
-        <meshBasicMaterial color={color} transparent opacity={0.9} depthWrite={false} />
-      </mesh>
+      {/* 발밑 그림자·자리 고리는 땅에 서 있을 때만 — 공중에선 TowerScene의 낙하 그림자가 아래 발판에 찍힌다 */}
+      <group ref={foot}>
+        <mesh geometry={shadowGeo} rotation-x={-Math.PI / 2} position-y={0.02}>
+          <meshBasicMaterial color="#0b0f1a" transparent opacity={0.3} depthWrite={false} />
+        </mesh>
+        <mesh geometry={ringGeo} rotation-x={-Math.PI / 2} position-y={0.03}>
+          <meshBasicMaterial color={color} transparent opacity={0.9} depthWrite={false} />
+        </mesh>
+      </group>
       {/* 🛡 방패: 몸을 감싸는 육각 막 */}
       <mesh ref={shield} position-y={0.75} visible={false}>
         <icosahedronGeometry args={[0.75, 0]} />

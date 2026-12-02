@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type MutableRefObject } from "react";
-import { COLLAPSE_WARN_H, ITEM_INFO, LANE_MAX, LANE_MIN, ROCK_WARN_MS, SEAT_COLORS, SEAT_SYMBOLS } from "./data";
+import { COLLAPSE_WARN_H, ITEM_INFO, LANE_MAX, LANE_MID, LANE_MIN, ROCK_WARN_MS, SEAT_COLORS, SEAT_SYMBOLS } from "./data";
 import { buildTower, platAngle } from "./tower";
 import { followSeat, type SceneShared } from "./view";
 
@@ -13,7 +13,7 @@ import { followSeat, type SceneShared } from "./view";
  */
 
 const KIND_FILL: Record<string, string> = { base: "#a99882", stone: "#b9ab98", crumbly: "#a0754d", bouncy: "#3fbf6a", moving: "#7aa6d6", crown: "#f4c542" };
-const R_UNWRAP = 4.4;
+const R_UNWRAP = LANE_MID;
 
 function wrap(a: number): number {
   while (a > Math.PI) a -= Math.PI * 2;

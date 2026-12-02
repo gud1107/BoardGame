@@ -43,6 +43,7 @@ import {
 } from "./sim";
 import { crumbleClimbStatDetails } from "./stats";
 import { buildTower, gapBetween, onPlatform, platPos, reachable, type Platform } from "./tower";
+import { groundBelow, predictLanding } from "./guide";
 import { screenToWorld } from "./view";
 
 const humans = (n: number) => Array.from({ length: n }, () => ({ bot: false, level: 5 }));
@@ -587,5 +588,67 @@ describe("네트워크·기타", () => {
     expect(onPlatform(p, c.x + p.r + 0.1, c.z, 0, 0.2)).toBe(true);
     expect(onPlatform(p, c.x + p.r + 0.3, c.z, 0, 0.2)).toBe(false);
     void JUMP_V;
+  });
+});
+
+describe("착지 안내 (guide.ts)", () => {
+  const setup = () => {
+    const s = createMatch(77, [{ bot: true, level: 5 }, { bot: true, level: 5 }]);
+    return { s, t: towerOf(s) };
+  };
+
+  it("제자리 점프는 같은 발판에 내려앉는다", () => {
+    const { s, t } = setup();
+    const p = t.platforms[t.mainPath[5]];
+    const c = platPos(p, s.t);
+    const land = predictLanding(s, t, { x: c.x, y: p.y, z: c.z, vx: 0, vy: 0, vz: 0 }, s.t, true);
+    expect(land.plat).toBe(p.i);
+    expect(land.pts.length).toBeGreaterThan(5);
+  });
+
+  it("다음 본길 발판 쪽으로 달려 뛰면 그 발판(또는 그 근처 발판)에 내린다", () => {
+    const { s, t } = setup();
+    let hits = 0;
+    for (let k = 3; k < 13; k++) {
+      const a = t.platforms[t.mainPath[k]];
+      const b = t.platforms[t.mainPath[k + 1]];
+      if (a.kind === "moving" || b.kind === "moving") continue;
+      const ca = platPos(a, s.t);
+      const cb = platPos(b, s.t);
+      const d = Math.hypot(cb.x - ca.x, cb.z - ca.z);
+      const ux = (cb.x - ca.x) / d;
+      const uz = (cb.z - ca.z) / d;
+      // 가장자리에서 RUN_SPEED로 뛴다
+      const sx = ca.x + ux * (a.r - 0.1);
+      const sz = ca.z + uz * (a.r - 0.1);
+      const land = predictLanding(s, t, { x: sx, y: a.y, z: sz, vx: ux * 5.2, vy: 0, vz: uz * 5.2 }, s.t, true);
+      if (land.plat === b.i) hits++;
+    }
+    expect(hits).toBeGreaterThan(0);
+  });
+
+  it("탑 바깥 허공으로 뛰면 못 내린다(-1), 낙하 그림자도 없다", () => {
+    const { s, t } = setup();
+    const p = t.platforms[t.mainPath[8]];
+    const c = platPos(p, s.t);
+    const d = Math.hypot(c.x, c.z);
+    const ox = (c.x / d) * 14;
+    const oz = (c.z / d) * 14;
+    expect(predictLanding(s, t, { x: ox, y: p.y, z: oz, vx: (c.x / d) * 5, vy: 0, vz: (c.z / d) * 5 }, s.t, true).plat).toBe(-1);
+    expect(groundBelow(s, t, ox, oz, p.y + 1, s.t)).toBe(-1);
+    expect(groundBelow(s, t, c.x, c.z, p.y + 0.6, s.t)).toBe(p.i);
+  });
+
+  it("넓어진 탑: 발판이 기둥에 안 박히고, 본길 사이 틈이 0.2~0.9m", () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const t = buildTower(seed);
+      for (let k = 2; k < t.mainPath.length - 1; k++) {
+        const a = t.platforms[t.mainPath[k - 1]];
+        const b = t.platforms[t.mainPath[k]];
+        const gap = Math.hypot(Math.cos(a.ang) * a.rad - Math.cos(b.ang) * b.rad, Math.sin(a.ang) * a.rad - Math.sin(b.ang) * b.rad) - a.r - b.r;
+        expect(gap).toBeGreaterThan(0.15);
+        expect(gap).toBeLessThan(0.95);
+      }
+    }
   });
 });

@@ -433,13 +433,13 @@ export function createMatch(seed: number, seats: SeatSpec[], options: Partial<Ga
 }
 
 /**
- * 시작 자리: 첫 본길 발판 중심에서 같은 거리(2.7m)의 바닥 위 점들 — 누구나 첫 점프까지 거리가 같다.
+ * 시작 자리: 첫 본길 발판 중심에서 같은 거리(3m)의 바닥 위 점들 — 누구나 첫 점프까지 거리가 같다.
  * 라운드마다 자리 순서를 섞는다.
  */
 export function spawnPoints(tower: Tower, n: number): { x: number; z: number }[] {
   const p1 = tower.platforms[tower.mainPath[1]];
   const c = platPos(p1, 0);
-  const D = 2.7;
+  const D = 3.0;
   const ok: number[] = [];
   const N = 144;
   for (let k = 0; k < N; k++) {
@@ -447,7 +447,7 @@ export function spawnPoints(tower: Tower, n: number): { x: number; z: number }[]
     const x = c.x + Math.cos(a) * D;
     const z = c.z + Math.sin(a) * D;
     const d = Math.hypot(x, z);
-    ok.push(d >= PILLAR_R + 0.6 && d <= 6.3 ? 1 : 0);
+    ok.push(d >= PILLAR_R + 0.6 && d <= BASE_R - 0.8 ? 1 : 0);
   }
   // 가장 긴 연속 구간
   let bestStart = 0;

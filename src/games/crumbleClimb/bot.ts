@@ -1,4 +1,4 @@
-import { GRAVITY, JUMP_V, RUN_SPEED, BOUNCE_V, SAB_PICK_MS, type SabKind } from "./data";
+import { GRAVITY, JUMP_V, LANE_MID, PILLAR_R, RUN_SPEED, BOUNCE_V, SAB_PICK_MS, type SabKind } from "./data";
 import { edgeRoom, onPlatform, platPos, type Platform, type Tower } from "./tower";
 import { climbing, icy, leaderOf, playCard, press, rnd, setInput, solid, towerOf, type HostRuntime, type MatchState, type PlayerState } from "./sim";
 
@@ -126,7 +126,7 @@ function pickCard(s: MatchState, me: PlayerState, prm: BotParams, r: number): nu
   const want = (k: SabKind): number => {
     if (k === "shake") return on && on.kind !== "base" ? 3 + (on.kind === "moving" ? 1 : 0) : 0.5;
     if (k === "rocks") return on ? 2.6 : 1.2;
-    if (k === "wind") return Math.hypot(tg.x, tg.z) > 4.6 ? 2.8 : 1.6;
+    if (k === "wind") return Math.hypot(tg.x, tg.z) > LANE_MID + 0.3 ? 2.8 : 1.6;
     return 2.0; // ice
   };
   let best = 0;
@@ -189,7 +189,7 @@ export function botThink(rt: HostRuntime, seat: number) {
     // 기둥에 막히면 바깥으로 돌아간다
     const ax = me.x + mx * 0.6;
     const az = me.z + mz * 0.6;
-    if (Math.hypot(ax, az) < 2.15) {
+    if (Math.hypot(ax, az) < PILLAR_R + 0.45) {
       const d = Math.max(0.5, Math.hypot(me.x, me.z));
       mx += (me.x / d) * 0.8;
       mz += (me.z / d) * 0.8;
