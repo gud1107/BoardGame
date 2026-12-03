@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
+import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { resolveLook } from "@/lib/character/avatar";
+import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { COL_NAMES, COL_SHORT, COLS, ROWS, SEAT_COLORS, SEAT_GLYPHS, SUBJECTS, TUNING } from "./data";
 import {
@@ -26,6 +30,8 @@ import {
   type Watch,
 } from "./engine";
 import { examIntensity, examSoundCues, getCheatExamSound } from "./cheatExamSound";
+
+const CheatExamClassroom3D = dynamic(() => import("./three/CheatExamClassroom3D"), { ssr: false, loading: () => <Loading3D /> });
 
 /**
  * 제1교시 부정행위 board. Always renders the viewer's own `examView` — never
@@ -155,6 +161,20 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
   const ranks = computeRankings(v);
   const ended = v.phase === "ended";
 
+  // 3D classroom with uniformed VRM students (default) or the flat seating chart
+  const board3d = useBoardView("cheat-exam-view");
+  const [lowDetail] = useState(preferLowDetail);
+  const byName = useRoomCharacters((s) => s.byName);
+  const looks = useMemo(() => Array.from({ length: v.seatCount }, (_, s) => resolveLook(s, undefined, roomCharacterOf(byName, names[s]))), [v.seatCount, byName, names]);
+  const hint3d =
+    v.phase === "review"
+      ? "🔁 이번 교시 실제 행동 다시보기"
+      : v.phase === "bell"
+        ? "🔔 시험지 배부 중"
+        : iAmProctor
+          ? "👮 고른 감시 위치로 걸어가요 (나만 보임)"
+          : "✍️ 내 행동은 내 화면에서만 보여요 · 남의 행동은 교시가 끝나면 공개";
+
   return (
     <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-3xl bg-gradient-to-b from-[#1b2a3a] via-[#142131] to-[#0d1520] p-2 text-white sm:p-3">
       {flash && (
@@ -184,6 +204,7 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
           {secLeft !== null && !ended && (
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>
           )}
+          {!ended && <ViewToggle board={board3d} />}
           <SuiteSoundHud suite={sound} icon="📝" label="Silent Exam Hall" preview="bell" />
           <button type="button" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
@@ -203,7 +224,14 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
         </div>
       )}
 
-      {!ended && <Classroom v={v} me={me} nameOf={nameOf} rustles={rustles} lastRecord={lastRecord} />}
+      {!ended &&
+        (board3d.view === "3d" ? (
+          <Frame3D tall hint={hint3d}>
+            <CheatExamClassroom3D v={v} me={me} names={names} looks={looks} lowDetail={lowDetail} />
+          </Frame3D>
+        ) : (
+          <Classroom v={v} me={me} nameOf={nameOf} rustles={rustles} lastRecord={lastRecord} />
+        ))}
 
       {v.phase === "beat" && lastRecord && <LastBeat r={lastRecord} nameOf={nameOf} />}
 

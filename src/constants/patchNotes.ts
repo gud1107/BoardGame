@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.239.0",
+    releaseDate: "2026-12-03",
+    title: "📝 제1교시 부정행위 — 🧊 교복 입은 3D 시험장",
+    changes: [
+      { game: "cheat-exam", type: "FEAT", desc: "🧊 3D 교실 — 내 캐릭터가 교복을 입고 책상에 앉아 시험을 봐요. 감독관은 명찰 달고 교탁·분단·복도를 걸어 다녀요 (🖼️ 2D 전환 가능)" },
+      { game: "cheat-exam", type: "FEAT", desc: "🎬 행동 연출 — 👀 훔쳐보기·📝 쪽지·🧴 지우개·🚻 화장실, 🔦 손전등·🎒 가방 검사·🚨 지목. 교시가 끝나면 모두의 실제 행동을 다시 재생해요" },
+    ],
+  },
+  {
     version: "v1.236.0",
     releaseDate: "2026-12-03",
     title: "🔤 한끗 차이 — 캐릭터가 잘 보이는 무대 · 짚기/외치기 둘로",

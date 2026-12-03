@@ -73,7 +73,7 @@ const DEFAULT_CAST: Record<"f" | "m", ModelKey[]> = {
   m: ["seed-san", "vroid-hair-m", "vroid-fumiriya", "ps-male", "tanis-male"],
 };
 
-function modelFor(look: PersonLook, seed: number): ModelKey {
+export function modelFor(look: PersonLook, seed: number): ModelKey {
   if (look.model) return look.model;
   const cast = DEFAULT_CAST[look.gender];
   return cast[Math.floor(seed / 2) % cast.length];
