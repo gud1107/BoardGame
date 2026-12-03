@@ -483,7 +483,7 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
   "one-letter-off": [
     { label: "우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
     { label: "📣 정답 · ⚡ 1스텝 정답 · 🎯 짚기 전 정답 · ❌ 땡", value: (d) => `${n(d.solves)} · ${n(d.firstStepSolves)} · ${n(d.blindSolves)} · ${n(d.wrongGuesses)}` },
-    { label: "🔍 짚기 성공 / 짚기 · 🤫 귓속말", value: (d) => `${n(d.probeHits)} / ${n(d.probes)} · ${n(d.hints)}` },
+    { label: "🔍 짚기 성공 / 짚기", value: (d) => `${n(d.probeHits)} / ${n(d.probes)}` },
     { label: "✏️ 출제 · 출제 점수 · 골디락스", value: (d) => `${n(d.composed)} · ${n(d.setterPoints)} · ${n(d.goldilocks)}` },
   ],
   "diamond-duel": [

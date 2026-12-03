@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.236.0",
+    releaseDate: "2026-12-03",
+    title: "🔤 한끗 차이 — 캐릭터가 잘 보이는 무대 · 짚기/외치기 둘로",
+    changes: [
+      { game: "one-letter-off", type: "IMPROVE", desc: "🧊 3D 무대 — 풀이자가 큰 화이트보드 양옆에 서서 칠판을 가리지 않고, 카메라가 화면에 맞춰 가까이 잡아 캐릭터가 크게 보여요 (휴대폰 세로는 보드 아래 한 줄)" },
+      { game: "one-letter-off", type: "IMPROVE", desc: "✂️ 🤫 귓속말과 ⏭ 넘기기를 없앴어요 — 매 스텝 🔍 짚기 · 📣 외치기 중 하나 (시간 안에 못 고르면 그 스텝은 생각만), 라운드 스텝도 1 줄었어요" },
+    ],
+  },
+  {
     version: "v1.235.0",
     releaseDate: "2026-12-03",
     title: "🔤 한끗 차이 — 🧊 3D 퀴즈쇼 무대",

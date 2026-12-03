@@ -967,7 +967,7 @@ export default function OneLetterOffGame({ onComplete }: PlayableGameProps) {
         title="한끗 차이"
         description={
           <p className="break-keep text-sm text-white/50 light:text-slate-500">
-            화이트보드의 <b>&quot;디버거&quot;</b>, 사실 <b>한 글자</b>가 틀렸어요. 원래 단어는? (정답: 햄버거) 매 스텝 모두가 몰래 <b>🔍 글자 짚기 · 📣 정답 외치기 · 🤫 귓속말 힌트</b> 중 하나를 고르고 한꺼번에 공개해요. 내가 짚은 칸은 나만 알지만 성공·실패는 모두가 알고, 외친 단어는 모두에게 들려요 — 틀리면 내가 노린 칸이 들통! 2~6인, 출제자 모드, 빈자리는 AI 봇 Lv.1~10.
+            화이트보드의 <b>&quot;디버거&quot;</b>, 사실 <b>한 글자</b>가 틀렸어요. 원래 단어는? (정답: 햄버거) 매 스텝 모두가 몰래 <b>🔍 글자 짚기 · 📣 정답 외치기</b> 중 하나를 고르고 한꺼번에 공개해요. 내가 짚은 칸은 나만 알지만 성공·실패는 모두가 알고, 외친 단어는 모두에게 들려요 — 틀리면 내가 노린 칸이 들통! 2~6인, 출제자 모드, 빈자리는 AI 봇 Lv.1~10.
           </p>
         }
         actions={

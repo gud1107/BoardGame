@@ -6,7 +6,6 @@ import {
   composeError,
   computeRankings,
   guessError,
-  hintText,
   oneView,
   pendingSeats,
   solveGain,
@@ -77,7 +76,7 @@ describe("rules", () => {
     expect(diffCells(s.puzzle.answer, s.puzzle.shown)).toEqual(s.puzzle.cells);
     expect(s.puzzle.cells.length).toBe(1);
     expect(pendingSeats(s)).toEqual([0, 1, 2]);
-    expect(s.maxSteps).toBe(s.puzzle.shown.length + 3);
+    expect(s.maxSteps).toBe(s.puzzle.shown.length + 2);
   });
 
   it("guess validation: same length, exactly one syllable changed", () => {
@@ -109,9 +108,9 @@ describe("rules", () => {
   });
 
   it("other seats' views don't change when the hidden answer, position or probes change", () => {
-    const s = step(base(), { 0: { kind: "probe", pos: 0 }, 1: { kind: "hint" } });
-    const twisted: GameState = { ...s, seed: 999, used: [1, 2, 3], puzzle: { ...s.puzzle, answer: "가나다", cells: [2] }, probes: [[2], s.probes[1], []], hints: [[], [{ kind: "cat", value: "동물" }], []] };
-    // seat 2 found nothing and took no hint: its view must be identical either way
+    const s = step(base(), { 0: { kind: "probe", pos: 0 }, 1: { kind: "probe", pos: 1 } });
+    const twisted: GameState = { ...s, seed: 999, used: [1, 2, 3], puzzle: { ...s.puzzle, answer: "가나다", cells: [2] }, probes: [[2], [0], []] };
+    // seat 2 probed nothing: its view must be identical either way
     expect(JSON.stringify(oneView(twisted, 2))).toBe(JSON.stringify(oneView({ ...s, found: twisted.found }, 2)));
   });
 
@@ -145,14 +144,8 @@ describe("rules", () => {
     expect(actError(s, 1, { kind: "probe", pos: other })).not.toBeNull();
   });
 
-  it("whispers: first the category, then the changed letter's initial — only to the taker", () => {
-    let s = base();
-    s = readyAll(step(s, { 0: { kind: "hint" } }));
-    s = step(s, { 0: { kind: "hint" } });
-    expect(s.hints[0].map((h) => h.kind)).toEqual(["cat", "cho"]);
-    expect(s.hints[0][0].value).toBe(s.puzzle.category);
-    expect(oneView(s, 1).hints[0]).toEqual([]);
-    expect(actError(readyAll(s), 0, { kind: "hint" })).not.toBeNull();
+  it("whispers are gone: a hint act is rejected", () => {
+    expect(actError(base(), 0, { kind: "hint" })).not.toBeNull();
   });
 
   it("timeouts pass for idle seats and the round ends unsolved after maxSteps", () => {
@@ -197,30 +190,26 @@ describe("rules", () => {
     expect(s.idleStreak[0]).toBe(1);
   });
 
-  it("two-letter mode: both tiles must be found, guesses change exactly two, hint 2 gives both initials", () => {
+  it("two-letter mode: both tiles must be found, guesses change exactly two", () => {
     let s = startGame(3, 21, { changes: 2 });
     const { cells, shown, answer } = s.puzzle;
     expect(cells.length).toBe(2);
-    expect(s.maxSteps).toBe(shown.length + 4);
+    expect(s.maxSteps).toBe(shown.length + 3);
     expect(guessError(shown, answer, 2)).toBeNull();
     const one = shown.slice(0, cells[0]) + answer[cells[0]] + shown.slice(cells[0] + 1);
     expect(actError(s, 0, { kind: "guess", word: one })).not.toBeNull();
-    // seat 0 finds the first tile, seat 1 asks for a whisper
-    s = step(s, { 0: { kind: "probe", pos: cells[0] }, 1: { kind: "hint" } });
+    // seat 0 finds the first tile, seat 1 waits
+    s = step(s, { 0: { kind: "probe", pos: cells[0] } });
     expect(s.hits).toEqual([1, 0, 0]);
     expect(s.found).toEqual([false, false, false]);
     expect(oneView(s, 0).puzzle.cells).toEqual([cells[0]]);
     expect(oneView(s, 1).puzzle.cells).toEqual([]);
     expect(oneView(s, 2).hits).toEqual([1, 0, 0]);
     s = readyAll(s);
-    s = step(s, { 0: { kind: "probe", pos: cells[1] }, 1: { kind: "hint" } });
+    s = step(s, { 0: { kind: "probe", pos: cells[1] } });
     expect(s.found).toEqual([true, false, false]);
     expect(oneView(s, 0).puzzle.cells).toEqual(cells);
     expect(actError(readyAll(s), 0, { kind: "probe", pos: (cells[1] + 1) % shown.length })).not.toBeNull();
-    const cho = s.hints[1][1];
-    expect(cho.kind).toBe("cho");
-    expect(cho.value.length).toBe(2);
-    expect(hintText(cho)).toContain("앞에서부터");
   });
 
   it("two-letter rotate mode: setter writes two syllables", () => {

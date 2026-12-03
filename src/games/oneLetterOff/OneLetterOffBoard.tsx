@@ -11,14 +11,12 @@ import { characterVoice, speakLineAs } from "@/lib/audio/characterVoice";
 import { isHangulSyllable } from "@/games/piecesOfLanguage/hangul";
 import {
   CHANGES_INFO,
-  MAX_HINTS,
   MAX_WORD,
   MIN_WORD,
   SEAT_ICONS,
   actError,
   composeError,
   computeRankings,
-  hintText,
   knowsAnswer,
   pendingSeats,
   solveGain,
@@ -56,7 +54,6 @@ interface Props {
 }
 
 const sound = getOneLetterOffSound;
-const HOST_VOICE_SEAT = 7;
 const voiceOf = (seat: number) => characterVoice(seat);
 const ordinal = (i: number) => `${i + 1}번째`;
 const ordinals = (cells: number[]) => cells.map((i) => i + 1).join("·") + "번째";
@@ -170,7 +167,6 @@ function SeatStrip({ v, me, nameOf, raised }: { v: GameState; me: Seat; nameOf: 
                   🔎 {v.hits[seat]}/{v.options.changes}
                 </span>
               ) : null}
-              {v.hintsUsed[seat] > 0 && <span className="rounded bg-sky-500/25 px-1 text-sky-100">👂×{v.hintsUsed[seat]}</span>}
             </span>
           </div>
         );
@@ -189,7 +185,6 @@ function ActionPanel({ v, me, onAct, mode, setMode, picked, setPicked }: { v: Ga
   // every changed tile is known once all are found, or once the untouched tiles left equal the ones still missing
   const known = v.puzzle.cells.length >= k ? v.puzzle.cells : open.length === k - v.puzzle.cells.length ? [...v.puzzle.cells, ...open].sort((a, b) => a - b) : null;
   const canProbe = !v.found[me] && probed.length < shown.length;
-  const hintsLeft = MAX_HINTS - v.hintsUsed[me];
   const [word, setWord] = useState("");
   const [syls, setSyls] = useState<string[]>(() => Array(k).fill(""));
   const [full, setFull] = useState(known === null);
@@ -230,12 +225,10 @@ function ActionPanel({ v, me, onAct, mode, setMode, picked, setPicked }: { v: Ga
       <p className="text-center text-xs font-bold text-amber-100">
         내 차례 — 하나를 몰래 고르세요 <span className="font-normal text-white/50">(모두 고르면 한꺼번에 공개)</span>
       </p>
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5">
         {[
           { k: "probe" as const, icon: "🔍", label: "짚기", sub: canProbe ? "칸 확인" : v.found[me] ? "찾았어요" : "다 짚음", dis: !canProbe },
           { k: "guess" as const, icon: "📣", label: "외치기", sub: `정답 +${solveGain(v.step)}`, dis: false },
-          { k: "hint" as const, icon: "🤫", label: "귓속말", sub: `${hintsLeft}번 남음`, dis: hintsLeft <= 0 },
-          { k: "pass" as const, icon: "⏭", label: "넘기기", sub: "생각 더", dis: false },
         ].map((b) => (
           <button
             key={b.k}
@@ -244,10 +237,6 @@ function ActionPanel({ v, me, onAct, mode, setMode, picked, setPicked }: { v: Ga
             onClick={() => {
               setErr(null);
               sound().play("ui");
-              if (b.k === "hint" || b.k === "pass") {
-                submit({ kind: b.k });
-                return;
-              }
               setPicked(null);
               setMode(mode === b.k ? null : b.k);
             }}
@@ -420,7 +409,7 @@ function ComposePanel({ v, me, onAction }: { v: GameState; me: Seat; onAction: (
         </div>
       )}
       <div className="flex flex-col gap-1">
-        <span className="text-white/60">④ 분류 (첫 번째 귓속말로 쓰여요)</span>
+        <span className="text-white/60">④ 분류</span>
         <div className="flex flex-wrap gap-1">
           {CATEGORIES.map((c) => (
             <button key={c} type="button" onClick={() => setCat(c)} className={`rounded-lg border px-2 py-1 ${cat === c ? "border-sky-300 bg-sky-300/25" : "border-white/15"}`}>
@@ -461,7 +450,7 @@ function eventLine(e: StepEvent, mine: boolean, v: GameState, myProbe: number | 
   }
   if (e.kind === "guess") return e.ok ? { icon: "🎉", text: `"${e.word}" — 정답!`, tone: "good" } : { icon: "❌", text: `"${e.word}" — 땡!`, tone: "bad" };
   if (e.kind === "hint") return { icon: "👂", text: mine ? "귓속말을 들었어요" : "귓속말을 들었어요 (내용은 비밀)", tone: "info" };
-  return { icon: "⏭", text: e.auto ? "시간 초과로 넘어감" : "넘어감", tone: "info" };
+  return { icon: "🤔", text: "이번 스텝은 생각만", tone: "info" };
 }
 
 function RevealPanel({ v, me, nameOf, onReady, onShown }: { v: GameState; me: Seat; nameOf: (s: Seat) => string; onReady: () => void; onShown: (seat: Seat | null, sweep: boolean, shown: number, e?: StepEvent) => void }) {
@@ -469,7 +458,6 @@ function RevealPanel({ v, me, nameOf, onReady, onShown }: { v: GameState; me: Se
   const passers = v.events.filter((e) => e.kind === "pass");
   const [n, setN] = useState(0);
   const myProbeThisStep = v.events.some((e) => e.seat === me && e.kind === "probe") ? (v.probes[me]?.[v.probes[me].length - 1] ?? null) : null;
-  const myNewHint = v.events.some((e) => e.seat === me && e.kind === "hint") ? v.hints[me]?.[v.hints[me].length - 1] : undefined;
 
   useEffect(() => {
     if (n >= items.length) {
@@ -492,9 +480,6 @@ function RevealPanel({ v, me, nameOf, onReady, onShown }: { v: GameState; me: Se
     else if (e.kind === "guess") {
       speakLineAs(voiceOf(e.seat), `${e.word}!`, 1, true);
       window.setTimeout(() => sound().play(e.ok ? "correct" : "wrong"), 650);
-    } else if (e.kind === "hint") {
-      sound().play("whisper");
-      if (mine && myNewHint) speakLineAs(voiceOf(v.setter >= 0 ? v.setter : HOST_VOICE_SEAT), hintText(myNewHint), 0.4, true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per revealed item
   }, [n]);
@@ -503,7 +488,7 @@ function RevealPanel({ v, me, nameOf, onReady, onShown }: { v: GameState; me: Se
   return (
     <div className="flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-black/30 p-2.5">
       <p className="text-center text-xs font-bold text-white/70">
-        📢 {v.step}스텝 공개 {items.length === 0 && "— 모두 넘어갔어요"}
+        📢 {v.step}스텝 공개 {items.length === 0 && "— 모두 생각만 했어요"}
       </p>
       <ul className="flex flex-col gap-1">
         {items.slice(0, n).map((e, i) => {
@@ -523,12 +508,7 @@ function RevealPanel({ v, me, nameOf, onReady, onShown }: { v: GameState; me: Se
           );
         })}
       </ul>
-      {myNewHint && done && (
-        <div className="animate-[olo-pop_0.3s_ease-out] rounded-xl border border-sky-300/40 bg-sky-300/10 px-3 py-2 text-center text-sm">
-          🤫 <span className="text-white/60">{v.setter >= 0 ? nameOf(v.setter) : "진행자"}의 귓속말:</span> <b className="text-sky-100">&quot;{hintText(myNewHint)}&quot;</b>
-        </div>
-      )}
-      {done && passers.length > 0 && <p className="text-center text-[11px] text-white/45">⏭ 넘김: {passers.map((e) => (e.seat === me ? "나" : nameOf(e.seat))).join(", ")}</p>}
+      {done && passers.length > 0 && <p className="text-center text-[11px] text-white/45">🤔 생각만 함(시간 초과 포함): {passers.map((e) => (e.seat === me ? "나" : nameOf(e.seat))).join(", ")}</p>}
       {done && (
         <button type="button" onClick={onReady} disabled={v.ready[me]} className="mx-auto min-h-[40px] rounded-xl bg-white/90 px-5 text-sm font-bold text-slate-900 disabled:opacity-40">
           {v.ready[me] ? "다른 사람 기다리는 중…" : v.roundOver ? "정답 보기 ▶" : "다음 스텝 ▶"}
@@ -668,7 +648,6 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
   }, [v, me, mode, picked]);
   const probeable = (i: number) => mode === "probe" && myTurn && v.phase === "step" && !(v.probes[me] ?? []).includes(i) && !v.found[me];
 
-  const myHints = v.hints[me] ?? [];
   const showBoard = v.phase !== "compose" && !ended && v.puzzle.shown;
 
   // 3D quiz-show stage (default) or the flat whiteboard
@@ -785,9 +764,7 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
                     ? `🔍 ${ordinal((v.choices[me] as { pos: number }).pos)} 칸 짚기`
                     : v.choices[me]!.kind === "guess"
                       ? `📣 "${(v.choices[me] as { word: string }).word}"`
-                      : v.choices[me]!.kind === "hint"
-                        ? "🤫 귓속말"
-                        : "⏭ 넘기기"}
+                      : "🤔 생각 중"}
                 </p>
               )}
             </div>
@@ -816,7 +793,6 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
                           ? "아직 짚은 칸 없음"
                           : ""}
                     </p>
-                    {myHints.length > 0 ? myHints.map((h, i) => <p key={i} className="text-sky-200">🤫 &quot;{hintText(h)}&quot;</p>) : <p className="text-white/45">🤫 귓속말 {MAX_HINTS}번 남음 (1: 분류, 2: 바뀐 글자{v.options.changes > 1 ? "들" : ""} 초성)</p>}
                   </>
                 )}
               </div>

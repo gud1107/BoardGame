@@ -43,22 +43,44 @@ export interface Stage3DProps {
 export const SEAT_COLORS = ["#f4c152", "#f08a4b", "#7cc4f0", "#9ad78a", "#c79bf2", "#f27aa8"];
 const MARKER = "'Nanum Pen Script', 'Gaegu', 'Comic Sans MS', cursive";
 const HEAD_Y = 1.62;
-const BOARD = new THREE.Vector3(0, 2.05, -2.35);
-const HOST_AT = new THREE.Vector3(2.95, 0, -2.0);
-const FACE_TO = new THREE.Vector3(0, 0, 6);
+const BOARD = new THREE.Vector3(0, 2.0, -2.35);
+/** The big board is drawn a bit smaller than life so the people beside it read larger on screen. */
+const BOARD_SCALE = 0.86;
+const TILE_GAP = 1.08;
+const FACE_TO = new THREE.Vector3(0, 0, 7);
 
 const OK: BubbleStyle = { bg: "rgba(220,252,231,0.97)", fg: "#14532d", border: "#22c55e" };
 const NG: BubbleStyle = { bg: "rgba(254,226,226,0.97)", fg: "#7f1d1d", border: "#ef4444" };
 
 /* ── layout ───────────────────────────────────────── */
 
-/** Solvers stand in a shallow U in front of the board, ends closer to the camera. */
-function spots(n: number): THREE.Vector3[] {
-  const half = n <= 2 ? 1.2 : n === 3 ? 1.9 : 2.5;
-  return Array.from({ length: n }, (_, i) => {
-    const t = n === 1 ? 0 : (i - (n - 1) / 2) / ((n - 1) / 2);
-    return new THREE.Vector3(t * half, 0, -0.1 + t * t * 0.95);
-  });
+/**
+ * Nobody stands in front of the board: solvers line up in two wings that open toward the camera
+ * from the board's edges (a quiz-show set seen from the audience), and the host takes the inner
+ * left spot right beside the board. Each step outward also comes forward, so nobody hides anyone.
+ */
+function wingSpot(side: -1 | 1, k: number): THREE.Vector3 {
+  return new THREE.Vector3(side * (2.75 + 0.42 * k), 0, -2.05 + 1.05 * k);
+}
+/**
+ * Portrait phones have no room beside the board, so everyone (host at the left end) stands in a row
+ * well in front of it and the camera looks down steeply: the row lands under the board on screen.
+ */
+function rowSpots(n: number): { solvers: THREE.Vector3[]; host: THREE.Vector3 } {
+  const count = n + 1;
+  const gap = count > 5 ? 0.78 : 0.92;
+  const all = Array.from({ length: count }, (_, i) => new THREE.Vector3((i - (count - 1) / 2) * gap, 0, 1.8 + (i % 2) * (count > 5 ? 0.35 : 0)));
+  return { host: all[0], solvers: all.slice(1) };
+}
+function layout(n: number, portrait: boolean): { solvers: THREE.Vector3[]; host: THREE.Vector3 } {
+  if (portrait) return rowSpots(n);
+  const right = Math.ceil(n / 2);
+  const left = n - right;
+  // seat order reads left → right on screen: left wing outer → inner, then right wing inner → outer
+  const out: THREE.Vector3[] = [];
+  for (let k = left; k >= 1; k--) out.push(wingSpot(-1, k));
+  for (let k = 0; k < right; k++) out.push(wingSpot(1, k));
+  return { solvers: out, host: wingSpot(-1, 0) };
 }
 const yawTo = (from: THREE.Vector3, to: THREE.Vector3) => Math.atan2(to.x - from.x, to.z - from.z);
 
@@ -208,7 +230,7 @@ function Tile({ ch, i, n, mark, fixLetter, can, onPick }: { ch: string; i: numbe
       mesh.current.position.z = 0.08 + lift;
     }
   });
-  const gap = 1.08;
+  const gap = TILE_GAP;
   return (
     <mesh
       ref={mesh}
@@ -316,7 +338,7 @@ function BigBoard({ v, marks, caption, fix, pickable, onPick, sweepKey, flashKey
   const word = v.puzzle.shown;
   const n = word.length;
   return (
-    <group position={BOARD}>
+    <group position={BOARD} scale={BOARD_SCALE}>
       <mesh castShadow>
         <boxGeometry args={[4.9, 2.3, 0.12]} />
         <meshStandardMaterial color="#8b8f98" metalness={0.4} roughness={0.4} />
@@ -336,8 +358,8 @@ function BigBoard({ v, marks, caption, fix, pickable, onPick, sweepKey, flashKey
         </mesh>
       ))}
       {[-1.95, 1.95].map((x) => (
-        <mesh key={x} position={[x, -1.05, -0.05]}>
-          <cylinderGeometry args={[0.045, 0.045, 2.1, 10]} />
+        <mesh key={x} position={[x, -1.2, -0.05]}>
+          <cylinderGeometry args={[0.045, 0.045, 2.3, 10]} />
           <meshStandardMaterial color="#6c717b" metalness={0.5} />
         </mesh>
       ))}
@@ -595,15 +617,45 @@ function Confetti({ k }: { k: string }) {
 
 /* ── camera ───────────────────────────────────────── */
 
-function Rig({ n }: { n: number }) {
+/**
+ * Frames the board and every actor as tightly as the screen allows: for this aspect ratio, back the
+ * camera off along a fixed slightly-high view direction just until all key points fit.
+ */
+function fitCamera(points: THREE.Vector3[], aspect: number, fov: number) {
+  const box = new THREE.Box3().setFromPoints(points);
+  const target = new THREE.Vector3((box.min.x + box.max.x) / 2, 1.55, (box.min.z + box.max.z) / 2 - 0.2);
+  // phones in portrait look down more so the wings stack under the board instead of beside it
+  const dir = new THREE.Vector3(0, aspect < 1 ? 1.05 : 0.24, 1).normalize();
+  const cam = new THREE.PerspectiveCamera(fov, aspect, 0.1, 80);
+  const v = new THREE.Vector3();
+  const fits = (d: number) => {
+    cam.position.copy(target).addScaledVector(dir, d);
+    cam.lookAt(target);
+    cam.updateMatrixWorld();
+    return points.every((p) => {
+      v.copy(p).project(cam);
+      return v.z < 1 && Math.abs(v.x) <= 0.95 && v.y >= -0.97 && v.y <= 0.93;
+    });
+  };
+  let lo = 3;
+  let hi = 40;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) hi = mid;
+    else lo = mid;
+  }
+  return { target, pos: target.clone().addScaledVector(dir, hi) };
+}
+
+function Rig({ points }: { points: THREE.Vector3[] }) {
   const { camera, size } = useThree();
+  const aspect = size.width / Math.max(1, size.height);
+  const fov = (camera as THREE.PerspectiveCamera).fov;
+  const fit = useMemo(() => fitCamera(points, aspect, fov), [points, aspect, fov]);
   useFrame(({ clock }) => {
-    const aspect = size.width / Math.max(1, size.height);
-    // narrow phones back off so every solver and the board fit
-    const back = 8.7 + (n > 4 ? 0.8 : 0) + (aspect < 1.3 ? (1.3 - aspect) * 5 : 0);
     const t = clock.elapsedTime;
-    camera.position.set(Math.sin(t * 0.13) * 0.45, 3.0 + Math.sin(t * 0.21) * 0.05, back);
-    camera.lookAt(0, 1.85, -0.8);
+    camera.position.set(fit.pos.x + Math.sin(t * 0.13) * 0.18, fit.pos.y + Math.sin(t * 0.21) * 0.04, fit.pos.z);
+    camera.lookAt(fit.target);
   });
   return null;
 }
@@ -615,7 +667,18 @@ const shoutBubble = (e: StepEvent): ActorSpec["bubble"] => (e.word ? { text: `${
 function StageScene(props: Stage3DProps) {
   const { v, me, names, looks, hostLook, current, shown, lowDetail } = props;
   const solvers = solversOf(v);
-  const at = spots(solvers.length);
+  const { size } = useThree();
+  const portrait = size.width < size.height;
+  const { solvers: at, host: HOST_AT } = useMemo(() => layout(solvers.length, portrait), [solvers.length, portrait]);
+  // what must stay on screen: the board, and each actor from feet to a raised hand board
+  const framePoints = useMemo(() => {
+    const hw = 2.45 * BOARD_SCALE;
+    const pts = [new THREE.Vector3(-hw, BOARD.y + 1.15 * BOARD_SCALE, BOARD.z), new THREE.Vector3(hw, BOARD.y + 1.15 * BOARD_SCALE, BOARD.z), new THREE.Vector3(-hw, 0.3, BOARD.z), new THREE.Vector3(hw, 0.3, BOARD.z)];
+    for (const p of [...at, HOST_AT]) {
+      pts.push(new THREE.Vector3(p.x - 0.5, 0, p.z + 0.4), new THREE.Vector3(p.x + 0.5, 0, p.z + 0.4), new THREE.Vector3(p.x - 0.45, 3.55, p.z), new THREE.Vector3(p.x + 0.45, 3.55, p.z));
+    }
+    return pts;
+  }, [at, HOST_AT]);
   const items = v.events.filter((e) => e.kind !== "pass");
   const cur = v.phase === "reveal" ? current : null;
   const revealDone = v.phase === "reveal" && shown >= items.length;
@@ -753,12 +816,12 @@ function StageScene(props: Stage3DProps) {
   const myProbe = e && e.kind === "probe" && e.seat === me ? (v.probes[me]?.[v.probes[me].length - 1] ?? null) : null;
   const myIdx = solvers.indexOf(me);
   const magFrom = myIdx >= 0 ? at[myIdx].clone().setY(2.1) : new THREE.Vector3(0, 2, 2);
-  const magTo = myProbe !== null ? new THREE.Vector3(BOARD.x + (myProbe - (v.puzzle.shown.length - 1) / 2) * 1.08, BOARD.y - 0.05, BOARD.z + 0.5) : null;
+  const magTo = myProbe !== null ? new THREE.Vector3(BOARD.x + (myProbe - (v.puzzle.shown.length - 1) / 2) * TILE_GAP * BOARD_SCALE, BOARD.y - 0.05 * BOARD_SCALE, BOARD.z + 0.5) : null;
   const solved = record ? record.solvers.length > 0 : false;
 
   return (
     <>
-      <Rig n={solvers.length} />
+      <Rig points={framePoints} />
       <hemisphereLight args={["#dde6ff", "#2a2018", 1.5]} />
       <directionalLight position={[2, 9, 7]} intensity={2.1} color="#fff1d6" castShadow={!lowDetail} shadow-mapSize={[1024, 1024]} shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={7} shadow-camera-bottom={-3} />
       <pointLight position={[0, 4, -4.5]} intensity={6} distance={14} color="#6aa0ff" />

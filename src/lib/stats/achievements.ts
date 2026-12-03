@@ -633,7 +633,6 @@ const GAME_SPECS: Record<string, Spec[]> = {
     ["solve-30", "📣", "정답 제조기", "정답 누적 30번", 30, k("solves")],
     ["first-5", "⚡", "보자마자", "1스텝 만에 정답 누적 5번", 5, k("firstStepSolves")],
     ["blind-10", "🎯", "짚지도 않고", "칸을 짚기 전에 정답 누적 10번", 10, k("blindSolves")],
-    ["nohint-20", "🙉", "귓속말은 필요 없어", "귓속말 없이 정답 누적 20번", 20, k("noHintSolves")],
     ["probe-30", "🔍", "족집게", "짚기 성공 누적 30번", 30, k("probeHits")],
     ["gold-5", "✏️", "골디락스 출제자", "3스텝 이후에 풀리는 문제 내기 누적 5번", 5, k("goldilocks")],
   ],

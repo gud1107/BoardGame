@@ -1,5 +1,5 @@
 import type { BotLevel } from "@/games/shared/bot/botDifficulty";
-import { MAX_HINTS, choChar, oneView, pendingSeats, solversOf, type Act, type EngineAction, type GameState, type Seat } from "./engine";
+import { choChar, oneView, pendingSeats, solversOf, type Act, type EngineAction, type GameState, type Seat } from "./engine";
 import { PUZZLES, VOCAB, categoryOf, diffCells, puzzlePool } from "./puzzles";
 
 /**
@@ -8,7 +8,7 @@ import { PUZZLES, VOCAB, categoryOf, diffCells, puzzlePool } from "./puzzles";
  * 사람처럼 보이게 하는 두 장치:
  *  - **어휘**: 레벨이 낮을수록 아는 단어가 적다(Lv.1 55% ~ Lv.10 전부). 모르는 정답은 못 맞힌다.
  *  - **떠올리기**: 아는 단어도 처음부터 다 떠오르지 않는다. 스텝이 지날수록, 바뀐 칸을 알수록,
- *    귓속말을 들을수록 떠오를 확률이 오른다(단어마다 고정된 문턱이라 한 번 떠오르면 계속 떠오름).
+ *    (옛 귓속말 단서가 있으면) 떠오를 확률이 오른다(단어마다 고정된 문턱이라 한 번 떠오르면 계속 떠오름).
  * 초보 봇은 무작위가 아니라 버릇이 있다: 항상 왼쪽 칸부터 짚고, 후보가 보이면 성급히 외친다.
  */
 
@@ -105,8 +105,8 @@ function stepAct(v: GameState, seat: Seat, level: BotLevel, rng: () => number): 
     const pick = best > 0 ? think.allowed[mass.indexOf(best)] : think.allowed[Math.floor(rng() * think.allowed.length)];
     return { kind: "probe", pos: pick };
   }
-  if (v.hintsUsed[seat] < MAX_HINTS) return { kind: "hint" };
-  if (top) return { kind: "guess", word: top.word };
+  // 더 짚을 칸이 없다: 웬만큼 확신하면 외치고, 아니면 이번 스텝은 생각만 한다(사람이 시간을 넘기는 것과 같음).
+  if (top && think.confidence >= threshold * 0.6) return { kind: "guess", word: top.word };
   return { kind: "pass" };
 }
 

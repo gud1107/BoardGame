@@ -7,7 +7,7 @@ import { CATEGORIES, CATEGORY_INFO, PUZZLES, diffCells, puzzlePool, type Categor
  * 한끗 차이 (one-letter-off) — 규칙 원전: boardGameRule/한끗차이/한끗차이.md
  *
  * 화이트보드에 정답에서 한 음절만 바꾼 단어(디버거)가 적힌다 — "두 글자" 옵션이면 두 음절(고양이 → 고무줄). 풀이자는 매 스텝 동시에 몰래
- * 🔍 글자 짚기(그 칸이 바뀐 칸인가?) · 📣 정답 외치기 · 🤫 귓속말 힌트 · ⏭ 넘기기 중 하나를 고르고,
+ * 🔍 글자 짚기(그 칸이 바뀐 칸인가?) · 📣 정답 외치기 중 하나를 고르고(시간이 다 되면 그 스텝은 쉼),
  * 한꺼번에 공개한다. 짚은 **칸은 본인만**, 성공/실패는 모두가 안다. 외친 단어는 모두에게 들린다.
  *
  * 숨김 정보(정답·바뀐 칸·남이 짚은 칸·귓속말·이번 스텝 선택·시드·문제 번호)는 `oneView`가 지운다.
@@ -250,7 +250,7 @@ export function actError(s: GameState, seat: Seat, act: Act): string | null {
       return null;
     }
     case "hint":
-      return s.hintsUsed[seat] >= MAX_HINTS ? "귓속말을 다 썼어요" : null;
+      return "귓속말은 없어졌어요"; // 2026-12-03 규칙에서 뺌 — 옛 클라이언트가 보내도 거절
     case "pass":
       return null;
     default:
@@ -360,7 +360,7 @@ function beginRound(s: GameState, round: number): GameState {
 }
 
 function startSteps(s: GameState, puzzle: Puzzle): GameState {
-  return { ...s, phase: "step", puzzle, step: 1, maxSteps: puzzle.shown.length + 2 + puzzle.cells.length, choices: fill(s.seatCount, null), submitted: fill(s.seatCount, false), events: [] };
+  return { ...s, phase: "step", puzzle, step: 1, maxSteps: puzzle.shown.length + 1 + puzzle.cells.length, choices: fill(s.seatCount, null), submitted: fill(s.seatCount, false), events: [] };
 }
 
 function resolveStep(s: GameState, timedOut: boolean[]): GameState {
