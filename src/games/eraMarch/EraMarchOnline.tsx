@@ -14,6 +14,7 @@ import { trackGameEvent } from "@/lib/analytics/gameEvents";
 import RoomNicknameField, { type RoomIdentityValue } from "@/components/identity/RoomNicknameField";
 import { BotTakeoverSelfBanner, BotTakeoverVoteModal } from "@/components/lobby/BotTakeoverVoteModal";
 import { activeVoteFor, INITIAL_BOT_TAKEOVER_STATE, isSeatTakenOver, reduceBotTakeover, voteThresholdMet, voteYesCount, type BotTakeoverEvent, type BotTakeoverState } from "@/games/shared/bot/botTakeover";
+import { afterDisconnectGrace } from "@/games/shared/room/disconnectGrace";
 import type { EraMarchState, Side } from "./engine";
 import { OnlineDriver, type Batch } from "./online";
 import { DEFAULT_LOADOUT, sanitizeLoadout, SHOP_SECONDS, type Loadout } from "./data";
@@ -250,14 +251,14 @@ export default function EraMarchOnline({ intent, initialCode, reduceShake, onExi
         applyTakeover(convert);
       }
     });
-    channel.on("presence", { event: "leave" }, ({ leftPresences }) => {
+    channel.on("presence", { event: "leave" }, ({ leftPresences: leftNow }) => afterDisconnectGrace(channel, leftNow, (leftPresences) => {
       if (phaseRef.current !== "playing") return;
       for (const p of leftPresences as unknown as Occupant[]) {
         const key = String(p.seat);
         if (p.seat > 1 || activeVoteFor(takeoverRef.current, key) || isSeatTakenOver(takeoverRef.current, key)) continue;
         sendTakeover({ type: "vote-start", seatKey: key, reason: "disconnected", startedAt: Date.now(), originalUserId: p.playerId ?? `${roomCode}:${p.seat}`, originalName: p.name });
       }
-    });
+    }));
     let resolveFirst = () => {};
     const firstSync = new Promise<void>((r) => (resolveFirst = r));
     channel.on("presence", { event: "sync" }, () => {

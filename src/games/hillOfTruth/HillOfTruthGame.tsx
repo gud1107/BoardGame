@@ -38,6 +38,7 @@ import {
   type BotTakeoverEvent,
   type BotTakeoverState,
 } from "@/games/shared/bot/botTakeover";
+import { afterDisconnectGrace } from "@/games/shared/room/disconnectGrace";
 import { selfResult } from "@/games/shared/selfResult";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
@@ -337,7 +338,7 @@ export default function HillOfTruthGame({ onComplete }: PlayableGameProps) {
     });
 
     // 실제 연결 끊김 — 이미 봇인 좌석은 건너뛰고, 게임 진행 중일 때만 투표를 시작한다.
-    channel.on("presence", { event: "leave" }, ({ leftPresences }) => {
+    channel.on("presence", { event: "leave" }, ({ leftPresences: leftNow }) => afterDisconnectGrace(channel, leftNow, (leftPresences) => {
       if (phaseRef.current !== "playing") return;
       for (const p of leftPresences as unknown as Occupant[]) {
         if (botSeatsRef.current.includes(p.seat)) continue;
@@ -357,7 +358,7 @@ export default function HillOfTruthGame({ onComplete }: PlayableGameProps) {
           },
         });
       }
-    });
+    }));
 
     channel.subscribe(async (status) => {
       if (status === "SUBSCRIBED") {

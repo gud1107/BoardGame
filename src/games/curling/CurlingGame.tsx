@@ -56,6 +56,7 @@ import {
   type BotTakeoverEvent,
   type BotTakeoverState,
 } from "@/games/shared/bot/botTakeover";
+import { afterDisconnectGrace } from "@/games/shared/room/disconnectGrace";
 import { v4 as uuid } from "uuid";
 import type { ChatMessage, SendResult } from "@/lib/chat/types";
 import { checkThrottle, recordSend, INITIAL_THROTTLE_STATE, type ThrottleState } from "@/lib/chat/throttle";
@@ -545,7 +546,7 @@ export default function CurlingGame({ onComplete }: PlayableGameProps) {
       }
     });
 
-    channel.on("presence", { event: "leave" }, ({ leftPresences }) => {
+    channel.on("presence", { event: "leave" }, ({ leftPresences: leftNow }) => afterDisconnectGrace(channel, leftNow, (leftPresences) => {
       if (phaseRef.current !== "playing") return;
       for (const p of leftPresences as unknown as Occupant[]) {
         if (botSeatsRef.current.includes(p.seat)) continue;
@@ -565,7 +566,7 @@ export default function CurlingGame({ onComplete }: PlayableGameProps) {
           },
         });
       }
-    });
+    }));
 
     channel.subscribe(async (status) => {
       if (status === "SUBSCRIBED") {

@@ -23,6 +23,7 @@ import {
   type BotTakeoverEvent,
   type BotTakeoverState,
 } from "@/games/shared/bot/botTakeover";
+import { afterDisconnectGrace } from "@/games/shared/room/disconnectGrace";
 import { selfResult } from "@/games/shared/selfResult";
 import {
   applyAction,
@@ -421,7 +422,7 @@ export default function MergeDefenseGame({ onComplete }: PlayableGameProps) {
       }
     });
 
-    channel.on("presence", { event: "leave" }, ({ leftPresences }) => {
+    channel.on("presence", { event: "leave" }, ({ leftPresences: leftNow }) => afterDisconnectGrace(channel, leftNow, (leftPresences) => {
       if (phaseRef.current !== "playing") return;
       for (const p of leftPresences as unknown as Occupant[]) {
         if (activeVoteFor(botTakeoverRef.current, String(p.seat)) || isSeatTakenOver(botTakeoverRef.current, String(p.seat))) continue;
@@ -440,7 +441,7 @@ export default function MergeDefenseGame({ onComplete }: PlayableGameProps) {
           },
         });
       }
-    });
+    }));
 
     let resolveFirstSync = () => {};
     const firstSync = new Promise<void>((resolve) => {

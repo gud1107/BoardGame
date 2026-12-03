@@ -47,6 +47,7 @@ import {
   type BotTakeoverEvent,
   type BotTakeoverState,
 } from "@/games/shared/bot/botTakeover";
+import { afterDisconnectGrace } from "@/games/shared/room/disconnectGrace";
 import { selfResult } from "@/games/shared/selfResult";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
@@ -368,7 +369,7 @@ export default function TimeLoopHeistGame({ onComplete }: PlayableGameProps) {
       }
     });
 
-    channel.on("presence", { event: "leave" }, ({ leftPresences }) => {
+    channel.on("presence", { event: "leave" }, ({ leftPresences: leftNow }) => afterDisconnectGrace(channel, leftNow, (leftPresences) => {
       if (phaseRef.current !== "playing") return;
       for (const p of leftPresences as unknown as Occupant[]) {
         if (botSeatsRef.current.includes(p.seat)) continue;
@@ -388,7 +389,7 @@ export default function TimeLoopHeistGame({ onComplete }: PlayableGameProps) {
           },
         });
       }
-    });
+    }));
 
     channel.subscribe(async (status) => {
       if (status === "SUBSCRIBED") {

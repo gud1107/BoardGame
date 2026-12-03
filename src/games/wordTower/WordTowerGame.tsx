@@ -52,6 +52,7 @@ import {
   type BotTakeoverEvent,
   type BotTakeoverState,
 } from "@/games/shared/bot/botTakeover";
+import { afterDisconnectGrace } from "@/games/shared/room/disconnectGrace";
 import { selfResult } from "@/games/shared/selfResult";
 import { acceptSync, actingHostOf, judgeOrdered, type OrderedCursor } from "./actionOrder";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
@@ -413,7 +414,7 @@ export default function WordTowerGame({ onComplete }: PlayableGameProps) {
       }
     });
 
-    channel.on("presence", { event: "leave" }, ({ leftPresences }) => {
+    channel.on("presence", { event: "leave" }, ({ leftPresences: leftNow }) => afterDisconnectGrace(channel, leftNow, (leftPresences) => {
       if (phaseRef.current !== "playing") return;
       for (const p of leftPresences as unknown as Occupant[]) {
         if (botSeatsRef.current.includes(p.seat)) continue;
@@ -433,7 +434,7 @@ export default function WordTowerGame({ onComplete }: PlayableGameProps) {
           },
         });
       }
-    });
+    }));
 
     channel.subscribe(async (status) => {
       if (status === "SUBSCRIBED") {

@@ -41,6 +41,7 @@ import {
   type BotTakeoverEvent,
   type BotTakeoverState,
 } from "@/games/shared/bot/botTakeover";
+import { afterDisconnectGrace } from "@/games/shared/room/disconnectGrace";
 import { v4 as uuid } from "uuid";
 import type { ChatMessage, SendResult } from "@/lib/chat/types";
 import { checkThrottle, recordSend, INITIAL_THROTTLE_STATE, type ThrottleState } from "@/lib/chat/throttle";
@@ -464,7 +465,7 @@ export default function PiecesOfLanguageGame({ onComplete }: PlayableGameProps) 
     // carries the leaving occupant's `playerId`/`name` even though they're
     // already gone from `presenceState()` by the time anyone could look them
     // up again.
-    channel.on("presence", { event: "leave" }, ({ leftPresences }) => {
+    channel.on("presence", { event: "leave" }, ({ leftPresences: leftNow }) => afterDisconnectGrace(channel, leftNow, (leftPresences) => {
       if (phaseRef.current !== "playing") return;
       for (const p of leftPresences as unknown as Occupant[]) {
         if (botRolesRef.current.includes(p.role)) continue;
@@ -484,7 +485,7 @@ export default function PiecesOfLanguageGame({ onComplete }: PlayableGameProps) 
           },
         });
       }
-    });
+    }));
 
     channel.subscribe(async (status) => {
       if (status === "SUBSCRIBED") {

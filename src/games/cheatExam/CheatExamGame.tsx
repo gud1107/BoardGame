@@ -49,8 +49,10 @@ import {
   type BotTakeoverEvent,
   type BotTakeoverState,
 } from "@/games/shared/bot/botTakeover";
+import { afterDisconnectGrace } from "@/games/shared/room/disconnectGrace";
 import { selfResult } from "@/games/shared/selfResult";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
+import { distinctSeatsFilled, reseatBots } from "@/games/shared/room/reseatBots";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
 
 /**
@@ -396,7 +398,7 @@ export default function CheatExamGame({ onComplete }: PlayableGameProps) {
       }
     });
 
-    channel.on("presence", { event: "leave" }, ({ leftPresences }) => {
+    channel.on("presence", { event: "leave" }, ({ leftPresences: leftNow }) => afterDisconnectGrace(channel, leftNow, (leftPresences) => {
       if (phaseRef.current !== "playing") return;
       for (const p of leftPresences as unknown as Occupant[]) {
         if (botSeatsRef.current.includes(p.seat)) continue;
@@ -416,7 +418,7 @@ export default function CheatExamGame({ onComplete }: PlayableGameProps) {
           },
         });
       }
-    });
+    }));
 
     channel.subscribe(async (status) => {
       if (status === "SUBSCRIBED") {
@@ -555,7 +557,7 @@ export default function CheatExamGame({ onComplete }: PlayableGameProps) {
 
   useEffect(() => {
     if (phase !== "waiting" || !isHost || startSentRef.current) return;
-    if (occupants.length + botSeats.length >= knownTargetPlayerCount) {
+    if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTargetPlayerCount)) {
       sendGameStart();
     }
   }, [occupants, botSeats, phase, knownTargetPlayerCount, isHost, sendGameStart]);
@@ -609,10 +611,10 @@ export default function CheatExamGame({ onComplete }: PlayableGameProps) {
   );
 
   if (isHost && botSeats.length > 0) {
-    const humanSeats = new Set(occupants.map((o) => o.seat));
-    const keepIdx = botSeats.map((s, i) => (humanSeats.has(s) ? -1 : i)).filter((i) => i !== -1);
-    if (keepIdx.length !== botSeats.length) {
-      setBotSeats(keepIdx.map((i) => botSeats[i]));
+    const reseat = reseatBots(botSeats, occupants.map((o) => o.seat), knownTargetPlayerCount, phase === "waiting");
+    const keepIdx = reseat.from;
+    if (reseat.changed) {
+      setBotSeats(reseat.seats);
       setBotLevels(keepIdx.map((i) => botLevels[i]));
     }
   }

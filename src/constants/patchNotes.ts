@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.243.0",
+    releaseDate: "2026-12-03",
+    title: "📶 잠깐 끊겨도 바로 AI로 바뀌지 않아요",
+    changes: [
+      { game: "common", type: "FIX", desc: "📶 차례제 게임에서 앱 전환·와이파이 끊김으로 잠깐 나갔다 8초 안에 돌아오면 'AI로 바꿀까요?' 투표가 열리지 않아요" },
+      { game: "cheat-exam", type: "FIX", desc: "🪑 두 명이 동시에 입장해도 같은 자리가 겹친 채 시작하지 않고, 사람이 봇 자리에 앉으면 봇은 빈자리로 옮겨 앉아요" },
+    ],
+  },
+  {
     version: "v1.242.0",
     releaseDate: "2026-12-03",
     title: "🕴️ 마네킹 백화점 — 동료는 내 캐릭터로, 마네킹은 더 섬뜩하게",

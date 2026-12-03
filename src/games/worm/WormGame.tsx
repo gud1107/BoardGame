@@ -23,6 +23,7 @@ import {
   type BotTakeoverEvent,
   type BotTakeoverState,
 } from "@/games/shared/bot/botTakeover";
+import { afterDisconnectGrace } from "@/games/shared/room/disconnectGrace";
 import {
   chooseWormBotInput,
   computeRankings,
@@ -326,7 +327,7 @@ export default function WormGame({ onComplete }: PlayableGameProps) {
     // mid-game. `leftPresences` still carries the leaving occupant's
     // `playerId`/`name` even though they're already gone from
     // `presenceState()` by the time anyone could look them up again.
-    channel.on("presence", { event: "leave" }, ({ leftPresences }) => {
+    channel.on("presence", { event: "leave" }, ({ leftPresences: leftNow }) => afterDisconnectGrace(channel, leftNow, (leftPresences) => {
       if (phaseRef.current !== "playing") return;
       for (const p of leftPresences as unknown as Occupant[]) {
         if (activeVoteFor(botTakeoverRef.current, String(p.seat)) || isSeatTakenOver(botTakeoverRef.current, String(p.seat))) continue;
@@ -345,7 +346,7 @@ export default function WormGame({ onComplete }: PlayableGameProps) {
           },
         });
       }
-    });
+    }));
 
     let resolveFirstSync = () => {};
     const firstSync = new Promise<void>((resolve) => {

@@ -26,6 +26,7 @@ import {
   type BotTakeoverEvent,
   type BotTakeoverState,
 } from "@/games/shared/bot/botTakeover";
+import { afterDisconnectGrace } from "@/games/shared/room/disconnectGrace";
 import { selfResult } from "@/games/shared/selfResult";
 import { seededRng } from "@/lib/rng";
 import { applyAction, avgRt, createGame, isFinished, tick, type HostSecret, type NoonAction, type NoonState, type SeatIndex } from "./engine";
@@ -325,7 +326,7 @@ export default function NoonDrawGame({ onComplete }: PlayableGameProps) {
       setPhase("playing");
     });
 
-    channel.on("presence", { event: "leave" }, ({ leftPresences }) => {
+    channel.on("presence", { event: "leave" }, ({ leftPresences: leftNow }) => afterDisconnectGrace(channel, leftNow, (leftPresences) => {
       if (phaseRef.current !== "playing" || !gameStateRef.current || isFinished(gameStateRef.current)) return;
       for (const p of leftPresences as unknown as Occupant[]) {
         const seatKey = String(p.seat);
@@ -338,7 +339,7 @@ export default function NoonDrawGame({ onComplete }: PlayableGameProps) {
           },
         });
       }
-    });
+    }));
 
     let resolveFirstSync = () => {};
     const firstSync = new Promise<void>((resolve) => {
