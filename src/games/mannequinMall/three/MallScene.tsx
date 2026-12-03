@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
+import { resolveLook } from "@/games/shared/three/SeatedPerson";
+import VrmBody, { addCrouch, addWalk, setBone, BODY, type BodyFace } from "@/games/shared/three/VrmBody";
 import { EYE, SEAT_COLORS } from "../data";
 import { iSee, stepLocal, syncLocal, type LocalBody } from "../localBody";
 import { CELL, CELLS, COLS, EXIT, FURNITURE, KIND, MANNEQUIN_CELLS, ROOM, ROOM_NAMES, ROWS, WORLD_D, WORLD_W, cellX, cellZ, colOf, idx, rowOf } from "../map";
@@ -632,7 +635,13 @@ interface MqView {
   yaw: number;
   pose: number;
   fall: number;
+  /** 지난 프레임에 내가 보고 있었나 · 마지막으로 봤을 때 거리 */
+  seen: boolean;
+  lastDist: number;
 }
+
+/** 이만큼 가까운 마네킹은 안 보는 사이 고개를 내 쪽으로 돌려 둔다 */
+const STALK_R = 9;
 
 function mannequinsFrame(rigs: MannequinRig[], views: MqView[], sh: SceneShared, dt: number, t: number) {
   const snap = sh.buf.latest();
@@ -657,6 +666,29 @@ function mannequinsFrame(rigs: MannequinRig[], views: MqView[], sh: SceneShared,
         v.pose = tgt.pose;
         applyPose(r, v.pose, 1);
       }
+      // 등 돌린 사이 고개가 나를 향해 꺾여 있다 (돌아보면 늘 나를 보고 있다) — 보는 동안엔 그대로 굳는다
+      if (r.head) {
+        const dx = sh.local.x - v.x;
+        const dz = sh.local.z - v.z;
+        const d = Math.hypot(dx, dz);
+        if (d < STALK_R && d > 0.3) {
+          let rel = Math.atan2(-dx, -dz) - v.yaw;
+          while (rel > Math.PI) rel -= Math.PI * 2;
+          while (rel < -Math.PI) rel += Math.PI * 2;
+          // 사람 목으로는 안 되는 각도까지 (부엉이처럼) 돌아간다
+          r.head.rotation.y = Math.max(-2.1, Math.min(2.1, rel));
+          // 살짝 고개를 숙여 내 눈을 내려다본다 + 비뚜름히 갸웃
+          r.head.rotation.x = Math.atan2(EYE - 1.7, Math.max(0.5, d));
+          r.head.rotation.z = Math.sin(i * 2.7) * 0.35;
+        }
+      }
+    }
+    // 눈을 뗀 사이 더 가까이 와 있으면 움찔
+    if (seen !== v.seen) {
+      const d = Math.hypot(sh.local.x - v.x, sh.local.z - v.z);
+      if (seen && d < 4.5 && d < v.lastDist - 0.8 && !sh.calm) sh.local.shake = Math.max(sh.local.shake, 0.45);
+      if (!seen) v.lastDist = d;
+      v.seen = seen;
     }
     r.root.position.set(v.x, 0, v.z);
     r.root.rotation.y = v.yaw;
@@ -677,7 +709,7 @@ function mannequinsFrame(rigs: MannequinRig[], views: MqView[], sh: SceneShared,
 
 function Mannequins({ shared, quality }: { shared: MutableRefObject<SceneShared>; quality: Quality }) {
   const rigs = useRef<MannequinRig[]>(MANNEQUIN_CELLS.map(() => emptyRig()));
-  const views = useRef<MqView[]>(MANNEQUIN_CELLS.map(() => ({ init: false, x: 0, z: 0, yaw: 0, pose: 0, fall: 0 })));
+  const views = useRef<MqView[]>(MANNEQUIN_CELLS.map(() => ({ init: false, x: 0, z: 0, yaw: 0, pose: 0, fall: 0, seen: false, lastDist: 99 })));
   useFrame((st, dt) => mannequinsFrame(rigs.current, views.current, shared.current, Math.min(0.05, dt), st.clock.elapsedTime));
   return (
     <>
@@ -690,17 +722,17 @@ function Mannequins({ shared, quality }: { shared: MutableRefObject<SceneShared>
 
 /* ── 동료 ───────────────────────────────────────────────────────────── */
 
+/** 동료 머리뼈 높이 (VRM 크기 맞춤) */
+const MATE_HEAD_Y = 1.5;
+
 interface MateRefs {
   root: THREE.Group | null;
-  body: THREE.Group | null;
   spot: THREE.SpotLight | null;
   tag: THREE.Sprite | null;
-  skin: THREE.MeshStandardMaterial[];
+  fill: THREE.PointLight | null;
 }
 
-const STONE = new THREE.Color("#e8e1d5");
-
-function matesFrame(refs: MateRefs[], sh: SceneShared, dt: number, t: number) {
+function matesFrame(refs: MateRefs[], sh: SceneShared) {
   const snap = sh.buf.latest();
   if (!snap) return;
   const now = performance.now();
@@ -711,25 +743,18 @@ function matesFrame(refs: MateRefs[], sh: SceneShared, dt: number, t: number) {
   for (let seat = 0; seat < refs.length; seat++) {
     const r = refs[seat];
     const p = snap.players[seat];
-    if (!r?.root || !r.body) continue;
+    if (!r?.root) continue;
     const show = !!p && seat !== sh.mySeat && seat !== watching && p.st !== "escaped";
     r.root.visible = show;
     if (r.spot) r.spot.intensity = 0;
+    if (r.fill) r.fill.intensity = 0;
     if (!show || !p) continue;
     const pose = sh.buf.body(seat, now) ?? p;
     r.root.position.set(pose.x, 0, pose.z);
     r.root.rotation.y = pose.yaw;
-    // 붙잡힌 사람은 그 자리에서 마네킹처럼 굳는다 (하얗게 변한다)
-    const stone = p.st !== "alive";
-    for (const mat of r.skin) {
-      const base = mat.userData.base as THREE.Color | undefined;
-      if (!base) continue;
-      mat.color.lerpColors(base, STONE, stone ? Math.min(1, (snap.t - p.downAt) / 1200) : 0);
-      mat.roughness = stone ? 0.3 : 0.9;
-    }
-    if (!stone && p.mv > 0) r.body.position.y = Math.abs(Math.sin(t * (p.mv === 3 ? 11 : 7))) * 0.02;
-    else r.body.position.y += (0 - r.body.position.y) * Math.min(1, dt * 8);
     if (r.tag) r.tag.material.opacity = p.st === "dead" ? 0.35 : 0.9;
+    // 얼굴이 어둠에 묻히지 않게: 손전등 반사광처럼 얼굴만 살짝 비춘다
+    if (r.fill && !dark) r.fill.intensity = p.st === "alive" && p.light ? 0.9 : 0.35;
     if (r.spot && p.st === "alive" && p.light && !dark && lights < 3) {
       lights++;
       r.spot.intensity = 22;
@@ -740,9 +765,98 @@ function matesFrame(refs: MateRefs[], sh: SceneShared, dt: number, t: number) {
   }
 }
 
-function Mates({ shared, names, seatCount }: { shared: MutableRefObject<SceneShared>; names: Record<number, string>; seatCount: number }) {
+/** 동료 한 명: 프로필 캐릭터(VRM). 걷기·뛰기, 붙잡히면 겁에 질린 얼굴로 하얗게 굳는다. */
+function MateActor({ shared, seat, name, quality, bind }: { shared: MutableRefObject<SceneShared>; seat: number; name: string; quality: Quality; bind: (r: Partial<MateRefs>) => void }) {
+  const chars = useRoomCharacters((st) => st.byName);
+  const look = useMemo(() => resolveLook(seat, ["none"], roomCharacterOf(chars, name)), [seat, chars, name]);
+  const anim = useRef({ phase: 0 });
+  const pose = (o: Float32Array, t: number, dt: number) => {
+    const snap = shared.current.buf.latest();
+    const p = snap?.players[seat];
+    if (!p) return;
+    // 손전등 든 오른팔 (앞으로)
+    setBone(o, "rightUpperArm", -1.0 - p.pitch * 0.8, 0, -0.12);
+    setBone(o, "rightLowerArm", -0.35);
+    setBone(o, "leftUpperArm", 0, 0, 0.16);
+    if (p.st !== "alive") {
+      // 붙잡혀 굳음: 몸을 웅크리고 팔로 얼굴을 막는 자세 그대로 멈춘다
+      setBone(o, "rightUpperArm", -1.9, 0, -0.5);
+      setBone(o, "rightLowerArm", -1.6);
+      setBone(o, "leftUpperArm", -1.9, 0, 0.5);
+      setBone(o, "leftLowerArm", -1.6);
+      o[BODY.spine] += 0.25;
+      o[BODY.head] += 0.2;
+      addCrouch(o, 0.15);
+      return;
+    }
+    if (p.mv > 0) {
+      const run = p.mv === 3;
+      anim.current.phase += dt * (run ? 12 : 7);
+      addWalk(o, anim.current.phase, run ? 1 : 0.7);
+      o[BODY.spine] += run ? 0.2 : 0.05;
+    } else {
+      // 숨죽여 두리번
+      o[BODY.spine] += Math.sin(t * 1.6 + seat) * 0.02;
+      o[BODY.neck + 1] += Math.sin(t * 0.7 + seat * 2) * 0.25;
+    }
+    o[BODY.head] -= p.pitch * 0.6;
+  };
+  const face = (): BodyFace => {
+    const snap = shared.current.buf.latest();
+    const p = snap?.players[seat];
+    if (!p) return {};
+    if (p.st !== "alive") return { surprised: 1 };
+    if (p.mv === 3) return { surprised: 0.7, sad: 0.3 };
+    return { sad: 0.45, surprised: 0.2 };
+  };
+  const out = useOutFlag(shared, seat);
+  return (
+    <group rotation={[0, Math.PI, 0]}>
+      <VrmBody
+        look={look}
+        seed={seat * 17 + 3}
+        headY={MATE_HEAD_Y}
+        pose={pose}
+        face={face}
+        out={out}
+        lowDetail={quality === "low"}
+        follow={14}
+        fallback={
+          <mesh position={[0, 0.85, 0]} scale={[0.3, 0.85, 0.25]}>
+            <sphereGeometry args={[1, 12, 10]} />
+            <meshStandardMaterial color="#2a2d33" roughness={0.9} />
+          </mesh>
+        }
+      />
+      {/* 얼굴 비춤 (얼굴 앞) */}
+      <pointLight
+        ref={(o) => {
+          bind({ fill: o });
+        }}
+        position={[0, MATE_HEAD_Y + 0.08, 0.55]}
+        color="#ffe9cf"
+        intensity={0}
+        distance={1.4}
+        decay={2}
+      />
+    </group>
+  );
+}
+
+/** 붙잡힌 동료는 회색으로 (React 상태 — 상태가 바뀔 때만 다시 그린다) */
+function useOutFlag(shared: MutableRefObject<SceneShared>, seat: number) {
+  const [out, setOut] = useState(false);
+  useFrame(() => {
+    const p = shared.current.buf.latest()?.players[seat];
+    const o = !!p && p.st !== "alive";
+    if (o !== out) setOut(o);
+  });
+  return out;
+}
+
+function Mates({ shared, names, seatCount, quality }: { shared: MutableRefObject<SceneShared>; names: Record<number, string>; seatCount: number; quality: Quality }) {
   const scene = useThree((s) => s.scene);
-  const refs = useRef<MateRefs[]>(Array.from({ length: 4 }, () => ({ root: null, body: null, spot: null, tag: null, skin: [] })));
+  const refs = useRef<MateRefs[]>(Array.from({ length: 4 }, () => ({ root: null, spot: null, tag: null, fill: null })));
   const tags = useMemo(() => Array.from({ length: seatCount }, (_, s) => nameTexture(names[s] ?? `${s + 1}번`, SEAT_COLORS[s % 4])), [names, seatCount]);
   useEffect(() => () => tags.forEach((t) => t.dispose()), [tags]);
   useEffect(() => {
@@ -752,13 +866,8 @@ function Mates({ shared, names, seatCount }: { shared: MutableRefObject<SceneSha
       for (const s of spots) scene.remove(s.target);
     };
   }, [scene, seatCount]);
-  useFrame((st, dt) => matesFrame(refs.current, shared.current, Math.min(0.05, dt), st.clock.elapsedTime));
-  const skin = (seat: number) => (o: THREE.MeshStandardMaterial | null) => {
-    if (!o) return;
-    if (!o.userData.base) o.userData.base = o.color.clone();
-    const list = refs.current[seat].skin;
-    if (!list.includes(o)) list.push(o);
-  };
+  useFrame(() => matesFrame(refs.current, shared.current));
+  const mine = shared.current.mySeat;
   return (
     <>
       {Array.from({ length: seatCount }, (_, seat) => (
@@ -769,48 +878,23 @@ function Mates({ shared, names, seatCount }: { shared: MutableRefObject<SceneSha
           }}
           visible={false}
         >
-          <group
+          {seat !== mine && <MateActor shared={shared} seat={seat} name={names[seat] ?? ""} quality={quality} bind={(r) => Object.assign(refs.current[seat], r)} />}
+          <mesh position={[0.24, 1.0, -0.22]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.025, 0.02, 0.18, 8]} />
+            <meshStandardMaterial color="#22252a" roughness={0.5} metalness={0.6} />
+          </mesh>
+          <spotLight
             ref={(o) => {
-              refs.current[seat].body = o;
+              refs.current[seat].spot = o;
             }}
-          >
-            <mesh position={[0, 0.45, 0]} castShadow>
-              <capsuleGeometry args={[0.13, 0.55, 3, 8]} />
-              <meshStandardMaterial ref={skin(seat)} color="#23272e" roughness={0.9} />
-            </mesh>
-            <mesh position={[0, 1.12, 0]} castShadow>
-              <capsuleGeometry args={[0.2, 0.42, 4, 10]} />
-              <meshStandardMaterial ref={skin(seat)} color="#4a3b33" roughness={0.9} />
-            </mesh>
-            <mesh position={[0.21, 1.25, 0]}>
-              <boxGeometry args={[0.07, 0.11, 0.2]} />
-              <meshStandardMaterial color={SEAT_COLORS[seat % 4]} emissive={SEAT_COLORS[seat % 4]} emissiveIntensity={0.5} />
-            </mesh>
-            <mesh position={[0, 1.6, 0]} castShadow>
-              <sphereGeometry args={[0.13, 14, 12]} />
-              <meshStandardMaterial ref={skin(seat)} color="#c9a98d" roughness={0.8} />
-            </mesh>
-            <mesh position={[0, 1.66, 0.02]}>
-              <sphereGeometry args={[0.137, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
-              <meshStandardMaterial ref={skin(seat)} color="#1b1512" roughness={0.9} />
-            </mesh>
-            <mesh position={[0.24, 1.0, -0.22]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.025, 0.02, 0.18, 8]} />
-              <meshStandardMaterial color="#22252a" roughness={0.5} metalness={0.6} />
-            </mesh>
-            <spotLight
-              ref={(o) => {
-                refs.current[seat].spot = o;
-              }}
-              position={[0.24, 1.0, -0.32]}
-              color="#fff4e0"
-              angle={0.48}
-              penumbra={0.6}
-              distance={24}
-              decay={1.35}
-              intensity={0}
-            />
-          </group>
+            position={[0.24, 1.0, -0.32]}
+            color="#fff4e0"
+            angle={0.48}
+            penumbra={0.6}
+            distance={24}
+            decay={1.35}
+            intensity={0}
+          />
           <sprite
             ref={(o) => {
               refs.current[seat].tag = o;
@@ -878,7 +962,7 @@ export default function MallScene({ shared, names, seatCount, quality, onFps }: 
       <Furnishings shared={shared} quality={quality} />
       <ExitShutter shared={shared} />
       <Mannequins shared={shared} quality={quality} />
-      <Mates shared={shared} names={names} seatCount={seatCount} />
+      <Mates shared={shared} names={names} seatCount={seatCount} quality={quality} />
       <FlashFx shared={shared} />
       {onFps && <FpsProbe onFps={onFps} />}
     </Canvas>

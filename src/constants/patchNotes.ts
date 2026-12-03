@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.242.0",
+    releaseDate: "2026-12-03",
+    title: "🕴️ 마네킹 백화점 — 동료는 내 캐릭터로, 마네킹은 더 섬뜩하게",
+    changes: [
+      { game: "mannequin-mall", type: "FEAT", desc: "🧍 동료가 프로필 캐릭터(VRM)로 걷고 뛰어요 — 겁먹은 표정이 얼굴 조명에 잘 보이고, 붙잡히면 얼굴을 가린 채 굳어요" },
+      { game: "mannequin-mall", type: "IMPROVE", desc: "😶 마네킹에 움푹 꺼진 눈·꿰맨 입·금 간 얼굴 — 등 돌린 사이 고개가 나를 향해 꺾여 있고, 더 다가와 있으면 화면이 움찔해요" },
+    ],
+  },
+  {
     version: "v1.241.0",
     releaseDate: "2026-12-03",
     title: "🎭 인생 상황극 — 신분대로 차려입고, 고른 행동을 직접 연기해요",

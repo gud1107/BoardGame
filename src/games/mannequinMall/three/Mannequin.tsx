@@ -71,8 +71,11 @@ export function applyPose(r: MannequinRig, pose: number, k: number) {
   set(r.torso, "x", -p[13]);
 }
 
-const BODY = new THREE.MeshStandardMaterial({ color: "#e8e1d5", roughness: 0.3, metalness: 0.02 });
+const BODY = new THREE.MeshStandardMaterial({ color: "#e4ddd2", roughness: 0.22, metalness: 0.03 });
 const JOINT = new THREE.MeshStandardMaterial({ color: "#cfc6b6", roughness: 0.4 });
+const SOCKET = new THREE.MeshStandardMaterial({ color: "#0b0807", roughness: 0.95 });
+const PAINT = new THREE.MeshStandardMaterial({ color: "#2a1712", roughness: 0.8 });
+const CRACK = new THREE.MeshBasicMaterial({ color: "#151110" });
 const BASE = new THREE.MeshStandardMaterial({ color: "#2a2724", roughness: 0.35, metalness: 0.7 });
 
 /** 매장별 옷 (없으면 맨몸) */
@@ -98,7 +101,7 @@ function cloth(color: string) {
 export type RigBind = <K extends keyof MannequinRig>(key: K, value: MannequinRig[K]) => void;
 
 export default function MannequinBody({ bind, room, id, kid, shadows }: { bind: RigBind; room: string; id: number; kid: boolean; shadows: boolean }) {
-  const eyes = useMemo(() => new THREE.MeshStandardMaterial({ color: "#200000", emissive: "#ff1a0a", emissiveIntensity: 0, roughness: 0.4 }), []);
+  const eyes = useMemo(() => new THREE.MeshStandardMaterial({ color: "#050304", emissive: "#ff1a0a", emissiveIntensity: 0, roughness: 0.04, metalness: 0.3 }), []);
   const o = OUTFITS[room] ?? {};
   const skirt = o.skirt ? SKIRTS[id % SKIRTS.length] : null;
   const torsoMat = o.torso ? cloth(o.torso) : BODY;
@@ -220,19 +223,52 @@ export default function MannequinBody({ bind, room, id, kid, shadows }: { bind: 
             <mesh position={[0, 0.12, 0]} castShadow={shadows} material={BODY} scale={[0.85, 1.15, 0.95]}>
               <sphereGeometry args={[0.12, 18, 14]} />
             </mesh>
-            {/* 눈 자리 (평소엔 거의 안 보이는 홈, 드러나면 붉게) */}
+            {/* 움푹 꺼진 눈구멍 */}
+            {[-0.042, 0.042].map((x) => (
+              <mesh key={`s${x}`} position={[x, 0.135, -0.099]} scale={[1, 0.72, 0.4]} material={SOCKET}>
+                <sphereGeometry args={[0.027, 12, 8]} />
+              </mesh>
+            ))}
+            {/* 눈알 (젖은 검정 · 드러나면 붉게) */}
             {[-0.042, 0.042].map((x) => (
               <mesh
                 key={x}
-                position={[x, 0.135, -0.108]}
+                position={[x, 0.133, -0.106]}
                 material={eyes}
                 ref={() => {
                   bind("eyes", eyes);
                 }}
               >
-                <sphereGeometry args={[0.014, 8, 6]} />
+                <sphereGeometry args={[0.011, 8, 6]} />
               </mesh>
             ))}
+            {/* 코 능선 */}
+            <mesh position={[0, 0.1, -0.112]} scale={[0.5, 1.4, 0.6]} material={BODY}>
+              <sphereGeometry args={[0.014, 8, 6]} />
+            </mesh>
+            {/* 꿰맨 듯 길게 그은 입 */}
+            <mesh position={[0, 0.058, -0.1]} rotation={[0.35, 0, 0]} material={PAINT}>
+              <boxGeometry args={[0.07, 0.004, 0.01]} />
+            </mesh>
+            {[-0.027, -0.009, 0.009, 0.027].map((x) => (
+              <mesh key={`m${x}`} position={[x, 0.058, -0.101]} rotation={[0.35, 0, 0]} material={PAINT}>
+                <boxGeometry args={[0.003, 0.016, 0.008]} />
+              </mesh>
+            ))}
+            {/* 몇몇은 얼굴에 금이 갔다 */}
+            {id % 3 === 0 && (
+              <group position={[0.03, 0.17, -0.101]} rotation={[0.4, -0.3, 0]}>
+                <mesh rotation={[0, 0, 0.9]} position={[0, 0, 0]} material={CRACK}>
+                  <boxGeometry args={[0.06, 0.0025, 0.004]} />
+                </mesh>
+                <mesh rotation={[0, 0, -0.5]} position={[0.02, -0.025, -0.002]} material={CRACK}>
+                  <boxGeometry args={[0.045, 0.0025, 0.004]} />
+                </mesh>
+                <mesh rotation={[0, 0, 0.3]} position={[-0.012, 0.024, 0.006]} material={CRACK}>
+                  <boxGeometry args={[0.035, 0.0025, 0.004]} />
+                </mesh>
+              </group>
+            )}
           </group>
         </group>
       </group>
