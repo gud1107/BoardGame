@@ -68,6 +68,25 @@ Wikimedia Commons의 CC0/퍼블릭 도메인 파일(최대 1280×1400 축소본)
 
 자체 제작 SVG(`CasinoEmblem.tsx`)는 사진이 없는 카지노용 대체 이미지로 남아 있습니다.
 
+## 이미지 (인생 상황극 무대 배경 사진)
+
+[src/games/lifeSkit/three/SkitStage3D.tsx](src/games/lifeSkit/three/SkitStage3D.tsx)의 무대 배경
+(`public/images/life-skit/sets/<세트>.webp`, 2:1로 잘라 1600×800 재인코딩). 모두 Wikimedia Commons의
+CC0/퍼블릭 도메인 파일이라 표기 의무는 없지만 출처를 기록해 둡니다. 다시 만들기: `scripts/life-skit-sets/`
+(fetch.mjs → 후보 시트 → build.mjs의 `PICKS`).
+
+| 파일 | 원본 | 작가 | 라이선스 |
+|---|---|---|---|
+| `hut.webp` | https://commons.wikimedia.org/wiki/File:Hahoe_Folk_Village_06.jpg | Bernard Gagnon | CC0 |
+| `hanok.webp` | https://commons.wikimedia.org/wiki/File:Yangdong_Village_08.jpg | Bernard Gagnon | CC0 |
+| `palace.webp` | https://commons.wikimedia.org/wiki/File:Gyeongbokgung(palace)_Geunjeongjeon(hall).jpg | Brady Bellini | CC0 |
+| `market.webp` | https://commons.wikimedia.org/wiki/File:Dongmun_Market_01.JPG | Abasaa | Public domain |
+| `office.webp` | https://commons.wikimedia.org/wiki/File:Open_Plan_Office_of_Editors_in_Seznam_cz.jpg | Mojmir Churavy | CC0 |
+| `home.webp` | https://commons.wikimedia.org/wiki/File:Living_room_(Unsplash).jpg | Jarosław Ceborski jarson | CC0 |
+| `school.webp` | https://commons.wikimedia.org/wiki/File:Blackboards_%E2%80%93_UNM_Astrophysics.JPG | Anthony J. Bentley | Public domain |
+| `street.webp` | https://commons.wikimedia.org/wiki/File:Cheonggyecheon,_Seoul_-_Cheonggyecheon2320.jpg | lumoplank | CC0 |
+| `stage.webp` | https://commons.wikimedia.org/wiki/File:Concert_in_Gallagher_Park_(Unsplash).jpg | Redd Angelo reddangelo16 | CC0 |
+
 ## 영상 (갓생 플래너 하루 재생 브이로그)
 
 [src/games/godLifePlanner/VlogStage.tsx](src/games/godLifePlanner/VlogStage.tsx)가 쓰는 짧은 실사 클립

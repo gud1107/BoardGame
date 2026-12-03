@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { createPortal, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
@@ -129,6 +129,8 @@ export interface VrmBodyProps {
   back?: ReactNode;
   /** Attached to the right hand bone (hanging arm: fingers −y). */
   handR?: ReactNode;
+  /** Attached to any humanoid bone (normalized frame, +z forward, T-pose: left arm along +x), model metres — garments, a prop in the left hand… */
+  attach?: Partial<Record<VRMHumanBoneName, ReactNode>>;
   /** Drawn while the model loads (or if it fails) — keep it a silhouette, never a cartoon stand-in. */
   fallback?: ReactNode;
   onReady?: () => void;
@@ -378,6 +380,11 @@ export default function VrmBody(props: VrmBodyProps) {
           {props.head && headBone && createPortal(<group rotation-y={turn}><group position={[0, 0.12, 0.005]}>{props.head}</group></group>, headBone)}
           {props.back && chestBone && createPortal(<group rotation-y={turn}>{props.back}</group>, chestBone)}
           {props.handR && handBone && createPortal(<group rotation-y={turn}>{props.handR}</group>, handBone)}
+          {props.attach &&
+            (Object.entries(props.attach) as [VRMHumanBoneName, ReactNode][]).map(([bone, node]) => {
+              const at = node ? vrm.humanoid.getNormalizedBoneNode(bone) : null;
+              return at ? <Fragment key={bone}>{createPortal(<group rotation-y={turn}>{node}</group>, at)}</Fragment> : null;
+            })}
         </>
       ) : (
         props.fallback ?? null

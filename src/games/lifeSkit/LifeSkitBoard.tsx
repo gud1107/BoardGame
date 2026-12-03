@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
+import { characterVoice, speakLineAs } from "@/lib/audio/characterVoice";
+import { seatVoice } from "@/lib/audio/seatVoice";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { resolveLook } from "@/lib/character/avatar";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
@@ -25,6 +27,7 @@ import {
 } from "./engine";
 import { getLifeSkitSound, lifeSkitCues, lifeSkitIntensity } from "./lifeSkitSound";
 import RulebookModal from "./RulebookModal";
+import { actionOf, spokenLine } from "./skitActions";
 import type { StageMood } from "./three/SkitStage3D";
 
 const SkitStage3D = dynamic(() => import("./three/SkitStage3D"), { ssr: false, loading: () => <Loading3D label="🎬 무대를 세우는 중…" /> });
@@ -202,6 +205,24 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
   const mood: StageMood =
     state.phase === "choose" ? (state.seats[focus].pending === null ? "think" : "wait") : state.phase === "reveal" ? moodOf(log) : ending ? (ending.bonus >= 14 ? "cheer" : ending.bonus <= 4 ? "bad" : "plain") : "plain";
 
+  // 공개 단계: 무대 위 배우가 고른 선택지를 그대로 연기한다
+  const npcSeed = (sceneIdx * 13 + focus * 5 + 40) % 97;
+  const pickedLabel = state.phase === "reveal" && log && sc ? (log.swapped && sc.choices[log.choice].swap ? sc.choices[log.choice].swap!.label : sc.choices[log.choice].label) : null;
+  const actKey = `${state.seed}:${sceneIdx}:${focus}`;
+  const act = useMemo(() => (pickedLabel ? { action: actionOf(pickedLabel), key: actKey } : null), [pickedLabel, actKey]);
+
+  // 목소리: 장면이 열리면 상대역이 대사를, 공개되면 주인공이 고른 말·행동을 자기 캐릭터 목소리로
+  const spoken = useRef("");
+  const npcLine = state.phase === "choose" && sc ? sc.line : null;
+  const npcG = sc?.npc.g ?? "f";
+  useEffect(() => {
+    const key = npcLine ? `npc:${actKey}` : pickedLabel ? `hero:${actKey}` : "";
+    if (!key || spoken.current === key) return;
+    spoken.current = key;
+    if (npcLine) speakLineAs(characterVoice(npcSeed, undefined, npcG), npcLine, 1, true);
+    else if (pickedLabel) speakLineAs(seatVoice(focus, names[focus]), spokenLine(pickedLabel), 1, true);
+  }, [npcLine, pickedLabel, actKey, npcSeed, npcG, focus, names]);
+
   const rankings = state.phase === "ended" ? computeRankings(state) : [];
 
   const header = (
@@ -321,7 +342,7 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
   const stage =
     board.view === "3d" && role ? (
       <Frame3D>
-        <SkitStage3D set={set} sceneKey={stageKey} hero={{ look: heroLook, seed: focus * 7 + 3, costume: role.costume }} npc={{ g: sc?.npc.g ?? "f", seed: (sceneIdx * 13 + focus * 5 + 40) % 97, joseon: role.era === "joseon" }} mood={mood} lowDetail={lowDetail} />
+        <SkitStage3D set={set} sceneKey={stageKey} hero={{ look: heroLook, seed: focus * 7 + 3, costume: role.costume, role: role.id }} npc={{ g: sc?.npc.g ?? "f", seed: npcSeed, joseon: role.era === "joseon" }} mood={mood} act={act} lowDetail={lowDetail} />
         {stageOverlay}
       </Frame3D>
     ) : (

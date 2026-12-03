@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { VRMHumanBoneName } from "@pixiv/three-vrm";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { PersonLook } from "@/games/shared/three/SeatedPerson";
@@ -9,10 +10,14 @@ import VrmBody, { setBone, BODY, BODY_DROP, type BodyFace } from "@/games/shared
 import { AdaptiveResolution } from "@/games/shared/three/sceneFx";
 import { paintedTexture } from "@/games/shared/three/tableKit";
 import type { Costume, SetId } from "../data";
+import type { SkitAction } from "../skitActions";
+import { ActSet, actFace, actPose, actProps, actShift } from "./skitActing";
+import { npcJoseonWear, npcModernLook, ROLE_OUTFIT } from "./skitCostume";
 
 /**
- * 인생 상황극 무대 (규칙서 §11) — 공개 방송 콩트 세트처럼 붉은 막 사이에 그림 배경(세트 9종)과
- * 소품이 서고, 내 캐릭터(VRM, 배역 머리 장식)와 상대역이 마주 선다. 장면이 바뀌면 막이 닫혔다
+ * 인생 상황극 무대 (규칙서 §11) — 공개 방송 콩트 세트처럼 붉은 막 사이에 실사 사진 배경(세트 9종,
+ * CC0)이 서고, 배역에 맞게 차려입고 화장한 내 캐릭터(VRM)와 상대역이 마주 선다. 공개 단계에서는
+ * 고른 선택지를 몸으로 연기한다(skitActing). 장면이 바뀌면 막이 닫혔다
  * 열리며 세트를 갈아 끼운다. 대사·자막은 보드가 DOM으로 얹는다(글씨가 또렷하도록).
  */
 
@@ -22,15 +27,17 @@ export interface SkitStage3DProps {
   set: SetId;
   /** 바뀌면 막을 닫았다 연다 (장면 번호·보고 있는 좌석) */
   sceneKey: string;
-  hero: { look: PersonLook; seed: number; costume: Costume };
+  hero: { look: PersonLook; seed: number; costume: Costume; role: string };
   npc: { g: "f" | "m"; seed: number; joseon: boolean };
   mood: StageMood;
+  /** 공개 단계에서 연기할 동작 — key가 바뀌면 처음부터 */
+  act: { action: SkitAction; key: string } | null;
   lowDetail: boolean;
 }
 
 const HEAD_Y = 1.42;
-const STAGE_W = 9;
-const BACK_Z = -2.2;
+const STAGE_W = 10.4;
+const BACK_Z = -1.05;
 
 /* ───────────── 그림 배경 ───────────── */
 
@@ -353,181 +360,36 @@ const PAINT: Record<SetId, Painter> = {
   },
 };
 
+/** 무대 바닥 — 사진 배경의 바닥색에 맞춘다 (흙 마당·대청마루·박석·아스팔트…) */
 const FLOOR: Record<SetId, string> = {
-  hut: "#8a7350",
-  hanok: "#a9814f",
-  palace: "#7d2b25",
-  market: "#b7a07a",
-  office: "#9aa6b4",
-  home: "#b88a5c",
-  school: "#c2a878",
-  street: "#3a3a48",
-  stage: "#2a1a3d",
+  hut: "#9c8a68",
+  hanok: "#8f6c46",
+  palace: "#a49a8a",
+  market: "#8d8680",
+  office: "#555a66",
+  home: "#b98c5e",
+  school: "#a6a198",
+  street: "#3b3c46",
+  stage: "#1d1826",
 };
 
-/* ───────────── 소품 ───────────── */
-
-function Box({ p, s, c, r = 0.8 }: { p: [number, number, number]; s: [number, number, number]; c: string; r?: number }) {
-  return (
-    <mesh position={p} castShadow receiveShadow>
-      <boxGeometry args={s} />
-      <meshStandardMaterial color={c} roughness={r} />
-    </mesh>
-  );
-}
-
-function SetProps({ set }: { set: SetId }): ReactNode {
-  switch (set) {
-    case "hut":
-      return (
-        <group position={[2.9, 0, -1.2]}>
-          {[
-            [0, 0.42, 0, 0.42],
-            [0.75, 0.3, 0.3, 0.3],
-            [-0.6, 0.26, 0.4, 0.26],
-          ].map(([x, y, z, r], i) => (
-            <group key={i} position={[x, 0, z]}>
-              <mesh position={[0, y, 0]} scale={[1, 1.15, 1]} castShadow>
-                <sphereGeometry args={[r, 20, 14]} />
-                <meshStandardMaterial color="#5a3a26" roughness={0.5} />
-              </mesh>
-              <mesh position={[0, y * 2.2, 0]}>
-                <cylinderGeometry args={[r * 0.62, r * 0.5, 0.06, 20]} />
-                <meshStandardMaterial color="#3e2718" roughness={0.6} />
-              </mesh>
-            </group>
-          ))}
-        </group>
-      );
-    case "hanok":
-      return (
-        <group>
-          <Box p={[0, 0.12, -1.55]} s={[7.6, 0.24, 1.1]} c="#8a5a32" />
-          <Box p={[0, 0.03, -0.9]} s={[2.2, 0.06, 0.5]} c="#b9b2a4" r={1} />
-        </group>
-      );
-    case "palace":
-      return (
-        <group position={[0, 0, -1.5]}>
-          <Box p={[0, 0.15, 0]} s={[2.4, 0.3, 1.2]} c="#8a1f1b" />
-          <Box p={[0, 0.55, -0.1]} s={[1.3, 0.5, 0.9]} c="#b3261f" />
-          <Box p={[0, 1.2, -0.5]} s={[1.5, 1.4, 0.12]} c="#b3261f" />
-          <Box p={[0, 1.93, -0.5]} s={[1.7, 0.1, 0.16]} c="#e2b33c" r={0.3} />
-          <Box p={[-0.72, 0.9, -0.1]} s={[0.1, 0.3, 0.9]} c="#e2b33c" r={0.3} />
-          <Box p={[0.72, 0.9, -0.1]} s={[0.1, 0.3, 0.9]} c="#e2b33c" r={0.3} />
-        </group>
-      );
-    case "market":
-      return (
-        <group position={[-3, 0, -1.1]}>
-          <Box p={[0, 0.25, 0]} s={[1.1, 0.5, 0.8]} c="#9a6f3c" />
-          <Box p={[0.9, 0.18, 0.35]} s={[0.7, 0.36, 0.6]} c="#a97c46" />
-          {[
-            [-0.3, 0.6, 0.1, "#e8483c"],
-            [0, 0.6, -0.1, "#f2b33d"],
-            [0.3, 0.6, 0.12, "#7ab648"],
-            [0.05, 0.6, 0.25, "#e8483c"],
-            [0.85, 0.46, 0.35, "#f2b33d"],
-          ].map(([x, y, z, c], i) => (
-            <mesh key={i} position={[x as number, y as number, z as number]} castShadow>
-              <sphereGeometry args={[0.13, 14, 10]} />
-              <meshStandardMaterial color={c as string} roughness={0.5} />
-            </mesh>
-          ))}
-        </group>
-      );
-    case "office":
-      return (
-        <group position={[0, 0, -1.35]}>
-          <Box p={[0, 0.72, 0]} s={[2.6, 0.07, 0.9]} c="#e8e2d6" r={0.5} />
-          <Box p={[-1.15, 0.36, 0]} s={[0.08, 0.72, 0.8]} c="#5c6470" />
-          <Box p={[1.15, 0.36, 0]} s={[0.08, 0.72, 0.8]} c="#5c6470" />
-          <Box p={[0.3, 1.1, -0.15]} s={[0.8, 0.5, 0.05]} c="#1c2430" r={0.3} />
-          <Box p={[0.3, 0.8, -0.15]} s={[0.1, 0.12, 0.08]} c="#3a424e" />
-          <Box p={[-0.6, 0.83, 0.1]} s={[0.36, 0.14, 0.28]} c="#f2b33d" />
-          <mesh position={[-3.1, 0.55, 0.2]} castShadow>
-            <coneGeometry args={[0.42, 1.1, 14]} />
-            <meshStandardMaterial color="#3a9a68" roughness={0.9} />
-          </mesh>
-          <Box p={[-3.1, 0.15, 0.2]} s={[0.4, 0.3, 0.4]} c="#d9d2c4" />
-        </group>
-      );
-    case "home":
-      return (
-        <group position={[0, 0, -1.4]}>
-          <Box p={[0, 0.28, 0]} s={[2.6, 0.36, 0.95]} c="#5f8fb5" r={0.95} />
-          <Box p={[0, 0.72, -0.38]} s={[2.6, 0.7, 0.2]} c="#5f8fb5" r={0.95} />
-          <Box p={[-1.38, 0.45, 0]} s={[0.2, 0.6, 0.95]} c="#527fa3" r={0.95} />
-          <Box p={[1.38, 0.45, 0]} s={[0.2, 0.6, 0.95]} c="#527fa3" r={0.95} />
-          <Box p={[-0.7, 0.58, 0.05]} s={[0.5, 0.3, 0.2]} c="#f2c14e" r={1} />
-          <group position={[3, 0, 0.1]}>
-            <Box p={[0, 0.85, 0]} s={[0.06, 1.7, 0.06]} c="#6b4a2b" />
-            <mesh position={[0, 1.75, 0]}>
-              <coneGeometry args={[0.34, 0.4, 18, 1, true]} />
-              <meshStandardMaterial color="#ffe1a3" emissive="#ffb84d" emissiveIntensity={0.7} side={THREE.DoubleSide} />
-            </mesh>
-          </group>
-        </group>
-      );
-    case "school":
-      return (
-        <group position={[0, 0, -1.3]}>
-          <Box p={[0, 0.74, 0]} s={[1.5, 0.08, 0.7]} c="#b98a4e" />
-          <Box p={[0, 0.37, -0.2]} s={[1.4, 0.74, 0.06]} c="#a57a42" />
-          <Box p={[-0.68, 0.37, 0.1]} s={[0.06, 0.74, 0.5]} c="#8a6238" />
-          <Box p={[0.68, 0.37, 0.1]} s={[0.06, 0.74, 0.5]} c="#8a6238" />
-          <Box p={[0.35, 0.83, 0.05]} s={[0.4, 0.08, 0.3]} c="#d9463a" />
-          <mesh position={[-0.4, 0.92, 0]} castShadow>
-            <sphereGeometry args={[0.14, 16, 12]} />
-            <meshStandardMaterial color="#3a8fd9" roughness={0.4} />
-          </mesh>
-        </group>
-      );
-    case "street":
-      return (
-        <group>
-          <group position={[-3.1, 0, -1.2]}>
-            <Box p={[0, 1.4, 0]} s={[0.1, 2.8, 0.1]} c="#2c2f3a" r={0.4} />
-            <Box p={[0.3, 2.75, 0]} s={[0.7, 0.08, 0.1]} c="#2c2f3a" r={0.4} />
-            <mesh position={[0.6, 2.62, 0]}>
-              <sphereGeometry args={[0.16, 14, 10]} />
-              <meshStandardMaterial color="#fff2c2" emissive="#ffd977" emissiveIntensity={1.6} />
-            </mesh>
-          </group>
-          <group position={[2.9, 0, -1.3]}>
-            <Box p={[0, 0.42, 0]} s={[1.5, 0.08, 0.45]} c="#8a6238" />
-            <Box p={[0, 0.72, -0.2]} s={[1.5, 0.3, 0.06]} c="#8a6238" />
-            <Box p={[-0.65, 0.21, 0]} s={[0.08, 0.42, 0.4]} c="#2c2f3a" />
-            <Box p={[0.65, 0.21, 0]} s={[0.08, 0.42, 0.4]} c="#2c2f3a" />
-          </group>
-        </group>
-      );
-    case "stage":
-      return (
-        <group>
-          <group position={[0, 0, -0.9]}>
-            <Box p={[0, 0.72, 0]} s={[0.04, 1.44, 0.04]} c="#c9ccd4" r={0.3} />
-            <mesh position={[0, 0.02, 0]}>
-              <cylinderGeometry args={[0.22, 0.24, 0.04, 20]} />
-              <meshStandardMaterial color="#2c2f3a" roughness={0.4} />
-            </mesh>
-            <mesh position={[0, 1.5, 0.03]} rotation-x={0.5}>
-              <capsuleGeometry args={[0.045, 0.1, 6, 12]} />
-              <meshStandardMaterial color="#1b1d24" roughness={0.5} />
-            </mesh>
-          </group>
-          {[-3.3, 3.3].map((x) => (
-            <group key={x} position={[x, 0, -1.4]}>
-              <Box p={[0, 0.5, 0]} s={[0.8, 1, 0.6]} c="#17181f" r={0.6} />
-              <mesh position={[0, 0.55, 0.31]}>
-                <circleGeometry args={[0.26, 20]} />
-                <meshStandardMaterial color="#3a3d49" roughness={0.3} />
-              </mesh>
-            </group>
-          ))}
-        </group>
-      );
-  }
+/** 실사 배경 (public/images/life-skit/sets, CC0 — CREDITS.md) — 받기 전·실패 시에는 그림 배경 */
+function usePhotoBackdrop(set: SetId): THREE.Texture | null {
+  const [tex, setTex] = useState<{ set: SetId; tex: THREE.Texture } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    new THREE.TextureLoader().load(`/images/life-skit/sets/${set}.webp`, (t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      if (alive) setTex({ set, tex: t });
+      else t.dispose();
+    });
+    return () => {
+      alive = false;
+    };
+  }, [set]);
+  useEffect(() => () => tex?.tex.dispose(), [tex]);
+  return tex && tex.set === set ? tex.tex : null;
 }
 
 /* ───────────── 머리 장식 ───────────── */
@@ -746,10 +608,72 @@ function Silhouette({ color }: { color: string }) {
   );
 }
 
-function Actor({ look, seed, at, turn, headgear, pose, face, lowDetail, tint }: { look: PersonLook; seed: number; at: number; turn: number; headgear: ReactNode; pose: (o: Float32Array, t: number) => void; face: () => BodyFace; lowDetail: boolean; tint: string }) {
+type Wear = Partial<Record<VRMHumanBoneName, ReactNode>>;
+
+/** 같은 뼈에 옷과 소품이 겹치면 둘 다 붙인다 */
+function mergeWear(...all: Wear[]): Wear {
+  const out: Wear = {};
+  for (const w of all)
+    for (const [bone, node] of Object.entries(w) as [VRMHumanBoneName, ReactNode][]) {
+      if (!node) continue;
+      const had = out[bone];
+      out[bone] = had ? (
+        <>
+          {had}
+          {node}
+        </>
+      ) : (
+        node
+      );
+    }
+  return out;
+}
+
+function Actor({
+  look,
+  seed,
+  at,
+  turn,
+  headgear,
+  pose,
+  face,
+  lowDetail,
+  tint,
+  wear,
+  shift,
+  extra,
+}: {
+  look: PersonLook;
+  seed: number;
+  at: number;
+  turn: number;
+  headgear: ReactNode;
+  pose: (o: Float32Array, t: number) => void;
+  face: () => BodyFace;
+  lowDetail: boolean;
+  tint: string;
+  wear?: Wear;
+  /** 매 프레임 무대 위 이동 (dx, 몸 방향 — null이면 원래 방향) */
+  shift?: () => { dx: number; turn: number | null };
+  /** 배우 발밑에 놓는 소품 (의자·항아리) */
+  extra?: ReactNode;
+}) {
+  const g = useRef<THREE.Group>(null);
+  const yaw = useRef(turn);
+  useFrame((_, dtRaw) => {
+    const el = g.current;
+    if (!el) return;
+    const dt = Math.min(dtRaw, 0.05);
+    const s = shift?.() ?? { dx: 0, turn: null };
+    el.position.x = at + s.dx;
+    const want = s.turn ?? turn;
+    yaw.current += (want - yaw.current) * Math.min(1, dt * 7);
+    el.rotation.y = yaw.current;
+  });
   return (
-    <group position={[at, 0, -0.15]} rotation-y={turn}>
-      <VrmBody look={look} seed={seed} headY={HEAD_Y} lowDetail={lowDetail} follow={9} pose={pose} face={face} head={headgear} fallback={<Silhouette color={tint} />} />
+    <group ref={g} position={[at, 0, -0.15]} rotation-y={turn}>
+      <VrmBody look={look} seed={seed} headY={HEAD_Y} lowDetail={lowDetail} follow={9} pose={pose} face={face} head={headgear} attach={wear} fallback={<Silhouette color={tint} />} />
+      {extra}
       <mesh position={[0, 0.012, 0]} rotation-x={-Math.PI / 2}>
         <circleGeometry args={[0.42, 24]} />
         <meshBasicMaterial color="#000" transparent opacity={0.28} depthWrite={false} />
@@ -794,12 +718,13 @@ function Rig({ openRef }: { openRef: { current: number } }) {
   return null;
 }
 
-function Stage({ set, sceneKey, hero, npc, mood, lowDetail }: SkitStage3DProps) {
+function Stage({ set, sceneKey, hero, npc, mood, act, lowDetail }: SkitStage3DProps) {
   // 화면에 실제로 서 있는 장면 — 막이 닫힌 순간에 갈아 끼운다
   const [shown, setShown] = useState({ set, sceneKey, hero, npc });
   const openRef = useRef(1);
   const want = useRef({ set, sceneKey, hero, npc });
   const moodRef = useRef({ mood, at: 0, now: 0 });
+  const actRef = useRef<{ action: SkitAction | null; key: string; at: number }>({ action: null, key: "", at: 0 });
   const tr = useRef<{ phase: "open" | "closing" | "opening"; t: number }>({ phase: "open", t: 0 });
 
   useFrame(({ clock }, dtRaw) => {
@@ -835,9 +760,17 @@ function Stage({ set, sceneKey, hero, npc, mood, lowDetail }: SkitStage3DProps) 
       m.mood = mood;
       m.at = m.now;
     }
+    const a = actRef.current;
+    const key = act?.key ?? "";
+    if (a.key !== key) {
+      a.key = key;
+      a.action = act?.action ?? null;
+      a.at = m.now;
+    }
   }, -1);
 
-  const backdrop = useMemo(() => paintedTexture(`life-skit-set:${shown.set}`, 1536, 768, PAINT[shown.set]), [shown.set]);
+  const photo = usePhotoBackdrop(shown.set);
+  const painted = useMemo(() => paintedTexture(`life-skit-set:${shown.set}`, 1536, 768, PAINT[shown.set]), [shown.set]);
   const planks = useMemo(
     () =>
       paintedTexture("life-skit-planks", 512, 512, (ctx, w, h) => {
@@ -862,10 +795,33 @@ function Stage({ set, sceneKey, hero, npc, mood, lowDetail }: SkitStage3DProps) 
     [],
   );
 
-  const npcLook = useMemo(() => resolveLook(shown.npc.seed, undefined, { gender: shown.npc.g }), [shown.npc.seed, shown.npc.g]);
+  const joseon = shown.npc.joseon;
+  const outfit = ROLE_OUTFIT[shown.hero.role];
+  const heroLook = useMemo(() => (outfit ? outfit.look(shown.hero.look) : shown.hero.look), [outfit, shown.hero.look]);
+  const npcLook = useMemo(() => {
+    const base = resolveLook(shown.npc.seed, undefined, { gender: shown.npc.g });
+    return joseon ? base : npcModernLook(base, shown.npc.seed);
+  }, [shown.npc.seed, shown.npc.g, joseon]);
+  const npcWear = useMemo(() => (joseon ? npcJoseonWear(shown.npc.g, shown.npc.seed) : {}), [joseon, shown.npc.g, shown.npc.seed]);
+  const heroG = heroLook.gender;
+  const action = act?.action ?? null;
+  const heroWear = useMemo(() => mergeWear(outfit ? outfit.wear(heroG) : {}, action ? actProps(action, joseon, shown.hero.role === "idol") : {}), [outfit, heroG, action, joseon, shown.hero.role]);
+  const heroShift = () => {
+    const a = actRef.current;
+    return a.action ? actShift(a.action, moodRef.current.now - a.at) : { dx: 0, turn: null };
+  };
   const heroSeed = shown.hero.seed;
   const npcSeed = shown.npc.seed + 31;
-  const heroPoseFn = (o: Float32Array, t: number) => heroPose(o, t, moodRef.current.mood, t - moodRef.current.at, heroSeed);
+  const heroPoseFn = (o: Float32Array, t: number) => {
+    const a = actRef.current;
+    if (a.action && actPose(o, t, a.action, t - a.at)) return;
+    heroPose(o, t, moodRef.current.mood, t - moodRef.current.at, heroSeed);
+  };
+  const heroFaceFn = () => {
+    const a = actRef.current;
+    return (a.action ? actFace(a.action, moodRef.current.now - a.at) : null) ?? heroFace(moodRef.current.mood);
+  };
+  const heroGear = <Headgear kind={shown.hero.costume === "gat" && heroG === "f" ? "jokduri" : shown.hero.costume} />;
   const npcPoseFn = (o: Float32Array, t: number) => npcPose(o, t, moodRef.current.mood, t - moodRef.current.at, npcSeed);
   const npcGear = shown.npc.joseon ? <Headgear kind={shown.npc.g === "m" ? "gat-npc" : "jokduri"} /> : null;
 
@@ -877,10 +833,10 @@ function Stage({ set, sceneKey, hero, npc, mood, lowDetail }: SkitStage3DProps) 
       <pointLight position={[-3, 3.4, 2.5]} intensity={14} color="#ffd9a8" distance={12} />
       <pointLight position={[3, 3.4, 2.5]} intensity={14} color="#cfe2ff" distance={12} />
 
-      {/* 그림 배경 */}
-      <mesh position={[0, 2.2, BACK_Z]}>
-        <planeGeometry args={[STAGE_W, 4.5]} />
-        <meshBasicMaterial map={backdrop} toneMapped={false} />
+      {/* 실사 배경 (받기 전에는 그림) */}
+      <mesh position={[0, 2.5, BACK_Z]}>
+        <planeGeometry args={[STAGE_W, STAGE_W / 2]} />
+        <meshBasicMaterial map={photo ?? painted} toneMapped={false} />
       </mesh>
       {/* 무대 바닥 */}
       <mesh position={[0, 0, 0.2]} rotation-x={-Math.PI / 2} receiveShadow>
@@ -898,10 +854,9 @@ function Stage({ set, sceneKey, hero, npc, mood, lowDetail }: SkitStage3DProps) 
           <meshStandardMaterial color="#fff2c2" emissive="#ffd977" emissiveIntensity={1.8} />
         </mesh>
       ))}
-      <SetProps set={shown.set} />
 
-      <Actor look={shown.hero.look} seed={heroSeed} at={-1.12} turn={0.62} headgear={<Headgear kind={shown.hero.costume} />} pose={heroPoseFn} face={() => heroFace(moodRef.current.mood)} lowDetail={lowDetail} tint="#f2b33d" />
-      <Actor look={npcLook} seed={npcSeed} at={1.12} turn={-0.62} headgear={npcGear} pose={npcPoseFn} face={() => npcFace(moodRef.current.mood)} lowDetail={lowDetail} tint="#7aa7d9" />
+      <Actor look={heroLook} seed={heroSeed} at={-1.12} turn={0.62} headgear={heroGear} pose={heroPoseFn} face={heroFaceFn} lowDetail={lowDetail} tint="#f2b33d" wear={heroWear} shift={heroShift} extra={action ? <ActSet act={action} joseon={joseon} /> : null} />
+      <Actor look={npcLook} seed={npcSeed} at={1.12} turn={-0.62} headgear={npcGear} pose={npcPoseFn} face={() => npcFace(moodRef.current.mood)} lowDetail={lowDetail} tint="#7aa7d9" wear={npcWear} />
 
       {/* 막 */}
       <CurtainSide side={-1} openRef={openRef} />

@@ -1,5 +1,16 @@
 # HANDOFF — 현재 스냅샷
 
+## 🎭 인생 상황극 신분 옷차림·화장 + 선택지 연기 + 목소리 + 실사 배경 — 2026-12-03 (패치 v1.241.0)
+
+요청: "신분에 맞게 옷차림이나 화장 연출" + "액션에 따라 그 액션을 실제 수행" + "음성 추가" + (도중) "장소도 거부감 없게 최대한 실제 사진처럼".
+- **옷차림·화장** [three/skitCostume.tsx](./src/games/lifeSkit/three/skitCostume.tsx) `ROLE_OUTFIT[role.id]`: 룩 덮어쓰기(같은 VRoid 가족 옷 빌리기 `outfitFrom`+물들이기, 섀도·라이너·블러셔·립·하이라이터·피부톤·주근깨/반창고/별 스티커) + 뼈에 붙이는 겉옷(조선: 도포·곤룡포+금 보·삼베옷·치마저고리(주름 텍스처), 현대: 넥타이·사원증·앞치마·스팽글). 조선 단역도 도포/치마저고리, 현대 단역은 원피스(vroid-e)/재킷(vroid-fumiriya) 몸.
+- **공용 변경**: `VrmBody`에 `attach?: Partial<Record<VRMHumanBoneName, ReactNode>>`(아무 뼈에나 붙이기) 추가 — 기존 head/back/handR은 그대로.
+- **연기** [skitActions.ts](./src/games/lifeSkit/skitActions.ts) `actionOf(label)`: 선택지 문구 정규식(위에서부터 첫 일치, 따옴표 속 대사는 무시) → 36가지 동작. [three/skitActing.tsx](./src/games/lifeSkit/three/skitActing.tsx): 동작별 관절 포즈·표정·손 소품(빗자루·붓+종이·책·엽전/지폐·횃불·휴대폰·노트북·아기·잔·숟가락+그릇·봇짐·아이돌 마이크)·무대 소품(의자·항아리), `leave`는 걸어 나갔다 돌아옴. 공개 단계 처음 7초(`ACT_SECS`) 연기 후 기존 기분 포즈.
+- **목소리**: 보드가 장면이 열리면(choose) 상대역 대사를 `characterVoice(npcSeed, …, npc.g)`로, 공개(reveal)되면 주인공이 고른 말(따옴표 속, 없으면 지문)을 `seatVoice(focus)`로 `speakLineAs`. 브라우저 TTS·효과음 음소거 따름.
+- **실사 배경**: `public/images/life-skit/sets/<set>.webp` 9장(CC0/PD Commons — 하회마을 초가, 양동마을 대청, 근정전, 동문시장, 사무실, 거실, 칠판 강의실, 청계천 밤, 야외 콘서트). 도구 `scripts/life-skit-sets/`(fetch.mjs 후보 시트 → build.mjs `PICKS`). 배경판을 앞으로 당기고(BACK_Z −1.05) 원시 도형 세트 소품은 뺌, 로딩 전엔 그림 배경. CREDITS.md에 출처.
+- **확인**: tsc·eslint 0, vitest(인생 상황극 + 새 skitActions.test + 패치노트) 31 통과. 임시 하네스(rolldown 번들, 커밋 안 함)로 960×540 14장면 캡처 — 곤룡포 절, 치마저고리 붓글씨, 노비 빗자루질, 아이돌 드레스 춤, 회사원 전화, 부모 아기 안기, 봇짐 메고 걷기, 의자 앉기, 먹기, 무릎 청혼, 노트북, 악수, 포옹. **휴대폰 세로 화면·실제 온라인 방·TTS 소리는 확인 못 함**(이 PC 한국어 음성 1개).
+- **남은 것**: 치마·도포는 원뿔 겉옷이라 걸을 때 다리가 비칠 수 있음, 실사 모델(rb-*)은 옷 빌리기·화장이 안 먹고 겉옷만 보임.
+
 ## 🧊 제1교시 부정행위 3D 교실 + 교복 VRM + 행동 연출 — 2026-12-03 (패치 v1.239.0)
 
 요청: "제1교시 부정행위 3d캐릭터로, vrm이지만 교복 입은 모습" + "실제 행동에 대한 액션연출도". 원전 [boardGameRule/제1교시부정행위/제1교시부정행위.md](./boardGameRule/제1교시부정행위/제1교시부정행위.md) §11.

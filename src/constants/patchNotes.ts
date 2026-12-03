@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.241.0",
+    releaseDate: "2026-12-03",
+    title: "🎭 인생 상황극 — 신분대로 차려입고, 고른 행동을 직접 연기해요",
+    changes: [
+      { game: "life-skit", type: "FEAT", desc: "👘 신분별 옷차림·화장 — 왕은 곤룡포, 양반은 도포·치마저고리, 노비는 삼베옷, 재벌은 정장, 아이돌은 무대 의상에 글리터 메이크업" },
+      { game: "life-skit", type: "FEAT", desc: "🎬 고른 선택지를 배우가 몸으로 연기해요 — 절하기·마당 쓸기·떠나기·전화·먹기·청혼 등 36가지 동작과 빗자루·붓·휴대폰 같은 소품" },
+      { game: "life-skit", type: "FEAT", desc: "🗣️ 목소리 — 장면이 열리면 상대역이 대사를, 공개되면 내 캐릭터가 고른 말을 자기 목소리로 해요. 📷 배경은 실제 사진(궁궐·한옥·시장·사무실…)" },
+    ],
+  },
+  {
     version: "v1.240.0",
     releaseDate: "2026-12-03",
     title: "🧭 보드게임허브 — 분위기로 고르는 장르 6가지",
