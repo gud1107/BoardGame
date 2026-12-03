@@ -18,11 +18,15 @@ export type GameCategory =
 /**
  * "Feel" genres shown on the dashboard for browsing — a separate axis from
  * `GameCategory` above (which is closer to "game format"/structure and isn't
- * actually surfaced in the UI). A game can belong to more than one genre
- * (e.g. Perudo is both bluffing and luck), so this is an array. See
+ * actually surfaced in the UI). The FIRST entry decides which lobby section a
+ * game sits in; an optional second one only widens the genre filter. See
  * `src/games/genres.ts` for the label/emoji/accent shown for each value.
+ *
+ * 2026-12-03: replaced strategy/bluffing/luck/party/family with "mood"
+ * genres — "party" had swallowed 46 of 100 games, and luck/family said
+ * nothing about how a game feels to play.
  */
-export type GameGenre = "strategy" | "bluffing" | "luck" | "party" | "family";
+export type GameGenre = "brain" | "mind" | "action" | "party" | "mystery" | "coop";
 
 /**
  * Groups a handful of games into a named, cross-catalog collection shown as

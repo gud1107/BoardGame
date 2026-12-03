@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.240.0",
+    releaseDate: "2026-12-03",
+    title: "🧭 보드게임허브 — 분위기로 고르는 장르 6가지",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🧭 장르를 🧠머리싸움 · 🎭눈치싸움 · ⚡손맛 액션 · 🎉파티 · 🕯️추리·공포 · 🤝협동으로 다시 나눴어요 — 100개 게임이 한쪽에 몰리지 않아요" },
+    ],
+  },
+  {
     version: "v1.239.0",
     releaseDate: "2026-12-03",
     title: "📝 제1교시 부정행위 — 🧊 교복 입은 3D 시험장",

@@ -18,41 +18,48 @@ export const GENRE_META: Record<
     accentInk: string;
   }
 > = {
-  strategy: {
-    label: "전략",
+  brain: {
+    label: "머리싸움",
     emoji: "🧠",
-    description: "장기적인 계획과 최적화가 승패를 가르는 게임",
+    description: "카드·보드 위에서 수를 읽고 계획을 짜는 게임",
     accent: "#38bdf8",
     accentInk: "#0369a1",
   },
-  bluffing: {
-    label: "속임수",
+  mind: {
+    label: "눈치싸움",
     emoji: "🎭",
-    description: "거짓말, 추리, 심리전으로 상대를 흔드는 게임",
+    description: "블러핑·베팅·정체 숨기기로 상대의 속을 떠보는 게임",
     accent: "#f472b6",
     accentInk: "#be185d",
   },
-  luck: {
-    label: "운빨",
-    emoji: "🎲",
-    description: "주사위와 카드 운이 승부를 뒤집는 게임",
-    accent: "#fbbf24",
-    accentInk: "#854d0e",
+  action: {
+    label: "손맛 액션",
+    emoji: "⚡",
+    description: "실시간 조작·물리·반응속도로 겨루는 게임",
+    accent: "#fb923c",
+    accentInk: "#c2410c",
   },
   party: {
     label: "파티",
     emoji: "🎉",
-    description: "다같이 왁자지껄 즐기는 대인원 파티 게임",
+    description: "퀴즈·그림·말로 다같이 왁자지껄 웃는 게임",
+    accent: "#fbbf24",
+    accentInk: "#854d0e",
+  },
+  mystery: {
+    label: "추리·공포",
+    emoji: "🕯️",
+    description: "범인을 찾거나 어둠 속에서 살아남는 게임",
     accent: "#a78bfa",
     accentInk: "#6d28d9",
   },
-  family: {
-    label: "가족",
-    emoji: "🎈",
-    description: "규칙이 쉬워 누구나 금방 어울려 즐기는 게임",
+  coop: {
+    label: "협동",
+    emoji: "🤝",
+    description: "이기든 지든 다 함께, 한 팀으로 도전하는 게임",
     accent: "#34d399",
     accentInk: "#047857",
   },
 };
 
-export const GENRE_ORDER: GameGenre[] = ["strategy", "bluffing", "luck", "party", "family"];
+export const GENRE_ORDER: GameGenre[] = ["brain", "mind", "action", "party", "mystery", "coop"];

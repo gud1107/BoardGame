@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { GAME_REGISTRY, sortByPlayability } from "@/games/registry";
 import type { GameGenre, GameMeta } from "@/games/types";
+import { GENRE_META } from "@/games/genres";
 import GameGrid, { LobbyCard } from "@/components/GameGrid";
 import LobbySections from "@/components/lobby/LobbySections";
 import { buildLobbySections } from "@/components/lobby/buildLobbySections";
@@ -108,7 +109,10 @@ export default function DashboardPage() {
   const [viewPick, setViewFilter] = useState<ViewFilter | null>(null);
   const query = queryPick ?? saved.query ?? "";
   const filterIdx = filterIdxPick ?? saved.filterIdx ?? 0;
-  const genreFilter = genrePick ?? saved.genreFilter ?? "all";
+  // A genre saved before the 2026-12-03 mood-genre rename (e.g. "strategy")
+  // no longer exists — fall back to 전체 instead of crashing on GENRE_META.
+  const savedGenre = saved.genreFilter && (saved.genreFilter === "all" || saved.genreFilter in GENRE_META) ? saved.genreFilter : "all";
+  const genreFilter = genrePick ?? savedGenre;
   const newOnly = newOnlyPick ?? saved.newOnly ?? false;
   const viewFilter = viewPick ?? saved.viewFilter ?? "all";
   // 🛠 커밋/푸시/배포순 are site-admin only (2026-10-11); anyone else with
