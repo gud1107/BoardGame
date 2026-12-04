@@ -67,8 +67,8 @@ export default function Climber({ look, seed, color, lowDetail, read }: { look: 
     if (boots.current) boots.current.visible = f.boots;
     if (foot.current) foot.current.visible = f.mode !== "jump" && f.mode !== "fall" && f.mode !== "bounce";
     if (feather.current) feather.current.visible = f.feather;
-    setBone(o, "rightUpperArm", 0, 0, -1.2);
-    setBone(o, "leftUpperArm", 0, 0, 1.2);
+    setBone(o, "rightUpperArm", 0, 0, -0.08);
+    setBone(o, "leftUpperArm", 0, 0, 0.08);
     switch (f.mode) {
       case "run": {
         a.phase += dt * (6 + f.speed * 8);
@@ -95,8 +95,8 @@ export default function Climber({ look, seed, color, lowDetail, read }: { look: 
       }
       case "fall": {
         const w = Math.sin(t * 16);
-        setBone(o, "rightUpperArm", -2.4 + w * 0.5, 0, -0.9);
-        setBone(o, "leftUpperArm", -2.4 - w * 0.5, 0, 0.9);
+        setBone(o, "rightUpperArm", -2.4 + w * 0.5, 0, -0.25);
+        setBone(o, "leftUpperArm", -2.4 - w * 0.5, 0, 0.25);
         setBone(o, "rightUpperLeg", -0.7 - w * 0.4);
         setBone(o, "leftUpperLeg", -0.7 + w * 0.4);
         setBone(o, "rightLowerLeg", 0.8);
@@ -106,8 +106,8 @@ export default function Climber({ look, seed, color, lowDetail, read }: { look: 
       }
       case "stagger": {
         const w = Math.sin(t * 24);
-        setBone(o, "rightUpperArm", -1.2 + w * 0.6, 0, -1.2);
-        setBone(o, "leftUpperArm", -1.2 - w * 0.6, 0, 1.2);
+        setBone(o, "rightUpperArm", -1.2 + w * 0.6, 0, -0.25);
+        setBone(o, "leftUpperArm", -1.2 - w * 0.6, 0, 0.25);
         o[BODY.spine] -= 0.3;
         o[BODY.spine + 2] += w * 0.25;
         break;
