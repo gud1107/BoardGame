@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { BOARD_SIZE, HOME_ZONES, OASIS, isOasisZoneCell, type LegalMove, type Position, type Seat } from "../engine";
 import type { MoveAnim } from "../MoveEffects";
 import { clamp01, easeInOut } from "@/games/shared/three/tableKit";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 말달리자 입체 보드 — 데스게임 경기장 한가운데 놓인 11×11 돌판 위에 나이트
@@ -501,7 +502,7 @@ function SceneContents(props: MalDalliJaBoard3DProps) {
 export default function MalDalliJaBoard3D(props: MalDalliJaBoard3DProps) {
   const high = !props.lowDetail;
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       shadows={high}
       dpr={high ? [1, 1.75] : [1, 1.25]}
       gl={{ antialias: high, powerPreference: "high-performance" }}

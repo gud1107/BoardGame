@@ -13,6 +13,7 @@ import { crownOn, type MatchState, type PlayerState } from "../sim";
 import CrownModel from "./CrownModel";
 import { FxLayer, type FxItem } from "./Fx";
 import Runner, { type RunnerFrame, type RunnerMode } from "./Runner";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 왕관 도둑 3D 무대 (룰북 §11): 구름 위에 뜬 둥근 왕궁 안뜰. 돌바닥(동심원 무늬) + 금 테두리,
@@ -600,7 +601,7 @@ export default function ArenaScene({ shared, names, seatCount, quality, fx, onFp
   const r = geo.radius;
   const curse = shared.current.buf.latest()?.options.mode === "curse";
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 18, 16], near: 0.1, far: 400 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 18, 16], near: 0.1, far: 400 }} style={{ touchAction: "none" }}>
       <fog attach="fog" args={["#cfe6ff", 60, 170]} />
       <Sky />
       <hemisphereLight args={["#e0f0ff", "#b08a5a", 0.85]} />

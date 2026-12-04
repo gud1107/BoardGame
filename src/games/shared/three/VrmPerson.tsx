@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal, useFrame } from "@react-three/fiber";
+import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from "@pixiv/three-vrm";
@@ -10,6 +10,7 @@ import { FACES, Hat, holdPose, holdsInMood, STRONG_MOODS, TABLE_POSES, type Pers
 import { createMotion, HANDS, stepMotion, type MotionState } from "./motion";
 import { PERSONA_STYLE, personaGaze } from "./persona";
 import { mergeHair } from "./vrmMerge";
+import { prewarm } from "./sceneFx";
 import { armJointQuat, toVrm0, upperArmQuat } from "./vrmPose";
 import { fingerAngles, GRIP_CURL, handRigs, reach, thumbAngles, type Grip } from "./vrmHands";
 import { blinkAmount, breath, GazeSpring, mouthShape, saccade } from "./vrmLife";
@@ -579,6 +580,13 @@ function setupFirstPerson(vrm: VRM) {
 export function useVrmAvatar(look: PersonLook, seed: number, opts: { out?: boolean; lowDetail?: boolean } = {}) {
   const key = modelFor(look, seed);
   const [vrm, setVrm] = useState<VRM | null>(null);
+  const getThree = useThree((s) => s.get);
+  // the load below dresses the model before revealing it (so its dyed / painted textures are
+  // compiled and uploaded up front too) with whatever look is current by then
+  const latest = useRef({ look, out: !!opts.out });
+  useEffect(() => {
+    latest.current = { look, out: !!opts.out };
+  });
   const { hairFrom, outfitFrom, shoesFrom } = look;
   useEffect(() => {
     let alive = true;
@@ -593,6 +601,12 @@ export function useVrmAvatar(look: PersonLook, seed: number, opts: { out?: boole
     loadVrm(key)
       .then(async (v) => {
         for (const [slot, from] of borrow) graft(v, await loadDonor(from), slot);
+        if (alive) {
+          tint(v, key, latest.current.look, latest.current.out);
+          // compiled and uploaded before it joins the scene — left to its first draw, each
+          // model's ~10 MToon programs (+ outlines) and textures froze the page 1–3 s per seat
+          await prewarm(v.scene, getThree());
+        }
         return v;
       })
       .then(
@@ -608,7 +622,7 @@ export function useVrmAvatar(look: PersonLook, seed: number, opts: { out?: boole
       setVrm(null);
       if (got) release(got);
     };
-  }, [key, hairFrom, outfitFrom, shoesFrom]);
+  }, [key, hairFrom, outfitFrom, shoesFrom, getThree]);
   const out = !!opts.out;
   useEffect(() => {
     if (vrm) tint(vrm, key, look, out);

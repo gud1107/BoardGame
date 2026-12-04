@@ -10,6 +10,7 @@ import { FloatIcon, ImpactRing } from "@/games/shared/three/tablePieces";
 import { AdaptiveResolution } from "@/games/shared/three/sceneFx";
 import { labelTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
 import { solversOf, type GameState, type Seat, type StepEvent } from "../engine";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 한끗 차이 3D — 퀴즈쇼 세트(boardGameRule/한끗차이 §9). 가운데 큰 화이트보드에 문제, 풀이자는
@@ -852,7 +853,7 @@ function StageScene(props: Stage3DProps) {
 
 export default function OneLetterOffStage3D(props: Stage3DProps) {
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       shadows={!props.lowDetail}
       dpr={props.lowDetail ? [1, 1.5] : [1, 2]}
       gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }}

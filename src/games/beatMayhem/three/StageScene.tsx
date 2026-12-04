@@ -10,6 +10,7 @@ import VrmBody, { setBone, BODY, BODY_DROP } from "@/games/shared/three/VrmBody"
 import { GOOD_MS, JUDGE_INFO, LANES, LANE_COLORS, SEAT_COLORS, type PrankKind, type StyleId } from "../data";
 import type { Song } from "../song";
 import { BEAM_MS, FX_LIFE_MS, MAX_SPARKS, RING_MS, WAVE_MS, latestPerLane, latestWave, spark, sparkCount, type Burst, type FxLevel } from "../hitFx";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 박자 난장판 3D 무대 (룰북 §10): 멀리서 달려오는 노트 하이웨이(4줄) + 판정선 + 박자에 맞춰
@@ -537,7 +538,7 @@ export default function StageScene({ shared, names, seats, style, quality, onFps
   // 화면에 세우는 춤꾼 수 (낮은 화질에선 2명만)
   const shown = seats.slice(0, high ? 6 : 2);
   return (
-    <Canvas dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 52, position: [0, 4.3, 5.6], near: 0.1, far: 200 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 52, position: [0, 4.3, 5.6], near: 0.1, far: 200 }} style={{ touchAction: "none" }}>
       <color attach="background" args={[bg]} />
       <fog attach="fog" args={[theme.fog, 24, 60]} />
       <hemisphereLight args={["#ffffff", theme.floor, 0.9]} />

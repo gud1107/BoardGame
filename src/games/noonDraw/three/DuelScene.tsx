@@ -9,6 +9,7 @@ import { AdaptiveResolution } from "@/games/shared/three/sceneFx";
 import { SEAT_COLORS, type FeintKind } from "../data";
 import type { NoonState } from "../engine";
 import Samurai, { type SamuraiFrame, type SamuraiMode } from "./Samurai";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 정오의 발도 3D 무대 (룰북 §11): 한낮의 모래 마당. 해가 머리 위에 있어 그림자가 짧고, 뒤에 징 걸이(진짜 신호 때 울림),
@@ -590,7 +591,7 @@ export default function DuelScene({ state, focus, names, quality, labels, onFps 
   const shownFocus = useMemo(() => (focusKey ? focusKey.split(",").map(Number) : []), [focusKey]);
 
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 46, position: [0, 1.6, 7], near: 0.1, far: 300 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 46, position: [0, 1.6, 7], near: 0.1, far: 300 }} style={{ touchAction: "none" }}>
       <fog attach="fog" args={["#efe4c6", 24, 90]} />
       <Sky flash={flash} />
       <hemisphereLight args={["#fff3da", "#9c8459", 0.75]} />

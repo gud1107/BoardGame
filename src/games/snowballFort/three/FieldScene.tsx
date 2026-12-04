@@ -10,6 +10,7 @@ import { DASH_MS, FIELD_HL, FIELD_HW, ITEM_INFO, PILES, SEAT_SCARF, SNOWMAN_H, T
 import type { SnapBuffer } from "../net";
 import { ballPos, isFrozen, type GameEvent, type MatchState, type PlayerState } from "../sim";
 import Kid, { type KidFrame, type KidMode } from "./Kid";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 눈싸움 요새전 3D 무대 (룰북 §11): 해 질 녘 눈밭. 가운데선과 울타리, 눈더미, 양 팀 요새(기본
@@ -858,7 +859,7 @@ function refreshShadow(gl: THREE.WebGLRenderer) {
 export default memo(function FieldScene({ shared, names, mySeat, seatCount, quality, fx, onFps }: FieldSceneProps) {
   const high = quality === "high";
   return (
-    <Canvas shadows={high} dpr={high ? [1, 2] : [1, 1.5]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ fov: 50, position: [0, 15, 14], near: 0.1, far: 300 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 2] : [1, 1.5]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ fov: 50, position: [0, 15, 14], near: 0.1, far: 300 }} style={{ touchAction: "none" }}>
       <color attach="background" args={["#b9d3ec"]} />
       <fog attach="fog" args={["#c9dcef", 40, 110]} />
       <hemisphereLight args={["#ffe9d6", "#9db8d6", 0.9]} />

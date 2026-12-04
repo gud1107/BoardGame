@@ -12,6 +12,7 @@ import { resolveLook, type PersonMood } from "@/games/shared/three/SeatedPerson"
 import VrmPerson from "@/games/shared/three/VrmPerson";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { bubbleTexture, clamp01, easeInOut, easeOutBack, labelTexture, polar, seatAngle } from "@/games/shared/three/tableKit";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 코요테 3D 테이블 — 사막의 밤, 둥근 나무 테이블에 사람들이 둘러앉아 이마 밴드에
@@ -514,7 +515,7 @@ function SceneContents(props: CoyoteTable3DProps) {
 export default function CoyoteTable3D(props: CoyoteTable3DProps) {
   const high = !props.lowDetail;
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       shadows={high}
       dpr={high ? [1, 1.75] : [1, 1.25]}
       gl={{ antialias: high, powerPreference: "high-performance" }}

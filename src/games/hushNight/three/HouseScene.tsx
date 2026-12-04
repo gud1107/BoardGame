@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { AdaptiveResolution } from "@/games/shared/three/sceneFx";
 import { emojiTexture, labelTexture } from "@/games/shared/three/tableKit";
 import { EXIT, H, W, xy, type Cell, type RoundReport } from "../engine";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 숨죽인 밤 3D (rulebook §7). A moonlit 7×7 room seen from above my own
@@ -394,7 +395,7 @@ export default function HouseScene(p: HouseSceneProps) {
         drag.current = null;
       }}
     >
-      <Canvas shadows={high} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 45, position: [0, 9, 9], near: 0.1, far: 60 }}>
+      <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 45, position: [0, 9, 9], near: 0.1, far: 60 }}>
         <color attach="background" args={["#030305"]} />
         <fog attach="fog" args={["#030305", 18, 40]} />
         <AdaptiveResolution max={1.75} />

@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.247.1",
+    releaseDate: "2026-12-05",
+    title: "⚡ 3D 게임 첫 시작 렉을 크게 줄였어요",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "⚡ 3D 테이블 첫 입장 때 1~3초씩 멈추던 현상을 줄였어요 — 캐릭터를 미리 준비해 두고 등장시켜요 (최대 멈춤 2.6초 → 1초)" },
+      { game: "common", type: "IMPROVE", desc: "🎮 모든 3D 게임에서 첫 화면을 그릴 때 생기던 멈춤을 줄였어요" },
+      { game: "common", type: "FIX", desc: "🖥 로딩 중 잠깐 끊긴 걸 느린 기기로 오해해 그래픽 효과를 끄고, 그 전환 때문에 또 멈추던 문제를 고쳤어요" },
+    ],
+  },
+  {
     version: "v1.247.0",
     releaseDate: "2026-12-05",
     title: "📝 제1교시 부정행위 — 문제가 어려워져 훔쳐봐야 해요, 감독관의 눈이 생겼어요",

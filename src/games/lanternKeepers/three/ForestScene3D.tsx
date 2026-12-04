@@ -9,6 +9,7 @@ import { AdaptiveResolution } from "@/games/shared/three/sceneFx";
 import { labelTexture } from "@/games/shared/three/tableKit";
 import { T_RAVINE, T_TREE, T_UNKNOWN, allChecked, monsterCell, type GameState } from "../engine";
 import { lantern, pingMark, WORDS } from "../show";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 등불 지기 3D — 캄캄한 숲을 비스듬히 내려다본다. 한 칸 = 1 유닛.
@@ -504,7 +505,7 @@ function Scene(props: ForestScene3DProps) {
 
 export default function ForestScene3D(props: ForestScene3DProps) {
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       dpr={props.lowDetail ? [1, 1.5] : [1, 2]}
       gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }}
       camera={{ fov: 40, position: [0, 14, 10], near: 0.1, far: 120 }}

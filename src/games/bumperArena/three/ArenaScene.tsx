@@ -12,6 +12,7 @@ import type { MatchState, PlayerState } from "../sim";
 import { FallPuffs, FxLayer, type FxItem } from "./Fx";
 import Rider, { type RiderFrame, type RiderPose } from "./Rider";
 import { AdaptiveResolution } from "@/games/shared/three/sceneFx";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 범퍼 아레나 3D 무대 (룰북 §11): 구름 위 하늘섬(육각 타일 인스턴스), 범퍼 기둥, 아이템,
@@ -572,7 +573,7 @@ export default function ArenaScene({ shared, names, seatCount, quality, fx, puff
   const rings = shared.current.buf.latest()?.rings ?? 4;
   const r = arenaGeo(rings).radius;
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       shadows={high}
       dpr={high ? [1, 1.75] : [1, 1.5]}
       gl={{ antialias: high, powerPreference: "high-performance" }}

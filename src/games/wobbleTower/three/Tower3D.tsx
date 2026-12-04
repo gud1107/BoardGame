@@ -8,6 +8,7 @@ import { TowerSway, bendOffset, bendTilt } from "./sway";
 import { blockMaterials, ghostMaterial, tableTexture, VARIANTS, type BlockLook } from "./wood";
 import type { CollapseSim } from "./collapse";
 import { LiveSmoother } from "./liveSmooth";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 와르르 타워 3D 무대 (rulebook §13). Display only — every pose is derived
@@ -774,7 +775,7 @@ function SceneContents(props: TowerSceneProps) {
 export default function Tower3D(props: TowerSceneProps) {
   const high = props.quality === "high";
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       shadows={high}
       dpr={high ? [1, 1.75] : 1}
       gl={{ antialias: high, powerPreference: "high-performance" }}

@@ -10,6 +10,7 @@ import { labelTexture } from "@/games/shared/three/tableKit";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import VrmFighter, { type FighterPose } from "./QPlayFighter";
 import { CLIMB_TOP, MISSILE_FLIGHT_MS, MISSILE_HP, currentMini, currentQuestion, eligibleSeats, hasFinished, type GameState, type Seat } from "../engine";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 큐플레이 무대 3D — 원탁을 떠나 미니 게임마다 진짜 쇼 무대에 선 VRM 캐릭터들.
@@ -726,7 +727,7 @@ function Scene(props: QPlayStage3DProps) {
 
 export default function QPlayStage3D(props: QPlayStage3DProps) {
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       dpr={props.lowDetail ? [1, 1.5] : [1, 2]}
       gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }}
       camera={{ fov: 42, position: [0, 5, 9], near: 0.1, far: 90 }}

@@ -10,6 +10,7 @@ import { parseLevel, type LevelDef } from "../levels";
 import type { Frame, SelfFrame } from "../sim";
 import type { SelfMeta } from "../show";
 import { Thief3D } from "./Thief3D";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 const FACE_ROT: Record<SelfFrame["face"], number> = { E: Math.PI / 2, W: -Math.PI / 2, N: Math.PI, S: 0 };
 
@@ -376,7 +377,7 @@ function Scene({ def, frame, meta, lowDetail, replay, focus }: HeistScene3DProps
 
 export default function HeistScene3D(props: HeistScene3DProps) {
   return (
-    <Canvas dpr={props.lowDetail ? [1, 1.5] : [1, 2]} gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 14, 10], near: 0.1, far: 120 }} style={{ touchAction: "pan-y" }}>
+    <Canvas onCreated={fastShaders} dpr={props.lowDetail ? [1, 1.5] : [1, 2]} gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 14, 10], near: 0.1, far: 120 }} style={{ touchAction: "pan-y" }}>
       <Scene {...props} />
     </Canvas>
   );

@@ -11,6 +11,7 @@ import { buildCourse, type Course } from "../course";
 import { CRUMBLY, LEDGE, OVERHANG, ROCK_WARN_MS, ROPE_LEN, SEAT_COLORS, SMOOTH, WALL_W, type Cell, type CourseId } from "../data";
 import type { SnapBuffer, Snap } from "../net";
 import type { PlayerState } from "../sim";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 한 줄 등반대 3D 무대 (룰북 §10): 정면에서 본 암벽(칸마다 상자 + 종류 표식), 줄로 이어진
@@ -865,7 +866,7 @@ export default function WallScene({ shared, names, seatCount, seed, course: cour
   const course = useMemo(() => buildCourse(seed, courseId), [seed, courseId]);
   const theme = THEME[courseId];
   return (
-    <Canvas dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 4, 16], near: 0.1, far: 400 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 4, 16], near: 0.1, far: 400 }} style={{ touchAction: "none" }}>
       <fog attach="fog" args={[theme.fog, 40, 190]} />
       <Backdrop theme={theme} height={course.height} high={high} />
       <hemisphereLight args={["#ffffff", theme.rock2, 0.85]} />

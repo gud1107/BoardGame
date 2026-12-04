@@ -8,6 +8,7 @@ import { HALF_H, HALF_W, POCKETS, R } from "../physics";
 import { aimGuide, type LiveAim } from "../live";
 import type { ReplayEvent, ReplayPlayer } from "../replay";
 import { ballTexture, feltTexture, luckyLabel, woodTexture } from "./ballTextures";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 당구 파티 3D 무대 (rulebook §10). Display + aiming input only — the replay
@@ -581,7 +582,7 @@ export default function PoolScene(props: PoolSceneProps) {
   const high = props.quality === "high";
   const pockets = isPocket(props.state);
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 22, 10], near: 0.1, far: 200 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 22, 10], near: 0.1, far: 200 }} style={{ touchAction: "none" }}>
       <color attach="background" args={["#140d0a"]} />
       <fog attach="fog" args={["#140d0a", 40, 110]} />
       <hemisphereLight args={["#fff4dc", "#24160f", 0.45]} />

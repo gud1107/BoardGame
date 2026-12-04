@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import * as THREE from "three";
 import { paintedTexture, emojiTexture, FONTS } from "@/games/shared/three/tableKit";
 import { ImpactRing } from "@/games/shared/three/tablePieces";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 망각의 광산(1·2) 공용 3D 지뢰밭 — 11×11 동굴 바닥. 안 밟은 칸은 울퉁불퉁한
@@ -272,7 +273,7 @@ function Scene(props: MineField3DProps) {
 export default function MineField3D(props: MineField3DProps) {
   const high = !props.lowDetail;
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.75] : [1, 1.25]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 10, 10], near: 0.1, far: 80 }} style={{ touchAction: "pan-y" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : [1, 1.25]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 10, 10], near: 0.1, far: 80 }} style={{ touchAction: "pan-y" }}>
       <Scene {...props} />
     </Canvas>
   );

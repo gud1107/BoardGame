@@ -14,6 +14,7 @@ import type { AttackKind } from "../attackStyle";
 import { unitTip } from "../UnitTooltip";
 import { activeFlashes } from "./flashPool";
 import { Avatar, type AvatarInfo, type AvatarState } from "./Avatar";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 export type { AvatarInfo };
 
@@ -967,6 +968,7 @@ export default function Arena3D(props: Arena3DProps) {
         shadows={props.quality === "high"}
         dpr={props.quality === "high" ? [1, 1.6] : [1, 1.25]}
         onCreated={({ gl, scene, camera }) => {
+          fastShaders({ gl });
           // 셰이더를 처음에 한꺼번에 컴파일하고, 준비됐음을 알린다(전투 재생은 그 뒤에 시작)
           gl.compile(scene, camera);
           window.requestAnimationFrame(() => window.requestAnimationFrame(() => props.onReady?.()));

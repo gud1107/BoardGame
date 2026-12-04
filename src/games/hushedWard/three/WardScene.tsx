@@ -9,6 +9,7 @@ import { ALTAR, CELL, CELLS, COLS, CONTAINERS, DOORS, DOOR_POST, EXIT, FURNITURE
 import type { SnapBuffer } from "../net";
 import Ghost, { type GhostFrame } from "./Ghost";
 import { ceilingTexture, doorTexture, floorTexture, labelTexture, nameTexture, stainTexture, talismanTexture, wallTexture } from "./textures";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 숨죽인 병동 3D 무대 (룰북 §10): 1인칭. 거의 깜깜한 병동을 내 손전등 하나로 비춘다.
@@ -925,7 +926,7 @@ function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
 export default function WardScene({ shared, names, seatCount, quality, onFps }: { shared: MutableRefObject<SceneShared>; names: Record<number, string>; seatCount: number; quality: Quality; onFps?: (fps: number) => void }) {
   const high = quality === "high";
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.5] : [0.75, 1]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 72, near: 0.06, far: 70, position: [cellX(14), EYE_STAND, cellZ(16)] }} style={{ touchAction: "none", background: "#000" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.5] : [0.75, 1]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 72, near: 0.06, far: 70, position: [cellX(14), EYE_STAND, cellZ(16)] }} style={{ touchAction: "none", background: "#000" }}>
       <color attach="background" args={["#010203"]} />
       <fogExp2 attach="fog" args={["#010203", 0.085]} />
       <ambientLight intensity={0.07} color="#8fa3c2" />

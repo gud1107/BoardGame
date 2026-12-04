@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree, type RootState } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -12,6 +12,7 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { VignetteShader } from "three/examples/jsm/shaders/VignetteShader.js";
 import { FpsWindow, nextDpr } from "./frameBudget";
+import { compileInBackground } from "./glSetup";
 
 /**
  * Shared "make it look rendered, not drawn" layer for the 3D table scenes.
@@ -24,7 +25,8 @@ import { FpsWindow, nextDpr } from "./frameBudget";
  *    the table base even where the shadow map is off (low detail / mobile).
  *  - PostFx: MSAA HDR composer → GTAO (contact occlusion) → gentle bloom →
  *    vignette → tone mapping. High detail only, and it steps itself down on a
- *    device that can't hold the frame rate (AO first, then the whole chain).
+ *    device that can't hold the frame rate (AO first, then every effect; the
+ *    scene still goes through the HDR target so no material has to recompile).
  */
 
 export function StudioEnvironment({ intensity = 0.45 }: { intensity?: number }) {
@@ -181,12 +183,125 @@ function forcedFx(): boolean {
 }
 
 /**
+ * How each renderer's PostFx chain draws the scene, for shader pre-compiling (VrmPerson):
+ * - `target`: where the scene is drawn (null = straight to the canvas). A material's program
+ *   differs between the two — tone mapping and output colour space are applied only on the
+ *   canvas — so pre-compiling must use the same one, or it builds variants nobody draws with
+ *   and the real ones still compile, blocking, on first use.
+ * - `overrides`: materials a pass redraws the whole scene with (GTAO's normal pre-pass). Each
+ *   skinned / morphed mesh needs its own variant of those too.
+ */
+export type SceneDraw = { target: THREE.WebGLRenderTarget | null; overrides: THREE.Material[] };
+const PLAIN_DRAW: SceneDraw = { target: null, overrides: [] };
+const sceneDraws = new WeakMap<THREE.WebGLRenderer, () => SceneDraw>();
+export function sceneDraw(gl: THREE.WebGLRenderer): SceneDraw {
+  return sceneDraws.get(gl)?.() ?? PLAIN_DRAW;
+}
+
+/**
+ * Get `root` ready to draw without stalling: compile its shaders in the background, then upload
+ * its textures one per frame. Use it before something new joins the scene (a VRM that just
+ * loaded) or before a scene's first frame ({@link PrewarmGate}).
+ *
+ * Left to the first draw, every new program compiles and links synchronously (100–700 ms each
+ * on a desktop GPU; a VRM brings ~10 plus outlines) and every texture uploads in that same
+ * frame. Compiled against the live scene (lights / fog / environment) and PostFx's render
+ * target and override passes ({@link sceneDraw}), so the program keys match the ones drawn.
+ * Only an optimisation: whatever fails here compiles / uploads on first draw as before.
+ */
+export async function prewarm(root: THREE.Object3D, { gl, camera, scene }: Pick<RootState, "gl" | "camera" | "scene">) {
+  const prev = gl.getRenderTarget();
+  const meshes: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
+  const restore = () => {
+    for (const [mesh, m] of meshes) mesh.material = m;
+    meshes.length = 0;
+    gl.setRenderTarget(prev);
+  };
+  try {
+    // three draws the deprecated PCFSoftShadowMap (R3F's `shadows` default) as PCFShadowMap but
+    // only switches on its first shadow pass; the type is part of every lit program's key, so
+    // before the first frame compile() would build variants that are never drawn
+    if (gl.shadowMap.type === THREE.PCFSoftShadowMap) gl.shadowMap.type = THREE.PCFShadowMap;
+    const draw = sceneDraw(gl);
+    // compile() builds the programs synchronously (only the wait is async), so the target
+    // and swapped materials are put back right away
+    const ready = compileInBackground(gl, () => {
+      gl.setRenderTarget(draw.target);
+      gl.compile(root, camera, scene);
+      if (!draw.overrides.length) return;
+      root.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) meshes.push([o as THREE.Mesh, (o as THREE.Mesh).material]);
+      });
+      for (const m of draw.overrides) {
+        for (const [mesh] of meshes) mesh.material = m;
+        gl.compile(root, camera, scene);
+      }
+    });
+    restore();
+    await ready;
+    for (const tex of texturesOf(root)) {
+      const done = gl.properties.get(tex) as { __version?: number };
+      if (tex.version === 0 || done.__version === tex.version) continue;
+      gl.initTexture(tex);
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+  } catch {
+    restore();
+  }
+}
+
+/** Every texture `root`'s materials use, including ShaderMaterial uniforms. */
+function texturesOf(root: THREE.Object3D): Set<THREE.Texture> {
+  const out = new Set<THREE.Texture>();
+  const add = (v: unknown) => {
+    if ((v as THREE.Texture | null)?.isTexture && !(v as THREE.CubeTexture).isCubeTexture) out.add(v as THREE.Texture);
+  };
+  const seen = new Set<THREE.Material>();
+  root.traverse((o) => {
+    const mm = (o as THREE.Mesh).material;
+    for (const m of Array.isArray(mm) ? mm : mm ? [mm] : []) {
+      if (seen.has(m)) continue;
+      seen.add(m);
+      for (const v of Object.values(m)) add(v);
+      const uniforms = (m as THREE.ShaderMaterial).uniforms;
+      if (uniforms) for (const u of Object.values(uniforms)) add(u?.value);
+    }
+  });
+  return out;
+}
+
+/**
+ * Holds a Canvas' frame loop until its first scene is compiled and uploaded ({@link prewarm}),
+ * then calls `onReady` (the owner flips its `frameloop` to "always"). Without it the first frame
+ * compiles the room, table and post-FX programs synchronously — a 2–3 s frozen page on opening.
+ * Put it last inside the Canvas, after the scene and PostFx, so it sees all of them.
+ */
+export function PrewarmGate({ onReady }: { onReady: () => void }) {
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    let alive = true;
+    const go = () => {
+      if (alive) onReady();
+    };
+    // one macrotask so sibling effects (environment, PostFx's target) are in place first
+    const id = window.setTimeout(() => void prewarm(get().scene, get()).then(go, go), 0);
+    return () => {
+      alive = false;
+      window.clearTimeout(id);
+    };
+  }, [get, onReady]);
+  return null;
+}
+
+/**
  * Takes over rendering (useFrame priority 1). `bloom` is the strength — themes
  * with flames / neon can ask for more; 0 skips the pass.
  */
 interface Chain {
   composer: EffectComposer;
   gtao: GTAOPass | null;
+  /** The lowest tier: bloom and vignette off too (AO already is). */
+  bare: () => void;
   target: THREE.WebGLRenderTarget;
 }
 
@@ -195,7 +310,11 @@ export function PostFx({ bloom = 0.28, ao = true }: { bloom?: number; ao?: boole
   const size = useThree((s) => s.size);
   const dpr = useThree((s) => s.viewport.dpr);
   const force = useMemo(() => forcedFx(), []);
-  // 0 = full chain, 1 = AO dropped, 2 = composer off (plain render)
+  // 0 = full chain, 1 = AO dropped, 2 = bare (scene → tone mapping only). The bare tier keeps
+  // drawing the scene into the HDR target instead of straight to the canvas: every material's
+  // program depends on which of the two it draws to, so switching the composer off recompiled
+  // the whole table (~80 programs, a multi-second freeze) at the exact moment the device was
+  // already struggling. One extra full-screen pass is far cheaper than that.
   const tier = useRef(0);
   const fps = useRef(new FpsWindow(1, 1.2));
   const chain = useRef<Chain | null>(null);
@@ -244,9 +363,15 @@ export function PostFx({ bloom = 0.28, ao = true }: { bloom?: number; ao?: boole
     composer.addPass(new OutputPass());
     composer.setPixelRatio(viewport.dpr);
     composer.setSize(sz.width, sz.height);
-    chain.current = { composer, gtao, target };
+    const bare = () => {
+      if (bloomPass) bloomPass.enabled = false;
+      vignette.enabled = false;
+    };
+    chain.current = { composer, gtao, bare, target };
     fxState.tier = gtao ? "full" : "no-AO";
+    sceneDraws.set(gl, () => ({ target, overrides: gtao?.enabled ? [(gtao as unknown as { normalMaterial: THREE.Material }).normalMaterial] : [] }));
     return () => {
+      sceneDraws.delete(gl);
       chain.current = null;
       fxState.tier = "-";
       composer.dispose();
@@ -267,14 +392,15 @@ export function PostFx({ bloom = 0.28, ao = true }: { bloom?: number; ao?: boole
       const now = performance.now() / 1000;
       const reading = fps.current.tick(now, delta);
       if (reading !== null && reading < 40) {
-        // far below budget: AO alone won't rescue it, go straight to the plain render
+        // far below budget: AO alone won't rescue it, go straight to the bare chain
         tier.current = reading < 20 || !c?.gtao ? 2 : tier.current + 1;
-        if (tier.current === 1 && c?.gtao) c.gtao.enabled = false;
-        fxState.tier = tier.current >= 2 ? "plain" : "no-AO";
+        if (c?.gtao) c.gtao.enabled = false;
+        if (tier.current >= 2) c?.bare();
+        fxState.tier = tier.current >= 2 ? "bare" : "no-AO";
         fps.current.reset(now);
       }
     }
-    if (!c || tier.current >= 2) gl.render(scene, camera);
+    if (!c) gl.render(scene, camera);
     else c.composer.render(delta);
   }, 1);
 

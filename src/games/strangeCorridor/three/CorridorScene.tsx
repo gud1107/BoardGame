@@ -30,6 +30,7 @@ import {
   wallTexture,
   woodTexture,
 } from "./corridorTextures";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 이상한 복도 3D (rulebook §7). A night corridor inside one of four real-world
@@ -1638,7 +1639,7 @@ export default function CorridorScene(p: CorridorSceneProps) {
         if (drag.current?.id === e.pointerId) drag.current = null;
       }}
     >
-      <Canvas dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 62, position: [0, 1.6, START_Z], near: 0.05, far: 40 }}>
+      <Canvas onCreated={fastShaders} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 62, position: [0, 1.6, START_Z], near: 0.05, far: 40 }}>
         <color attach="background" args={[L.fog]} />
         <fog attach="fog" args={[L.fog, 7, 19 - p.dread * 4]} />
         <AdaptiveResolution max={1.75} />

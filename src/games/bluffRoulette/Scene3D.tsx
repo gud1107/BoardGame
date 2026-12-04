@@ -9,6 +9,7 @@ import Character from "./Character";
 import Revolver, { animateRevolver } from "./Revolver";
 import { activePull, span, type ShowdownTimeline } from "./timeline";
 import { defaultAvatar, EMOTE_DURATION_S, emoteIcon, type Avatar, type EmoteKind } from "./cosmetics";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * The 3D saloon table (rulebook §T). Presentation only: everything shown is
@@ -756,7 +757,7 @@ function SceneContents(props: SceneProps) {
 export default function Scene3D(props: SceneProps) {
   const high = props.quality === "high";
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       shadows={high}
       dpr={high ? [1, 1.75] : 1}
       gl={{ antialias: high, powerPreference: "high-performance" }}

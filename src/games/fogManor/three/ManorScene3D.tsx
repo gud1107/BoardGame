@@ -13,6 +13,7 @@ import HouseFigure from "@/games/hideAndSeek/three/HouseFigure";
 import Prop from "@/games/hideAndSeek/three/Props";
 import type { PropKind } from "@/games/hideAndSeek/house";
 import { ROOMS, SEAT_COLORS, SEAT_GLYPHS, SUSPECTS } from "../data";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 안개 저택 — 앞벽을 걷어낸 3층 × 3관 인형의 집 단면 (규칙서 §2-2). 위에서부터 2층·1층·지하.
@@ -341,7 +342,7 @@ function SceneContents(props: ManorScene3DProps) {
 
 export default function ManorScene3D(props: ManorScene3DProps) {
   return (
-    <Canvas dpr={props.lowDetail ? [1, 1.5] : [1, 2]} gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 5, 20], near: 0.1, far: 120 }} style={{ touchAction: "pan-y" }}>
+    <Canvas onCreated={fastShaders} dpr={props.lowDetail ? [1, 1.5] : [1, 2]} gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 5, 20], near: 0.1, far: 120 }} style={{ touchAction: "pan-y" }}>
       <SceneContents {...props} />
     </Canvas>
   );

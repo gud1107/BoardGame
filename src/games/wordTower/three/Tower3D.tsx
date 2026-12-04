@@ -5,6 +5,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { EntryStatus } from "../engine";
 import { BLOCK_H, SLAB_W, countdownTexture, lastOneTexture, nameTagTexture, slabFaceTexture, slabSideTexture } from "./textures";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 단어 마천루 3D 무대. 표시 전용 — 상태는 props로만 받고, 움직임은 모두 "처음 본 시각" 기준의
@@ -528,7 +529,7 @@ export default function Tower3D({
   const maxTop = Math.max(0, ...towers.map((t) => stackHeight(t.slabs)));
   return (
     <div className="relative h-full w-full">
-    <Canvas camera={{ fov: FOV, position: [0, 4, 12], near: 0.1, far: 200 }} dpr={dpr} gl={{ antialias: true }}>
+    <Canvas onCreated={fastShaders} camera={{ fov: FOV, position: [0, 4, 12], near: 0.1, far: 200 }} dpr={dpr} gl={{ antialias: true }}>
       <QualityGuard dpr={dpr} onLower={setDpr} onSample={showFps ? (fps, d) => setSample({ fps, dpr: d }) : undefined} />
       <color attach="background" args={["#0b1022"]} />
       <fog attach="fog" args={["#0b1022", 16, 48]} />

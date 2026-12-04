@@ -13,6 +13,7 @@ import type { Costume, SetId } from "../data";
 import type { SkitAction } from "../skitActions";
 import { ActSet, actFace, actPose, actProps, actShift } from "./skitActing";
 import { npcJoseonWear, npcModernLook, ROLE_OUTFIT } from "./skitCostume";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 인생 상황극 무대 (규칙서 §11) — 공개 방송 콩트 세트처럼 붉은 막 사이에 실사 사진 배경(세트 9종,
@@ -877,7 +878,7 @@ function Stage({ set, sceneKey, hero, npc, mood, act, lowDetail }: SkitStage3DPr
 
 export default function SkitStage3D(props: SkitStage3DProps) {
   return (
-    <Canvas shadows={!props.lowDetail} dpr={props.lowDetail ? [1, 1.5] : [1, 2]} gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 34, position: [0, 1.5, 6.3], near: 0.1, far: 60 }} style={{ touchAction: "pan-y" }}>
+    <Canvas onCreated={fastShaders} shadows={!props.lowDetail} dpr={props.lowDetail ? [1, 1.5] : [1, 2]} gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 34, position: [0, 1.5, 6.3], near: 0.1, far: 60 }} style={{ touchAction: "pan-y" }}>
       <color attach="background" args={["#120a10"]} />
       <Stage {...props} />
       <AdaptiveResolution max={props.lowDetail ? 1.5 : 2} />

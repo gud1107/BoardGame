@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { BACK_Y, BUTTON_R, HACK_Y, HOG_Y, HOUSE_R, NEAR_TEE_Y, RELEASE_Y, RING_4_R, RING_8_R, SHEET_HALF, STONE_R, TEE_Y, type Stone } from "../physics";
 import { viewStones, type LiveView } from "../live";
 import { SIDE_COLORS } from "../SheetCanvas";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 컬링 3D 중계 화면 — 실제 빙판 크기 그대로의 시트(하우스·호그 라인·티 라인),
@@ -184,7 +185,7 @@ function Scene(props: CurlingBroadcast3DProps) {
 export default function CurlingBroadcast3D(props: CurlingBroadcast3DProps) {
   const high = !props.lowDetail;
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.75] : [1, 1.25]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 45, position: [0, 6.2, 5.8], near: 0.05, far: 120 }} style={{ pointerEvents: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : [1, 1.25]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 45, position: [0, 6.2, 5.8], near: 0.05, far: 120 }} style={{ pointerEvents: "none" }}>
       <Scene {...props} />
     </Canvas>
   );

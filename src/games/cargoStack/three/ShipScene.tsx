@@ -7,6 +7,7 @@ import { COLS, TIERS, type Forecast, type Placed } from "../engine";
 import type { DisplayCrate, Frame } from "../anim";
 import type { Ghost } from "../Ship2D";
 import { seatColor, seatMark } from "../labels";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 화물선 쌓기 3D view (rulebook §10). Display + column picking only — the
@@ -349,7 +350,7 @@ export default function ShipScene(props: SceneProps) {
   const high = props.quality !== "low";
   const f = props.forecast;
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 38, position: [0, 7, 16], near: 0.1, far: 200 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 38, position: [0, 7, 16], near: 0.1, far: 200 }} style={{ touchAction: "none" }}>
       <color attach="background" args={[SKY[f]]} />
       <fog attach="fog" args={[SKY[f], 28, 80]} />
       <CameraRig />

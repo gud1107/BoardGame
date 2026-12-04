@@ -12,6 +12,7 @@ import type { SnapBuffer } from "../net";
 import type { MatchState, PlayerState } from "../sim";
 import { FxLayer, sectorPoint, type FxItem } from "./Fx";
 import Skater, { type SkaterFrame, type SkaterMode } from "./Skater";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 살얼음 파티 3D 무대 (룰북 §11): 달밤의 얼어붙은 호수. 육각 얼음 칸(인스턴스) + 금 무늬 두 단계,
@@ -809,7 +810,7 @@ export default function LakeScene({ shared, names, seatCount, quality, fx, onFps
   const rings = shared.current.buf.latest()?.rings ?? 5;
   const r = lakeGeo(rings).radius;
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       shadows={high}
       dpr={high ? [1, 1.75] : [1, 1.5]}
       gl={{ antialias: high, powerPreference: "high-performance" }}

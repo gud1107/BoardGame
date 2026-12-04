@@ -13,6 +13,7 @@ import { bombOf, isUnderdog, type MatchState, type PlayerState, type Toy } from 
 import { FxLayer, type FxItem } from "./Fx";
 import Runner, { type RunnerFrame, type RunnerMode } from "./Runner";
 import ToyModel from "./ToyModel";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 만지면 내 꺼! 3D 무대 (룰북 §11): 문 닫기 직전 장난감 백화점의 둥근 중앙 홀. 체크무늬 바닥 + 낮은 담,
@@ -605,7 +606,7 @@ export default function HallScene({ shared, names, seatCount, stands, quality, f
   const geo = hallFor(seatCount);
   const r = geo.radius;
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 18, 16], near: 0.1, far: 300 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 18, 16], near: 0.1, far: 300 }} style={{ touchAction: "none" }}>
       <color attach="background" args={["#1e1530"]} />
       <fog attach="fog" args={["#1e1530", 30, 70]} />
       <hemisphereLight args={["#fff1f9", "#6b4f8a", 0.95]} />

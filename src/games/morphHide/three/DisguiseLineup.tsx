@@ -5,6 +5,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import type * as THREE from "three";
 import { disguise } from "../data";
 import { FigCtx, FormModel, castKeyFor } from "./World3D";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 라운드·게임이 끝났을 때 숨는 사람들이 "무엇으로 어떤 자세로" 숨어 있었는지 작게 보여 주는 진열대.
@@ -64,7 +65,10 @@ export default function DisguiseLineup({ items, seed, round }: { items: LineupIt
   const colRef = useRef(2);
   const n = Math.max(1, items.length);
   return (
-    <Canvas orthographic dpr={[1, 1.5]} camera={{ position: [0, 2.2, 8], zoom: 40 }} style={{ pointerEvents: "none" }} onCreated={({ camera }) => camera.lookAt(0, 0.9, 0)}>
+    <Canvas orthographic dpr={[1, 1.5]} camera={{ position: [0, 2.2, 8], zoom: 40 }} style={{ pointerEvents: "none" }} onCreated={(s) => {
+        fastShaders(s);
+        s.camera.lookAt(0, 0.9, 0);
+      }}>
       <FigCtx.Provider value={{ seed, round, low: true }}>
         <hemisphereLight args={["#dbe4ff", "#3a2a1a", 1.4]} />
         <directionalLight position={[3, 6, 5]} intensity={1.1} />

@@ -13,6 +13,7 @@ import { PILLAR, SEAT_COLORS, type ClueSpec, type FigureSpec, type P3 } from "..
 import { ladderHop, nearestFlash, nearestTarget, roomOf, stepWalk, WALK_SPEED, type WalkInput, type WalkNear, type WalkPos, type WalkSpec } from "../walk";
 import HouseFigure, { type Drive } from "./HouseFigure";
 import Prop from "./Props";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 한밤의 숨바꼭질 저택 — 앞벽을 걷어낸 인형의 집 단면. 1층(창고·현관·거실·욕실·부엌),
@@ -659,7 +660,7 @@ function SceneContents(props: HouseScene3DProps) {
 
 export default function HouseScene3D(props: HouseScene3DProps) {
   return (
-    <Canvas dpr={props.lowDetail ? [1, 1.5] : [1, 2]} gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 40, position: [-2, 10, 22], near: 0.1, far: 120 }} style={{ touchAction: "pan-y" }}>
+    <Canvas onCreated={fastShaders} dpr={props.lowDetail ? [1, 1.5] : [1, 2]} gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 40, position: [-2, 10, 22], near: 0.1, far: 120 }} style={{ touchAction: "pan-y" }}>
       <SceneContents {...props} />
     </Canvas>
   );

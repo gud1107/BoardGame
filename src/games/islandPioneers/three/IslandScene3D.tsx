@@ -6,6 +6,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { BOARD, cellX, cellY, CENTER, type Placed, type Settler } from "../engine";
 import { quadTerrain, resourceDir } from "../tiles";
 import { SEAT_COLORS, TERRAIN_FILL } from "../TileArt";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 섬 개척자 3D — the island as it grows out of a tropical sea: each tile is a
@@ -239,7 +240,7 @@ export default function IslandScene3D({ board, settlers, ghost, flashCells, last
         yawRef.current = drag.current.yaw - (e.clientX - drag.current.x) * 0.01;
       }}
     >
-      <Canvas shadows={high} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high }} camera={{ fov: 42, position: [0, 8, 6], near: 0.1, far: 120 }}>
+      <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high }} camera={{ fov: 42, position: [0, 8, 6], near: 0.1, far: 120 }}>
         <color attach="background" args={["#7dd3fc"]} />
         <fog attach="fog" args={["#7dd3fc", 14, 40]} />
         <hemisphereLight args={["#fef9c3", "#0e7490", 0.75]} />

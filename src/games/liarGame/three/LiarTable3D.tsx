@@ -10,6 +10,7 @@ import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacte
 import ScreenSprite from "@/games/shared/three/ScreenSprite";
 import SpeechBubble from "@/games/shared/three/SpeechBubble";
 import { labelTexture, polar, seatAngle, type BubbleStyle } from "@/games/shared/three/tableKit";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 라이어를 찾아라 3D 방 — 매달린 전등 아래 둥근 테이블에 둘러앉은 사람들.
@@ -288,7 +289,7 @@ function SceneContents(props: LiarTable3DProps) {
 export default function LiarTable3D(props: LiarTable3DProps) {
   const high = !props.lowDetail;
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       shadows={high}
       dpr={high ? [1, 1.75] : [1, 1.25]}
       gl={{ antialias: high, powerPreference: "high-performance" }}

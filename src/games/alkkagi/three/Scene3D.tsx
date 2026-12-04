@@ -8,6 +8,7 @@ import { EDGE, firstContact, slideDistance, speedForPower } from "../physics";
 import { FLOOR_DROP, stoneHalfHeight, type ReplayEvent, type ReplayPlayer } from "../replay";
 import { floorTexture, gobanSideTexture, gobanTopTexture, goldMaterial, stoneMaterial } from "./materials";
 import { ImpactFx } from "./impactFx";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 알까기 대전 3D 무대 (rulebook §13). Display + input only — the replay
@@ -590,7 +591,7 @@ function FpsProbe({ onFps }: { onFps?: (fps: number) => void }) {
 export default function Scene3D(props: SceneProps) {
   const high = props.quality === "high";
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 20, 16], near: 0.1, far: 160 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 20, 16], near: 0.1, far: 160 }} style={{ touchAction: "none" }}>
       <color attach="background" args={["#1a120b"]} />
       <fog attach="fog" args={["#1a120b", 40, 95]} />
       <hemisphereLight args={["#fff0d8", "#2a1a0e", 0.6]} />

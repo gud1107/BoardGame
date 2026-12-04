@@ -13,6 +13,7 @@ import { COL_SHORT, COLS, ROWS, SEAT_COLORS, SEAT_GLYPHS } from "../data";
 import { beatClock, proctorOf, subjectOf, suspicionOf, type AidKind, type BeatRecord, type GameState, type PeriodResult, type Seat, type StudentMove, type Watch } from "../engine";
 import { resolveLook } from "@/lib/character/avatar";
 import { inUniform } from "./uniform";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 제1교시 부정행위 3D — 시험장 교실(boardGameRule/제1교시부정행위). 3분단 × 2줄 책상에 교복 입은 VRM
@@ -1127,7 +1128,7 @@ export default function CheatExamClassroom3D(props: Classroom3DProps) {
     return () => window.clearInterval(id);
   }, [beats, replayKey]);
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       shadows={!props.lowDetail}
       dpr={props.lowDetail ? [1, 1.5] : [1, 2]}
       gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }}

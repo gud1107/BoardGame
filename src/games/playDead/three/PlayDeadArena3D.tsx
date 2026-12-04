@@ -10,6 +10,7 @@ import { labelTexture } from "@/games/shared/three/tableKit";
 import Battlefield, { fieldPos } from "./Battlefield";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import VrmFighter, { fallSide, LYING_POSES, type FighterPose } from "./VrmFighter";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 죽은척 대작전 전장 — 포연 속 진흙 들판에 엎드린 VRM 병사들. 보드(2D UI)가 시각마다 각 자리의
@@ -441,7 +442,7 @@ function PickRing({ picked }: { picked: boolean }) {
 
 export default function PlayDeadArena3D(props: PlayDeadArena3DProps) {
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       dpr={props.lowDetail ? [1, 1.5] : [1, 2]}
       gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }}
       camera={{ fov: 42, position: [0, 4, 7], near: 0.1, far: 90 }}

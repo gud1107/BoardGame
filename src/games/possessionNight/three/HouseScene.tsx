@@ -12,6 +12,7 @@ import { BRAZIER, CELL, CELLS, COLS, CONTAINERS, FURNITURE, KIND, LANTERNS, ROOM
 import { ghostKnown, type SnapBuffer } from "../net";
 import { isCurse, type MatchState } from "../sim";
 import { ceilingTexture, floorTexture, groundTexture, labelTexture, nameTexture, wallTexture, wardrobeTexture } from "./textures";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 빙의의 밤 3D 무대 (룰북 §10): 1인칭. 달빛 마당을 ㅁ자 고택이 두르고, 방마다 꺼진 등잔이 하나씩 있다.
@@ -909,7 +910,7 @@ function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
 export default function HouseScene({ shared, names, seatCount, ghostSeat, quality, onFps }: { shared: MutableRefObject<SceneShared>; names: Record<number, string>; seatCount: number; ghostSeat: number; quality: Quality; onFps?: (fps: number) => void }) {
   const high = quality === "high";
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.5] : [0.75, 1]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 72, near: 0.06, far: 120, position: [BRAZIER.x, EYE, BRAZIER.z + 4] }} style={{ touchAction: "none", background: "#000" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.5] : [0.75, 1]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 72, near: 0.06, far: 120, position: [BRAZIER.x, EYE, BRAZIER.z + 4] }} style={{ touchAction: "none", background: "#000" }}>
       <color attach="background" args={["#05070d"]} />
       <fogExp2 attach="fog" args={["#030406", 0.055]} />
       <CameraRig shared={shared} />

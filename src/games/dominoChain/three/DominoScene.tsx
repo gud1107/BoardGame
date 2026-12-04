@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { colOf, DIRS, rowOf, sidesFor, type DominoState, type RoundResult } from "../engine";
 import { toppleAt, type CellAnim } from "../anim";
 import { SEAT_COLORS } from "../colors";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 도미노 연쇄 3D 무대 (rulebook §11). Display + cell picking only.
@@ -496,7 +497,7 @@ export default function DominoScene(props: DominoSceneProps) {
   const high = props.quality === "high";
   const side = sidesFor(props.state.playerCount)[Math.max(0, props.viewerSeat)] ?? 0;
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 14, 12], near: 0.1, far: 200 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 40, position: [0, 14, 12], near: 0.1, far: 200 }} style={{ touchAction: "none" }}>
       <color attach="background" args={["#1d1a26"]} />
       <fog attach="fog" args={["#1d1a26", 30, 80]} />
       <hemisphereLight args={["#fff6e5", "#2a2333", 0.7]} />

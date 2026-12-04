@@ -22,6 +22,7 @@ import type { Strike } from "../../hideAndSeek/three/HouseFigure";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { WEAPONS } from "../data";
 import { emoteLine } from "../emoteVoice";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /** 사람 VRM에 필요한 판 정보 (출연진 랜덤 얼굴은 시드·라운드·자리로 정해 모든 기기가 같다) */
 export const FigCtx = createContext({ seed: 0, round: 0, low: false });
@@ -1169,7 +1170,7 @@ function Scene(props: World3DProps) {
  */
 const World3D = memo(function World3D(props: World3DProps) {
   return (
-    <Canvas shadows={props.lowDetail ? false : "soft"} dpr={props.lowDetail ? [1, 1.25] : [1, 1.5]} gl={{ antialias: !!props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 62, position: [9, 4, 14], near: 0.08, far: 160 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={props.lowDetail ? false : "soft"} dpr={props.lowDetail ? [1, 1.25] : [1, 1.5]} gl={{ antialias: !!props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 62, position: [9, 4, 14], near: 0.08, far: 160 }} style={{ touchAction: "none" }}>
       <Scene {...props} />
     </Canvas>
   );

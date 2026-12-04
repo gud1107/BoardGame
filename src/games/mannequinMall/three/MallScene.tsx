@@ -12,6 +12,7 @@ import { CELL, CELLS, COLS, EXIT, FURNITURE, KIND, MANNEQUIN_CELLS, ROOM, ROOM_N
 import type { SnapBuffer } from "../net";
 import MannequinBody, { applyPose, emptyRig, type MannequinRig } from "./Mannequin";
 import { ceilingTexture, floorTexture, labelTexture, nameTexture, shelfTexture, shutterTexture, wallTexture } from "./textures";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 마네킹 백화점 3D 무대 (룰북 §10): 1인칭. 꺼진 매장을 내 손전등과 드문드문 남은 야간등으로 비춘다.
@@ -950,7 +951,7 @@ function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
 export default function MallScene({ shared, names, seatCount, quality, onFps }: { shared: MutableRefObject<SceneShared>; names: Record<number, string>; seatCount: number; quality: Quality; onFps?: (fps: number) => void }) {
   const high = quality === "high";
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.5] : [0.75, 1]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 72, near: 0.06, far: 80, position: [cellX(15), EYE, cellZ(18)] }} style={{ touchAction: "none", background: "#000" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.5] : [0.75, 1]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 72, near: 0.06, far: 80, position: [cellX(15), EYE, cellZ(18)] }} style={{ touchAction: "none", background: "#000" }}>
       <color attach="background" args={["#020203"]} />
       <fogExp2 attach="fog" args={["#020203", 0.06]} />
       <ambientLight intensity={0.06} color="#8fa3c2" />

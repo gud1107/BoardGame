@@ -7,6 +7,7 @@ import { disguise } from "../data";
 import { Cat, Dog, Humanoid, Vacuum } from "./Figures";
 import Thing from "./Things";
 import VrmFigure, { castLook } from "./VrmFigure";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 변신 카드 3장의 움직임 미리보기 — 캔버스 하나에 세 모델을 나란히.
@@ -66,7 +67,10 @@ function Mover({ id, x }: { id: string; x: number }) {
 export default function PickPreview({ ids }: { ids: string[] }) {
   const xs = ids.length === 3 ? [-2.3, 0, 2.3] : ids.map((_, i) => (i - (ids.length - 1) / 2) * 2.3);
   return (
-    <Canvas dpr={[1, 1.5]} camera={{ fov: 32, position: [0, 2.4, 7.4] }} style={{ pointerEvents: "none" }} onCreated={({ camera }) => camera.lookAt(0, 0.2, 0)}>
+    <Canvas dpr={[1, 1.5]} camera={{ fov: 32, position: [0, 2.4, 7.4] }} style={{ pointerEvents: "none" }} onCreated={(s) => {
+        fastShaders(s);
+        s.camera.lookAt(0, 0.2, 0);
+      }}>
       <hemisphereLight args={["#dbe4ff", "#3a2a1a", 1.3]} />
       <directionalLight position={[3, 6, 5]} intensity={1.1} />
       <group position={[0, -0.6, 0]} rotation-x={0.05}>

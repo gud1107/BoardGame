@@ -12,6 +12,7 @@ import type { SnapBuffer } from "../net";
 import { layoutOf, type Box, type MatchState, type PlayerState } from "../sim";
 import { FxLayer, type FxItem } from "./Fx";
 import Worker, { type WorkerFrame, type WorkerMode } from "./Worker";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 택배 대란 3D 창고 (룰북 §11): 콘크리트 바닥 + 노란 안전선, 벽, 윗벽 상하차 칸(롤업 문틀 + 목적지 색 트럭이 후진해
@@ -890,7 +891,7 @@ export default function WarehouseScene({ shared, names, seatCount, quality, fx, 
   const high = quality === "high";
   const L = layoutOf({ seatCount });
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 18, 16], near: 0.1, far: 300 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 18, 16], near: 0.1, far: 300 }} style={{ touchAction: "none" }}>
       <color attach="background" args={["#1c1f26"]} />
       <fog attach="fog" args={["#1c1f26", 34, 80]} />
       <Lights shared={shared} L={L} high={high} />

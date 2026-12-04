@@ -34,6 +34,27 @@ describe("FpsWindow", () => {
     const after = run(w, 60, 2, 3.3);
     expect(after[0][1]).toBeGreaterThan(55);
   });
+
+  it("doesn't read a table that is still loading models as a slow device", () => {
+    const w = new FpsWindow(1, 1.2);
+    run(w, 60, 1);
+    // 60 fps, but every ~0.4 s a freshly arrived model's first draw hitches for 300 ms
+    const readings: number[] = [];
+    let t = 1;
+    for (let i = 1; i <= 400; i++) {
+      const dt = i % 24 === 0 ? 0.3 : 1 / 60;
+      t += dt;
+      const r = w.tick(t, dt);
+      if (r !== null) readings.push(r);
+    }
+    expect(readings.length).toBeGreaterThan(0);
+    for (const r of readings) expect(r).toBeGreaterThan(55);
+  });
+
+  it("still reads a steadily slow device as slow", () => {
+    const readings = run(new FpsWindow(), 18, 4);
+    expect(readings[0][1]).toBeCloseTo(18, 0);
+  });
 });
 
 describe("nextDpr", () => {

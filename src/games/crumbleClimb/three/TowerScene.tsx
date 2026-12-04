@@ -13,6 +13,7 @@ import { followSeat, type SceneShared } from "../view";
 import type { MatchState, PlayerState } from "../sim";
 import { FxLayer, type FxItem } from "./Fx";
 import Climber, { type ClimberFrame, type ClimberMode } from "./Climber";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 무너지는 탑 오르기 3D 무대 (룰북 §11): 노을 하늘 구름 바다 위에 솟은 돌기둥 탑. 둘레를 나선으로 도는
@@ -1260,7 +1261,7 @@ function TowerLayer({ shared, quality }: { shared: MutableRefObject<SceneShared>
 export default function TowerScene({ shared, names, seatCount, quality, fx, onFps }: TowerSceneProps) {
   const high = quality === "high";
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 52, position: [0, 4, 12], near: 0.1, far: 400 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 52, position: [0, 4, 12], near: 0.1, far: 400 }} style={{ touchAction: "none" }}>
       <fog attach="fog" args={["#f0c3a6", 38, 140]} />
       <Sky />
       <CloudSea quality={quality} />

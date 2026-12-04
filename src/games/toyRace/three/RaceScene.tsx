@@ -12,6 +12,7 @@ import { BRIDGE_H, pointAt, trackFor, trainProgress, trainState, type Prop, type
 import { flagsOf, poseOf, type SceneShared } from "../view";
 import ToyCar, { type CarFrame } from "./Car";
 import { FxLayer, type FxItem } from "./Fx";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 장난감 방 레이스 3D 무대 (룰북 §11): 거인 시점의 방 바닥(마루·타일·카펫) 위 놀이 매트 도로와 러그,
@@ -1155,7 +1156,7 @@ export default function RaceScene({ shared, names, seatCount, track, quality, fx
   const t = trackFor(track);
   const R = Math.max(t.room.hx, t.room.hz);
   return (
-    <Canvas shadows={high} dpr={high ? [1, 1.75] : [1, 1.4]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 64, position: [0, 6, 10], near: 0.1, far: 400 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : [1, 1.4]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 64, position: [0, 6, 10], near: 0.1, far: 400 }} style={{ touchAction: "none" }}>
       <color attach="background" args={["#fef3c7"]} />
       <fog attach="fog" args={["#fef3c7", 70, 190]} />
       <hemisphereLight args={["#fff7ed", "#a8a29e", 0.9]} />

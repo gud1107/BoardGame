@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { BoardToken, GemColor } from "../engine";
 import { GEM_PALETTE, SHAPES } from "../DuelToken";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 3D gems only — a transparent canvas laid exactly over the flat 2D gem
@@ -213,7 +214,7 @@ function Scene(props: GemLayer3DProps) {
 export default function GemLayer3D(props: GemLayer3DProps) {
   const high = !props.lowDetail;
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       orthographic
       flat
       dpr={high ? [1, 2] : [1, 1.5]}

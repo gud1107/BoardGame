@@ -10,10 +10,18 @@
 /** A single frame this long is a stall (shader compile, env-map bake, tab switch), not steady load. */
 const STALL = 0.5;
 
+/**
+ * The reading is 1 / the window's median frame time, not frames ÷ seconds: while a table opens,
+ * models keep arriving and each one's first draw is a 100–700 ms hitch (shader link, texture
+ * upload). Counted as an average those read as a 10–20 fps device on a fast desktop and threw
+ * away post-processing / resolution for good — and dropping post-processing recompiles every
+ * material, the biggest hitch of all. A device that is really slow is slow on the median frame.
+ */
 export class FpsWindow {
   private start = -1;
   private winStart = -1;
   private frames = 0;
+  private deltas: number[] = [];
 
   /** `warm` s ignored after the first frame (and after `reset`), then `span` s per reading. */
   constructor(
@@ -29,15 +37,20 @@ export class FpsWindow {
       // a stall says nothing about how expensive a frame is — start the window over
       this.winStart = now;
       this.frames = 0;
+      this.deltas.length = 0;
       return null;
     }
     this.frames++;
+    this.deltas.push(delta);
     const elapsed = now - this.winStart;
     if (elapsed < this.span || this.frames < 3) return null;
-    const fps = this.frames / elapsed;
+    const d = this.deltas.sort((a, b) => a - b);
+    const mid = d.length >> 1;
+    const median = d.length % 2 ? d[mid] : (d[mid - 1] + d[mid]) / 2;
     this.winStart = now;
     this.frames = 0;
-    return fps;
+    this.deltas.length = 0;
+    return median > 0 ? 1 / median : this.frames / elapsed;
   }
 
   /** After a quality change the next frames are atypical (realloc, recompile): warm up again. */
@@ -46,6 +59,7 @@ export class FpsWindow {
     this.warm = warm;
     this.winStart = -1;
     this.frames = 0;
+    this.deltas.length = 0;
   }
 }
 

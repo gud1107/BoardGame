@@ -24,6 +24,7 @@ import { clamp01, easeInOut, easeOut } from "@/games/shared/three/tableKit";
 import { resolveLook, type PersonLook } from "@/games/shared/three/SeatedPerson";
 import VrmBody, { BODY, addCrouch, addWalk } from "@/games/shared/three/VrmBody";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 시티 체이스 입체 도시 (2026-10-23 개편) — 2D `CityMap`과 같은 props.
@@ -1440,7 +1441,7 @@ export default function CityMap3D(props: CityMapProps & { lowDetail: boolean; al
   const high = !props.lowDetail;
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[min(92vw,620px)] overflow-hidden rounded-3xl ring-1 ring-white/10">
-      <Canvas
+      <Canvas onCreated={fastShaders}
         shadows={high}
         dpr={high ? [1, 1.75] : [1, 1.25]}
         gl={{ antialias: high, powerPreference: "high-performance" }}

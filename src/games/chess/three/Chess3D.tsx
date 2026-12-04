@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { MoveRecord } from "../engine";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * 체스 3D 판 (rulebook §16, §17) — display + click input only. ChessBoard
@@ -764,7 +765,7 @@ function Scene(props: Chess3DProps) {
 export default function Chess3D(props: Chess3DProps) {
   const high = props.quality === "high";
   return (
-    <Canvas
+    <Canvas onCreated={fastShaders}
       shadows={high ? "soft" : false}
       dpr={high ? [1, 1.75] : [1, 1.25]}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMappingExposure: 0.95 }}

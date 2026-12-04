@@ -20,6 +20,7 @@ export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGa
   "2026-12-05": {
     "trick-shot": "🔫 트릭샷 쇼 — 그림으로 새로 그린 6개 맵 배경·총, 실제 권총 소리, 한눈에 보이는 탄창",
     "cheat-exam": "📝 제1교시 부정행위 — 수능급 5지선다, 훔쳐봐서 답을 적는 커닝 도구 4종, 👁 감독관의 눈",
+    common: "⚡ 3D 게임 첫 시작 렉 줄이기 — 캐릭터를 미리 준비해 두고 등장, 첫 화면 멈춤·로딩 중 화질 전환 멈춤 해결",
   },
   "2026-12-03": {
     "strange-corridor": "🚪 이상한 복도 — 실제 건물 맵 4종·변신 숨바꼭질식 움직임, 손가락 ✔ 체크 연출과 모든 동작 효과음",

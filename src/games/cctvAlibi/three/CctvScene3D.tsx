@@ -12,6 +12,7 @@ import HouseFigure from "@/games/hideAndSeek/three/HouseFigure";
 import Prop from "@/games/hideAndSeek/three/Props";
 import type { PropKind } from "@/games/hideAndSeek/house";
 import { ROOMS, ROOM_COUNT, SEAT_COLORS, SEAT_GLYPHS, VAULT, hasStairs } from "../data";
+import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
  * CCTV 알리바이 — 지붕을 걷어낸 저택 한 층(3×3 방)을 감시 카메라처럼 위에서 내려다본다 (규칙서 §2).
@@ -311,7 +312,7 @@ function SceneContents(props: CctvScene3DProps) {
 
 export default function CctvScene3D(props: CctvScene3DProps) {
   return (
-    <Canvas dpr={props.lowDetail ? [1, 1.5] : [1, 2]} gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 38, position: [0, 17, 15], near: 0.1, far: 140 }} style={{ touchAction: "pan-y" }}>
+    <Canvas onCreated={fastShaders} dpr={props.lowDetail ? [1, 1.5] : [1, 2]} gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 38, position: [0, 17, 15], near: 0.1, far: 140 }} style={{ touchAction: "pan-y" }}>
       <SceneContents {...props} />
     </Canvas>
   );
