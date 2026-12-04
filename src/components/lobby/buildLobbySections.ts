@@ -16,6 +16,8 @@ export interface LobbySection {
   description: string;
   accent: string;
   games: GameMeta[];
+  /** Highlight strip (🔥 인기 / 🆕 신작): bigger cards in a swipeable rail. */
+  featured?: boolean;
 }
 
 /** How many games the 🔥 popular strip lists (it's a highlight, not a partition). */
@@ -50,6 +52,7 @@ export function buildLobbySections(
       description: "다른 플레이어들이 가장 많이 시작한 게임",
       accent: "#fb923c",
       games: popular,
+      featured: true,
     });
   }
 
@@ -62,6 +65,7 @@ export function buildLobbySections(
       description: "최근 추가된 따끈따끈한 게임",
       accent: "#34d399",
       games: fresh,
+      featured: true,
     });
   }
 

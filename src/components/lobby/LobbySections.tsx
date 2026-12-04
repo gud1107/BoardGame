@@ -116,24 +116,103 @@ function Section({
         </div>
       </header>
 
-      <div className={`${spec.grid} ${expanded ? "" : spec.collapsed}`}>
-        {section.games.map((game) => (
-          <div key={game.id} className="min-w-0">
-            {renderCard(game)}
-          </div>
-        ))}
-      </div>
+      {section.featured && !expanded ? (
+        <FeaturedRail section={section} layout={layout} renderCard={renderCard} />
+      ) : (
+        <div className={`${spec.grid} ${expanded ? "" : spec.collapsed}`}>
+          {section.games.map((game) => (
+            <div key={game.id} className="min-w-0">
+              {renderCard(game)}
+            </div>
+          ))}
+        </div>
+      )}
 
       <button
         type="button"
         onClick={toggle}
         aria-expanded={expanded}
         className={`mx-auto mt-4 flex w-full items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-6 py-2.5 text-sm font-semibold text-white/80 transition hover:border-white/25 hover:bg-white/[0.06] hover:text-white sm:w-fit light:border-slate-200 light:bg-white light:text-slate-700 light:hover:border-slate-300 ${
-          expanded ? "" : spec.moreHidden(count)
+          expanded ? "" : section.featured ? (count > 3 ? "" : "hidden") : spec.moreHidden(count)
         }`}
       >
         {expanded ? "▴ 접기" : `▾ ${section.title} ${count}개 모두 보기`}
       </button>
     </section>
+  );
+}
+
+/**
+ * Card widths for the 🔥/🆕 highlight rail — each a step bigger than the
+ * same layout's regular grid column, with the next card peeking in so the
+ * row reads as swipeable.
+ */
+const RAIL_CARD = {
+  hub: "w-[62%] sm:w-[44%] md:w-[38%] lg:w-[30%]",
+  dashboard: "w-[26%] 2xl:w-[21.5%]",
+} as const;
+
+/**
+ * 2026-12-05: the 인기 / 신작 highlight sections render as one row of bigger
+ * swipeable cards instead of the regular two-row grid, so they stand out
+ * from the genre sections below (which still use the grid). "모두 보기"
+ * swaps the rail for the full grid.
+ */
+function FeaturedRail({
+  section,
+  layout,
+  renderCard,
+}: {
+  section: LobbySection;
+  layout: keyof typeof LAYOUTS;
+  renderCard: (game: GameMeta) => React.ReactNode;
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+
+  const onScroll = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    setEdges({
+      start: el.scrollLeft <= 4,
+      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4,
+    });
+  };
+  const page = (dir: -1 | 1) => {
+    const el = trackRef.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: "smooth" });
+  };
+
+  return (
+    <div className="relative">
+      <div
+        ref={trackRef}
+        onScroll={onScroll}
+        className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-1 sm:gap-4"
+      >
+        {section.games.map((game) => (
+          <div key={game.id} className={`min-w-0 shrink-0 snap-start ${RAIL_CARD[layout]}`}>
+            {renderCard(game)}
+          </div>
+        ))}
+      </div>
+      {/* ‹ › for mouse users; touch just swipes. */}
+      {([
+        ["이전", "‹", -1, edges.start, "left-2"],
+        ["다음", "›", 1, edges.end, "right-2"],
+      ] as const).map(([label, glyph, dir, atEdge, side]) => (
+        <button
+          key={label}
+          type="button"
+          aria-label={`${section.title} ${label}`}
+          onClick={() => page(dir)}
+          className={`absolute top-1/2 ${side} z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 pb-0.5 text-2xl leading-none text-white/90 shadow-lg ring-1 ring-white/20 backdrop-blur transition hover:bg-black/80 hover:text-white active:scale-95 [@media(hover:hover)]:flex ${
+            atEdge ? "pointer-events-none !opacity-0" : ""
+          }`}
+        >
+          {glyph}
+        </button>
+      ))}
+    </div>
   );
 }

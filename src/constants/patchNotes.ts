@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.243.1",
+    releaseDate: "2026-12-05",
+    title: "🔥 인기·🆕 신작 게임을 큰 카드로",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🔥 지금 인기 있는 게임·🆕 새로 나온 게임이 큰 카드 한 줄로 보여요 — 옆으로 넘겨 보고, 'N개 모두 보기'로 전체 목록을 펼쳐요" },
+    ],
+  },
+  {
     version: "v1.243.0",
     releaseDate: "2026-12-03",
     title: "📶 잠깐 끊겨도 바로 AI로 바뀌지 않아요",
