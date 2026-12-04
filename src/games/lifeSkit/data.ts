@@ -765,3 +765,22 @@ const IDOL: RoleDef = {
 
 export const ROLES: RoleDef[] = [NOBI, YANGBAN, KING, CHAEBOL, DIRT, WORKER, CEO, parent("son"), parent("daughter"), IDOL];
 export const ROLE_BY_ID: Record<string, RoleDef> = Object.fromEntries(ROLES.map((r) => [r.id, r]));
+
+/**
+ * 무대 위 주인공은 플레이어의 프로필 캐릭터가 아니라 배역 그 사람이다 — 성별과 목소리 높이.
+ * 대본에 맞춘다: 돌쇠·도련님·임금은 남자, 재벌 3세는 '형제의 난'의 둘째 아들, 아들 키우기=아빠,
+ * 딸 키우기=엄마, 아이돌 연습생은 걸그룹 연습생. 회사원·CEO는 대본상 성별이 없어 남녀 배역 수를 맞췄다.
+ * pitch는 TTS 기본 1 근처(0.9~1.15)만 쓴다 — 크게 벗어나면 발음이 뭉개진다.
+ */
+export const ROLE_CAST: Record<string, { g: "f" | "m"; pitch: number }> = {
+  nobi: { g: "m", pitch: 1.0 },
+  yangban: { g: "m", pitch: 1.06 },
+  king: { g: "m", pitch: 0.9 },
+  chaebol: { g: "m", pitch: 1.02 },
+  dirt: { g: "m", pitch: 1.04 },
+  worker: { g: "f", pitch: 1.04 },
+  ceo: { g: "f", pitch: 0.98 },
+  "parent-son": { g: "m", pitch: 0.95 },
+  "parent-daughter": { g: "f", pitch: 1.02 },
+  idol: { g: "f", pitch: 1.15 },
+};

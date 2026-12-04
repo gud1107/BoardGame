@@ -4,12 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { characterVoice, speakLineAs } from "@/lib/audio/characterVoice";
-import { seatVoice } from "@/lib/audio/seatVoice";
+import { speakLineAs } from "@/lib/audio/characterVoice";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { resolveLook } from "@/lib/character/avatar";
-import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
-import { ROLES, ROLE_BY_ID, SCENE_COUNT, STATS, TRAITS, type Fx, type RoleDef, type SetId } from "./data";
+import { ROLES, ROLE_BY_ID, ROLE_CAST, SCENE_COUNT, STATS, TRAITS, type Fx, type RoleDef, type SetId } from "./data";
 import {
   choicesFor,
   clapsOf,
@@ -27,10 +25,30 @@ import {
 } from "./engine";
 import { getLifeSkitSound, lifeSkitCues, lifeSkitIntensity } from "./lifeSkitSound";
 import RulebookModal from "./RulebookModal";
-import { actionOf, spokenLine } from "./skitActions";
+import { actionOf, skitVoice, spokenLine, stageLine } from "./skitActions";
 import type { StageMood } from "./three/SkitStage3D";
 
 const SkitStage3D = dynamic(() => import("./three/SkitStage3D"), { ssr: false, loading: () => <Loading3D label="🎬 무대를 세우는 중…" /> });
+
+/** 대사가 나오는 동안 배경음악을 낮췄다가, 말이 끝나면 되돌린다(브라우저 TTS는 끝 알림이 기기마다 달라 직접 살핀다). */
+let duckTimer: number | null = null;
+function duckWhileSpeaking() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const suite = getLifeSkitSound();
+  suite.duck(true);
+  if (duckTimer !== null) window.clearInterval(duckTimer);
+  let quiet = 0;
+  duckTimer = window.setInterval(() => {
+    const busy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+    quiet = busy ? 0 : quiet + 1;
+    // 대기열에서 차례를 기다리는 대사도 있으니 0.6초 조용해야 끝으로 본다
+    if (quiet >= 3) {
+      suite.duck(false);
+      if (duckTimer !== null) window.clearInterval(duckTimer);
+      duckTimer = null;
+    }
+  }, 200);
+}
 
 const PANEL = "rounded-2xl border border-white/10 bg-white/[0.04] p-3 light:border-slate-200 light:bg-white light:shadow-sm";
 const SUB = "text-white/55 light:text-slate-500";
@@ -184,13 +202,16 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
   useSuiteBgm(getLifeSkitSound, state.phase !== "ended", lifeSkitIntensity(state));
   useSoundCues(state, getLifeSkitSound, classify);
 
-  const byName = useRoomCharacters((s) => s.byName);
   const seat = state.seats[focus];
   const role = seat.role ? ROLE_BY_ID[seat.role] : null;
   const sceneIdx = Math.min(state.scene, SCENE_COUNT - 1);
   const sc = role?.scenes[sceneIdx] ?? null;
   const log = seat.log[sceneIdx];
-  const heroLook = useMemo(() => resolveLook(focus, undefined, roomCharacterOf(byName, names[focus])), [focus, byName, names]);
+  // 주인공은 플레이어 프로필 캐릭터가 아니라 배역 그 사람(성별 포함) — 같은 배역은 늘 같은 얼굴
+  const cast = role ? ROLE_CAST[role.id] : undefined;
+  const heroSeedLook = role ? ROLES.indexOf(role) * 2 + (cast?.g === "f" ? 0 : 1) + 60 : focus;
+  const heroG = cast?.g ?? "m";
+  const heroLook = useMemo(() => resolveLook(heroSeedLook, undefined, { gender: heroG }), [heroSeedLook, heroG]);
 
   const total = phaseDurationMs(state);
   const left = total > 0 ? Math.max(0, Math.ceil((phaseStart + total - nowMs) / 1000)) : null;
@@ -211,7 +232,7 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
   const actKey = `${state.seed}:${sceneIdx}:${focus}`;
   const act = useMemo(() => (pickedLabel ? { action: actionOf(pickedLabel), key: actKey } : null), [pickedLabel, actKey]);
 
-  // 목소리: 장면이 열리면 상대역이 대사를, 공개되면 주인공이 고른 말·행동을 자기 캐릭터 목소리로
+  // 목소리: 장면이 열리면 상대역이, 공개되면 주인공(배역 성별·목소리)이 또박또박 — 말하는 동안 음악은 낮춘다
   const spoken = useRef("");
   const npcLine = state.phase === "choose" && sc ? sc.line : null;
   const npcG = sc?.npc.g ?? "f";
@@ -219,9 +240,12 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
     const key = npcLine ? `npc:${actKey}` : pickedLabel ? `hero:${actKey}` : "";
     if (!key || spoken.current === key) return;
     spoken.current = key;
-    if (npcLine) speakLineAs(characterVoice(npcSeed, undefined, npcG), npcLine, 1, true);
-    else if (pickedLabel) speakLineAs(seatVoice(focus, names[focus]), spokenLine(pickedLabel), 1, true);
-  }, [npcLine, pickedLabel, actKey, npcSeed, npcG, focus, names]);
+    const line = npcLine ? stageLine(npcLine) : spokenLine(pickedLabel!);
+    if (!line) return;
+    const voice = npcLine ? skitVoice(npcG, (npcG === "f" ? 1.08 : 0.96) + ((npcSeed % 5) - 2) * 0.02, npcSeed) : skitVoice(heroG, cast?.pitch ?? 1, heroSeedLook);
+    speakLineAs(voice, line, 1, true);
+    duckWhileSpeaking();
+  }, [npcLine, pickedLabel, actKey, npcSeed, npcG, heroG, cast?.pitch, heroSeedLook]);
 
   const rankings = state.phase === "ended" ? computeRankings(state) : [];
 

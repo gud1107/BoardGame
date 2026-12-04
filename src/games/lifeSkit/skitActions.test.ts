@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ROLES } from "./data";
-import { actionOf, spokenLine, type SkitAction } from "./skitActions";
+import { ROLE_CAST, ROLES } from "./data";
+import { actionOf, skitVoice, spokenLine, stageLine, type SkitAction } from "./skitActions";
 import { ROLE_OUTFIT } from "./three/skitCostume";
 
 const labels = ROLES.flatMap((r) => r.scenes.flatMap((s) => s.choices.flatMap((c) => [c.label, ...(c.swap ? [c.swap.label] : [])])));
@@ -35,6 +35,25 @@ describe("인생 상황극 연기 동작", () => {
   it("말할 대사는 따옴표 속만, 없으면 지문 그대로", () => {
     expect(spokenLine("\"마님, 이것은 가을의 정취이옵니다\"")).toBe("마님, 이것은 가을의 정취이옵니다");
     expect(spokenLine("'폐기 먹방' 채널을 연다")).toBe("폐기 먹방 채널을 연다");
+  });
+
+  it("읽을 대사에서 괄호 지문·긴 늘임·겹친 느낌표를 덜어 낸다", () => {
+    expect(stageLine("이거 사 줘어어어!!! (바닥에 눕는다)")).toBe("이거 사 줘어어!");
+    expect(stageLine("응애애애애!!!")).toBe("응애애!");
+    expect(stageLine("어머, 아직 선행 안 시켜요?")).toBe("어머, 아직 선행 안 시켜요?");
+  });
+
+  it("모든 배역에 성별·목소리가 있고, 목소리는 또박또박한 범위 안이다", () => {
+    for (const r of ROLES) {
+      const cast = ROLE_CAST[r.id];
+      expect(cast, r.id).toBeDefined();
+      const v = skitVoice(cast.g, cast.pitch, 0);
+      expect(v.volume).toBe(1);
+      expect(v.pitch).toBeGreaterThanOrEqual(0.85);
+      expect(v.pitch).toBeLessThanOrEqual(1.2);
+    }
+    expect(ROLE_CAST.king.g).toBe("m");
+    expect(ROLE_CAST.idol.g).toBe("f");
   });
 
   it("모든 배역에 신분 옷차림이 있다", () => {

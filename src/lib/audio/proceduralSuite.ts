@@ -332,7 +332,7 @@ export class ProceduralSuite {
     const sfxLevel = this.cfg.sfxLevel ?? 0.38 / 0.7;
     const bgmLevel = this.cfg.bgmLevel ?? 0.1 / 0.4;
     this.sfxBus.gain.setTargetAtTime(isSfxEffectivelyMuted(s) ? 0 : s.sfxVolume * sfxLevel, t, 0.02);
-    this.bgmBus.gain.setTargetAtTime(isBgmEffectivelyMuted(s) ? 0 : s.bgmVolume * bgmLevel, t, 0.1);
+    this.bgmBus.gain.setTargetAtTime(isBgmEffectivelyMuted(s) ? 0 : s.bgmVolume * bgmLevel * (this.ducked ? 0.3 : 1), t, this.ducked ? 0.08 : 0.4);
     this.syncBgm();
   }
 
@@ -468,6 +468,15 @@ export class ProceduralSuite {
     this.bgmWanted = wanted;
     if (wanted) this.ensure();
     this.syncBgm();
+  }
+
+  private ducked = false;
+
+  /** Lower the music while a voice line plays, so spoken dialogue sits on top of the score. */
+  duck(on: boolean) {
+    if (this.ducked === on) return;
+    this.ducked = on;
+    this.applySettings(this.settings());
   }
 
   /** Tracks with `level` ≤ this join the mix (e.g. 1 = final round, 2 = sudden death). */

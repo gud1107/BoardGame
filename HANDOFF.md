@@ -34,8 +34,8 @@
 |---|---|
 | `GAME_REGISTRY` 게임 | 100종 (준비중 0) |
 | Vitest 테스트 파일 (`src/**/*.test.ts`) | 244개 |
-| 최신 패치노트 | v1.243.0 |
-| 세션 기록 (`docs/sessions/`) | 87개 |
+| 최신 패치노트 | v1.244.0 |
+| 세션 기록 (`docs/sessions/`) | 88개 |
 | 주요 버전 | Next.js 16.2.12 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-05 [🎭 인생 상황극 배역 캐릭터 + 또렷한 목소리](./docs/sessions/2026-12/2026-12-05-life-skit.md)
 - 2026-12-04 [🗂️ HANDOFF 세션 파일 분리 + 루트 문서 정리 + 룰북 폴더 이름 바로잡기](./docs/sessions/2026-12/2026-12-04-handoff-restructure.md)
 - 2026-12-03 [📶 잠깐 끊김 → AI 대체 투표 8초 유예 + 부정행위 좌석 겹침](./docs/sessions/2026-12/2026-12-03-disconnect-grace.md)
 - 2026-12-03 [🎭 인생 상황극 신분 옷차림·화장 + 선택지 연기 + 목소리 + 실사 배경](./docs/sessions/2026-12/2026-12-03-life-skit.md)

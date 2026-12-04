@@ -93,5 +93,33 @@ export function actionOf(label: string): SkitAction {
 /** 배우가 소리 내어 말할 대사 — 따옴표 속 대사가 있으면 그것만, 없으면 지문을 1인칭 다짐처럼 그대로. */
 export function spokenLine(label: string): string {
   const q = label.match(/["“]([^"”]+)["”]/);
-  return (q ? q[1] : label).replace(/['‘’]/g, "").trim();
+  return stageLine(q ? q[1] : label);
+}
+
+/**
+ * 소리 내어 읽을 문장으로 다듬는다: 괄호 속 지문("(바닥에 눕는다)")은 연기지 대사가 아니라 빼고,
+ * 작은따옴표와 같은 글자의 긴 늘임("응애애애애", "!!!")은 TTS가 웅얼거리거나 끊기게 해서 줄인다.
+ */
+export function stageLine(line: string): string {
+  return line
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/['‘’]/g, "")
+    .replace(/(\p{L})\1{2,}/gu, "$1$1")
+    .replace(/([!?])[!?]+/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** 상황극 배우 목소리 — 성격 연기(웅얼거림·빠른 말·작은 소리) 없이 또박또박, 최대 음량, 조금 느리게. */
+export interface SkitVoice {
+  gender: "f" | "m";
+  persona: "focused";
+  pitch: number;
+  rate: number;
+  volume: number;
+  slot: number;
+}
+
+export function skitVoice(gender: "f" | "m", pitch: number, slot: number): SkitVoice {
+  return { gender, persona: "focused", pitch: Math.max(0.85, Math.min(1.2, pitch)), rate: 0.9, volume: 1, slot };
 }

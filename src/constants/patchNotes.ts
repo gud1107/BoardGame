@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.244.0",
+    releaseDate: "2026-12-05",
+    title: "🎭 인생 상황극 — 배역 그 사람이 또렷한 목소리로 말해요",
+    changes: [
+      { game: "life-skit", type: "IMPROVE", desc: "🧑‍🎤 무대 주인공이 내 프로필 캐릭터 대신 배역 그 사람으로 나와요 — 돌쇠·임금은 남자, 아이돌·딸 키우는 엄마는 여자" },
+      { game: "life-skit", type: "IMPROVE", desc: "🗣️ 대사를 또박또박 조금 천천히, 최대 음량으로 — 말하는 동안 배경음악은 낮추고 '(바닥에 눕는다)' 같은 괄호 지문은 읽지 않아요" },
+    ],
+  },
+  {
     version: "v1.243.1",
     releaseDate: "2026-12-05",
     title: "🔥 인기·🆕 신작 게임을 큰 카드로",
