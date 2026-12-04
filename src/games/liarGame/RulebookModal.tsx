@@ -5,7 +5,7 @@ import Overlay from "@/components/Overlay";
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500";
 const LIST = "list-disc space-y-1.5 pl-4 text-white/70 light:text-slate-600";
 
-/** 게임 중 📖 버튼 — 전체 룰북(boardGameRule/라이어게임/라이어게임.md)의 앱 적용판 요약. */
+/** 게임 중 📖 버튼 — 전체 룰북(boardGameRule/라이어를찾아라/라이어를찾아라.md)의 앱 적용판 요약. */
 export default function RulebookModal({ onClose }: { onClose: () => void }) {
   return (
     <Overlay title="📖 라이어를 찾아라 룰북" onClose={onClose} wide>

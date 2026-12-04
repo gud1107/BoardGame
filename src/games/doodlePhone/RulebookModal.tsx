@@ -8,7 +8,7 @@ import { THEME_CATEGORIES, THEME_CHOICE_COUNT, THEME_INFO } from "./themes";
 const box = "rounded-xl border border-white/10 bg-white/5 p-3 light:border-slate-200 light:bg-white light:shadow-sm";
 const h3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500";
 
-/** In-app summary of boardGameRule/갈틱폰/갈틱폰.md. Mode names and times come from modes.ts so they can't drift. */
+/** In-app summary of boardGameRule/그림전화기/그림전화기.md. Mode names and times come from modes.ts so they can't drift. */
 export default function DoodlePhoneRulebookModal({ onClose }: { onClose: () => void }) {
   return (
     <Overlay title="✏️ 그림 전화기 룰북" onClose={onClose} wide>

@@ -1,6 +1,6 @@
 /**
  * Pure "스플렌더" (Splendor) rules engine — no React, no I/O. Implements
- * boardGameRule/스플랜더.md: 2-4 players collect gem tokens to buy
+ * boardGameRule/스플렌더/스플렌더.md: 2-4 players collect gem tokens to buy
  * development cards, whose permanent color bonuses discount future
  * purchases (engine building), attract noble visits (+3pt, no token cost),
  * and race to 15 victory points. Exactly one of 4 actions per turn (take 3

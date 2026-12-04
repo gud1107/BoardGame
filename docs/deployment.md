@@ -3,8 +3,19 @@
 ## 1. 배포 플랫폼: Vercel
 
 - **프로덕션 URL**: https://board-game-tau-navy.vercel.app
-- **Vercel 프로젝트**: `board-game` (`.vercel/project.json`, `projectId: prj_mzCWxT3q4UHH8kL7qHPJElizgYMY`) — 저장소 클론 시 자동으로 링크되어 있어 별도 `vercel link` 없이 바로 `npx vercel deploy --prod` 가능.
-- **GitHub 저장소**: `gud1107/BoardGame` — Vercel의 Git 연동을 쓰면 `main` 브랜치 푸시마다 자동 배포되지만, 이 프로젝트는 지금까지 **로컬에서 `npx vercel deploy --prod`를 수동 실행**하는 방식으로 배포해왔다(자동 배포 훅 설정 여부는 Vercel 대시보드에서 별도 확인 필요).
+- **Vercel 프로젝트**: `board-game` (`.vercel/project.json`, `projectId: prj_mzCWxT3q4UHH8kL7qHPJElizgYMY`, 팀 `me-3871`).
+- **GitHub 저장소**: `gud1107/BoardGame` — Vercel Git 연동이 켜져 있어 **`git push origin main`이 성공하면 웹훅으로 운영 배포가 자동 시작**된다(보통 1~3분, alias `board-game-git-main-me-3871.vercel.app` + `board-game-tau-navy.vercel.app`).
+
+### 배포 프로토콜 (2026-09-08부터) — `vercel deploy --prod`를 수동으로 실행하지 말 것
+
+예전에는 로컬에서 `npx vercel deploy --prod`를 수동 실행해 배포했다. 그런데 여러 Claude Code 세션이 동시에 수동 CLI 배포를 반복하면서 빌드 큐에서 서로 경합했고, 대부분 `status: UNKNOWN`, `Builds: . [0ms]`로 몇 시간씩 멈췄다(2026-09-08 실측: `vc.js deploy` 프로세스 7개가 동시에 떠 있었고 다수가 17시간 넘게 `UNKNOWN`). `npx vercel ls` / `npx vercel rm <url> --yes`로 정리할 수는 있지만 근본 해결책은 아니다. 반면 웹훅 배포는 이 경합의 영향을 받지 않았다. 실측으로 커밋 `106096f` 푸시 5초 뒤 배포가 시작돼 ~1분 만에 `READY`가 됐다.
+
+배포 확인 방법(위에서부터 권장):
+1. `curl -s https://api.github.com/repos/gud1107/BoardGame/commits/<sha>/status`에서 `Vercel – board-game` 컨텍스트가 `success`인지 본다. 비인증 한도가 60회/시간이고 이 PC의 모든 세션이 같이 쓰므로 1분 간격으로 확인한다. `Vercel – deploy-memory-feast` 같은 다른 컨텍스트는 무시한다.
+2. `curl -s -o /dev/null -w "%{http_code}" https://board-game-tau-navy.vercel.app/`로 200을 확인하고, 몇 분 뒤 실제 화면에서 변경 사항을 확인한다.
+3. `npx vercel inspect <production-url>` — Vercel CLI 토큰(`~/AppData/Roaming/xdg.data/com.vercel.cli/auth.json`)이 만료돼 있으면 실패한다.
+
+푸시 후 몇 분이 지나도 배포가 시작되지 않을 때(웹훅 실패 등 드문 경우)만 `vercel deploy --prod`를 **한 번만** 시도한다. 길게 재시도하지 않는다.
 - **Framework Preset**: `Next.js` — `next.config.ts`가 있어 Vercel이 자동 인식한다. Build/Output/Install 커맨드는 전부 Next.js 기본값(`next build` / `.next` / `npm install`) 그대로 둔다.
 
 ### 새로 Import하는 경우 (아직 링크 안 된 새 환경)

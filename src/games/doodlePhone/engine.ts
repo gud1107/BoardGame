@@ -1,6 +1,6 @@
 /**
  * 그림 전화기 (갈틱폰 스타일 텔레스트레이션) — pure rules engine.
- * Rulebook: boardGameRule/갈틱폰/갈틱폰.md (§ numbers below refer to it).
+ * Rulebook: boardGameRule/그림전화기/그림전화기.md (§ numbers below refer to it).
  *
  * ## Why this reducer looks different from the turn-based games
  *

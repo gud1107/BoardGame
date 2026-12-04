@@ -2,7 +2,7 @@
  * Card + token data for "스플렌더 대결" (Splendor Duel). Pure data module —
  * no rules logic lives here, see engine.ts for that.
  *
- * boardGameRule/스플랜더 대결/스플랜더 대결.md documents the component
+ * boardGameRule/스플렌더 대결/스플렌더 대결.md documents the component
  * *counts* (67 development cards split 30/24/13 across levels 1/2/3, 4 royal
  * cards, 20 gems + 2 pearls + 3 gold) and the 5 card abilities, but — like
  * the base Splendor rulebook, see splendor/cards.ts's header — it has no

@@ -21,7 +21,7 @@ export const TRIBES_PER_GAME = 7;
 
 /**
  * 여관 난투 — 하스스톤 전장·롤토체스 계열 오토배틀러. 순수 리듀서(ARCHITECTURE.md §1).
- * 룰북: boardGameRule/여관난투/여관난투.md, 설계: docs/auto-battler-spec.md
+ * 룰북: boardGameRule/여관난투/여관난투.md, 설계: docs/games/tavern-brawl-auto-battler-spec.md
  *
  * 흐름: heroPick → [shop(동시) → combat(자동, 재생)] × N → ended
  *

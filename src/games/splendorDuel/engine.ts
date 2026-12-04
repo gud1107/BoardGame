@@ -1,6 +1,6 @@
 /**
  * Pure "스플렌더 대결" (Splendor Duel) rules engine — no React, no I/O.
- * Implements boardGameRule/스플랜더 대결/스플랜더 대결.md: a 2-player-only
+ * Implements boardGameRule/스플렌더 대결/스플렌더 대결.md: a 2-player-only
  * Splendor variant where tokens are drafted from a 5×5 board in contiguous
  * lines instead of from a supply, 3 privilege scrolls move between the table
  * and the players, cards carry crowns and abilities, and the game ends the

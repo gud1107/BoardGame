@@ -1,6 +1,6 @@
 /**
  * Pure "랫어탯캣 (Rat-a-Tat Cat)" rules engine — no React, no I/O. Implements
- * the 2-6 player single-round ruleset from `boardGameRule/렛어텟켓/렛어텟켓.md`:
+ * the 2-6 player single-round ruleset from `boardGameRule/랫어탯캣/랫어탯캣.md`:
  * a 54-card deck (45 number cards 0-9 + 9 special cards: Peek/Swap/Draw Two
  * ×3 each), 4 face-down cards per player (only the leftmost/rightmost peeked
  * at setup), draw-one-decide-one turns, and a "Rat-a-Tat-Cat!" call that

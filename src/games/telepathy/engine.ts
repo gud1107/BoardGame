@@ -1,7 +1,7 @@
 /**
  * 텔레파시 (The Mind 스타일 실시간 협력 게임) — pure engine.
  *
- * Rules: boardGameRule/더마인드/더마인드_온라인판.md (the online-tailored
+ * Rules: boardGameRule/텔레파시/텔레파시_온라인판.md (the online-tailored
  * rulebook is the source of truth; the original-rules summary next to it is
  * reference only).
  *

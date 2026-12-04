@@ -20,7 +20,7 @@ function Chip({ n, tone = "plain" }: { n: number | string; tone?: "plain" | "out
 
 /**
  * In-game rulebook (📖 button on the board). Mirrors the online rulebook
- * boardGameRule/더마인드/더마인드_온라인판.md; numbers come from engine.ts so
+ * boardGameRule/텔레파시/텔레파시_온라인판.md; numbers come from engine.ts so
  * the two can't drift. `focus="star"` scrolls straight to the ⚡ section.
  */
 export default function RulebookModal({ onClose, focus }: { onClose: () => void; focus?: "star" }) {

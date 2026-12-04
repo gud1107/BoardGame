@@ -18,8 +18,8 @@
 | AI/LLM 연동 | 없음 (확인 완료, [ai.md](./ai.md)) |
 | PWA / 서비스 워커 | 없음 (확인 완료, [deployment.md §5](./deployment.md#5-pwa--캐시-정책--해당-없음-확인됨)) |
 | 배포 | Vercel, 프로덕션 `https://board-game-tau-navy.vercel.app` |
-| 테스트 | Vitest — 게임 엔진 등 52개 테스트 파일(UI 컴포넌트 테스트 없음, 아래 "기억할 것 하나" 참고). 정확한 케이스 개수는 `npx vitest run` 실행 결과 참고(세션마다 갱신되므로 이 문서엔 고정 숫자를 적지 않음) |
-| 실제 플레이 가능 게임 | `src/games/registry.ts`의 `GAME_REGISTRY` 43종 중 29종(`playableGames.tsx`에 동적 등록된 목록이 정확한 최신값 — 이 표엔 고정 목록을 적지 않음, 나머지는 "준비중") |
+| 테스트 | Vitest — 게임 엔진 위주(UI 컴포넌트 테스트 없음, 아래 "기억할 것 하나" 참고). 테스트 파일 수는 [HANDOFF.md](../HANDOFF.md) "현재 상태" 표(스크립트로 실측)를 볼 것 |
+| 게임 수 | `src/games/registry.ts`의 `GAME_REGISTRY` — 현재 수치는 [HANDOFF.md](../HANDOFF.md) "현재 상태" 표(`node scripts/handoff.mjs`가 실측) |
 
 ---
 
@@ -31,25 +31,28 @@
 | [architecture.md](./architecture.md) | 핵심 설계 원칙(파생 상태 금지, 게임/내기 로직 분리 등)의 "왜" — IndexedDB 데이터 모델·인덱스 전략, 온라인 대전 신뢰 모델, 디렉토리 구조 |
 | [cloud-sync.md](./cloud-sync.md) | 10개 온라인 대전 게임이 공유하는 락스텝(lockstep) 동기화 패턴, 방 생명주기, 재접속(`state-request`/`state-sync`), 좌석 충돌 자가치유 |
 | [troubleshooting.md](./troubleshooting.md) | 실제로 발생했던 버그 사례 — 증상/원인/해결법/교훈/검증 방법. "알려진 사각지대" 포함 |
-| [history.md](./history.md) | **시간순** 프로젝트 히스토리 — Phase 1~28은 마일스톤별 정리본, Phase 29+는 2026-09-19 문서 정리 세션에서 `HANDOFF.md`(2026-08-14~09-12분)를 한 번에 이관한 원문 아카이브(최신이 위, 나머지 Phase와 정렬 방향 반대). troubleshooting.md/architecture.md와 달리 연대기 순서로 읽는 문서 |
+| [sessions/README.md](./sessions/README.md) | **2026-11-01 이후 세션 기록** — 한 세션에 파일 하나(`sessions/YYYY-MM/YYYY-MM-DD-<주제>.md`), 색인은 `node scripts/handoff.mjs`가 자동 생성 |
+| [history.md](./history.md) | **(2026-12-04 동결)** **시간순** 프로젝트 히스토리 — Phase 1~28은 마일스톤별 정리본, Phase 29+는 2026-09-19 문서 정리 세션에서 `HANDOFF.md`(2026-08-14~09-12분)를 한 번에 이관한 원문 아카이브(최신이 위, 나머지 Phase와 정렬 방향 반대). troubleshooting.md/architecture.md와 달리 연대기 순서로 읽는 문서 |
 | [ai.md](./ai.md) | AI/LLM 연동 현황(없음, 확인 완료) + 오인하기 쉬운 로직 경계 정리 |
 | [deployment.md](./deployment.md) | Vercel 배포 절차, 환경변수, 빌드/검증 파이프라인, Supabase 스키마 배포, PWA 해당 없음 확인 |
 | [features.md](./features.md) | 대시보드/카탈로그, 내기 정산 시스템, 플레이어 식별, 게임별 룰 해석 판단 기록 |
 | [analytics-local-store-limitations.md](./analytics-local-store-limitations.md) | 방문/게임 통계를 로컬 파일(`localStore.ts`)로 저장하기로 한 결정이 Vercel 프로덕션에서 구체적으로 어떤 충돌 시나리오·불편함을 낳는지 정리 |
-| [dalmuti-court-bgm-spec.md](./dalmuti-court-bgm-spec.md) | 달무티 중세 궁정 류트 BGM/SFX 신디 엔진 명세(미구현 검토본) — 기존 사운드와의 대조, 명세 코드 결함, 결정 대기 항목 |
-| [dalmuti-class-saga-bgm.md](./dalmuti-class-saga-bgm.md) | 달무티 "계급 서사" 32스텝 프로시저럴 BGM(농노→상인→귀족→달무티, 4바퀴 변주) — 파일 구성, 명세와 다르게 한 부분, 검증 결과 |
-| [doodle-phone-prompt-generator-spec.md](./doodle-phone-prompt-generator-spec.md) | 그림 전화기 제시어 "LLM 버퍼 큐 + 문법 엔진" 개편 제안(미구현 검토본) — 락스텝 결정론·35자 제한·서버리스 충돌, 단계별 권장안, 결정 대기 항목 |
+| [reports/](./reports/) | 일회성 점검 보고서(배포 저작권·비용 점검 2026-08-13, Orca 동시 실행 대비 설정 2026-08-23) — 결론이 이미 다른 문서에 반영된 기록용 |
+| [games/tavern-brawl-auto-battler-spec.md](./games/tavern-brawl-auto-battler-spec.md) | 여관 난투(오토배틀러) 설계 명세 |
+| [games/dalmuti-court-bgm-spec.md](./games/dalmuti-court-bgm-spec.md) | 달무티 중세 궁정 류트 BGM/SFX 신디 엔진 명세(미구현 검토본) — 기존 사운드와의 대조, 명세 코드 결함, 결정 대기 항목 |
+| [games/dalmuti-class-saga-bgm.md](./games/dalmuti-class-saga-bgm.md) | 달무티 "계급 서사" 32스텝 프로시저럴 BGM(농노→상인→귀족→달무티, 4바퀴 변주) — 파일 구성, 명세와 다르게 한 부분, 검증 결과 |
+| [games/doodle-phone-prompt-generator-spec.md](./games/doodle-phone-prompt-generator-spec.md) | 그림 전화기 제시어 "LLM 버퍼 큐 + 문법 엔진" 개편 제안(미구현 검토본) — 락스텝 결정론·35자 제한·서버리스 충돌, 단계별 권장안, 결정 대기 항목 |
 | [player-stats-hybrid-sync-spec.md](./player-stats-hybrid-sync-spec.md) | 게스트(로컬)/로그인(Supabase) 통합 전적 + 로그인 시 병합 — 제안서 검토(다른 전제·이중 합산·덮어쓰기·RPC 권한 구멍) + 1단계 구현(`/stats`, `player_stats.sql`, 대기 큐+멱등 RPC) + 공개 랭킹(본인이 정한 랭킹 닉네임), 게스트 경고, 10개 게임 세부 지표 |
-| [rat-a-tat-cat-audio-suite.md](./rat-a-tat-cat-audio-suite.md) | 랫어탯캣 살금살금 피치카토 BGM + 카드 액션 SFX — 파일 구성, 명세와 다르게 한 부분, 검증 결과 |
-| [coyote-sound-suite.md](./coyote-sound-suite.md) | 코요테 스파게티 웨스턴 밴조/휘파람 BGM + 블러핑 SFX — 파일 구성, 명세와 다르게 한 부분, 검증 결과 |
-| [perudo-sound-suite.md](./perudo-sound-suite.md) | 페루도 잉카 미스터리 BGM(톰/셰이커/나일론 기타/판플루트) + 🎲/🔔 HUD — SFX를 새로 안 만든 이유, 명세와 다르게 한 부분 |
+| [games/rat-a-tat-cat-sound-suite.md](./games/rat-a-tat-cat-sound-suite.md) | 랫어탯캣 살금살금 피치카토 BGM + 카드 액션 SFX — 파일 구성, 명세와 다르게 한 부분, 검증 결과 |
+| [games/coyote-sound-suite.md](./games/coyote-sound-suite.md) | 코요테 스파게티 웨스턴 밴조/휘파람 BGM + 블러핑 SFX — 파일 구성, 명세와 다르게 한 부분, 검증 결과 |
+| [games/perudo-sound-suite.md](./games/perudo-sound-suite.md) | 페루도 잉카 미스터리 BGM(톰/셰이커/나일론 기타/판플루트) + 🎲/🔔 HUD — SFX를 새로 안 만든 이유, 명세와 다르게 한 부분 |
 
 루트 문서(이 폴더 밖):
 
 - `README.md` — 사용자용 설치·실행·기능 안내(한국어, 이 프로젝트의 "제품 설명서") + 게임 카탈로그 표
 - `ARCHITECTURE.md` — 무한 확장 모듈형 게임 플러그인 표준 계약(이 폴더의 `architecture.md`와 역할이 다름 — 위 표 참고)
-- `HANDOFF.md` — **현재 스냅샷**만 담는 살아있는 문서(Executive Summary/현재 아키텍처·상태/다음 할 일/재개 프롬프트 4개 섹션 고정). 시간순 기록은 여기 대신 [history.md](./history.md)로, 버그 대응 기록은 [troubleshooting.md](./troubleshooting.md)로 넘어간다(2026-08-08 문서 체계 재정비, [history.md Phase 8](./history.md#phase-8--인수인계-문서-체계-재정비-2026-08-08) 참고).
-- `boardGameRule/*.md` — 게임별 공식 룰 원문(파일명이 아직 게임마다 표기가 제각각 — kebab-case 통일은 다른 세션과의 편집 충돌로 보류됨, [HANDOFF.md](../HANDOFF.md) 참고) — 엔진 구현의 근거 자료
+- `HANDOFF.md` — **현재 스냅샷**만 담는 짧은 문서(지킬 것 / 현재 상태 / 최근 세션 목록 / 다음 할 일 / 재개 프롬프트). 세션 기록 본문은 [sessions/](./sessions/README.md)로(2026-12-04 개편, 그 전 기록은 [history.md](./history.md)), 버그 대응 기록은 [troubleshooting.md](./troubleshooting.md)로 넘어간다(2026-08-08 문서 체계 재정비, [history.md Phase 8](./history.md#phase-8--인수인계-문서-체계-재정비-2026-08-08) 참고).
+- `boardGameRule/*.md` — 게임별 공식 룰 원문(폴더·파일명은 한글 게임 이름 — 2026-12-04 표시명과 어긋난 9개(오타·원작 상표명)를 정리함. kebab-case 통일은 보류, [HANDOFF.md](../HANDOFF.md) 참고) — 엔진 구현의 근거 자료
 - `AGENTS.md` / `CLAUDE.md` — 이 저장소에서 AI 코딩 에이전트가 지켜야 할 프로젝트 지침
 
 ---

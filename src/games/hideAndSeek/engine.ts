@@ -1,7 +1,7 @@
 import { BASE, DIST, NEIGHBORS, SPOTS, spot, type RoomId } from "./house";
 
 /**
- * 한밤의 숨바꼭질 — 2~6인 동시 행동 숨바꼭질. 룰 원전: boardGameRule/숨바꼭질/숨바꼭질.md (자체 창작 룰).
+ * 한밤의 숨바꼭질 — 2~6인 동시 행동 숨바꼭질. 룰 원전: boardGameRule/한밤의숨바꼭질/한밤의숨바꼭질.md (자체 창작 룰).
  *
  * 핵심
  * - 라운드마다 한 명이 술래(돌아가며). 나머지는 비공개로 저택의 숨을 곳 25곳 중 하나를 고른다.

@@ -14,7 +14,7 @@ import type {
 /**
  * Static data for 반지의 제왕: 가운데땅에서의 대결 (Duel for Middle-earth).
  *
- * The rulebook (`boardGameRule/반지의제왕_세븐윈더스/반지의제왕가운데땅에서의대결.md`)
+ * The rulebook (`boardGameRule/반지의제왕가운데땅에서의대결/반지의제왕가운데땅에서의대결.md`)
  * gives the per-chapter colour counts, the 18 alliance tokens and the 7
  * landmarks, but not the individual card costs, names, region pairs or chain
  * symbols. Those are self-designed here (see HANDOFF.md) to respect its

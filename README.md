@@ -34,15 +34,15 @@ npm run test    # Vitest 단위 테스트 (게임 엔진 로직)
 | 게임 | 인원 | 온라인대전 | 하우스룰 / 특수 모드 | 특수 UI | 룰북 |
 |---|---|---|---|---|---|
 | 하나미코지 (Hanamikoji) | 2 | ✅ | — | — | 없음¹ |
-| 뱅! (Bang!) | 4~7 | ✅ | — | — | [rulebook](boardGameRule/bang.md) |
-| 그리드 포커 (Grid Poker) | 2~6 | ✅ | 방 생성 시 제한시간(초) 커스텀 | — | [rulebook](<boardGameRule/Grid Poker.md>) |
-| 아발론 (Avalon) | 5~10 | ✅ | — | — | [rulebook](boardGameRule/Avalon.md) |
-| 노땡스 (No Thanks!) | 3~7 | ✅ | 칩 공개/비밀 모드(호스트 선택) | 코인토스 연출 | [rulebook](boardGameRule/noThanks.md) |
-| 페루도 (Perudo) | 2~8 | ✅ | 차등 페널티(룰북 §4) | 실제 WebGL 3D 주사위(Three.js/R3F/Rapier) | [rulebook](boardGameRule/Perudo.md) |
-| 센추리: 향신료의 길 | 2~5 | ✅ | — | 3D 자원 큐브 | [rulebook](boardGameRule/Century.md) |
-| 틀린 그림 찾기 | 2~8 | ✅ | 사진 업로드 커스텀 스테이지 | Canvas 픽셀 변형 | [rulebook](boardGameRule/spotTheDifference.md) |
-| 스플렌더 (Splendor) | 2~4 | ✅ | — | — | [rulebook](<boardGameRule/스플랜더.md>) |
-| 오이 다섯 개 (Five Cucumbers) | 2~6 | ✅ | 탈락 기준 오이 5개/6개 토글(호스트 선택) | — | [rulebook](<boardGameRule/오이다섯개.md>) |
+| 뱅! (Bang!) | 4~7 | ✅ | — | — | [rulebook](boardGameRule/뱅/뱅.md) |
+| 그리드 포커 (Grid Poker) | 2~6 | ✅ | 방 생성 시 제한시간(초) 커스텀 | — | [rulebook](boardGameRule/그리드포커/그리드포커.md) |
+| 아발론 (Avalon) | 5~10 | ✅ | — | — | [rulebook](boardGameRule/아발론/아발론.md) |
+| 노땡스 (No Thanks!) | 3~7 | ✅ | 칩 공개/비밀 모드(호스트 선택) | 코인토스 연출 | [rulebook](boardGameRule/노땡스/노땡스.md) |
+| 페루도 (Perudo) | 2~8 | ✅ | 차등 페널티(룰북 §4) | 실제 WebGL 3D 주사위(Three.js/R3F/Rapier) | [rulebook](boardGameRule/페루도/페루도.md) |
+| 센추리: 향신료의 길 | 2~5 | ✅ | — | 3D 자원 큐브 | [rulebook](boardGameRule/센추리/센추리.md) |
+| 틀린 그림 찾기 | 2~8 | ✅ | 사진 업로드 커스텀 스테이지 | Canvas 픽셀 변형 | [rulebook](boardGameRule/틀린그림찾기/틀린그림찾기.md) |
+| 스플렌더 (Splendor) | 2~4 | ✅ | — | — | [rulebook](boardGameRule/스플렌더/스플렌더.md) |
+| 오이 다섯 개 (Five Cucumbers) | 2~6 | ✅ | 탈락 기준 오이 5개/6개 토글(호스트 선택) | — | [rulebook](boardGameRule/오이다섯개/오이다섯개.md) |
 
 ¹ 하나미코지는 룰북 원문 파일이 없고(공식 규칙을 직접 구현), 나머지 9종은 `boardGameRule/`에 원전이 있습니다. 파일명은 아직 게임마다 표기가 제각각(영문/한글/공백 혼용)입니다 — `<gameId>.md` kebab-case로 통일하는 작업은 시도했으나, 마침 다른 세션이 같은 폴더를 동시에(다른 규칙으로) 재구성 중이어서 충돌을 피해 이번 세션에서는 보류했습니다(다음 세션 To-do, [HANDOFF.md](./HANDOFF.md) 참고).
 

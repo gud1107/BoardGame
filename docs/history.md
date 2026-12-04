@@ -5,7 +5,9 @@
 - **이 문서(`history.md`)** — 시간순 기록. "그 기능이 왜 그 시점에 그런 모양으로 만들어졌는가."
 - [architecture.md](./architecture.md) — 항상 유효한 현재 설계 원칙(시간순이 아니라 주제순).
 - [troubleshooting.md](./troubleshooting.md) — 실제로 터졌던 버그의 증상/원인/해결/교훈만 모음.
-- 루트 `HANDOFF.md` — "지금 당장" 스냅샷(달성률, 다음 할 일). 세션이 끝날 때마다 갱신되고, 여기 실린 완료된 내용은 정기적으로 이 문서로 옮겨져 정리된다.
+- 루트 `HANDOFF.md` — "지금 당장" 스냅샷(다음 할 일, 최근 세션 목록).
+
+> **2026-12-04부터 이 문서는 동결됐다 — 더 추가하지 말 것.** 새 세션 기록은 한 세션에 파일 하나씩 [sessions/](./sessions/README.md)(`docs/sessions/YYYY-MM/`)에 쓴다. 2026-11-01~12-03 기록도 거기로 옮겨졌다.
 
 커밋 해시는 전부 `git log --oneline`으로 그대로 확인 가능한 실제 해시다.
 
@@ -504,10 +506,10 @@ Phase 22 §9에 남겨둔 "박스 표지 사진이 가로로 넓은 썸네일 �
 
 **커밋**: (이번 세션 — `feat(splendor): add splendor board game engine, card market ui, noble system, and tests`)
 
-사용자가 카탈로그에 `playable: false`("준비중")로만 등록돼 있던 스플렌더를 실제로 플레이 가능한 9번째 게임으로 구현해달라고 요청. `boardGameRule/스플랜더.md`(이번 세션에 새로 추가된 룰북 원문)를 근거로 엔진→UI→온라인 방→카탈로그 등록까지 기존 8게임과 동일한 5파일 패턴(`engine.ts`/`<Game>Board.tsx`/`<Game>Game.tsx`/`RulebookModal.tsx`/`meta.ts`/`<Game>.test.ts`)으로 구현했다. 참고 템플릿은 구조가 가장 가까운 센추리(엔진 빌딩 + 시장 + 온라인 락스텝)를 그대로 따랐다.
+사용자가 카탈로그에 `playable: false`("준비중")로만 등록돼 있던 스플렌더를 실제로 플레이 가능한 9번째 게임으로 구현해달라고 요청. `boardGameRule/스플렌더/스플렌더.md`(이번 세션에 새로 추가된 룰북 원문)를 근거로 엔진→UI→온라인 방→카탈로그 등록까지 기존 8게임과 동일한 5파일 패턴(`engine.ts`/`<Game>Board.tsx`/`<Game>Game.tsx`/`RulebookModal.tsx`/`meta.ts`/`<Game>.test.ts`)으로 구현했다. 참고 템플릿은 구조가 가장 가까운 센추리(엔진 빌딩 + 시장 + 온라인 락스텝)를 그대로 따랐다.
 
 ### 1. 카드/귀족 데이터는 룰북 수량만 지키는 자체 설계 데이터셋 (`cards.ts`)
-`boardGameRule/스플랜더.md`는 Century.md와 달리 카드 목록 부록이 없고 단계별 수량(1단계 40장/2단계 30장/3단계 20장/귀족 10개)과 대략적인 비용·점수 곡선만 서술한다. 실제 카드 목록을 "출처 없이 정확히 아는 척 전사"하는 대신, century/cards.ts의 전신이 썼던 것과 같은 판단(문서 자체 헤더에 근거 명시)을 따라 **비용 템플릿을 5개 보석 색상에 순환 적용하는 생성기**를 만들었다 — 1단계 8개 템플릿×5색=40장, 2단계 6개×5=30장, 3단계 4개×5=20장, 귀족 2개×5=10개. 공식 수량은 구조적으로 보장되고, 색상별 분포도 균등하다.
+`boardGameRule/스플렌더/스플렌더.md`는 Century.md와 달리 카드 목록 부록이 없고 단계별 수량(1단계 40장/2단계 30장/3단계 20장/귀족 10개)과 대략적인 비용·점수 곡선만 서술한다. 실제 카드 목록을 "출처 없이 정확히 아는 척 전사"하는 대신, century/cards.ts의 전신이 썼던 것과 같은 판단(문서 자체 헤더에 근거 명시)을 따라 **비용 템플릿을 5개 보석 색상에 순환 적용하는 생성기**를 만들었다 — 1단계 8개 템플릿×5색=40장, 2단계 6개×5=30장, 3단계 4개×5=20장, 귀족 2개×5=10개. 공식 수량은 구조적으로 보장되고, 색상별 분포도 균등하다.
 
 ### 2. 엔진 설계 — 자동 결제 계산 + 이산 단계별 페이즈 게이트 (`engine.ts`)
 - **황금 토큰을 포함한 결제는 엔진이 자동 계산**한다(`computeAutoPayment`) — 보유한 해당 색 토큰을 먼저 쓰고 부족분만 황금으로 채우는 방식이 항상 최적(황금은 모든 색의 상위호환이라 다른 색을 아끼고 황금을 먼저 쓸 이유가 없음)이라는 판단으로, UI가 결제 조합을 수동으로 고르게 하지 않았다(센추리의 `simulateUpgrade`/`maxTradeRepeats`처럼 "엔진과 UI가 같은 함수를 공유"하는 패턴의 연장, 다만 "사용자가 더 나쁜 선택지를 고를 수 있게 열어둘 필요가 없다"는 점에서 한 단계 더 단순화).
@@ -2649,7 +2651,7 @@ same key" 경고도 완전히 사라짐. `npx tsc --noEmit`/`npm run lint`/`npx 
 
 **사전 조사에서 발견한 핵심 사실**:
 - 요청서의 `types.ts`/`ActionPanel.tsx`/`useRatATatCat.ts`/소켓 핸들러는 이 저장소에 없음 — 실제로는 `engine.ts` 하나에 상태/액션 타입+리듀서가 다 있고, `RatATatCatBoard.tsx`가 UI를 전담하며, `RatATatCatGame.tsx`가 서버 권위 없는 Supabase Realtime 락스텝(모든 클라이언트가 `EngineAction`을 브로드캐스트/재생해 각자 전체 상태 계산)으로 동작 — 이 저장소 다른 게임들과 동일한 반복 패턴([HANDOFF.md](./HANDOFF.md) 여러 세션에서 이미 지적된 괴리).
-- **핵심 룰 충돌**: 원 룰북(`boardGameRule/렛어텟켓/렛어텟켓.md`) §6은 "자신의 턴을 **시작할 때**, 카드 뽑기 행동을 하는 **대신** '랫어탯캣!'을 외칠 수 있다"고 명시 — 기존 엔진(`callRatATatCat`)은 이를 그대로 구현해 `turnPhase === 'DRAW'`(드로우 전)에서만 콜을 허용하고 있었음. 요청서의 "액션 완료 후 콜" 구조는 이 공식 룰과 다른 하우스룰(패를 이미 개선한 뒤에도 콜 가능 — 유불리가 달라짐)이라 임의로 바꾸지 않고 `AskUserQuestion`으로 먼저 확인.
+- **핵심 룰 충돌**: 원 룰북(`boardGameRule/랫어탯캣/랫어탯캣.md`) §6은 "자신의 턴을 **시작할 때**, 카드 뽑기 행동을 하는 **대신** '랫어탯캣!'을 외칠 수 있다"고 명시 — 기존 엔진(`callRatATatCat`)은 이를 그대로 구현해 `turnPhase === 'DRAW'`(드로우 전)에서만 콜을 허용하고 있었음. 요청서의 "액션 완료 후 콜" 구조는 이 공식 룰과 다른 하우스룰(패를 이미 개선한 뒤에도 콜 가능 — 유불리가 달라짐)이라 임의로 바꾸지 않고 `AskUserQuestion`으로 먼저 확인.
 
 **`AskUserQuestion`으로 확인한 사항 (1라운드, 3문항, 전부 권장안 채택)**:
 1. **콜 타이밍** → **완전 대체**(채택): 턴 시작 시 "드로우 대신 콜" 옵션은 제거하고, 매턴 반드시 드로우+액션(교체/버리기/능력)을 마친 뒤에만 [턴 종료]/[콜] 중 선택. 기존 "드로우 대신 콜"과 병행하는 안(콜 찬스가 매턴 2번으로 늘어 유불리가 더 크게 벌어지는 안)은 채택하지 않음.
@@ -2705,7 +2707,7 @@ same key" 경고도 완전히 사라짐. `npx tsc --noEmit`/`npm run lint`/`npx 
 
 ### 2026-08-30 — 랫어탯캣(Rat-a-Tat Cat) 신규 게임 개발
 
-**요청**: Monty/Ann Stambler의 2~6인 기억력·블러핑 카드 게임 "랫어탯캣(Rat-a-Tat Cat)"을 `boardGameRule/렛어텟켓/렛어텟켓.md` 룰북 기반으로 풀스택 신규 개발. 요청서는 `src/games/common/`, `src/server/socket/roomManager.ts`, `aiBot.ts` 소켓 서버 아키텍처를 전제했고, 라운드 누적 점수제 vs 단판 승부, 콜 선언자의 패배 페널티 세부 룰 등은 임의로 추정하지 말고 먼저 질문하라는 명시적 지시(Strict No-Assumption Rule). 완료 후 "로컬에만 반영하고 커밋/푸시/배포는 대기"로 시작했으나, 세션 중간에 사용자가 "다 완료되면 로컬 반영분 커밋/푸시, 배포 안 된 것 전부 반영"으로 지시를 변경.
+**요청**: Monty/Ann Stambler의 2~6인 기억력·블러핑 카드 게임 "랫어탯캣(Rat-a-Tat Cat)"을 `boardGameRule/랫어탯캣/랫어탯캣.md` 룰북 기반으로 풀스택 신규 개발. 요청서는 `src/games/common/`, `src/server/socket/roomManager.ts`, `aiBot.ts` 소켓 서버 아키텍처를 전제했고, 라운드 누적 점수제 vs 단판 승부, 콜 선언자의 패배 페널티 세부 룰 등은 임의로 추정하지 말고 먼저 질문하라는 명시적 지시(Strict No-Assumption Rule). 완료 후 "로컬에만 반영하고 커밋/푸시/배포는 대기"로 시작했으나, 세션 중간에 사용자가 "다 완료되면 로컬 반영분 커밋/푸시, 배포 안 된 것 전부 반영"으로 지시를 변경.
 
 **사전 조사에서 발견한 핵심 사실 (요청서 전제와 실제 구조/룰북의 괴리)**: 이번 세션도 직전 여러 세션과 동일한 패턴의 괴리였음.
 - `src/games/common/`, `src/server/socket/roomManager.ts`, `aiBot.ts`는 이 저장소에 전혀 존재하지 않음 — 서버 없는 Supabase Realtime 락스텝 구조([ARCHITECTURE.md](../ARCHITECTURE.md), [docs/cloud-sync.md](../docs/cloud-sync.md)).
@@ -5524,7 +5526,7 @@ if (deathPlay) {
 
 ### 🍺 신규 게임 여관 난투 (`tavern-brawl`, 2~8인 오토배틀러) — 2026-10-12 (커밋/푸시, 배포는 웹훅 자동)
 
-- **요청**: "하스전장·롤토체스 같은 게임 설계서" → [docs/auto-battler-spec.md](./docs/auto-battler-spec.md) → "A-Z 룰북 + 개발 + 출시". 설계서 §7 미결정 항목은 권장안으로 정함(1줄 7칸, 2~8인, 판타지 여관, 빠른 모드 대신 시작 체력 20 옵션). 룰북: [boardGameRule/여관난투/여관난투.md](./boardGameRule/여관난투/여관난투.md) — 유닛·영웅 표는 `units.ts`에서 생성해 붙임(수치 바꾸면 같이 고칠 것).
+- **요청**: "하스전장·롤토체스 같은 게임 설계서" → [docs/games/tavern-brawl-auto-battler-spec.md](./docs/games/tavern-brawl-auto-battler-spec.md) → "A-Z 룰북 + 개발 + 출시". 설계서 §7 미결정 항목은 권장안으로 정함(1줄 7칸, 2~8인, 판타지 여관, 빠른 모드 대신 시작 체력 20 옵션). 룰북: [boardGameRule/여관난투/여관난투.md](./boardGameRule/여관난투/여관난투.md) — 유닛·영웅 표는 `units.ts`에서 생성해 붙임(수치 바꾸면 같이 고칠 것).
 - **구조** (`src/games/tavernBrawl/`): `units.ts`(유닛 42+토큰 6, 영웅 8, 시너지 6) · `combat.ts`(순수 전투 시뮬, `record`면 프레임) · `engine.ts`(heroPick → [shop ↔ combat] → ended) · `bot.ts` · `sim.ts`(자가대전) · `CombatReplay.tsx`(같은 시드로 재시뮬해 애니메이션 — 로그를 상태/네트워크에 안 실음) · `TavernBrawlBoard.tsx` · `TavernBrawlGame.tsx`(갓생 플래너 래퍼 기반 락스텝) · `tavernBrawlBgm.ts`.
   - **동시 상점의 락스텝 안전성**: 상점 행동은 자기 좌석만 바꾸고, 상점 굴림 시드 = `mix(seed, round, seat, 좌석 카운터)`, 공용 풀은 라운드 시작 스냅샷 + 내 `poolDelta`만 본다 → 도착 순서 무관(테스트로 검증). 풀은 다음 상점 시작 때 보유 유닛으로 재계산.
   - **봇은 BATCH**: `useBotAutoplay`가 상태당 1행동·0.5~1.5초라 7봇 × 수십 행동이면 너무 느림 → 봇이 로컬 복사본에 상점 계획 전체를 굴려 `BATCH` 하나로 보냄.
@@ -5604,7 +5606,7 @@ if (deathPlay) {
 
 ### 🎭 신규 게임 라이어를 찾아라 (`liar-game`, 3~10인 제시어 라이어 찾기) — 2026-10-11 (커밋/푸시, 배포는 웹훅 자동)
 
-- **요청**: "라이어게임 A-Z 룰북" → "이걸 게임으로 개발". 룰북은 [boardGameRule/라이어게임/라이어게임.md](./boardGameRule/라이어게임/라이어게임.md) (§18 맨 위 "구현 현황"에 문서와 실제 구현의 차이 정리). 표시명은 원작·만화 제목과 겹치지 않게 "라이어를 찾아라"로 하고, 로비 검색용 태그에 "라이어게임"을 넣었다.
+- **요청**: "라이어게임 A-Z 룰북" → "이걸 게임으로 개발". 룰북은 [boardGameRule/라이어를찾아라/라이어를찾아라.md](./boardGameRule/라이어를찾아라/라이어를찾아라.md) (§18 맨 위 "구현 현황"에 문서와 실제 구현의 차이 정리). 표시명은 원작·만화 제목과 겹치지 않게 "라이어를 찾아라"로 하고, 로비 검색용 태그에 "라이어게임"을 넣었다.
 - **구조**: 진실의 고개와 같은 락스텝(시드 → [engine.ts](./src/games/liarGame/engine.ts)가 모든 라운드의 카테고리·제시어·라이어·선·객관식 보기를 `plan`에 미리 계산). 단계: describe → discuss(채팅+전원 준비) → vote(동점 시 재투표) → guess → roundEnd → (다음 라운드 | ended).
   - **타이머는 엔진 밖**: 각 기기가 `stage` 변화를 본 시각부터 로컬로 재고 방장만 `TIMEOUT { stage }`를 보낸다. `stage`는 설명 하나마다도 오르므로 늦게 온 TIMEOUT은 모든 기기에서 무시된다. 시간 값은 [LiarGameGame.tsx](./src/games/liarGame/LiarGameGame.tsx) `PHASE_DURATION_MS`.
   - **동시 행동 단계(토론 준비·투표)의 봇**: `useBotAutoplay`의 `currentActor`를 "대기 좌석 중 첫 번째 봇"으로 줘서 봇이 한 명씩 이어서 행동한다.
@@ -5634,7 +5636,7 @@ if (deathPlay) {
 ### 📡 신규 게임 텔레파시 (`telepathy`, 더 마인드 스타일 2~6인 실시간 협력) — 2026-10-11 (커밋/푸시, 배포는 웹훅 자동)
 
 - **요약**: 「더 마인드」 방식의 협력 게임. 말 없이 1~100 카드를 팀 전체가 작은 수부터 한 장씩 내요. 원작 이름·토끼·수리검 그림은 쓰지 않았어요 (하트 ❤️ / 번뜩임 ⚡). 로비 태그에 "더마인드"를 넣어서 검색되게 했어요.
-- **룰북**: `boardGameRule/더마인드/더마인드.md`(원작 규칙 정리, 참고용) + `더마인드_온라인판.md`(**구현 기준**, 맨 위 "구현 현황" 표에 문서와 실제 구현의 차이 정리).
+- **룰북**: `boardGameRule/텔레파시/텔레파시.md`(원작 규칙 정리, 참고용) + `더마인드_온라인판.md`(**구현 기준**, 맨 위 "구현 현황" 표에 문서와 실제 구현의 차이 정리).
 - **구조 — lockstep이 아님**: "누가 먼저 냈나"가 게임의 전부라 지렁이처럼 **방장 판정** 방식이에요. 손님은 의도(`action`)만 보내고, 방장이 도착 순서대로 `applyAction(state, action, Date.now())`를 적용해요. 50ms마다 `tick`, 상태가 바뀔 때마다 + 1초 심장박동으로 `state`를 보내요(`hostNow`를 같이 보내서 손님이 시계 차이를 보정). 엔진은 바뀐 게 없으면 같은 객체를 돌려줘서 참조 비교로 방송 여부를 정해요. 섞기는 시드 기반(`rngState`, Math.random 없음).
 - **온라인 전용 규칙(엔진)**: 0.6초 꾹 눌러 내기(0.2초부터 남에게 ✋ "뻗는 중" 표시, 레벨당 취소 3회 무료 후 2초 잠금 — 클라이언트), 0.25초 관용 판정(이 안에 들어온 낮은 카드는 먼저 낸 것으로 재정렬, 묶음 최대 0.6초), 흐름 시계(`flowStartAt`, ⚡ 투표 중엔 `pausedAt`으로 멈춤), 실수 자동 판정(낮은 카드 전부 공개·버림, 하트 1개만 −), 동기화(전원 🖐 → 3초 카운트다운), ⚡ 투표 8초(반대·시간초과 시 10초 쿨다운), 재동기화 레벨당 2회, 레벨 사이 20초 휴식(전원 준비 시 바로), 보상 2·5·8 ⚡ / 3·6·9 ❤️, 점수(레벨×100 + 무실수 +50 + 승리 500 + 남은 하트·⚡).
 - **인원별 설정**: 2인 12레벨·하트2 / 3인 10·3 / 4인 8·4 / 5인 7·5 / 6인 6·5, ⚡ 전부 1개(6인은 시뮬레이션 결과 가장 쉬워서 2 → 1).
@@ -6176,7 +6178,7 @@ if (deathPlay) {
 - 파일: [perudoIncaScore.ts](./src/games/perudo/perudoIncaScore.ts)(순수 악보) · [perudoSound.ts](./src/games/perudo/perudoSound.ts)(`getPerudoSound()`) · [PerudoSoundHud.tsx](./src/games/perudo/PerudoSoundHud.tsx)(🎲 / 🔔, 기존 🔊 버튼 대체) · `perudoIncaScore.test.ts` 5건 · `PerudoBoard.tsx` 연결.
 - 명세와 다른 점: SFX 5종은 만들지 않았다. 굴림, 베팅, 판정 4종에 이미 공용 `soundEngine` 소리가 있어서 넣으면 두 번 울린다. 사이트 공용 음소거/볼륨을 쓴다. BGM은 입찰 중에만 나온다. 기타는 아르페지오, 셰이커는 노이즈로 바꿨고 판플루트 음이 겹치지 않게 했다.
 - 검증: vitest 89/89, eslint 통과, tsc 페루도 오류 0. **실제 청음은 하지 않았다.**
-- 상세: [docs/perudo-sound-suite.md](./docs/perudo-sound-suite.md).
+- 상세: [docs/games/perudo-sound-suite.md](./docs/games/perudo-sound-suite.md).
 
 ### 🐺 코요테 (`coyote`) 스파게티 웨스턴 BGM + 블러핑 효과음 (Coyote Sound Suite) — 2026-09-27 (커밋/푸시, 배포는 웹훅 자동)
 
@@ -6184,7 +6186,7 @@ if (deathPlay) {
 - 파일: [coyoteWesternScore.ts](./src/games/coyote/coyoteWesternScore.ts)(순수 악보 + 선언/콜 신호 분류) · [coyoteSound.ts](./src/games/coyote/coyoteSound.ts)(`getCoyoteSound()`) · [CoyoteSoundHud.tsx](./src/games/coyote/CoyoteSoundHud.tsx)(🐺 / 🔔, 룰북 버튼 옆) · `coyoteWesternScore.test.ts` 8건 · `CoyoteBoard.tsx` 연결.
 - 명세와 다른 점: 게임은 이미 깃털 대신 하트다. 사이트 공용 음소거/볼륨을 쓴다. HUD는 버튼 2개다. 악보를 4마디로 늘렸다. 특수 카드 챠임과 하트 트롬본은 판정 연출 타임라인("?" 팝업 / MAX 슬래시 / 계산식 / 카운트업 끝)에 맞췄다. 탈락 시에는 기존 해골 체인만 울린다. 콜에 코요테 울음을 넣었다(기존 배너는 무음이었다).
 - 검증: vitest 76/76, eslint 통과, tsc 코요테 오류 0. **실제 청음은 하지 않았다.**
-- 상세: [docs/coyote-sound-suite.md](./docs/coyote-sound-suite.md). 작업 트리에 다른 세션의 미커밋 변경이 섞여 있어서 코요테 파일만 골라 커밋했다.
+- 상세: [docs/games/coyote-sound-suite.md](./docs/games/coyote-sound-suite.md). 작업 트리에 다른 세션의 미커밋 변경이 섞여 있어서 코요테 파일만 골라 커밋했다.
 
 ### 🥒 오이 다섯 개 (`five-cucumbers`) 카바레 왈츠 BGM + 트릭테이킹 효과음 (Cucumber Sound Suite) — 2026-09-27 (커밋/푸시, 배포는 웹훅 자동)
 
@@ -6428,7 +6430,7 @@ if (deathPlay) {
 
 ### ✏️ 그림 전화기: 낙서 릴레이 (갈틱폰 스타일) — 4~14인 동시 진행 신규 게임 — 2026-09-27 신규 (로컬 전용, 커밋/푸시 안 함)
 
-**요청**: "갈틱폰 게임을 만들어주세요" + `boardGameRule/갈틱폰/갈틱폰.md`(룰북·시스템 명세가 중복된 두 부분 → **하나로 합쳐 재작성**) + socket.io 서버 기준 참고 코드(`GarticGameRoom` 등) — "참고만 하여 유지보수 편하게".
+**요청**: "갈틱폰 게임을 만들어주세요" + `boardGameRule/그림전화기/그림전화기.md`(룰북·시스템 명세가 중복된 두 부분 → **하나로 합쳐 재작성**) + socket.io 서버 기준 참고 코드(`GarticGameRoom` 등) — "참고만 하여 유지보수 편하게".
 **이름**: 상표 방침상 표시명 "그림 전화기: 낙서 릴레이", 설명/태그에만 "갈틱폰". id `doodle-phone`, 폴더 `src/games/doodlePhone/`. 같은 메커니즘의 미구현 카탈로그 항목 `telestrations`는 삭제(대체).
 
 #### 참고 코드와 다르게 한 핵심 설계
@@ -6717,7 +6719,7 @@ vitest 24/24(+registry), tsc 0 에러(`.next/dev/types`의 다른 세션 `tmp-wa
 ### 💍 반지의 제왕: 가운데땅에서의 대결 (Duel for Middle-earth) — 전면 재구축 — 2026-09-25 (커밋/푸시, 배포는 웹훅 자동)
 
 **요청**: 같은 날 먼저 만든 2002년작 The Confrontation(안개 블러핑 이동) 버전을 전면 폐기하고, 룰북
-`boardGameRule/반지의제왕_세븐윈더스/반지의제왕가운데땅에서의대결.md`(이번엔 실제로 Duel for Middle-earth 내용으로 교체됨)
+`boardGameRule/반지의제왕가운데땅에서의대결/반지의제왕가운데땅에서의대결.md`(이번엔 실제로 Duel for Middle-earth 내용으로 교체됨)
 기반 2인 드래프트 게임으로 처음부터 재구축. 요청서가 전제한 `src/games/lordOfTheRings`, `src/data/games.ts`, `engine/` 하위 폴더,
 `.handoff/games/lotrDuel.md`는 **이 저장소에 없다**(기존 게임은 `src/games/lotrConfrontation/`, 카탈로그는 `registry.ts`, `.handoff/` 없음).
 그래서 `src/games/lotrConfrontation/`를 삭제하고 플랫한 `src/games/lotrDuel/`로 교체, 게임 ID `lotr-confrontation` → **`lotr-duel`**
@@ -7137,7 +7139,7 @@ UI는 `LotrDuelBoard.tsx`의 트랙 패널(이름 트랙용 `RingTrackBoard.tsx`
 
 ### 💎 스플렌더 대결 (Splendor Duel) — 2인 전용 신규 게임 — 2026-09-25 신규 (커밋/푸시, 배포는 웹훅 자동)
 
-**요청**: `boardGameRule/스플랜더 대결/스플랜더 대결.md` 룰북 기준 2인 전용 풀스택 신규 게임. 요청서는 `src/data/games.ts`
+**요청**: `boardGameRule/스플렌더 대결/스플렌더 대결.md` 룰북 기준 2인 전용 풀스택 신규 게임. 요청서는 `src/data/games.ts`
 쇼케이스, `components/`·`engine/`·`sound/` 하위 폴더 구조를 전제했지만 **이 저장소엔 `src/data/`가 없고**(카탈로그는
 `src/games/registry.ts`) 모든 게임이 플랫 구조라, 기존 관례대로 `src/games/splendorDuel/`에 플랫하게 구현했다(또 하나의
 premise-mismatch 사례). 게임 ID는 다른 게임들과 같은 kebab-case `splendor-duel`(라우트 `/games/splendor-duel`).
@@ -10447,7 +10449,7 @@ req①의 "핑퐁 파밍"(이미 공짜인 연속 카드를 일부러 한 바퀴
 45.3%(평균 순위 2.11 → 1.99)** — Lv.10 vs Lv.1 3명 승률은 84.7% → 85.9%로 거의 그대로(원래도
 압도적이었음). 개선폭 자체는 크지 않지만 자멸 패턴은 확실히 줄었고 어떤 지표도 퇴행하지 않았다.
 
-`boardGameRule/노떙스/노땡스.md`에 §8 "AI 봇 난이도(디지털 전용)" 콜아웃을 신규 추가(다른 게임
+`boardGameRule/노땡스/노땡스.md`에 §8 "AI 봇 난이도(디지털 전용)" 콜아웃을 신규 추가(다른 게임
 룰북들의 "💻 디지털 확장 안내" 관례와 동일한 형식). 요청서가 언급한 HANDOFF.md의 "[Game Systems &
 Features - No Thanks]" 섹션은 이 파일에 실제로 존재하지 않음(파일 구조는 최상단 연대기 체인
 + §1 Executive Summary~§4 Resume Prompt뿐, 게임별 고정 섹션 없음) — 관례대로 이 연대기 체인에
@@ -12496,5 +12498,5 @@ _그 이전 갱신: 2026-08-24 (**저작권/상표권 360도 분석 + 카탈로�
 
 ## 앞으로 이 문서에 추가할 때
 
-- 새 게임을 추가하거나 큰 기능을 완료하면, 그 세션이 끝날 때 루트 `HANDOFF.md`의 "직전 세션 변경 사항"에 짧게만 적고, **그 내용을 다음 Phase 항목으로 이 문서에 옮겨 적으며 커밋 해시를 정확히 남길 것**(`HANDOFF.md`가 무한정 길어지지 않도록).
+- (2026-12-04 동결) 세션 기록은 이 문서가 아니라 `docs/sessions/YYYY-MM/YYYY-MM-DD-<주제>.md`에 새 파일로 쓰고 `node scripts/handoff.mjs`를 실행한다. 아래 원칙 승격 규칙은 계속 유효하다.
 - "왜 이렇게 결정했는가"가 여러 세션에 걸쳐 유효한 **일반 원칙**이 되면(파생 상태 금지처럼) `architecture.md`로 승격시키고, 이 문서에서는 "그 원칙이 언제 왜 생겼는지"만 남긴다.

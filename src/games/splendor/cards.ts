@@ -2,7 +2,7 @@
  * Card + token data for "스플렌더" (Splendor). Pure data module — no rules
  * logic lives here, see engine.ts for that.
  *
- * boardGameRule/스플랜더.md documents the *quantities* per tier (40 tier-1 /
+ * boardGameRule/스플렌더/스플렌더.md documents the *quantities* per tier (40 tier-1 /
  * 30 tier-2 / 20 tier-3 development cards, 10 noble tiles) and the general
  * cost/point curve per tier (§2), but — unlike boardGameRule/Century.md,
  * which got a full card-list appendix — it does not include a literal
