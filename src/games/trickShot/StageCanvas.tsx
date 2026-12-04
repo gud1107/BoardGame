@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Move } from "./engine";
-import { aimMuzzle, drawAimGun, drawSideGun, drawStage } from "./render";
+import { aimMuzzle, drawAimGun, drawSideGun, drawStage, preloadBackdrop } from "./render";
 import { H, makeStage, PIPE_GUN_X, PIPE_GY, SIM_DT, W, type Breakdown, type Burst, type FxEvent, type Stage } from "./sim";
 import type { StageSpec } from "./stages";
 import { getTrickShotSound } from "./trickShotSound";
@@ -80,6 +80,7 @@ export default function StageCanvas({ spec, running, onDone, onDraft, overlay }:
   }, [onDone, onDraft]);
 
   useEffect(() => {
+    preloadBackdrop(kind);
     const st: Stage = makeStage({ kind, seed, lv });
     const canvas = canvasRef.current!;
     const g = canvas.getContext("2d")!;
@@ -442,16 +443,78 @@ export default function StageCanvas({ spec, running, onDone, onDraft, overlay }:
       {running && !final && (
         <div className="pointer-events-none absolute right-2 top-2 flex flex-col items-end gap-1 text-[11px] font-black text-white" aria-live="off">
           <span className={`rounded-full bg-black/55 px-2 py-0.5 tabular-nums ${hud.left <= 3 ? "text-rose-300" : ""}`}>⏱ {hud.left}s</span>
-          {Number.isFinite(hud.max) && hud.aim === "aim" && (
-            <span className={`rounded-full bg-black/55 px-2 py-0.5 tabular-nums ${hud.ammo <= 2 ? "text-rose-300" : ""}`}>
-              🔫 {hud.ammo}/{hud.max}
-            </span>
-          )}
         </div>
       )}
+      {running && !final && Number.isFinite(hud.max) && hud.max > 0 && <AmmoBelt ammo={hud.ammo} max={hud.max} />}
       {final && <ResultCard b={final.b} clear={final.clear} />}
       {overlay}
     </div>
+  );
+}
+
+/**
+ * Bottom-left magazine: one cartridge per round — brass = loaded, hollow =
+ * fired — plus a big count, so "how many shots are left" reads at a glance.
+ */
+function AmmoBelt({ ammo, max }: { ammo: number; max: number }) {
+  const perRow = max <= 10 ? max : Math.ceil(max / Math.ceil(max / 12));
+  const rows: number[][] = [];
+  for (let i = 0; i < max; i += perRow) rows.push(Array.from({ length: Math.min(perRow, max - i) }, (_, k) => i + k));
+  const size = max > 24 ? 8 : max > 12 ? 10 : 13;
+  const low = ammo <= 2;
+  return (
+    <div
+      className={`pointer-events-none absolute bottom-2 left-2 rounded-xl border px-2 pb-1.5 pt-1 shadow-lg backdrop-blur-sm ${ammo === 0 ? "border-rose-500/70 bg-rose-950/70" : low ? "border-rose-400/60 bg-black/65" : "border-white/15 bg-black/55"}`}
+      role="status"
+      aria-label={`남은 총알 ${ammo}발 / ${max}발`}
+    >
+      <div className="flex items-baseline gap-1 font-black leading-none text-white">
+        <span className={`text-[22px] tabular-nums ${ammo === 0 ? "text-rose-400" : low ? "animate-pulse text-rose-300" : "text-amber-200"}`}>{ammo}</span>
+        <span className="text-[11px] text-white/60">/ {max}발</span>
+        {ammo === 0 && <span className="ml-1 text-[10px] text-rose-300">탄약 소진</span>}
+      </div>
+      <div className="mt-1 flex flex-col gap-0.5">
+        {rows.map((row, r) => (
+          <div key={r} className="flex gap-[2px]">
+            {row.map((i) => (
+              <Cartridge key={i} size={size} loaded={i < ammo} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Cartridge({ size, loaded }: { size: number; loaded: boolean }) {
+  const w = size * 0.6;
+  return (
+    <svg width={w} height={size * 1.6} viewBox="0 0 6 16" aria-hidden className="transition-opacity duration-200" style={{ opacity: loaded ? 1 : 0.35 }}>
+      {loaded ? (
+        <>
+          <defs>
+            <linearGradient id="tsBrass" x1="0" x2="1">
+              <stop offset="0" stopColor="#92400e" />
+              <stop offset="0.45" stopColor="#fde68a" />
+              <stop offset="1" stopColor="#a16207" />
+            </linearGradient>
+            <linearGradient id="tsTip" x1="0" x2="1">
+              <stop offset="0" stopColor="#7c2d12" />
+              <stop offset="0.45" stopColor="#fdba74" />
+              <stop offset="1" stopColor="#9a3412" />
+            </linearGradient>
+          </defs>
+          <path d="M0.6 6 Q0.6 1 3 0.3 Q5.4 1 5.4 6 Z" fill="url(#tsTip)" />
+          <rect x="0.4" y="6" width="5.2" height="8.6" rx="0.4" fill="url(#tsBrass)" />
+          <rect x="0" y="14.4" width="6" height="1.6" rx="0.3" fill="#78350f" />
+        </>
+      ) : (
+        <>
+          <rect x="0.7" y="6.3" width="4.6" height="8" rx="0.4" fill="none" stroke="#a8a29e" strokeWidth="0.8" />
+          <rect x="0.3" y="14.4" width="5.4" height="1.4" rx="0.3" fill="#57534e" />
+        </>
+      )}
+    </svg>
   );
 }
 

@@ -56,6 +56,26 @@ export interface SuiteConfig {
   /** Bus gain at slider = 1. Defaults land the default sliders (0.4 / 0.7) on 0.1 / 0.38. */
   bgmLevel?: number;
   sfxLevel?: number;
+  /**
+   * Recorded one-shots (e.g. a real gunshot) that replace the SFX recipe of
+   * the same name once decoded; the recipe still plays until then, or if the
+   * file can't be fetched.
+   */
+  samples?: Record<string, SampleSpec>;
+}
+
+export interface SampleSpec {
+  /** URL under /public, e.g. "/games/trick-shot/sfx/pistol.mp3". */
+  src: string;
+  gain?: number;
+  /** Playback rate (pitch + speed); < 1 sounds bigger/heavier. */
+  rate?: number;
+  /** ± random rate spread per play so repeats don't sound copy-pasted. */
+  jitter?: number;
+  /** Low-pass cutoff in Hz — muffles the sample (distance, walls). */
+  lowpass?: number;
+  /** Extra synthesized layers played on top (a click, a ricochet…). */
+  with?: SfxPart[];
 }
 
 /* ── Instrument library ─────────────────────────────────────────────────── */
@@ -299,6 +319,7 @@ export class ProceduralSuite {
   private step = 0;
   private intensity = 0;
   private tempo = 1;
+  private readonly buffers = new Map<string, AudioBuffer | "loading" | "failed">();
 
   constructor(private readonly cfg: SuiteConfig) {
     this.score = compileScore(cfg.tracks);
@@ -321,8 +342,45 @@ export class ProceduralSuite {
       this.bgmBus.connect(sharedOut);
       this.applySettings(this.settings());
       useAudioSettingsStore.subscribe((s) => this.applySettings(s));
+      this.loadSamples(ctx);
     }
     return ctx;
+  }
+
+  private loadSamples(ctx: AudioContext) {
+    for (const spec of Object.values(this.cfg.samples ?? {})) {
+      if (this.buffers.has(spec.src)) continue;
+      this.buffers.set(spec.src, "loading");
+      fetch(spec.src)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))))
+        .then((data) => ctx.decodeAudioData(data))
+        .then((buf) => this.buffers.set(spec.src, buf))
+        .catch(() => this.buffers.set(spec.src, "failed"));
+    }
+  }
+
+  /** Plays a decoded sample; false when it isn't ready (caller falls back to the recipe). */
+  private playSample(ctx: AudioContext, spec: SampleSpec, t: number): boolean {
+    const buf = this.buffers.get(spec.src);
+    if (!buf || typeof buf === "string" || !this.sfxBus) return false;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = (spec.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (spec.jitter ?? 0));
+    const gain = ctx.createGain();
+    gain.gain.value = spec.gain ?? 1;
+    let node: AudioNode = src;
+    if (spec.lowpass) {
+      const f = ctx.createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.value = spec.lowpass;
+      node.connect(f);
+      node = f;
+    }
+    node.connect(gain);
+    gain.connect(this.sfxBus);
+    src.start(t);
+    src.onended = () => gain.disconnect();
+    return true;
   }
 
   private applySettings(s: AudioSettings) {
@@ -431,11 +489,15 @@ export class ProceduralSuite {
   /** Plays the named SFX recipe now. `arg` is passed to function recipes (e.g. a bid size). Unknown names are a silent no-op. */
   play(name: string, arg = 0) {
     const recipe = this.cfg.sfx[name];
-    if (!recipe) return;
+    const sample = this.cfg.samples?.[name];
+    if (!recipe && !sample) return;
     const ctx = this.ready("sfx");
     if (!ctx || !this.sfxBus) return;
-    const parts = typeof recipe === "function" ? recipe(arg) : recipe;
     const t = ctx.currentTime + 0.01;
+    let parts: SfxPart[];
+    if (sample && this.playSample(ctx, sample, t)) parts = sample.with ?? [];
+    else if (recipe) parts = typeof recipe === "function" ? recipe(arg) : recipe;
+    else return;
     for (const p of parts) {
       if ("inst" in p) {
         const freq = typeof p.note === "number" ? p.note : noteToFreq(p.note);

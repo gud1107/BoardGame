@@ -23,10 +23,11 @@ import {
   type Pop,
   type Stage,
 } from "./sim";
+import type { Kind } from "./stages";
 
 /**
  * 트릭샷 쇼 scene painter (rulebook §9). Everything is drawn with canvas
- * shapes — no image assets — in a bright cartoon style: hit markers, stars
+ * shapes over a painted backdrop per stage — in a bright cartoon style: hit markers, stars
  * and juice instead of gore.
  */
 
@@ -52,6 +53,41 @@ function vgrad(g: G, y0: number, y1: number, stops: [number, string][]) {
   const gr = g.createLinearGradient(0, y0, 0, y1);
   for (const [o, c] of stops) gr.addColorStop(o, c);
   return gr;
+}
+
+/* ── painted stage backdrops (public/games/trick-shot/*.webp) ─────── */
+
+const bgCache = new Map<Kind, HTMLImageElement>();
+function bgImage(kind: Kind) {
+  if (typeof Image === "undefined") return null;
+  let im = bgCache.get(kind);
+  if (!im) {
+    im = new Image();
+    im.decoding = "async";
+    im.src = `/games/trick-shot/${kind}.webp`;
+    bgCache.set(kind, im);
+  }
+  return im;
+}
+/** Start loading a stage's backdrop before its intro card ends. */
+export function preloadBackdrop(kind: Kind) {
+  bgImage(kind);
+}
+function hasBg(kind: Kind) {
+  const im = bgImage(kind);
+  return !!im && im.complete && im.naturalWidth > 0;
+}
+/** Paints the stage's backdrop (9:16 like the canvas); false while it is still loading — the caller then draws its plain shape background. */
+function backdrop(g: G, kind: Kind) {
+  if (!hasBg(kind)) return false;
+  g.drawImage(bgImage(kind)!, 0, 0, W, H);
+  // a soft vignette keeps the targets on top readable
+  const vg = g.createRadialGradient(W / 2, H * 0.45, H * 0.25, W / 2, H * 0.5, H * 0.75);
+  vg.addColorStop(0, "rgba(0,0,0,0)");
+  vg.addColorStop(1, "rgba(0,0,0,.4)");
+  g.fillStyle = vg;
+  g.fillRect(0, 0, W, H);
+  return true;
 }
 
 export function drawStage(g: G, st: Stage) {
@@ -157,28 +193,30 @@ function bubble(g: G, x: number, y: number, text: string, alpha = 1) {
 
 function drawRescue(g: G, st: RescueStage) {
   const t = st.t + st.after;
-  g.fillStyle = vgrad(g, 0, H, [
-    [0, "#2b3445"],
-    [0.6, "#1b2230"],
-    [1, "#0d1220"],
-  ]);
-  g.fillRect(0, 0, W, H);
-  // warehouse wall planks + a window of moonlight
-  g.strokeStyle = "rgba(255,255,255,.04)";
-  g.lineWidth = 2;
-  for (let x = 0; x < W; x += 30) {
+  if (!backdrop(g, "rescue")) {
+    g.fillStyle = vgrad(g, 0, H, [
+      [0, "#2b3445"],
+      [0.6, "#1b2230"],
+      [1, "#0d1220"],
+    ]);
+    g.fillRect(0, 0, W, H);
+    // warehouse wall planks + a window of moonlight
+    g.strokeStyle = "rgba(255,255,255,.04)";
+    g.lineWidth = 2;
+    for (let x = 0; x < W; x += 30) {
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x, WATER_Y);
+      g.stroke();
+    }
+    g.fillStyle = "rgba(186,230,253,.08)";
     g.beginPath();
-    g.moveTo(x, 0);
-    g.lineTo(x, WATER_Y);
-    g.stroke();
+    g.moveTo(250, 90);
+    g.lineTo(330, 90);
+    g.lineTo(360, 400);
+    g.lineTo(200, 400);
+    g.fill();
   }
-  g.fillStyle = "rgba(186,230,253,.08)";
-  g.beginPath();
-  g.moveTo(250, 90);
-  g.lineTo(330, 90);
-  g.lineTo(360, 400);
-  g.lineTo(200, 400);
-  g.fill();
   // beam
   g.fillStyle = "#7c4a1e";
   g.fillRect(0, BEAM_Y - 14, W, 16);
@@ -437,36 +475,38 @@ function drawApple(g: G, type: "red" | "gold" | "poison", r: number, t: number) 
 
 function drawPipes(g: G, st: PipesStage) {
   const t = st.t + st.after;
-  g.fillStyle = vgrad(g, 0, H, [
-    [0, "#6b7280"],
-    [0.5, "#4b5563"],
-    [1, "#374151"],
-  ]);
-  g.fillRect(0, 0, W, H);
-  // studio spotlight from the top-left
-  const sp = g.createRadialGradient(20, 40, 10, 20, 40, 260);
-  sp.addColorStop(0, "rgba(255,255,255,.55)");
-  sp.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = sp;
-  g.fillRect(0, 0, W, H);
-  // hazard floor
-  const fy = 520;
-  g.fillStyle = "#facc15";
-  g.fillRect(0, fy, W, H - fy);
-  g.save();
-  g.beginPath();
-  g.rect(0, fy, W, 34);
-  g.clip();
-  g.fillStyle = "#111";
-  for (let x = -40; x < W + 40; x += 36) {
+  if (!backdrop(g, "pipes")) {
+    g.fillStyle = vgrad(g, 0, H, [
+      [0, "#6b7280"],
+      [0.5, "#4b5563"],
+      [1, "#374151"],
+    ]);
+    g.fillRect(0, 0, W, H);
+    // studio spotlight from the top-left
+    const sp = g.createRadialGradient(20, 40, 10, 20, 40, 260);
+    sp.addColorStop(0, "rgba(255,255,255,.55)");
+    sp.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = sp;
+    g.fillRect(0, 0, W, H);
+    // hazard floor
+    const fy = 520;
+    g.fillStyle = "#facc15";
+    g.fillRect(0, fy, W, H - fy);
+    g.save();
     g.beginPath();
-    g.moveTo(x, fy);
-    g.lineTo(x + 18, fy);
-    g.lineTo(x + 52, fy + 34);
-    g.lineTo(x + 34, fy + 34);
-    g.fill();
+    g.rect(0, fy, W, 34);
+    g.clip();
+    g.fillStyle = "#111";
+    for (let x = -40; x < W + 40; x += 36) {
+      g.beginPath();
+      g.moveTo(x, fy);
+      g.lineTo(x + 18, fy);
+      g.lineTo(x + 52, fy + 34);
+      g.lineTo(x + 34, fy + 34);
+      g.fill();
+    }
+    g.restore();
   }
-  g.restore();
   // apple rail
   g.strokeStyle = "rgba(0,0,0,.35)";
   g.lineWidth = 4;
@@ -566,7 +606,7 @@ function drawPipes(g: G, st: PipesStage) {
     g.stroke();
     g.setLineDash([]);
   }
-  // timer + ammo, TikTok-overlay style
+  // timer, TikTok-overlay style
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.font = "900 40px system-ui, sans-serif";
@@ -576,10 +616,7 @@ function drawPipes(g: G, st: PipesStage) {
   g.strokeText(time, W / 2, 70);
   g.fillStyle = "#fff";
   g.fillText(time, W / 2, 70);
-  drawBulletIcon(g, W / 2 - 24, 128, 1.6);
-  g.font = "900 30px system-ui, sans-serif";
-  g.strokeText(`x${st.ammo}`, W / 2 + 14, 130);
-  g.fillText(`x${st.ammo}`, W / 2 + 14, 130);
+  // ammo: the shared magazine HUD (StageCanvas AmmoBelt)
   // goal chips
   g.font = "bold 13px system-ui, sans-serif";
   g.fillStyle = "rgba(0,0,0,.45)";
@@ -589,34 +626,116 @@ function drawPipes(g: G, st: PipesStage) {
   g.fillText(`🍎 ${st.got} / ${st.needed}`, 56, 24);
 }
 
-/** Side gun for the pipe stage (barrel pointing left). */
+/** Side gun for the pipe stage (barrel pointing left): a gloved hand on a modern steel pistol. */
 export function drawSideGun(g: G, recoil: number) {
   g.save();
   // scaled up around the muzzle so the gun reads clearly at the screen edge
   g.translate(PIPE_GUN_X - 34 + recoil * 10, PIPE_GY);
   g.scale(1.45, 1.45);
   g.translate(34, 0);
-  g.shadowColor = "rgba(255,255,255,.55)";
-  g.shadowBlur = 6;
-  // hand + sleeve
-  rr(g, 24, -6, 60, 26, 10);
-  g.fillStyle = "#f1c9a5";
+  g.rotate(-recoil * 0.12);
+  g.shadowColor = "rgba(0,0,0,.6)";
+  g.shadowBlur = 10;
+  g.shadowOffsetY = 4;
+  // sleeve
+  rr(g, 70, -12, 44, 38, 7);
+  g.fillStyle = vgrad(g, -12, 26, [
+    [0, "#334155"],
+    [1, "#0f172a"],
+  ]);
   g.fill();
-  rr(g, 70, -10, 40, 34, 6);
-  g.fillStyle = "#1e3a8a";
-  g.fill();
-  // pistol
-  g.fillStyle = "#27272a";
-  rr(g, -34, -12, 72, 18, 4);
-  g.fill();
-  g.fillStyle = "#3f3f46";
-  rr(g, -32, -16, 66, 6, 3);
-  g.fill();
-  rr(g, 14, 2, 18, 30, 5);
+  g.shadowColor = "transparent";
+  // grip (behind the hand)
+  g.save();
+  g.translate(22, 4);
+  g.rotate(0.22);
+  rr(g, -9, 0, 20, 32, 4);
   g.fillStyle = "#18181b";
   g.fill();
-  g.fillStyle = "#a1a1aa";
-  g.fillRect(-30, -10, 3, 3);
+  g.strokeStyle = "rgba(255,255,255,.08)";
+  g.lineWidth = 1;
+  for (let y = 4; y < 30; y += 3) {
+    g.beginPath();
+    g.moveTo(-7, y);
+    g.lineTo(9, y);
+    g.stroke();
+  }
+  g.restore();
+  // frame + trigger guard
+  g.fillStyle = "#232326";
+  rr(g, -26, -4, 56, 11, 3);
+  g.fill();
+  g.strokeStyle = "#232326";
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(-2, 7);
+  g.quadraticCurveTo(-2, 17, 8, 17);
+  g.lineTo(14, 17);
+  g.stroke();
+  g.strokeStyle = "#52525b";
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.moveTo(7, 7);
+  g.quadraticCurveTo(5, 12, 8, 14);
+  g.stroke();
+  // slide — brushed steel
+  const sl = vgrad(g, -15, -3, [
+    [0, "#a1a1aa"],
+    [0.18, "#e4e4e7"],
+    [0.45, "#52525b"],
+    [1, "#27272a"],
+  ]);
+  g.fillStyle = sl;
+  rr(g, -38, -15, 76, 13, 2.5);
+  g.fill();
+  g.strokeStyle = "#18181b";
+  g.lineWidth = 0.8;
+  g.stroke();
+  // rear serrations + ejection port
+  g.strokeStyle = "rgba(0,0,0,.55)";
+  g.lineWidth = 0.9;
+  for (let x = 22; x < 35; x += 2.6) {
+    g.beginPath();
+    g.moveTo(x, -13);
+    g.lineTo(x - 1.5, -4);
+    g.stroke();
+  }
+  g.fillStyle = "#0a0a0a";
+  rr(g, -4, -13, 15, 5, 1);
+  g.fill();
+  g.fillStyle = "#b45309";
+  g.fillRect(-1, -12, 7, 3);
+  // barrel + muzzle
+  g.fillStyle = "#3f3f46";
+  g.fillRect(-42, -12, 6, 8);
+  circle(g, -42, -8, 2.2, "#0a0a0a");
+  // sights
+  g.fillStyle = "#18181b";
+  g.fillRect(-35, -18, 3, 3);
+  g.fillRect(31, -18, 5, 3);
+  circle(g, -33.5, -17, 0.9, "#4ade80");
+  // gloved hand wrapped round the grip
+  g.shadowColor = "rgba(0,0,0,.5)";
+  g.shadowBlur = 6;
+  rr(g, 14, -4, 62, 26, 11);
+  g.fillStyle = vgrad(g, -4, 22, [
+    [0, "#3f3f46"],
+    [1, "#18181b"],
+  ]);
+  g.fill();
+  g.shadowColor = "transparent";
+  g.strokeStyle = "rgba(255,255,255,.1)";
+  g.lineWidth = 1;
+  for (const y of [3, 9, 15]) {
+    g.beginPath();
+    g.moveTo(16, y);
+    g.quadraticCurveTo(24, y + 2, 34, y);
+    g.stroke();
+  }
+  // trigger finger
+  rr(g, -2, 4, 24, 7, 3.5);
+  g.fillStyle = "#27272a";
+  g.fill();
   g.restore();
 }
 
@@ -624,28 +743,30 @@ export function drawSideGun(g: G, recoil: number) {
 
 function drawJuggle(g: G, st: JuggleStage) {
   const t = st.t + st.after;
-  g.fillStyle = vgrad(g, 0, H, [
-    [0, "#7c2d12"],
-    [0.7, "#431407"],
-    [1, "#1c0a03"],
-  ]);
-  g.fillRect(0, 0, W, H);
-  // brick wall
-  for (let row = 0; row < 18; row++) {
-    const y = row * 26;
-    for (let x = row % 2 ? -26 : 0; x < W; x += 52) {
-      rr(g, x + 2, y + 2, 48, 22, 3);
-      g.fillStyle = (row * 7 + x) % 3 === 0 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.12)";
-      g.fill();
+  if (!backdrop(g, "juggle")) {
+    g.fillStyle = vgrad(g, 0, H, [
+      [0, "#7c2d12"],
+      [0.7, "#431407"],
+      [1, "#1c0a03"],
+    ]);
+    g.fillRect(0, 0, W, H);
+    // brick wall
+    for (let row = 0; row < 18; row++) {
+      const y = row * 26;
+      for (let x = row % 2 ? -26 : 0; x < W; x += 52) {
+        rr(g, x + 2, y + 2, 48, 22, 3);
+        g.fillStyle = (row * 7 + x) % 3 === 0 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.12)";
+        g.fill();
+      }
     }
+    // graffiti target
+    circle(g, 270, 150, 46, "rgba(250,204,21,.08)", "rgba(250,204,21,.25)", 4);
+    circle(g, 270, 150, 24, "transparent", "rgba(250,204,21,.25)", 4);
   }
-  // graffiti target
-  circle(g, 270, 150, 46, "rgba(250,204,21,.08)", "rgba(250,204,21,.25)", 4);
-  circle(g, 270, 150, 24, "transparent", "rgba(250,204,21,.25)", 4);
   // ground
-  g.fillStyle = "#3f3f46";
+  g.fillStyle = hasBg("juggle") ? "rgba(24,24,27,.55)" : "#3f3f46";
   g.fillRect(0, GROUND_Y, W, H - GROUND_Y);
-  g.fillStyle = "#52525b";
+  g.fillStyle = hasBg("juggle") ? "rgba(161,161,170,.45)" : "#52525b";
   g.fillRect(0, GROUND_Y, W, 6);
   // goal bar
   g.fillStyle = "rgba(0,0,0,.45)";
@@ -699,18 +820,41 @@ function drawJuggle(g: G, st: JuggleStage) {
 
 function drawSaloon(g: G, st: SaloonStage) {
   const t = st.t + st.after;
-  g.fillStyle = vgrad(g, 0, H, [
-    [0, "#fb923c"],
-    [0.35, "#fdba74"],
-    [1, "#fde68a"],
-  ]);
-  g.fillRect(0, 0, W, H);
-  circle(g, 300, 70, 28, "rgba(255,247,237,.8)");
-  // facade
+  if (!backdrop(g, "saloon")) {
+    g.fillStyle = vgrad(g, 0, H, [
+      [0, "#fb923c"],
+      [0.35, "#fdba74"],
+      [1, "#fde68a"],
+    ]);
+    g.fillRect(0, 0, W, H);
+    circle(g, 300, 70, 28, "rgba(255,247,237,.8)");
+  }
+  // facade — weathered planks lit by the low sun
+  g.save();
+  g.shadowColor = "rgba(0,0,0,.55)";
+  g.shadowBlur = 18;
+  g.shadowOffsetY = 6;
   g.fillStyle = "#92400e";
   g.fillRect(14, 90, W - 28, 380);
-  g.fillStyle = "#78350f";
-  for (let y = 90; y < 470; y += 18) g.fillRect(14, y, W - 28, 2);
+  g.restore();
+  const wood = g.createLinearGradient(14, 0, W - 14, 0);
+  wood.addColorStop(0, "#5c2a0a");
+  wood.addColorStop(0.35, "#9a4a14");
+  wood.addColorStop(0.7, "#7c3a0e");
+  wood.addColorStop(1, "#4a2108");
+  g.fillStyle = wood;
+  g.fillRect(14, 90, W - 28, 380);
+  for (let y = 90; y < 470; y += 18) {
+    g.fillStyle = "rgba(40,16,2,.55)";
+    g.fillRect(14, y, W - 28, 2);
+    g.fillStyle = "rgba(255,200,140,.08)";
+    g.fillRect(14, y + 2, W - 28, 1);
+  }
+  const glow = g.createLinearGradient(0, 90, 0, 470);
+  glow.addColorStop(0, "rgba(255,170,90,.18)");
+  glow.addColorStop(1, "rgba(0,0,0,.25)");
+  g.fillStyle = glow;
+  g.fillRect(14, 90, W - 28, 380);
   g.fillStyle = "#451a03";
   g.fillRect(4, 80, W - 8, 16);
   g.font = "900 18px Georgia, serif";
@@ -719,7 +863,7 @@ function drawSaloon(g: G, st: SaloonStage) {
   g.fillStyle = "#fde68a";
   g.fillText("★ DUSTY GULCH HOTEL ★", W / 2, 116);
   // ground + porch
-  g.fillStyle = "#d97706";
+  g.fillStyle = hasBg("saloon") ? "rgba(120,53,15,.45)" : "#d97706";
   g.fillRect(0, 470, W, H - 470);
   g.fillStyle = "#b45309";
   g.fillRect(0, 470, W, 8);
@@ -950,28 +1094,30 @@ const FLESH: Record<string, string> = { melon: "#f87171", orange: "#fdba74", app
 
 function drawFruit(g: G, st: FruitStage) {
   const t = st.t + st.after;
-  g.fillStyle = vgrad(g, 0, H, [
-    [0, "#1e1b4b"],
-    [0.6, "#312e81"],
-    [1, "#1e1b4b"],
-  ]);
-  g.fillRect(0, 0, W, H);
-  // paper lanterns
-  for (let i = 0; i < 5; i++) {
-    const x = 36 + i * 72;
-    const y = 50 + Math.sin(t * 1.5 + i) * 3;
-    g.strokeStyle = "rgba(255,255,255,.2)";
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(x, 0);
-    g.lineTo(x, y - 14);
-    g.stroke();
-    g.fillStyle = "rgba(251,113,133,.25)";
-    circle(g, x, y, 22, "rgba(251,113,133,.12)");
-    g.fillStyle = i % 2 ? "#fb7185" : "#fbbf24";
-    g.beginPath();
-    g.ellipse(x, y, 11, 15, 0, 0, TAU);
-    g.fill();
+  if (!backdrop(g, "fruit")) {
+    g.fillStyle = vgrad(g, 0, H, [
+      [0, "#1e1b4b"],
+      [0.6, "#312e81"],
+      [1, "#1e1b4b"],
+    ]);
+    g.fillRect(0, 0, W, H);
+    // paper lanterns
+    for (let i = 0; i < 5; i++) {
+      const x = 36 + i * 72;
+      const y = 50 + Math.sin(t * 1.5 + i) * 3;
+      g.strokeStyle = "rgba(255,255,255,.2)";
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x, y - 14);
+      g.stroke();
+      g.fillStyle = "rgba(251,113,133,.25)";
+      circle(g, x, y, 22, "rgba(251,113,133,.12)");
+      g.fillStyle = i % 2 ? "#fb7185" : "#fbbf24";
+      g.beginPath();
+      g.ellipse(x, y, 11, 15, 0, 0, TAU);
+      g.fill();
+    }
   }
   // stall counter
   g.fillStyle = "#7c2d12";
@@ -1023,45 +1169,47 @@ function drawFruit(g: G, st: FruitStage) {
 
 function drawUfo(g: G, st: UfoStage) {
   const t = st.t + st.after;
-  g.fillStyle = vgrad(g, 0, H, [
-    [0, "#020617"],
-    [0.65, "#1e1b4b"],
-    [1, "#14532d"],
-  ]);
-  g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 40; i++) {
-    const x = (i * 97) % W;
-    const y = (i * 53) % 330;
-    g.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(t * 2 + i)})`;
-    g.fillRect(x, y, 1.6, 1.6);
-  }
-  circle(g, 60, 70, 20, "#fef9c3");
-  circle(g, 68, 64, 18, "#020617");
-  // farm
-  g.fillStyle = "#14532d";
-  g.fillRect(0, 470, W, H - 470);
-  g.fillStyle = "#7f1d1d";
-  g.beginPath();
-  g.moveTo(250, 470);
-  g.lineTo(250, 400);
-  g.lineTo(290, 370);
-  g.lineTo(330, 400);
-  g.lineTo(330, 470);
-  g.fill();
-  g.strokeStyle = "#fef3c7";
-  g.lineWidth = 2;
-  g.strokeRect(278, 425, 24, 45);
-  g.strokeStyle = "#a16207";
-  for (let x = 0; x < 240; x += 24) {
+  if (!backdrop(g, "ufo")) {
+    g.fillStyle = vgrad(g, 0, H, [
+      [0, "#020617"],
+      [0.65, "#1e1b4b"],
+      [1, "#14532d"],
+    ]);
+    g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) {
+      const x = (i * 97) % W;
+      const y = (i * 53) % 330;
+      g.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(t * 2 + i)})`;
+      g.fillRect(x, y, 1.6, 1.6);
+    }
+    circle(g, 60, 70, 20, "#fef9c3");
+    circle(g, 68, 64, 18, "#020617");
+    // farm
+    g.fillStyle = "#14532d";
+    g.fillRect(0, 470, W, H - 470);
+    g.fillStyle = "#7f1d1d";
     g.beginPath();
-    g.moveTo(x, 470);
-    g.lineTo(x, 448);
+    g.moveTo(250, 470);
+    g.lineTo(250, 400);
+    g.lineTo(290, 370);
+    g.lineTo(330, 400);
+    g.lineTo(330, 470);
+    g.fill();
+    g.strokeStyle = "#fef3c7";
+    g.lineWidth = 2;
+    g.strokeRect(278, 425, 24, 45);
+    g.strokeStyle = "#a16207";
+    for (let x = 0; x < 240; x += 24) {
+      g.beginPath();
+      g.moveTo(x, 470);
+      g.lineTo(x, 448);
+      g.stroke();
+    }
+    g.beginPath();
+    g.moveTo(0, 456);
+    g.lineTo(240, 456);
     g.stroke();
   }
-  g.beginPath();
-  g.moveTo(0, 456);
-  g.lineTo(240, 456);
-  g.stroke();
   // haystack under the cow once rescued
   const c = st.cow;
   if (c.state === "fall" || c.state === "safe") {
@@ -1211,42 +1359,95 @@ export function drawAimGun(g: G, aimX: number, aimY: number, recoil: number) {
   g.save();
   g.translate(px, py + recoil * 18);
   g.rotate(Math.max(-0.7, Math.min(0.7, ang)) - recoil * 0.12);
-  // sleeves
-  g.fillStyle = "#f5f5f4";
-  g.beginPath();
-  g.moveTo(-70, 40);
-  g.lineTo(-24, -60);
-  g.lineTo(-4, -50);
-  g.lineTo(-30, 50);
+  // forearms in a dark jacket, lit from above
+  for (const sx of [-1, 1]) {
+    const sleeve = g.createLinearGradient(sx * 70, 40, sx * 14, -55);
+    sleeve.addColorStop(0, "#020617");
+    sleeve.addColorStop(0.7, "#1e293b");
+    sleeve.addColorStop(1, "#334155");
+    g.fillStyle = sleeve;
+    g.beginPath();
+    g.moveTo(sx * -74, 44);
+    g.lineTo(sx * -26, -58);
+    g.lineTo(sx * -4, -48);
+    g.lineTo(sx * -30, 54);
+    g.closePath();
+    g.fill();
+    // cuff
+    g.strokeStyle = "#475569";
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(sx * -27, -54);
+    g.lineTo(sx * -6, -45);
+    g.stroke();
+  }
+  // gloves cupping the grip
+  g.shadowColor = "rgba(0,0,0,.55)";
+  g.shadowBlur = 10;
+  rr(g, -27, -94, 54, 46, 15);
+  g.fillStyle = vgrad(g, -94, -48, [
+    [0, "#3f3f46"],
+    [1, "#111114"],
+  ]);
   g.fill();
-  g.beginPath();
-  g.moveTo(70, 40);
-  g.lineTo(24, -60);
-  g.lineTo(4, -50);
-  g.lineTo(30, 50);
-  g.fill();
-  // gloves
-  g.fillStyle = "#6b7280";
-  rr(g, -26, -92, 52, 44, 14);
-  g.fill();
-  g.strokeStyle = "#374151";
-  g.lineWidth = 2;
-  g.stroke();
-  g.fillStyle = "#4b5563";
-  rr(g, -30, -70, 22, 26, 8);
-  g.fill();
-  rr(g, 8, -70, 22, 26, 8);
-  g.fill();
-  // pistol (seen from behind)
+  g.shadowColor = "transparent";
+  // knuckles + thumbs
+  g.strokeStyle = "rgba(255,255,255,.12)";
+  g.lineWidth = 1.4;
+  for (let i = 0; i < 4; i++) {
+    g.beginPath();
+    g.arc(-15 + i * 10, -62, 5, Math.PI * 1.1, Math.PI * 1.9);
+    g.stroke();
+  }
   g.fillStyle = "#27272a";
-  rr(g, -12, -128, 24, 44, 5);
+  rr(g, -31, -72, 22, 28, 9);
+  g.fill();
+  rr(g, 9, -72, 22, 28, 9);
+  g.fill();
+  rr(g, -16, -100, 13, 20, 6);
+  g.fillStyle = "#3f3f46";
+  g.fill();
+  // frame + beavertail between the hands
+  g.fillStyle = "#18181b";
+  rr(g, -10, -104, 20, 20, 4);
+  g.fill();
+  // slide seen from behind — steel with a bright top edge
+  const sl = g.createLinearGradient(-13, 0, 13, 0);
+  sl.addColorStop(0, "#18181b");
+  sl.addColorStop(0.3, "#71717a");
+  sl.addColorStop(0.5, "#d4d4d8");
+  sl.addColorStop(0.7, "#71717a");
+  sl.addColorStop(1, "#18181b");
+  g.fillStyle = sl;
+  rr(g, -13, -134, 26, 34, 4);
+  g.fill();
+  g.strokeStyle = "#09090b";
+  g.lineWidth = 1;
+  g.stroke();
+  // rear serrations
+  g.strokeStyle = "rgba(0,0,0,.45)";
+  g.lineWidth = 1;
+  for (let y = -110; y < -102; y += 2.4) {
+    g.beginPath();
+    g.moveTo(-12, y);
+    g.lineTo(12, y);
+    g.stroke();
+  }
+  // hammer
+  g.fillStyle = "#27272a";
+  rr(g, -4, -104, 8, 8, 2);
+  g.fill();
+  // rear sight with two glowing dots, front post (green dot) in the notch
+  g.fillStyle = "#09090b";
+  rr(g, -14, -142, 28, 9, 2);
   g.fill();
   g.fillStyle = "#3f3f46";
-  rr(g, -9, -136, 18, 14, 3);
-  g.fill();
-  g.fillStyle = "#a1a1aa";
-  g.fillRect(-2, -140, 4, 6);
-  circle(g, 0, -112, 5, "#18181b");
+  g.fillRect(-3.5, -142, 7, 6);
+  g.fillStyle = "#09090b";
+  g.fillRect(-2, -150, 4, 10);
+  circle(g, -8.5, -138, 1.9, "#fef9c3");
+  circle(g, 8.5, -138, 1.9, "#fef9c3");
+  circle(g, 0, -146, 1.8, "#4ade80");
   g.restore();
 }
 

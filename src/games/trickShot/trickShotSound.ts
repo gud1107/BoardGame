@@ -7,8 +7,11 @@ import { tierOf, type ShotState } from "./engine";
  * loop at 138 BPM: twangy guitar riff, galloping bass, snare on 2 and 4,
  * hat; intensity 1 (last seconds / slow-mo finale) adds brass stabs and a
  * tremolo mandolin. Plus a full gun-range SFX kit — every sound the stage
- * sim asks for by name in its FxEvents.
+ * sim asks for by name in its FxEvents; the gunshots themselves are a real
+ * recording (see `samples`).
  */
+
+const PISTOL = "/games/trick-shot/sfx/pistol.mp3";
 
 const noise = (dur: number, peak: number, from: number, to: number, at = 0, type: BiquadFilterType = "lowpass") => ({ wave: "noise" as const, at, dur, peak, attack: 0.002, filter: { type, freq: from, to } });
 
@@ -71,6 +74,13 @@ export const TRICK_SHOT_SUITE: SuiteConfig = {
     { voice: "mandolin", div: 8, pattern: "B4 - G4 - | A4 - F#4 - ", gain: 0.05, level: 1 },
   ],
   sfx: SFX,
+  // a real recorded pistol (BigSoundBank #0438, CC0) — the recipes above stay as the fallback
+  samples: {
+    shot: { src: PISTOL, gain: 0.9, jitter: 0.05, with: [fx.click(3200, 0.08, 0.04)] },
+    shotHeavy: { src: PISTOL, gain: 1, rate: 0.82, jitter: 0.04 },
+    enemyShot: { src: PISTOL, gain: 0.75, rate: 0.9, jitter: 0.06, lowpass: 2600 },
+    go: { src: PISTOL, gain: 0.7, rate: 1.05, with: fx.chord("brass", ["C5", "G5"], 0.4, 0.5, 0.05) },
+  },
 };
 
 export const getTrickShotSound = defineSuite(TRICK_SHOT_SUITE);

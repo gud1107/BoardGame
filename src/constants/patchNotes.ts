@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.246.0",
+    releaseDate: "2026-12-05",
+    title: "🔫 트릭샷 쇼 — 새 배경 그림, 실제 총소리, 한눈에 보이는 탄창",
+    changes: [
+      { game: "trick-shot", type: "IMPROVE", desc: "🔫 왼쪽 아래 탄창에 남은 총알이 큰 숫자와 탄피 줄로 보여요 — 쏜 총알은 빈 탄피로 바뀌고, 2발 이하면 빨갛게 깜빡여요" },
+      { game: "trick-shot", type: "IMPROVE", desc: "🖼 6개 맵 배경을 그림으로 새로 그렸어요 — 물에 잠긴 창고 · 사격 연구소 · 네온 골목 · 노을 서부 마을 · 열대 과일 농장 · 오로라 뜬 밤 농장" },
+      { game: "trick-shot", type: "IMPROVE", desc: "🔫 총을 새로 그렸어요 — 금속 광택 슬라이드, 가늠자의 야광 점, 장갑 낀 손" },
+      { game: "trick-shot", type: "IMPROVE", desc: "💥 총소리를 실제 권총 녹음(CC0)으로 바꿨어요 — 무법자 반격 총성은 멀리서 들리는 소리로" },
+    ],
+  },
+  {
     version: "v1.245.0",
     releaseDate: "2026-12-05",
     title: "🧍 마네킹 백화점 — 이기려면 뭘 해야 하는지 한눈에",
