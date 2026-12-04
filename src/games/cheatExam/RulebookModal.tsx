@@ -1,7 +1,7 @@
 "use client";
 
 import Overlay from "@/components/Overlay";
-import { SUBJECTS, SUBJECT_ORDER, TUNING } from "./data";
+import { AIDS, SUBJECTS, SUBJECT_ORDER, TUNING } from "./data";
 import { BEAT_SECONDS, searchesFor } from "./engine";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 light:text-slate-500 uppercase";
@@ -31,53 +31,76 @@ export default function CheatExamRulebookModal({ onClose }: { onClose: () => voi
         </section>
 
         <section>
-          <h3 className={H3}>2. 수험생 — 한 순간에 하나</h3>
+          <h3 className={H3}>2. 수험생 — 어려운 5지선다, 그리고 훔쳐보기</h3>
+          <p className="mb-2 break-keep">
+            순간마다 사람마다 다른 <b>수능급 5지선다</b> 한 문제가 나와요(정답 +{ko.solvePts}, 수학 +{SUBJECTS.math.solvePts}). 일부러 어렵게 만들어서, 그냥 풀면 반타작도 쉽지 않아요. 그래서 <span className={EM}>먼저 커닝 도구를 하나 쓰면</span> 남의 답(힌트)이 보이고, 그걸 보고 답을 적을 수 있어요. 힌트도 틀릴 수 있어요!
+          </p>
           <table className={TABLE}>
             <thead>
               <tr>
-                <th>행동</th>
-                <th>점수</th>
-                <th>교탁 감시 때 부스럭 확률</th>
-                <th>비고</th>
+                <th>도구 (답 적기 전에 하나)</th>
+                <th>힌트가 정답일 확률</th>
+                <th>교탁 감시 때 부스럭</th>
+                <th>🔦 노려보는 분단이면 현행범</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>✏️ 풀기</td>
-                <td>정답 +{ko.solvePts} (수학 +{SUBJECTS.math.solvePts})</td>
-                <td>{pct(sig.solve)} (기침·지우개 떨어뜨림)</td>
-                <td>사람마다 다른 4지선다. 흔적 없음</td>
+                <td>✏️ 그냥 풀기</td>
+                <td>—</td>
+                <td>{pct(sig.solve)}</td>
+                <td>안 걸림 (흔적 없음)</td>
               </tr>
               <tr>
-                <td>👀 훔쳐보기</td>
-                <td>+{ko.peekPts}</td>
-                <td>{pct(sig.peek)}</td>
-                <td>흔적 1</td>
+                <td>👀 곁눈질 — 짝꿍(같은 분단 앞/뒤) 답안지</td>
+                <td>
+                  짝꿍이 😐 모범생이면 {pct(AIDS.glance.accNpc ?? AIDS.glance.acc)}, 사람이면 {pct(AIDS.glance.acc)}
+                </td>
+                <td>{pct(AIDS.glance.signal)}</td>
+                <td>{pct(AIDS.glance.witness)}</td>
               </tr>
+              <tr>
+                <td>🦒 목 빼고 보기 — 옆 분단 모범생 답안지</td>
+                <td>{pct(AIDS.stretch.acc)}</td>
+                <td>{pct(AIDS.stretch.signal)}</td>
+                <td>{pct(AIDS.stretch.witness)}</td>
+              </tr>
+              <tr>
+                <td>🧴 지우개 메모 (교시당 1번)</td>
+                <td>100%</td>
+                <td>{pct(AIDS.eraser.signal)}</td>
+                <td>{pct(AIDS.eraser.witness)} + 🎒 소지품 검사에 교시 내내 걸림</td>
+              </tr>
+              <tr>
+                <td>🤧 헛기침 (미끼, 커닝 아님)</td>
+                <td>—</td>
+                <td>100% (일부러)</td>
+                <td>안 걸림 — 흔적 없음. 🚨 헛짚으면 감독관 −{TUNING.falsePenalty}, 나 +{TUNING.grievance}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="mt-2 mb-1 break-keep">문제를 포기하고 대신 할 수 있는 것:</p>
+          <table className={TABLE}>
+            <tbody>
               <tr>
                 <td>📝 쪽지</td>
                 <td>나 +{TUNING.noteSenderPts} · 받는 사람 +{ko.noteTargetPts}</td>
                 <td>
-                  {pct(sig.noteSend)} / 받는 쪽 {pct(sig.noteRecv)}
+                  부스럭 {pct(sig.noteSend)} / 받는 쪽 {pct(sig.noteRecv)}. 같은·옆 분단에게만. <b>받는 사람도 흔적 1</b> (도움일까, 함정일까?)
                 </td>
-                <td>같은·옆 분단에게만. <b>받는 사람도 흔적 1</b> (도움일까, 함정일까?)</td>
-              </tr>
-              <tr>
-                <td>🧴 지우개 메모</td>
-                <td>+{TUNING.eraserPts}</td>
-                <td>{pct(sig.eraser)}</td>
-                <td>교시당 1번. 흔적 1 + 🎒 소지품 검사에 교시 내내 걸림</td>
               </tr>
               <tr>
                 <td>🚻 화장실</td>
                 <td>+{TUNING.toiletPts}</td>
-                <td>—</td>
                 <td>교시당 1번. 모두에게 공개. 🚶 복도 순찰에 {pct(TUNING.hallwayCatch)} 확률로 걸림</td>
               </tr>
             </tbody>
           </table>
           <p className="mt-2 break-keep text-xs text-white/60 light:text-slate-500">
-            커닝(👀📝🧴🚻)으로 얻은 점수는 <b>커닝 점수</b>로 따로 쌓여요. 적발되면 이것만 몰수 — ✏️ 정직하게 푼 점수는 지켜져요.
+            커닝(👀🦒🧴 뒤에 맞힌 답, 📝, 🚻)으로 얻은 점수는 <b>커닝 점수</b>로 따로 쌓여요. 적발되면 이것만 몰수 — ✏️ 정직하게 푼 점수는 지켜져요.
+          </p>
+          <p className="mt-1 break-keep text-xs text-white/60 light:text-slate-500">
+            👁 화면 위 <b>감독관의 눈</b>은 지난 순간 감독관이 실제로 어디를 봤는지와, 공개 기록으로 본 내 의심도를 보여줘요. 도구를 꺼내 든 채 답을 아직 안 적었으면 화면 가장자리가 붉게 뛰어요 — 감독관은 그 순간의 선택을 미리 알 수 없지만, 그만큼 조마조마하다는 뜻!
           </p>
         </section>
 
@@ -85,7 +108,7 @@ export default function CheatExamRulebookModal({ onClose }: { onClose: () => voi
           <h3 className={H3}>3. 감독관 — 어디를 볼지 하나 + 🚨 적발(선택)</h3>
           <ul className="list-disc space-y-1 pl-5 break-keep">
             <li>
-              <b>🔦 분단 집중 감시</b>: 그 분단에서 커닝하면 {pct(TUNING.witness)} 확률로 <b>현행범 적발</b>(쪽지를 받기만 한 사람 {pct(TUNING.witnessRecv)}). 대신 다른 분단의 부스럭은 ×{TUNING.watchOther}.
+              <b>🔦 분단 집중 감시</b>: 그 분단에서 커닝하면 도구에 따라 {pct(AIDS.glance.witness)}~{pct(AIDS.stretch.witness)} 확률로 <b>현행범 적발</b>(📝 쪽지 {pct(TUNING.witness)}, 받기만 한 사람 {pct(TUNING.witnessRecv)}). 대신 다른 분단의 부스럭은 ×{TUNING.watchOther}.
             </li>
             <li>
               <b>🧑‍🏫 교탁에서 훑기</b>: 모두의 부스럭이 기본 확률로 보여요.

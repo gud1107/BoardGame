@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.247.0",
+    releaseDate: "2026-12-05",
+    title: "📝 제1교시 부정행위 — 문제가 어려워져 훔쳐봐야 해요, 감독관의 눈이 생겼어요",
+    changes: [
+      { game: "cheat-exam", type: "IMPROVE", desc: "📚 문제를 수능급 5지선다로 바꿨어요 — 맞춤법·발음, 고급 영단어·어법, 한국사 연도, 원소기호, 킬러 계산. 정답 +4 (수학 +5)" },
+      { game: "cheat-exam", type: "FEAT", desc: "👀 훔쳐보기가 진짜 남의 답을 보여줘요 — 짝꿍 곁눈질·🦒 목 빼고 보기·🧴 지우개 메모로 힌트를 보고 답을 적어요 (힌트도 틀릴 수 있어요)" },
+      { game: "cheat-exam", type: "FEAT", desc: "🤧 헛기침 미끼 — 일부러 부스럭을 내서 감독관의 🚨 헛짚기를 유도해요 (커닝 아님, 걸리면 억울함 보상)" },
+      { game: "cheat-exam", type: "FEAT", desc: "👁 감독관의 눈 — 지난 순간 본 곳과 내 의심도가 보이고, 커닝 중엔 화면이 붉게 뛰며 심장 소리가 나요" },
+    ],
+  },
+  {
     version: "v1.246.0",
     releaseDate: "2026-12-05",
     title: "🔫 트릭샷 쇼 — 새 배경 그림, 실제 총소리, 한눈에 보이는 탄창",

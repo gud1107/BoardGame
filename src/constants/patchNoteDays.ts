@@ -17,6 +17,10 @@ export const DAY_GROUP_COLLAPSE_AT = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2026-12-05": {
+    "trick-shot": "🔫 트릭샷 쇼 — 그림으로 새로 그린 6개 맵 배경·총, 실제 권총 소리, 한눈에 보이는 탄창",
+    "cheat-exam": "📝 제1교시 부정행위 — 수능급 5지선다, 훔쳐봐서 답을 적는 커닝 도구 4종, 👁 감독관의 눈",
+  },
   "2026-12-03": {
     "strange-corridor": "🚪 이상한 복도 — 실제 건물 맵 4종·변신 숨바꼭질식 움직임, 손가락 ✔ 체크 연출과 모든 동작 효과음",
     "one-letter-off": "🔤 한끗 차이 — ✌️ 두 글자 모드, 🧊 VRM 3D 퀴즈쇼 무대, 귓속말·넘기기 없앤 짚기/외치기 규칙",

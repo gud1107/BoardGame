@@ -1,7 +1,8 @@
 import { pickByLevel, type BotLevel, type ScoredCandidate } from "@/games/shared/bot/botDifficulty";
-import { COLS, TUNING } from "./data";
+import { AIDS, CHOICES, COLS, QUESTION_BANK, TUNING, type AidKind } from "./data";
 import {
   activeStudents,
+  aidAccuracy,
   colOf,
   examView,
   noteTargets,
@@ -14,6 +15,7 @@ import {
   type EngineAction,
   type GameState,
   type ProctorMove,
+  type Quiz,
   type Seat,
   type StudentMove,
   type Watch,
@@ -29,10 +31,26 @@ export function botHasWork(state: GameState, seat: Seat): boolean {
   return pendingSeats(state).includes(seat);
 }
 
-/** Chance the bot gets its ✏️ quiz right. */
+/** Chance the bot simply knows the answer to a (hard) quiz; otherwise it guesses 1 in 5. */
 export function quizAccuracy(level: BotLevel): number {
-  return Math.min(0.95, 0.45 + 0.05 * level);
+  return Math.min(0.9, 0.15 + 0.03 * level);
 }
+
+/**
+ * The real answer, for the bot's "do I know this?" roll. The answer key isn't in a seat's
+ * view, so: the full state when the host/server hands it over, else the public question
+ * bank (수학 from a view: unknown → the bot only ever guesses).
+ */
+function answerKey(full: GameState, v: GameState, seat: Seat): number {
+  const fq = full.viewer === -1 ? full.quiz[seat] : null;
+  if (fq && fq.answer >= 0) return fq.answer;
+  const q: Quiz | null = v.quiz[seat];
+  if (!q || q.subject === "math") return -1;
+  const item = QUESTION_BANK[q.subject].find((x) => x.q === q.text && x.choices.length === q.choices.length && x.choices.every((c) => q.choices.includes(c)));
+  return item ? q.choices.indexOf(item.choices[item.answer]) : -1;
+}
+
+type StudentChoice = { aid: AidKind } | StudentMove;
 
 /** Chance a 감독관 spends a 🚨 card on a student with this 의심도. */
 function accuseCurve(p: number): number {
@@ -42,7 +60,7 @@ function accuseCurve(p: number): number {
 /** Expected points a still-seated student earns per remaining beat (used as "what a catch costs me later"). */
 const FUTURE_PER_BEAT = 2;
 
-function studentCandidates(v: GameState, seat: Seat, level: BotLevel, rng: () => number): ScoredCandidate<StudentMove>[] {
+function studentCandidates(v: GameState, seat: Seat, level: BotLevel, rng: () => number, knows: boolean): ScoredCandidate<StudentChoice>[] {
   const subj = subjectOf(v);
   const cur = v.periodPts[seat];
   const beatsLeft = subj.beats - v.beat; // including this one
@@ -62,17 +80,16 @@ function studentCandidates(v: GameState, seat: Seat, level: BotLevel, rng: () =>
   const exposed = v.lastCheat[seat] >= v.beat - 1;
   const multOut = subj.signalMult * (subj.quietBeats && v.beat < subj.quietBeats ? (subj.quietMult ?? 1) : 1) * 0.8;
   const future = (beatsLeft - 1) * FUTURE_PER_BEAT;
-  const acc = quizAccuracy(level);
 
   // a catch confiscates what cheating earned this 교시 (+ penalty); a 🟨 warned student is 🟥
   // expelled the second time and loses the whole 교시 and its future
   const warned = v.caughtTimes[seat] > 0;
   const atRisk = v.cheatPts[seat];
-  const value = (g: number, cheat: boolean, sigP: number, extraCatch = 0) => {
+  const value = (g: number, cheat: boolean, sigP: number, witness: number, extraCatch = 0) => {
     const pts = Math.min(cap, cur + g);
     let keep = 1;
     if (cheat) {
-      keep *= 1 - pWatchMe * TUNING.witness; // 🚨 caught on the spot
+      keep *= 1 - pWatchMe * witness; // 🚨 caught on the spot
       keep *= 1 - pAccuseNow;
       if (beatsLeft > 1 && cards > 0) {
         const pRustle = Math.min(0.95, sigP * multOut);
@@ -85,37 +102,37 @@ function studentCandidates(v: GameState, seat: Seat, level: BotLevel, rng: () =>
     return keep * (pts + future) + pCatch * (pts + future - lostPts - TUNING.catchPenalty);
   };
 
-  const solveAnswer = (): number => {
-    const q = v.quiz[seat];
-    if (!q) return -1;
-    if (rng() < acc) return q.answer;
-    const wrong = [0, 1, 2, 3].filter((i) => i !== q.answer);
-    return wrong[Math.floor(rng() * wrong.length)];
-  };
-
   // personal taste so a table of identical bots doesn't move as one herd
   const taste = level >= 4 ? 1.6 : 0.6;
   const jit = () => (rng() - 0.5) * taste;
   // each bot has a favourite moment for its 🚻 trip, so they don't all queue at the door
   const toiletBeat = (seat * 7 + v.period * 3) % subj.beats;
   const toiletTaste = v.beat === toiletBeat ? 1.2 : v.beat < toiletBeat ? -0.8 : 0.3;
-  const out: ScoredCandidate<StudentMove>[] = [];
-  out.push({ move: { kind: "solve", answer: solveAnswer() }, score: value(subj.solvePts * acc, false, 0) + jit() });
-  out.push({ move: { kind: "peek" }, score: value(subj.peekPts, true, TUNING.signal.peek) + jit() });
+  const pts = subj.solvePts;
+  // "do I know this one?" — if so, copying buys nothing
+  const own = knows ? 1 : 1 / CHOICES;
+  const withAid = (aid: AidKind) => (knows ? 1 : aidAccuracy(v, seat, aid));
+  const out: ScoredCandidate<StudentChoice>[] = [];
+  out.push({ move: { kind: "solve", answer: -1 }, score: value(pts * own, false, 0, 0) + jit() });
+  for (const aid of ["glance", "stretch"] as const) out.push({ move: { aid }, score: value(pts * withAid(aid), true, AIDS[aid].signal, AIDS[aid].witness) + jit() });
   if (!v.eraserUsed[seat]) {
     const searchRisk = v.searchesLeft <= 0 ? 0 : Math.min(0.3, (0.35 / Math.max(1, active.length)) * (0.6 + suspicionOf(v, seat)));
-    out.push({ move: { kind: "eraser" }, score: value(TUNING.eraserPts, true, TUNING.signal.eraser, searchRisk) + jit() });
+    // a sharp bot saves its one sure-fire memo for a question it can't crack
+    const save = sharp && knows ? -2 : 0;
+    out.push({ move: { aid: "eraser" }, score: value(pts, true, AIDS.eraser.signal, AIDS.eraser.witness, searchRisk) + save + jit() });
   }
+  // 🤧 헛기침 미끼 — a sharp, clean bot sometimes baits a 🚨 card (억울함 보상)
+  if (sharp && cards > 0 && !exposed && beatsLeft > 1) out.push({ move: { aid: "cough" }, score: value(pts * own, false, 0, 0) + 0.3 * TUNING.grievance * 0.4 - 1.5 + jit() });
   if (!v.toiletUsed[seat]) {
     // no 흔적 unless the 감독관 is in the hallway (then the phone counts as one)
-    out.push({ move: { kind: "toilet" }, score: value(TUNING.toiletPts, false, 0, pHall) + jit() + (level >= 4 ? toiletTaste : 0) });
+    out.push({ move: { kind: "toilet" }, score: value(TUNING.toiletPts, false, 0, 0, pHall) + jit() + (level >= 4 ? toiletTaste : 0) });
   }
   // 📝 쪽지 — mostly a framing tool: hand the leader points *and* a fresh 흔적
   const targets = noteTargets(v, seat);
   if (targets.length > 0) {
     const lead = [...targets].sort((a, b) => v.scores[b] - v.scores[a])[0];
     const leaderBonus = v.scores[lead] >= Math.max(...v.scores) && v.scores[lead] > v.scores[seat] + 3 ? 1.2 : -0.8;
-    out.push({ move: { kind: "note", target: lead }, score: value(TUNING.noteSenderPts, true, TUNING.signal.noteSend) + leaderBonus + jit() });
+    out.push({ move: { kind: "note", target: lead }, score: value(TUNING.noteSenderPts, true, TUNING.signal.noteSend, TUNING.witness) + leaderBonus + jit() });
   }
   return out;
 }
@@ -177,5 +194,17 @@ export function chooseBotAction(state: GameState, seat: Seat, level: BotLevel, r
     if (cands.length === 0) return { type: "PROCTOR", seat, stage: v.stage, move: { watch: { kind: "front" }, accuse: null } };
     return { type: "PROCTOR", seat, stage: v.stage, move: pickByLevel(cands, level, rng) };
   }
-  return { type: "STUDENT", seat, stage: v.stage, move: pickByLevel(studentCandidates(v, seat, level, rng), level, rng) };
+  const key = answerKey(state, v, seat);
+  const knows = key >= 0 && rng() < quizAccuracy(level);
+  const guess = () => Math.floor(rng() * CHOICES);
+  // step 2 of a 커닝: write down what the 도구 showed (unless I actually know it)
+  if (v.aid[seat] !== null) {
+    const hint = v.hint[seat];
+    const answer = knows ? key : hint !== null ? hint : guess();
+    return { type: "STUDENT", seat, stage: v.stage, move: { kind: "solve", answer } };
+  }
+  const pick = pickByLevel(studentCandidates(v, seat, level, rng, knows), level, rng);
+  if ("aid" in pick) return { type: "AID", seat, stage: v.stage, aid: pick.aid };
+  if (pick.kind === "solve") return { type: "STUDENT", seat, stage: v.stage, move: { kind: "solve", answer: knows ? key : guess() } };
+  return { type: "STUDENT", seat, stage: v.stage, move: pick };
 }

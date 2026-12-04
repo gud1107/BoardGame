@@ -1,6 +1,6 @@
 import type { SecureGameDef } from "@/lib/secureMatch/core";
 import type { BotLevel } from "@/games/shared/bot/botDifficulty";
-import { COLS } from "./data";
+import { AIDS, CHOICES, COLS, type AidKind } from "./data";
 import { applyAction, examView, MAX_PLAYERS, pendingSeats, stageDurationMs, startGame, type EngineAction, type GameOptions, type GameState, type ProctorMove, type StudentMove, type Watch } from "./engine";
 import { chooseBotAction } from "./bot";
 
@@ -18,13 +18,11 @@ function parseStudent(raw: unknown): StudentMove | null {
   const m = raw as Record<string, unknown>;
   switch (m.kind) {
     case "solve":
-      return int(m.answer) && m.answer >= 0 && m.answer < 4 ? { kind: "solve", answer: m.answer } : null;
+      return int(m.answer) && m.answer >= 0 && m.answer < CHOICES ? { kind: "solve", answer: m.answer } : null;
     case "note":
       return isSeat(m.target) ? { kind: "note", target: m.target } : null;
-    case "peek":
-    case "eraser":
     case "toilet":
-      return { kind: m.kind };
+      return { kind: "toilet" };
     default:
       return null;
   }
@@ -60,6 +58,8 @@ export const examSecure: SecureGameDef<GameState, EngineAction> = {
         const move = parseProctor(a.move);
         return move ? { type: "PROCTOR", seat, stage: a.stage, move } : null;
       }
+      case "AID":
+        return typeof a.aid === "string" && Object.hasOwn(AIDS, a.aid) ? { type: "AID", seat, stage: a.stage, aid: a.aid as AidKind } : null;
       case "READY":
         return { type: "READY", seat, stage: a.stage };
       default:

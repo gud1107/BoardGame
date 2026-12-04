@@ -11,7 +11,9 @@ import { subjectOf, type GameState } from "./engine";
  * SFX: the school bell (Westminster quarters, public domain) at each 교시,
  * pencil scratch on submit, 🫨 부스럭 rustle, 🚨 whistle on a catch, 😅 failed
  * 적발 buzz, 🎒 zipper search, 🚻 door creak, 📝 paper fold, review paper
- * shuffle, last-5-s tick, final fanfare.
+ * shuffle, last-5-s tick, final fanfare — plus local-only cues: a heartbeat
+ * while you're mid-커닝, a paper-edge 👀 peek, and a low swell when the
+ * 감독관's gaze landed on your 분단.
  */
 
 const SFX = {
@@ -28,6 +30,12 @@ const SFX = {
   safe: [...fx.arp("kalimba", ["A5", "C6"], 0.06, 0.25, 0.4)],
   review: [fx.cardSlide(0, 0.12), fx.cardSlide(0.08, 0.1), fx.cardSlide(0.16, 0.09), ...fx.chord("epiano", ["A3", "C4", "E4"], 0.9, 0.35, 0.2)],
   tick: [fx.click(2100, 0.1)],
+  /** lub-dub while you're mid-커닝 */
+  heartbeat: [fx.thud(62, 0.14, 0.55), fx.thud(54, 0.12, 0.4, 0.17)],
+  /** a sly paper-edge peek */
+  peek: [fx.whoosh(2200, 3600, 0.16, 0.05), fx.click(3200, 0.04, 0.12)],
+  /** the 감독관's gaze swung onto your 분단 */
+  gaze: [fx.whoosh(500, 180, 0.45, 0.07), ...fx.chord("strings", ["D#4", "A4"], 0.5, 0.18, 0.05)],
   timeout: [fx.buzz(330, 200, 0.3, 0.1)],
   victory: [...fx.arp("bell", ["C5", "E5", "G5", "C6"], 0.12, 0.8, 0.7), ...fx.chord("brass", ["C4", "E4", "G4", "C5"], 1.6, 0.45, 0.45)],
 } satisfies Record<string, SfxRecipe>;

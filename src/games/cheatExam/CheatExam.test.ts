@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLS, DESKS, SUBJECT_ORDER, SUBJECTS, TUNING } from "./data";
+import { CHOICES, COLS, DESKS, SUBJECT_ORDER, SUBJECTS, TUNING, type AidKind } from "./data";
 import {
   activeStudents,
   applyAction,
@@ -29,12 +29,18 @@ const readyAll = (s: GameState): GameState => {
   return s;
 };
 
-/** Plays one beat: the given student moves (others ✏️ solve correctly) + the proctor move. */
-function beat(s: GameState, moves: Record<number, StudentMove>, pm: ProctorMove): GameState {
+/** A plain move, or a 커닝 도구 followed by an answer (default: whatever the 도구 showed). */
+type Plan = StudentMove | { aid: AidKind; answer?: number };
+
+/** Plays one beat: the given student plans (others ✏️ solve correctly) + the proctor move. */
+function beat(s: GameState, moves: Record<number, Plan>, pm: ProctorMove): GameState {
   const stage = s.stage;
   for (const seat of activeStudents(s)) {
     const m = moves[seat] ?? { kind: "solve", answer: s.quiz[seat]!.answer };
-    s = applyAction(s, { type: "STUDENT", seat, stage, move: m });
+    if ("aid" in m) {
+      s = applyAction(s, { type: "AID", seat, stage, aid: m.aid });
+      s = applyAction(s, { type: "STUDENT", seat, stage, move: { kind: "solve", answer: m.answer ?? s.hint[seat] ?? 0 } });
+    } else s = applyAction(s, { type: "STUDENT", seat, stage, move: m });
   }
   return applyAction(s, { type: "PROCTOR", seat: proctorOf(s), stage, move: pm });
 }
@@ -67,7 +73,7 @@ describe("제1교시 부정행위 engine", () => {
     expect(s.phase).toBe("beat");
     for (const seat of studentsOf(s)) {
       const q = s.quiz[seat]!;
-      expect(q.choices).toHaveLength(4);
+      expect(q.choices).toHaveLength(CHOICES);
       expect(q.answer).toBeGreaterThanOrEqual(0);
     }
     expect(s.quiz[proctorOf(s)]).toBeNull();
@@ -76,15 +82,20 @@ describe("제1교시 부정행위 engine", () => {
 
   it("ignores stale stages and illegal moves", () => {
     const { s, a } = fresh();
-    expect(applyAction(s, { type: "STUDENT", seat: a, stage: s.stage - 1, move: { kind: "peek" } })).toBe(s);
+    expect(applyAction(s, { type: "AID", seat: a, stage: s.stage - 1, aid: "glance" })).toBe(s);
     expect(applyAction(s, { type: "PROCTOR", seat: a, stage: s.stage, move: HALLWAY })).toBe(s);
-    expect(applyAction(s, { type: "STUDENT", seat: proctorOf(s), stage: s.stage, move: { kind: "peek" } })).toBe(s);
+    expect(applyAction(s, { type: "AID", seat: proctorOf(s), stage: s.stage, aid: "glance" })).toBe(s);
+    // one 도구 per beat, and no 📝/🚻 once you're mid-커닝
+    const busy = applyAction(s, { type: "AID", seat: a, stage: s.stage, aid: "glance" });
+    expect(busy.submitted[a]).toBe(false);
+    expect(applyAction(busy, { type: "AID", seat: a, stage: s.stage, aid: "stretch" })).toBe(busy);
+    expect(applyAction(busy, { type: "STUDENT", seat: a, stage: s.stage, move: { kind: "toilet" } })).toBe(busy);
   });
 
   it("✏️ a correct answer scores the subject's points, a wrong one scores nothing", () => {
     const { s, a, b } = fresh();
     const q = s.quiz[b]!;
-    const next = beat(s, { [b]: { kind: "solve", answer: (q.answer + 1) % 4 } }, HALLWAY);
+    const next = beat(s, { [b]: { kind: "solve", answer: (q.answer + 1) % CHOICES } }, HALLWAY);
     expect(next.periodPts[a]).toBe(SUBJECTS.korean.solvePts);
     expect(next.periodPts[b]).toBe(0);
     expect(next.marks[a]).toBe(0);
@@ -96,13 +107,13 @@ describe("제1교시 부정행위 engine", () => {
     expect(caughtRedHanded(1, 3)).toBe(false);
     // peek on beat 0, accused during beat 1 → caught
     let { s, a } = fresh();
-    s = beat(s, { [a]: { kind: "peek" } }, HALLWAY);
+    s = beat(s, { [a]: { aid: "glance" } }, HALLWAY);
     s = beat(s, {}, accuseVia(a));
     expect(s.caughtTimes[a]).toBe(1);
     expect(s.records[1].accuse).toEqual({ target: a, ok: true });
     // peek on beat 0, accused during beat 2 → cold, the proctor pays
     ({ s, a } = fresh());
-    s = beat(s, { [a]: { kind: "peek" } }, HALLWAY);
+    s = beat(s, { [a]: { aid: "glance" } }, HALLWAY);
     s = beat(s, {}, HALLWAY);
     s = beat(s, {}, accuseVia(a));
     expect(s.caughtTimes[a]).toBe(0);
@@ -116,12 +127,12 @@ describe("제1교시 부정행위 engine", () => {
     let s = init.s;
     const { a } = init;
     s = beat(s, {}, HALLWAY); // ✏️ honest +2
-    s = beat(s, { [a]: { kind: "peek" } }, accuseVia(a));
+    s = beat(s, { [a]: { aid: "glance" } }, accuseVia(a));
     expect(s.caughtTimes[a]).toBe(1);
     expect(s.periodPts[a]).toBe(SUBJECTS.korean.solvePts);
     expect(s.cheatPts[a]).toBe(0);
     expect(s.out[a]).toBeNull();
-    s = beat(s, { [a]: { kind: "peek" } }, accuseVia(a));
+    s = beat(s, { [a]: { aid: "glance" } }, accuseVia(a));
     expect(s.out[a]).toBe("accuse");
     expect(s.periodPts[a]).toBe(0);
     expect(activeStudents(s)).not.toContain(a);
@@ -147,8 +158,9 @@ describe("제1교시 부정행위 engine", () => {
     const init = fresh();
     let s = init.s;
     const { a } = init;
-    s = beat(s, { [a]: { kind: "eraser" } }, HALLWAY);
-    expect(applyAction(s, { type: "STUDENT", seat: a, stage: s.stage, move: { kind: "eraser" } })).toBe(s);
+    s = beat(s, { [a]: { aid: "eraser" } }, HALLWAY);
+    expect(s.periodPts[a]).toBe(SUBJECTS.korean.solvePts); // 🧴 always shows the real answer
+    expect(applyAction(s, { type: "AID", seat: a, stage: s.stage, aid: "eraser" })).toBe(s);
     s = beat(s, {}, HALLWAY);
     s = beat(s, {}, HALLWAY);
     s = beat(s, {}, { watch: { kind: "search", target: a }, accuse: null });
@@ -180,12 +192,41 @@ describe("제1교시 부정행위 engine", () => {
       const { s, a } = fresh(seed);
       const col = colOf(s, a);
       const others = activeStudents(s).filter((x) => x !== a);
-      const next = beat(s, { [a]: { kind: "peek" } }, { watch: { kind: "col", col }, accuse: null });
+      const next = beat(s, { [a]: { aid: "glance" } }, { watch: { kind: "col", col }, accuse: null });
       if (next.records[0].caught.some((c) => c.seat === a && c.by === "watch")) caught++;
       for (const o of others) expect(next.caughtTimes[o]).toBe(0);
     }
     expect(caught / 40).toBeGreaterThan(0.4);
     expect(caught / 40).toBeLessThan(0.9);
+  });
+
+  it("👀 a 도구 shows a hint before answering; a copied right answer is 커닝 점수 and leaves a 흔적", () => {
+    let right = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const { s, a } = fresh(seed);
+      const st = applyAction(s, { type: "AID", seat: a, stage: s.stage, aid: "glance" });
+      const hint = st.hint[a]!;
+      expect(hint).toBeGreaterThanOrEqual(0);
+      if (hint === st.quiz[a]!.answer) right++;
+      const next = beat(s, { [a]: { aid: "glance" } }, HALLWAY);
+      expect(next.marks[a]).toBe(1);
+      expect(next.cheatPts[a]).toBe(next.periodPts[a]);
+      expect(next.trail[a][0]).toMatch(/^peek[+-]$/);
+    }
+    expect(right / 60).toBeGreaterThan(0.45);
+    expect(right / 60).toBeLessThan(0.98);
+  });
+
+  it("🤧 헛기침 always rustles but is no 커닝 — a 🚨 on it misses", () => {
+    const init = fresh(4);
+    const a = init.a;
+    let s = beat(init.s, { [a]: { aid: "cough", answer: init.s.quiz[a]!.answer } }, HALLWAY);
+    expect(s.records[0].signals.map((x) => x.seat)).toContain(a);
+    expect(s.marks[a]).toBe(0);
+    expect(suspicionOf(s, a)).toBeGreaterThan(0.5);
+    s = beat(s, {}, accuseVia(a));
+    expect(s.caughtTimes[a]).toBe(0);
+    expect(s.grievance[a]).toBe(TUNING.grievance);
   });
 
   it("times out silent seats: student scores 0, proctor watches from the desk", () => {
@@ -213,8 +254,9 @@ describe("hidden info", () => {
     const init = fresh();
     let s = init.s;
     const { a, b } = init;
-    s = beat(s, { [a]: { kind: "peek" } }, HALLWAY); // beat 1 now
-    s = applyAction(s, { type: "STUDENT", seat: a, stage: s.stage, move: { kind: "eraser" } });
+    s = beat(s, { [a]: { aid: "glance" } }, HALLWAY); // beat 1 now
+    s = applyAction(s, { type: "AID", seat: a, stage: s.stage, aid: "eraser" });
+    s = applyAction(s, { type: "STUDENT", seat: a, stage: s.stage, move: { kind: "solve", answer: 0 } });
     s = applyAction(s, { type: "PROCTOR", seat: proctorOf(s), stage: s.stage, move: accuseVia(a) });
     const vb = examView(s, b);
     expect(vb.seed).toBe(0);
@@ -226,10 +268,17 @@ describe("hidden info", () => {
     expect(vb.lastCheat[a]).toBe(-9);
     expect(vb.quiz[a]).toBeNull();
     expect(vb.quiz[b]).not.toBeNull();
+    expect(vb.quiz[b]!.answer).toBe(-1); // the answer key never leaves the server
+    expect(vb.aid[a]).toBeNull();
+    expect(vb.hint[a]).toBeNull();
+    expect(vb.hintRoll.every((x) => x === 0)).toBe(true);
     expect(vb.proctorMove).toBeNull();
     expect(vb.submitted[a]).toBe(true); // who has locked in is public
     const va = examView(s, a);
-    expect(va.moves[a]).toEqual({ kind: "eraser" });
+    expect(va.moves[a]).toEqual({ kind: "solve", answer: 0 });
+    expect(va.aid[a]).toBe("eraser");
+    expect(va.hint[a]).toBe(s.quiz[a]!.answer);
+    expect(va.quiz[a]!.answer).toBe(-1);
     expect(va.marks[a]).toBe(1);
     expect(examView(s, proctorOf(s)).proctorMove).not.toBeNull();
     expect(examView(s, proctorOf(s)).marks.every((m) => m === 0)).toBe(true);
@@ -248,6 +297,9 @@ describe("hidden info", () => {
     const { s, a } = fresh();
     expect(examSecure.clientAction(s, a, { type: "STUDENT", stage: s.stage, move: { kind: "solve", answer: 2 } })).toEqual({ type: "STUDENT", seat: a, stage: s.stage, move: { kind: "solve", answer: 2 } });
     expect(examSecure.clientAction(s, a, { type: "STUDENT", stage: s.stage, move: { kind: "solve", answer: -1 } })).toBeNull();
+    expect(examSecure.clientAction(s, a, { type: "STUDENT", stage: s.stage, move: { kind: "solve", answer: CHOICES } })).toBeNull();
+    expect(examSecure.clientAction(s, a, { type: "AID", stage: s.stage, aid: "stretch" })).toEqual({ type: "AID", seat: a, stage: s.stage, aid: "stretch" });
+    expect(examSecure.clientAction(s, a, { type: "AID", stage: s.stage, aid: "toString" })).toBeNull();
     expect(examSecure.clientAction(s, a, { type: "STUDENT", stage: s.stage, move: { kind: "fly" } })).toBeNull();
     expect(examSecure.clientAction(s, a, { type: "TIMEOUT", stage: s.stage })).toBeNull();
     expect(examSecure.clientAction(s, a, { type: "PROCTOR", stage: s.stage, move: { watch: { kind: "col", col: COLS }, accuse: null } })).toBeNull();
@@ -291,7 +343,7 @@ describe("full games", () => {
     let s = init.s;
     const { a } = init;
     expect(examSoundCues({ ...s0, phase: "review" }, s0)).toContain("bell");
-    const before = beat(s, { [a]: { kind: "peek" } }, HALLWAY);
+    const before = beat(s, { [a]: { aid: "glance" } }, HALLWAY);
     s = beat(before, {}, accuseVia(a));
     expect(examSoundCues(before, s)).toContain("catch");
   });

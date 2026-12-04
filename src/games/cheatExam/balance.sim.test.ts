@@ -28,11 +28,18 @@ function roleAverages(games: GameState[]) {
   return { student: s / sn, proctor: p / pn, cheatShare: cheatPeriods / sn };
 }
 
-const honest: Override = (s, seat) => {
+/** A strong honest student: knows 60% of these hard questions, guesses the rest. */
+const honest: Override = (s, seat, rng) => {
   if (s.phase !== "beat" || seat === proctorOf(s)) return null;
-  return { type: "STUDENT", seat, stage: s.stage, move: { kind: "solve", answer: s.quiz[seat]?.answer ?? 0 } };
+  const key = s.quiz[seat]?.answer ?? 0;
+  return { type: "STUDENT", seat, stage: s.stage, move: { kind: "solve", answer: rng() < 0.6 ? key : Math.floor(rng() * 5) } };
 };
-const peeker: Override = (s, seat) => (s.phase !== "beat" || seat === proctorOf(s) ? null : { type: "STUDENT", seat, stage: s.stage, move: { kind: "peek" } });
+/** Always 👀 곁눈질, then copies whatever it saw. */
+const peeker: Override = (s, seat) => {
+  if (s.phase !== "beat" || seat === proctorOf(s)) return null;
+  if (s.aid[seat] === null) return { type: "AID", seat, stage: s.stage, aid: "glance" };
+  return { type: "STUDENT", seat, stage: s.stage, move: { kind: "solve", answer: s.hint[seat] ?? 0 } };
+};
 
 describe("제1교시 부정행위 self-play balance", () => {
   it.each([3, 4, 6])("Lv.8 mirror %ip: proctor and student 교시 are worth about the same, and people do cheat", (n) => {

@@ -10,7 +10,7 @@ import { FloatIcon, ImpactRing } from "@/games/shared/three/tablePieces";
 import { AdaptiveResolution } from "@/games/shared/three/sceneFx";
 import { labelTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
 import { COL_SHORT, COLS, ROWS, SEAT_COLORS, SEAT_GLYPHS } from "../data";
-import { beatClock, proctorOf, subjectOf, suspicionOf, type BeatRecord, type GameState, type PeriodResult, type Seat, type StudentMove, type Watch } from "../engine";
+import { beatClock, proctorOf, subjectOf, suspicionOf, type AidKind, type BeatRecord, type GameState, type PeriodResult, type Seat, type StudentMove, type Watch } from "../engine";
 import { resolveLook } from "@/lib/character/avatar";
 import { inUniform } from "./uniform";
 
@@ -913,32 +913,34 @@ function aimFrom(desks: GameState["desks"], from: Seat, to: Seat | null): { x: n
   return { x: pb.x - pa.x, z: pb.z - pa.z };
 }
 
-/** A move code from the 교시 record ("solve+", "peek", "note>3", "eraser", "toilet", "out", "+recv"). */
+/** A move code from the 교시 record ("solve+", "peek-", "stretch+", "eraser+", "cough-", "note>3", "toilet", "out", "+recv"). */
 function replayAct(code: string | undefined): { act: StudentAct; icon: string | null; target: Seat | null } {
   if (!code) return { act: "done", icon: null, target: null };
   const recv = code.endsWith("+recv");
   const k = code.replace("+recv", "");
-  if (k === "solve+") return { act: "write", icon: recv ? "📨" : "✅", target: null };
-  if (k === "solve-") return { act: "write", icon: recv ? "📨" : "❌", target: null };
-  if (k === "peek") return { act: "peek", icon: "👀", target: null };
+  const ok = k.endsWith("+");
+  const base = k.replace(/[+-]$/, "");
+  if (base === "solve") return { act: "write", icon: recv ? "📨" : ok ? "✅" : "❌", target: null };
+  if (base === "peek" || base === "stretch") return { act: "peek", icon: base === "peek" ? "👀" : "🦒", target: null };
+  if (base === "eraser") return { act: "eraser", icon: "🧴", target: null };
+  if (base === "cough") return { act: "rustle", icon: "🤧", target: null };
   if (k.startsWith("note>")) return { act: "note", icon: "📝", target: Number(k.slice(5)) };
-  if (k === "eraser") return { act: "eraser", icon: "🧴", target: null };
   if (k === "toilet") return { act: "toilet", icon: "🚻", target: null };
   if (k === "out") return { act: "out", icon: "🟥", target: null };
   return { act: "done", icon: null, target: null };
 }
 
-function myMoveAct(m: StudentMove | null): { act: StudentAct; icon: string; target: Seat | null } | null {
+function myMoveAct(m: StudentMove | null, aid: AidKind | null): { act: StudentAct; icon: string; target: Seat | null } | null {
+  // a 도구 out before the answer is written: show it right away (my own screen only)
+  if (aid === "glance" || aid === "stretch") return { act: "peek", icon: aid === "glance" ? "👀" : "🦒", target: null };
+  if (aid === "eraser") return { act: "eraser", icon: "🧴", target: null };
+  if (aid === "cough") return { act: "rustle", icon: "🤧", target: null };
   if (!m) return null;
   switch (m.kind) {
     case "solve":
       return { act: "done", icon: "✏️", target: null };
-    case "peek":
-      return { act: "peek", icon: "👀", target: null };
     case "note":
       return { act: "note", icon: "📝", target: m.target };
-    case "eraser":
-      return { act: "eraser", icon: "🧴", target: null };
     case "toilet":
       return { act: "handUp", icon: "🚻", target: null };
   }
@@ -998,7 +1000,7 @@ function ClassroomScene({ v, me, names, looks, lowDetail, replayIdx }: Classroom
       act = "toilet";
       icon = "🚻";
     } else {
-      const mine = seat === me && v.phase === "beat" ? myMoveAct(v.moves[me]) : null;
+      const mine = seat === me && v.phase === "beat" ? myMoveAct(v.moves[me], v.aid[me] ?? null) : null;
       if (mine) {
         act = mine.act;
         icon = mine.icon;

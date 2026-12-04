@@ -7,13 +7,16 @@ import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@
 import { resolveLook } from "@/lib/character/avatar";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { COL_NAMES, COL_SHORT, COLS, ROWS, SEAT_COLORS, SEAT_GLYPHS, SUBJECTS, TUNING } from "./data";
+import { AID_ORDER, AIDS, COL_NAMES, COL_SHORT, COLS, ROWS, SEAT_COLORS, SEAT_GLYPHS, SUBJECTS, TUNING, type AidKind } from "./data";
 import {
   activeStudents,
+  aidAccuracy,
+  aidError,
   beatClock,
   colOf,
   computeRankings,
   noteTargets,
+  partnerOf,
   pendingSeats,
   proctorMoveError,
   proctorOf,
@@ -65,34 +68,40 @@ function watchLabel(w: Watch, nameOf: (s: Seat) => string): string {
   }
 }
 
+export const AID_UI: Record<AidKind, { emoji: string; label: string; what: string; cls: string }> = {
+  glance: { emoji: "👀", label: "곁눈질", what: "짝꿍 답안지를 슬쩍", cls: "border-sky-300/50 bg-sky-400/10 hover:bg-sky-400/20" },
+  stretch: { emoji: "🦒", label: "목 빼고 보기", what: "옆 분단 모범생 답안지까지", cls: "border-orange-300/50 bg-orange-400/10 hover:bg-orange-400/20" },
+  eraser: { emoji: "🧴", label: "지우개 메모", what: "미리 적어 둔 정답 (교시 1번)", cls: "border-amber-300/50 bg-amber-400/10 hover:bg-amber-400/20" },
+  cough: { emoji: "🤧", label: "헛기침 (미끼)", what: "일부러 부스럭 — 커닝 아님", cls: "border-white/25 bg-white/5 hover:bg-white/10" },
+};
+
+const CODE_EMOJI: Record<string, string> = { solve: "✏️", peek: "👀", stretch: "🦒", eraser: "🧴", cough: "🤧" };
+
 const MOVE_EMOJI = (m: string): string => {
   const recv = m.endsWith("+recv") ? "📨" : "";
   const k = m.replace("+recv", "");
-  if (k === "solve+") return `✅${recv}`;
-  if (k === "solve-") return `❌${recv}`;
-  if (k === "peek") return `👀${recv}`;
+  const mark = k.endsWith("+") ? "✅" : k.endsWith("-") ? "❌" : "";
+  const base = mark ? k.slice(0, -1) : k;
+  if (mark) return base === "solve" ? `${mark}${recv}` : `${CODE_EMOJI[base] ?? ""}${mark}${recv}`;
   if (k.startsWith("note>")) return `📝${SEAT_GLYPHS[Number(k.slice(5))] ?? ""}${recv}`;
-  if (k === "eraser") return `🧴${recv}`;
   if (k === "toilet") return `🚻${recv}`;
   if (k === "out") return "🚫";
   return k;
 };
 
-function moveLabel(m: StudentMove | null, nameOf: (s: Seat) => string): string {
+function moveLabel(m: StudentMove | null, aid: AidKind | null, nameOf: (s: Seat) => string): string {
   if (!m) return "?";
   switch (m.kind) {
     case "solve":
-      return "✏️ 풀기";
-    case "peek":
-      return "👀 훔쳐보기";
+      return aid ? `${AID_UI[aid].emoji} ${AID_UI[aid].label} → ✏️ ${"①②③④⑤"[m.answer] ?? "무응답"}` : `✏️ ${"①②③④⑤"[m.answer] ?? "무응답"}`;
     case "note":
       return `📝 쪽지 → ${nameOf(m.target)}`;
-    case "eraser":
-      return "🧴 지우개 메모";
     case "toilet":
       return "🚻 화장실";
   }
 }
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 function grade(score: number, best: number): string {
   if (best <= 0) return "5등급";
@@ -132,18 +141,28 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
     sound().play("tick");
   }, [myTurn, secLeft, sound]);
 
-  // a big stamp when *I* get caught / wrongly accused
+  // a big stamp when *I* get caught / wrongly accused; a smaller "close call" toast when the
+  // 감독관's gaze swept over me (from public records + my own trail only)
   const [flash, setFlash] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; hot: boolean } | null>(null);
   const recordKey = `${v.period}:${v.records.length}`;
   const [seenRecordKey, setSeenRecordKey] = useState(recordKey);
   if (seenRecordKey !== recordKey) {
     setSeenRecordKey(recordKey);
     const r = v.records[v.records.length - 1];
     if (r) {
+      const myCode = (v.trail[me] ?? [])[r.beat] ?? "";
+      const iCheated = /^(peek|stretch|eraser)|^note>|\+recv$/.test(myCode);
+      const watchedMe = r.watch.kind === "col" && r.watch.col === colOf(v, me);
       if (r.caught.some((c) => c.seat === me)) setFlash(v.out[me] ? "🟥 퇴실 조치!" : "🟨 부정행위 적발! 경고");
       else if (r.accuse?.target === me && !r.accuse.ok) setFlash(`😤 억울함 보상 +${TUNING.grievance}`);
       else if (iAmProctor && r.caught.length > 0) setFlash(`🚨 ${r.caught.map((c) => nameOf(c.seat)).join(", ")} 적발!`);
       else if (iAmProctor && r.accuse && !r.accuse.ok) setFlash("😅 헛짚었어요…");
+      else if (!iAmProctor && !v.out[me]) {
+        if (watchedMe) setToast(iCheated ? { text: "😮‍💨 감독관이 바로 우리 분단을 노려봤는데… 안 들켰다!", hot: true } : { text: "👁 감독관이 우리 분단을 노려봤어요", hot: true });
+        else if (r.signals.some((x) => x.seat === me)) setToast({ text: "🫨 내 쪽에서 부스럭! 감독관 눈에 내 의심도가 올라갔어요", hot: true });
+        else if (iCheated) setToast({ text: "🤫 아무도 못 봤어요… 아직은", hot: false });
+      }
     }
   }
   useEffect(() => {
@@ -151,6 +170,24 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
     const id = window.setTimeout(() => setFlash(null), 1600);
     return () => window.clearTimeout(id);
   }, [flash]);
+  useEffect(() => {
+    if (!toast) return;
+    if (toast.hot) sound().play("gaze");
+    const id = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(id);
+  }, [toast, sound]);
+
+  // mid-커닝 (a peek 도구 out, answer not yet written): heartbeat + red pulse at the edges
+  const midCheat = v.phase === "beat" && !iAmProctor && !v.submitted[me] && !!v.aid[me] && AIDS[v.aid[me]!].cheat;
+  const fast = midCheat && secLeft !== null && secLeft <= 5;
+  useEffect(() => {
+    if (!midCheat) return;
+    sound().play("heartbeat");
+    const id = window.setInterval(() => sound().play("heartbeat"), fast ? 520 : 860);
+    return () => window.clearInterval(id);
+  }, [midCheat, fast, sound]);
+  // standing heat: how hot I look to the 감독관 right now (public 의심도) → a faint red edge
+  const myHeat = v.phase === "beat" && !iAmProctor && !v.out[me] ? suspicionOf(v, me) : 0;
 
   const rustles = useMemo(() => {
     const c: Record<number, number> = {};
@@ -182,7 +219,27 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
           <span className="animate-[ce-stamp_0.35s_ease-out] rounded-2xl border-4 border-rose-500 bg-black/80 px-5 py-3 text-xl font-black text-rose-100 shadow-2xl sm:text-2xl">{flash}</span>
         </div>
       )}
-      <style>{`@keyframes ce-stamp{0%{transform:scale(1.8) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(-3deg);opacity:1}}`}</style>
+      <style>{`@keyframes ce-stamp{0%{transform:scale(1.8) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(-3deg);opacity:1}}
+@keyframes ce-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes ce-scan{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+@keyframes ce-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes ce-drop{0%{transform:translateY(-8px);opacity:0}100%{transform:translateY(0);opacity:1}}`}</style>
+      {/* the 감독관's eyes on me: a faint red edge that grows with my 의심도, a hard pulse while mid-커닝 */}
+      {(midCheat || myHeat >= 0.45) && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-20 rounded-3xl"
+          style={{
+            boxShadow: midCheat ? `inset 0 0 ${fast ? 70 : 48}px ${fast ? 18 : 10}px rgba(244,63,94,0.55)` : `inset 0 0 40px ${Math.round((myHeat - 0.4) * 30)}px rgba(244,63,94,0.28)`,
+            animation: midCheat ? `ce-pulse ${fast ? 0.52 : 0.86}s ease-in-out infinite` : undefined,
+          }}
+        />
+      )}
+      {toast && (
+        <div className="pointer-events-none absolute inset-x-3 top-14 z-30 flex justify-center">
+          <span className={`animate-[ce-drop_0.25s_ease-out] rounded-xl px-3 py-1.5 text-center text-xs font-bold shadow-xl ${toast.hot ? "bg-rose-600/90 text-white" : "bg-slate-800/90 text-white/85"}`}>{toast.text}</span>
+        </div>
+      )}
 
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -233,6 +290,7 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
           <Classroom v={v} me={me} nameOf={nameOf} rustles={rustles} lastRecord={lastRecord} />
         ))}
 
+      {v.phase === "beat" && !iAmProctor && !v.out[me] && <WatchHud v={v} me={me} nameOf={nameOf} lastRecord={lastRecord} />}
       {v.phase === "beat" && lastRecord && <LastBeat r={lastRecord} nameOf={nameOf} />}
 
       {v.phase === "bell" && <BellPanel v={v} me={me} nameOf={nameOf} onReady={() => onAction({ type: "READY", seat: me, stage: v.stage })} ready={v.ready[me]} />}
@@ -293,9 +351,13 @@ function Classroom({ v, me, nameOf, rustles, lastRecord }: { v: GameState; me: S
       </div>
       <div className="grid grid-cols-3 gap-1.5">
         {Array.from({ length: COLS }, (_, c) => (
-          <div key={c} className={`flex flex-col gap-1.5 rounded-xl p-1 ${w?.kind === "col" && w.col === c ? "bg-amber-300/15 ring-2 ring-amber-300/70" : "bg-black/10"}`}>
-            <span className="text-center text-[10px] text-emerald-50/50">
-              {w?.kind === "col" && w.col === c ? "🔦 " : ""}
+          <div
+            key={c}
+            className={`flex flex-col gap-1.5 rounded-xl p-1 ${w?.kind === "col" && w.col === c ? "ring-2 ring-amber-300/80" : "bg-black/10"}`}
+            style={w?.kind === "col" && w.col === c ? { background: "linear-gradient(180deg, rgba(253,224,71,0.38), rgba(253,224,71,0.06) 85%)" } : undefined}
+          >
+            <span className={`text-center text-[10px] ${w?.kind === "col" && w.col === c ? "font-black text-amber-100" : "text-emerald-50/50"}`}>
+              {w?.kind === "col" && w.col === c ? "👮🔦 노려보는 중 · " : ""}
               {COL_SHORT[c]}
             </span>
             {Array.from({ length: ROWS }, (_, r) => {
@@ -322,6 +384,7 @@ function Classroom({ v, me, nameOf, rustles, lastRecord }: { v: GameState; me: S
                     {sigNow && <span title="부스럭">🫨</span>}
                     {caughtNow && <span title="적발">🚨</span>}
                     {toiletNow && <span title="화장실">🚻</span>}
+                    {w?.kind === "col" && w.col === c && !caughtNow && <span title="감독관 시선">👁</span>}
                   </div>
                   <span className="w-full truncate text-[11px] font-semibold leading-tight">{seat === me ? "나" : nameOf(seat)}</span>
                   <div className="flex items-center gap-1 text-[10px] leading-none text-white/70">
@@ -381,11 +444,68 @@ function BellPanel({ v, me, nameOf, onReady, ready }: { v: GameState; me: Seat; 
       <p className="break-keep text-xs text-white/50">
         {me === proctor
           ? "매 순간 어디를 볼지 고르고, 수상한 사람을 🚨 지목하세요. 현행범(이번·직전 순간)만 잡혀요!"
-          : "✏️ 풀기로 정직하게, 또는 👀📝🧴🚻로 몰래 점수를 올리세요. 감독관의 시선을 피해서!"}
+          : "문제가 꽤 어려워요! ✏️ 정직하게 풀거나, 👀🦒🧴로 남의 답을 훔쳐보고 적으세요. 감독관의 눈을 피해서!"}
       </p>
       <button type="button" disabled={ready} onClick={onReady} className="mt-1 rounded-xl bg-amber-400 px-5 py-2 text-sm font-bold text-slate-900 disabled:opacity-50">
         {ready ? "다른 사람 기다리는 중…" : "✍️ 시험 시작"}
       </button>
+    </div>
+  );
+}
+
+/**
+ * 감독관의 눈 — a big eye over the room. While everyone picks it sweeps left↔right
+ * (it never shows this beat's real pick — nobody knows that yet); the caption says where
+ * the 감독관 actually looked last beat, and the bar is how suspicious I look from the
+ * public record (= the odds a 🚨 on me right now would stick).
+ */
+function WatchHud({ v, me, nameOf, lastRecord }: { v: GameState; me: Seat; nameOf: (s: Seat) => string; lastRecord?: BeatRecord }) {
+  const heat = suspicionOf(v, me);
+  const myCol = colOf(v, me);
+  const w = lastRecord?.watch;
+  const watchedMe = w?.kind === "col" && w.col === myCol;
+  const searchedMe = w?.kind === "search" && w.target === me;
+  const accusedMe = lastRecord?.accuse?.target === me;
+  const hot = watchedMe || searchedMe || accusedMe || heat >= 0.6;
+  const caption = !w
+    ? "👮 감독관이 교탁에서 교실을 훑어보고 있어요"
+    : watchedMe
+      ? `🔦 지난 순간 감독관이 우리(${COL_SHORT[myCol]}) 분단을 노려봤어요!`
+      : searchedMe
+        ? "🎒 방금 내 가방을 뒤졌어요…"
+        : w.kind === "col"
+          ? `🔦 지난 순간엔 ${COL_SHORT[w.col]} 분단을 봤어요 (우리 분단은 ${COL_SHORT[myCol]})`
+          : w.kind === "hallway"
+            ? "🚶 지난 순간엔 복도에 나가 있었어요"
+            : w.kind === "search"
+              ? `🎒 지난 순간엔 ${nameOf(w.target)} 가방을 뒤졌어요`
+              : "🧑‍🏫 지난 순간엔 교탁에서 교실 전체를 훑었어요";
+  const level = heat >= 0.6 ? "🚨 찍혔어요" : heat >= 0.45 ? "😰 수상해 보여요" : "😌 아직 괜찮아요";
+  const iris = heat >= 0.6 ? "#f43f5e" : heat >= 0.45 ? "#f59e0b" : "#38bdf8";
+  return (
+    <div className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${hot ? "border-rose-400/60 bg-rose-500/15" : "border-white/10 bg-black/25"}`}>
+      <svg viewBox="-30 -18 60 36" className="h-11 w-16 shrink-0" aria-label="감독관의 시선" role="img">
+        <g style={{ animation: "ce-blink 4.2s infinite", transformOrigin: "center" }}>
+          <path d="M-27 0 Q0 -21 27 0 Q0 21 -27 0Z" fill="#f8fafc" stroke={hot ? "#f43f5e" : "#94a3b8"} strokeWidth="2.2" />
+          <g style={{ animation: "ce-scan 2.6s ease-in-out infinite" }}>
+            <circle r="9.5" fill={iris} />
+            <circle r="4.6" fill="#0f172a" />
+            <circle cx="2.6" cy="-2.8" r="1.7" fill="#fff" />
+          </g>
+        </g>
+      </svg>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className={`break-keep text-[11px] font-semibold leading-snug ${hot ? "text-rose-100" : "text-white/75"}`}>{caption}</p>
+        <div className="flex items-center gap-1.5" title="공개 기록으로 계산한 내 의심도 — 지금 🚨 지목되면 걸릴 확률">
+          <span className="shrink-0 text-[10px] text-white/55">내 의심도</span>
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/40">
+            <div className="h-full transition-all" style={{ width: pct(heat), background: iris }} />
+          </div>
+          <span className="shrink-0 whitespace-nowrap text-right text-[10px] font-bold tabular-nums">
+            {pct(heat)} {level}
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -407,6 +527,14 @@ function StudentPanel({ v, me, nameOf, onAction }: { v: GameState; me: Seat; nam
     sound().play(move.kind === "note" ? "note" : "submit");
     onAction({ type: "STUDENT", seat: me, stage: v.stage, move });
   };
+  const takeAid = (aid: AidKind) => {
+    if (aidError(v, me, aid)) {
+      sound().play("invalid");
+      return;
+    }
+    sound().play(aid === "cough" ? "rustle" : "peek");
+    onAction({ type: "AID", seat: me, stage: v.stage, aid });
+  };
   const honest = v.periodPts[me] - v.cheatPts[me];
   const summary = (
     <p className="text-[11px] text-white/60">
@@ -422,68 +550,97 @@ function StudentPanel({ v, me, nameOf, onAction }: { v: GameState; me: Seat; nam
   if (v.submitted[me])
     return (
       <div className="flex flex-col items-center gap-1 rounded-2xl bg-white/5 p-4 text-center">
-        <p className="text-sm font-semibold">✔️ 골랐어요 — 다른 사람을 기다리는 중…</p>
-        <p className="text-[11px] text-white/50">내 선택: {moveLabel(v.moves[me], nameOf)}</p>
+        <p className="text-sm font-semibold">✔️ 답안 제출 — 다른 사람을 기다리는 중…</p>
+        <p className="text-[11px] text-white/50">내 선택: {moveLabel(v.moves[me], v.aid[me], nameOf)}</p>
         {summary}
       </div>
     );
   const q = v.quiz[me];
+  const aid = v.aid[me];
+  const hint = v.hint[me];
+  const cheating = !!aid && AIDS[aid].cheat;
   const targets = noteTargets(v, me);
-  const cheatBtn = "flex min-h-[52px] flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-xs font-bold transition disabled:opacity-35";
+  const partner = partnerOf(v, me);
+  const btn = "flex min-h-[56px] flex-col items-center justify-center rounded-xl border px-1.5 py-1.5 text-xs font-bold transition disabled:opacity-35";
+  const aidNote = (k: AidKind): string => {
+    if (k === "cough") return `부스럭 100% · 🚨 헛짚으면 +${TUNING.grievance}`;
+    if (k === "eraser" && v.eraserUsed[me]) return "이미 씀";
+    const where = k === "glance" ? (partner === null ? "짝꿍 😐모범생 · " : `짝꿍 ${nameOf(partner)} · `) : "";
+    return `${where}정답률 ${pct(aidAccuracy(v, me, k))} · 현행범 ${pct(AIDS[k].witness)}`;
+  };
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-white/5 p-2.5">
+    <div className={`flex flex-col gap-2 rounded-2xl p-2.5 ${cheating ? "bg-rose-950/40 ring-2 ring-rose-500/70" : "bg-white/5"}`}>
       {summary}
       {q && (
-        <div className="rounded-xl bg-[#f5f0e1] p-2.5 text-slate-900">
+        <div className="relative rounded-xl bg-[#f5f0e1] p-2.5 text-slate-900">
           <p className="text-[10px] font-bold text-slate-500">
-            ✏️ 풀기 — 맞히면 +{subj.solvePts} · 틀리면 0 (흔적 없음)
+            {subj.emoji} {subj.name} · 5지선다 — 맞히면 +{subj.solvePts}
+            {cheating ? " (커닝 점수: 걸리면 몰수)" : " · 틀리면 0"}
           </p>
           <p className="mt-0.5 break-keep text-sm font-bold">{q.text}</p>
-          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+          {cheating && hint !== null && (
+            <p className="mt-1 break-keep rounded-lg bg-slate-900 px-2 py-1 text-[11px] font-bold leading-relaxed text-amber-200">
+              {AID_UI[aid!].emoji} {aid === "eraser" ? "지우개 메모" : aid === "stretch" ? "모범생 답안지" : partner === null ? "짝꿍(모범생) 답안지" : `${nameOf(partner)} 답안지`}엔 <span className="text-sm text-white">{"①②③④⑤"[hint]}</span>에 체크!
+              {aid !== "eraser" && <span className="font-normal text-white/60"> (믿을 만한 정도 {pct(aidAccuracy(v, me, aid!))})</span>}
+            </p>
+          )}
+          {aid === "cough" && <p className="mt-1 rounded-lg bg-slate-200 px-2 py-1 text-[11px] font-bold text-slate-700">🤧 콜록콜록! 일부러 부스럭을 냈어요 — 이제 답을 적어요</p>}
+          <div className="mt-1.5 grid grid-cols-1 gap-1 sm:grid-cols-2">
             {q.choices.map((c, i) => (
               <button
                 key={i}
                 type="button"
                 onClick={() => send({ kind: "solve", answer: i })}
-                className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-left text-xs font-semibold hover:border-slate-500 active:bg-slate-100"
+                className={`min-h-[40px] rounded-lg border bg-white px-2 py-1.5 text-left text-xs font-semibold hover:border-slate-500 active:bg-slate-100 ${cheating && hint === i ? "border-rose-500 ring-2 ring-rose-400" : "border-slate-300"}`}
               >
-                {"①②③④"[i]} {c}
+                {"①②③④⑤"[i]} {c}
+                {cheating && hint === i ? " 👈" : ""}
               </button>
             ))}
           </div>
         </div>
       )}
-      <p className="text-[10px] text-white/45">또는 몰래… (흔적이 남고, 이번·다음 순간에 🚨 지목되면 걸려요)</p>
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-        <button type="button" onClick={() => send({ kind: "peek" })} className={`${cheatBtn} border-sky-300/40 bg-sky-400/10 hover:bg-sky-400/20`}>
-          👀 훔쳐보기
-          <span className="text-[10px] font-normal text-white/60">+{subj.peekPts} · 부스럭 {Math.round(TUNING.signal.peek * 100)}%</span>
-        </button>
-        <button type="button" disabled={targets.length === 0} onClick={() => setNoteOpen((o) => !o)} className={`${cheatBtn} border-violet-300/40 bg-violet-400/10 hover:bg-violet-400/20 ${noteOpen ? "ring-2 ring-violet-300" : ""}`}>
-          📝 쪽지
-          <span className="text-[10px] font-normal text-white/60">
-            나 +{TUNING.noteSenderPts} · 상대 +{subj.noteTargetPts}
-          </span>
-        </button>
-        <button type="button" disabled={v.eraserUsed[me]} onClick={() => send({ kind: "eraser" })} className={`${cheatBtn} border-amber-300/40 bg-amber-400/10 hover:bg-amber-400/20`}>
-          🧴 지우개 메모
-          <span className="text-[10px] font-normal text-white/60">{v.eraserUsed[me] ? "이미 씀" : `+${TUNING.eraserPts} · 교시 1번 · 🎒주의`}</span>
-        </button>
-        <button type="button" disabled={v.toiletUsed[me]} onClick={() => send({ kind: "toilet" })} className={`${cheatBtn} border-emerald-300/40 bg-emerald-400/10 hover:bg-emerald-400/20`}>
-          🚻 화장실
-          <span className="text-[10px] font-normal text-white/60">{v.toiletUsed[me] ? "이미 다녀옴" : `+${TUNING.toiletPts} · 공개 · 🚶주의`}</span>
-        </button>
-      </div>
-      {noteOpen && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-violet-400/10 p-2 text-xs">
-          <span className="w-full text-[11px] text-white/60">누구에게? (같은·옆 분단 — 받는 사람에게도 흔적이 남아요)</span>
-          {targets.map((t) => (
-            <button key={t} type="button" onClick={() => send({ kind: "note", target: t })} className="flex min-h-[40px] items-center gap-1 rounded-lg border border-violet-300/50 px-2.5 py-1 font-semibold hover:bg-violet-400/20">
-              <SeatBadge seat={t} /> {nameOf(t)} · {COL_SHORT[colOf(v, t)]}
+      {cheating ? (
+        <p className="animate-[ce-pulse_0.9s_ease-in-out_infinite] break-keep text-center text-xs font-black text-rose-200">😰 고개 숙인 채 들켰을지도 몰라요 — 빨리 답을 적고 시선을 돌려요!</p>
+      ) : aid === null ? (
+        <>
+          <p className="break-keep text-[10px] text-white/50">🕶 너무 어렵다면… 먼저 도구를 쓰면 답 힌트가 보여요. 흔적이 남고, 이번·다음 순간에 🚨 지목되면 걸려요.</p>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {AID_ORDER.map((k) => (
+              <button key={k} type="button" disabled={k === "eraser" && v.eraserUsed[me]} onClick={() => takeAid(k)} className={`${btn} ${AID_UI[k].cls}`}>
+                <span>
+                  {AID_UI[k].emoji} {AID_UI[k].label}
+                </span>
+                <span className="text-[10px] font-normal text-white/60">{AID_UI[k].what}</span>
+                <span className="text-[10px] font-normal text-white/45">{aidNote(k)}</span>
+              </button>
+            ))}
+          </div>
+          <p className="text-[10px] text-white/45">또는 이번 문제는 포기하고…</p>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button type="button" disabled={targets.length === 0} onClick={() => setNoteOpen((o) => !o)} className={`${btn} border-violet-300/40 bg-violet-400/10 hover:bg-violet-400/20 ${noteOpen ? "ring-2 ring-violet-300" : ""}`}>
+              📝 쪽지 돌리기
+              <span className="text-[10px] font-normal text-white/60">
+                나 +{TUNING.noteSenderPts} · 받는 사람 +{subj.noteTargetPts} (흔적도 같이)
+              </span>
             </button>
-          ))}
-        </div>
-      )}
+            <button type="button" disabled={v.toiletUsed[me]} onClick={() => send({ kind: "toilet" })} className={`${btn} border-emerald-300/40 bg-emerald-400/10 hover:bg-emerald-400/20`}>
+              🚻 화장실 (폰 확인)
+              <span className="text-[10px] font-normal text-white/60">{v.toiletUsed[me] ? "이미 다녀옴" : `+${TUNING.toiletPts} · 모두가 봄 · 🚶복도 주의`}</span>
+            </button>
+          </div>
+          {noteOpen && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-violet-400/10 p-2 text-xs">
+              <span className="w-full text-[11px] text-white/60">누구에게? (같은·옆 분단 — 받는 사람에게도 흔적이 남아요)</span>
+              {targets.map((t) => (
+                <button key={t} type="button" onClick={() => send({ kind: "note", target: t })} className="flex min-h-[40px] items-center gap-1 rounded-lg border border-violet-300/50 px-2.5 py-1 font-semibold hover:bg-violet-400/20">
+                  <SeatBadge seat={t} /> {nameOf(t)} · {COL_SHORT[colOf(v, t)]}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      ) : null}
     </div>
   );
 }
@@ -546,7 +703,7 @@ function ProctorPanel({ v, me, nameOf, onAction }: { v: GameState; me: Seat; nam
       <div className="grid grid-cols-3 gap-1.5">
         {[0, 1, 2].map((c) => {
           const n = active.filter((s) => colOf(v, s) === c).length;
-          return opt({ kind: "col", col: c }, `🔦 ${COL_SHORT[c]}`, `${n}명 · 현행범 ${Math.round(TUNING.witness * 100)}%`, n === 0);
+          return opt({ kind: "col", col: c }, `🔦 ${COL_SHORT[c]}`, `${n}명 · 현행범 ${pct(AIDS.glance.witness)}~${pct(AIDS.stretch.witness)}`, n === 0);
         })}
         {opt({ kind: "front" }, "🧑‍🏫 교탁", "모두 부스럭 보통")}
         {opt({ kind: "hallway" }, "🚶 복도", `🚻 ${Math.round(TUNING.hallwayCatch * 100)}% 잡기`)}
@@ -649,7 +806,7 @@ function ReviewPanel({ result, me, nameOf, ready, onReady }: { result: PeriodRes
           </div>
         ))}
       </div>
-      <p className="text-center text-[10px] text-white/40">✅정답 ❌오답 👀훔쳐보기 📝쪽지(→받은 사람) 📨쪽지 받음 🧴지우개 🚻화장실 🚫퇴실</p>
+      <p className="text-center text-[10px] text-white/40">✅정답 ❌오답 · 👀곁눈질 🦒목 빼기 🧴지우개 🤧헛기침 뒤에 답 · 📝쪽지(→받은 사람) 📨쪽지 받음 🚻화장실 🚫퇴실</p>
       <button type="button" disabled={ready} onClick={onReady} className="mx-auto min-h-[44px] rounded-xl bg-amber-400 px-5 py-2 text-sm font-bold text-slate-900 disabled:opacity-50">
         {ready ? "다른 사람 기다리는 중…" : "다음 교시로 →"}
       </button>

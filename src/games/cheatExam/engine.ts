@@ -1,6 +1,6 @@
 import { seededRng, shuffle } from "@/lib/rng";
 import { tallyAdd, tallyMax, tallyOf, type StatTally } from "@/games/shared/statTally";
-import { COLS, DESKS, QUESTION_BANK, SUBJECTS, SUBJECT_ORDER, TUNING, type Question, type SubjectId } from "./data";
+import { AIDS, CHOICES, COLS, DESKS, QUESTION_BANK, ROWS, SUBJECTS, SUBJECT_ORDER, TUNING, type AidKind, type Question, type SubjectId } from "./data";
 
 /**
  * 제1교시 부정행위 (cheat-exam) — original 3-6p hidden-action party game.
@@ -9,7 +9,10 @@ import { COLS, DESKS, QUESTION_BANK, SUBJECTS, SUBJECT_ORDER, TUNING, type Quest
  * One 교시 per player; each 교시 one player is the 👮 감독관 and the rest are
  * 수험생 in a 3-분단 classroom. A 교시 is a handful of 순간 (beats). Every beat
  * everyone picks secretly at the same time:
- *  - 수험생: ✏️ 풀기 (answer a quiz) · 👀 훔쳐보기 · 📝 쪽지 · 🧴 지우개 메모 · 🚻 화장실
+ *  - 수험생: a hard 5지선다 question. Optionally first reach for a 커닝 도구 (👀 곁눈질 ·
+ *    🦒 목 빼고 보기 · 🧴 지우개 메모 — each reveals a hint of the answer, more or less
+ *    reliable — or 🤧 헛기침, a decoy), then ✏️ answer. Or skip the question for
+ *    📝 쪽지 / 🚻 화장실.
  *  - 감독관: where to look (one 분단 up close / 교탁 / 복도 / 🎒 소지품 검사) + an
  *    optional 🚨 적발 card on one student
  * Cheating leaves a hidden 흔적 (mark) and maybe a public 🫨 부스럭; in the 분단
@@ -34,9 +37,9 @@ export interface GameOptions {
 }
 export const DEFAULT_OPTIONS: GameOptions = { beatSeconds: 15 };
 
-export type StudentKind = "solve" | "peek" | "note" | "eraser" | "toilet";
-export const CHEAT_KINDS: readonly StudentKind[] = ["peek", "note", "eraser"];
-export type StudentMove = { kind: "solve"; answer: number } | { kind: "peek" } | { kind: "note"; target: Seat } | { kind: "eraser" } | { kind: "toilet" };
+export type StudentKind = "solve" | "note" | "toilet";
+export type StudentMove = { kind: "solve"; answer: number } | { kind: "note"; target: Seat } | { kind: "toilet" };
+export type { AidKind };
 
 export type Watch = { kind: "col"; col: number } | { kind: "front" } | { kind: "hallway" } | { kind: "search"; target: Seat };
 export interface ProctorMove {
@@ -78,7 +81,7 @@ export interface PeriodRow {
   caught: CatchBy | null;
   /** 1 = 🟨 경고, 2 = 🟥 퇴실 */
   caughtTimes: number;
-  /** per beat: solve+ / solve- / peek / note / eraser / toilet / out */
+  /** per beat: solve± / peek± / stretch± / eraser± / cough± / note>t / toilet / out (+recv) */
   moves: string[];
   grievance: number;
   catches: number;
@@ -122,6 +125,13 @@ export interface GameState {
   moves: (StudentMove | null)[];
   proctorMove: ProctorMove | null;
   quiz: (Quiz | null)[];
+  /** the 커닝 도구 used this beat (before answering) */
+  aid: (AidKind | null)[];
+  /** the answer the 도구 showed (may be wrong) — set when the 도구 is used */
+  hint: (number | null)[];
+  /** pre-rolled per beat so the hint doesn't depend on action order (never in a view) */
+  hintRoll: number[];
+  hintAlt: number[];
   // ── public ──
   submitted: boolean[];
   toiletUsed: boolean[];
@@ -148,6 +158,7 @@ export interface GameState {
 
 export type EngineAction =
   | { type: "STUDENT"; seat: Seat; stage: number; move: StudentMove }
+  | { type: "AID"; seat: Seat; stage: number; aid: AidKind }
   | { type: "PROCTOR"; seat: Seat; stage: number; move: ProctorMove }
   | { type: "READY"; seat: Seat; stage: number }
   | { type: "TIMEOUT"; stage: number };
@@ -162,7 +173,24 @@ export const colOf = (s: Pick<GameState, "desks">, seat: Seat) => {
   const d = deskOf(s, seat);
   return d < 0 ? -1 : Math.floor(d / 2);
 };
-export const isCheat = (k: StudentKind) => CHEAT_KINDS.includes(k);
+/** Did this student cheat this beat (a 커닝 도구 or a 📝)? */
+export const cheatedNow = (m: StudentMove | null, aid: AidKind | null) => m?.kind === "note" || (!!aid && AIDS[aid].cheat);
+
+/** Desk partner (same 분단, other 줄) — null if that desk is a 😐 모범생. */
+export function partnerOf(s: Pick<GameState, "desks">, seat: Seat): Seat | null {
+  const d = s.desks.indexOf(seat);
+  if (d < 0) return null;
+  const col = Math.floor(d / ROWS);
+  return s.desks[col * ROWS + (1 - (d % ROWS))] ?? null;
+}
+
+/** Chance the 도구's hint is the real answer for `seat` this 교시. */
+export function aidAccuracy(s: Pick<GameState, "desks" | "subjects" | "period">, seat: Seat, aid: AidKind): number {
+  const a = AIDS[aid];
+  if (aid === "eraser") return 1;
+  const base = aid === "glance" && partnerOf(s, seat) === null ? (a.accNpc ?? a.acc) : a.acc;
+  return Math.min(1, base * subjectOf(s).peekAccMult);
+}
 
 export function studentsOf(s: GameState): Seat[] {
   const p = proctorOf(s);
@@ -185,36 +213,50 @@ function nextRandom(s: GameState): number {
   return v;
 }
 
+/** 수학 킬러(?) — 15초 암산으로는 빠듯한 계산들. */
 const MATH_TEMPLATES: ((r: () => number) => { text: string; answer: number })[] = [
   (r) => {
-    const a = 3 + Math.floor(r() * 7);
-    const b = 3 + Math.floor(r() * 7);
+    const a = 13 + Math.floor(r() * 17);
+    const b = 12 + Math.floor(r() * 8);
     return { text: `${a} × ${b} = ?`, answer: a * b };
   },
   (r) => {
-    const a = 12 + Math.floor(r() * 60);
-    const b = 11 + Math.floor(r() * 40);
-    return { text: `${a} + ${b} = ?`, answer: a + b };
+    const x = 2 + Math.floor(r() * 12);
+    const a = 5 + Math.floor(r() * 5);
+    const c = 1 + Math.floor(r() * 3);
+    const b = 3 + Math.floor(r() * 15);
+    return { text: `${a}x − ${b} = ${c}x + ${(a - c) * x - b} 일 때 x = ?`, answer: x };
   },
   (r) => {
-    const a = 40 + Math.floor(r() * 60);
-    const b = 11 + Math.floor(r() * 30);
-    return { text: `${a} − ${b} = ?`, answer: a - b };
+    const n = 8 + Math.floor(r() * 9);
+    return { text: `₍${n}₎C₂ (서로 다른 ${n}개에서 2개 고르는 경우의 수) = ?`, answer: (n * (n - 1)) / 2 };
   },
   (r) => {
-    const b = 2 + Math.floor(r() * 8);
-    const q = 2 + Math.floor(r() * 9);
-    return { text: `${b * q} ÷ ${b} = ?`, answer: q };
-  },
-  (r) => {
-    const x = 2 + Math.floor(r() * 9);
     const a = 2 + Math.floor(r() * 4);
-    const b = 1 + Math.floor(r() * 9);
-    return { text: `${a}x + ${b} = ${a * x + b} 일 때 x = ?`, answer: x };
+    const d = 3 + Math.floor(r() * 5);
+    const n = 8 + Math.floor(r() * 5);
+    return { text: `첫째항 ${a}, 공차 ${d}인 등차수열의 첫째항부터 제${n}항까지의 합 = ?`, answer: (n * (2 * a + (n - 1) * d)) / 2 };
   },
   (r) => {
-    const a = 2 + Math.floor(r() * 9);
-    return { text: `${a}² = ?`, answer: a * a };
+    const p = 5 + Math.floor(r() * 8);
+    const q = 2 + Math.floor(r() * 10);
+    return { text: `x² − ${p}x + ${q} = 0 의 두 근을 α, β라 할 때 α² + β² = ?`, answer: p * p - 2 * q };
+  },
+  (r) => {
+    const a = 1 + Math.floor(r() * 3);
+    const b = 2 + Math.floor(r() * 5);
+    const k = 2 + Math.floor(r() * 3);
+    return { text: `f(x) = ${a}x³ + ${b}x² 일 때 f′(${k}) = ?`, answer: 3 * a * k * k + 2 * b * k };
+  },
+  (r) => {
+    const i = 4 + Math.floor(r() * 4);
+    const j = 2 + Math.floor(r() * 3);
+    return { text: `log₂ ${2 ** i} + log₃ ${3 ** j} × ${i} = ?`, answer: i + j * i };
+  },
+  (r) => {
+    const p = [12, 15, 35, 45, 65, 85][Math.floor(r() * 6)];
+    const y = (2 + Math.floor(r() * 10)) * 20;
+    return { text: `${y}의 ${p}% = ?`, answer: (y * p) / 100 };
   },
 ];
 
@@ -224,8 +266,8 @@ function makeQuiz(s: GameState, seat: Seat): Quiz {
   if (subj.id === "math") {
     const t = MATH_TEMPLATES[Math.floor(r() * MATH_TEMPLATES.length)](r);
     const wrong = new Set<number>();
-    const deltas = [-10, -2, -1, 1, 2, 10, 3, -3];
-    while (wrong.size < 3) {
+    const deltas = [-10, -2, -1, 1, 2, 10, 3, -3, 4, -4, 6, 12];
+    while (wrong.size < CHOICES - 1) {
       const w = t.answer + deltas[Math.floor(r() * deltas.length)];
       if (w !== t.answer && w >= 0) wrong.add(w);
     }
@@ -237,7 +279,10 @@ function makeQuiz(s: GameState, seat: Seat): Quiz {
   // and two neighbours rarely share a question (no shouting the answer over voice chat)
   const idx = (s.quizSalt + seat * 7 + s.beat * 4 + Math.floor(r() * 3)) % bank.length;
   const q: Question = bank[idx];
-  const order = shuffle([0, 1, 2, 3], r);
+  const order = shuffle(
+    q.choices.map((_, i) => i),
+    r,
+  );
   return { subject: subj.id, text: q.q, choices: order.map((i) => q.choices[i]), answer: order.indexOf(q.answer) };
 }
 
@@ -254,6 +299,10 @@ function clone(s: GameState): GameState {
     trail: s.trail.map((t) => [...t]),
     moves: [...s.moves],
     quiz: [...s.quiz],
+    aid: [...s.aid],
+    hint: [...s.hint],
+    hintRoll: [...s.hintRoll],
+    hintAlt: [...s.hintAlt],
     submitted: [...s.submitted],
     toiletUsed: [...s.toiletUsed],
     out: [...s.out],
@@ -295,6 +344,10 @@ export function startGame(seatCount: number, seed: number, options: Partial<Game
     moves: Array(n).fill(null),
     proctorMove: null,
     quiz: Array(n).fill(null),
+    aid: Array(n).fill(null),
+    hint: Array(n).fill(null),
+    hintRoll: Array(n).fill(0),
+    hintAlt: Array(n).fill(0),
     submitted: Array(n).fill(false),
     toiletUsed: Array(n).fill(false),
     out: Array(n).fill(null),
@@ -343,6 +396,8 @@ function setupPeriod(s: GameState) {
   s.moves = Array(n).fill(null);
   s.proctorMove = null;
   s.quiz = Array(n).fill(null);
+  s.aid = Array(n).fill(null);
+  s.hint = Array(n).fill(null);
   s.submitted = Array(n).fill(false);
   s.cardsLeft = TUNING.accuseCards;
   s.searchesLeft = searchesFor(s.seatCount);
@@ -361,7 +416,24 @@ function beginBeat(s: GameState) {
   s.proctorMove = null;
   s.submitted = Array(s.seatCount).fill(false);
   s.quiz = Array(s.seatCount).fill(null);
-  for (const seat of activeStudents(s)) s.quiz[seat] = makeQuiz(s, seat);
+  s.aid = Array(s.seatCount).fill(null);
+  s.hint = Array(s.seatCount).fill(null);
+  s.hintRoll = Array(s.seatCount).fill(0);
+  s.hintAlt = Array(s.seatCount).fill(0);
+  for (const seat of activeStudents(s)) {
+    s.quiz[seat] = makeQuiz(s, seat);
+    s.hintRoll[seat] = nextRandom(s);
+    s.hintAlt[seat] = nextRandom(s);
+  }
+}
+
+/** The answer a 도구 shows: right with `aidAccuracy`, else a fixed wrong choice. */
+function hintFor(s: GameState, seat: Seat, aid: AidKind): number | null {
+  const q = s.quiz[seat];
+  if (!q || aid === "cough") return null;
+  if (s.hintRoll[seat] < aidAccuracy(s, seat, aid)) return q.answer;
+  const wrong = q.choices.map((_, i) => i).filter((i) => i !== q.answer);
+  return wrong[Math.floor(s.hintAlt[seat] * wrong.length)];
 }
 
 // ───────────────────────────────────────────── legality
@@ -381,19 +453,29 @@ export function studentMoveError(s: GameState, seat: Seat, m: StudentMove): stri
   if (seat === proctorOf(s)) return "감독관이에요";
   if (s.out[seat]) return "퇴실했어요";
   if (s.submitted[seat]) return "이미 골랐어요";
+  const busy = s.aid[seat] !== null;
   switch (m.kind) {
     case "solve":
-      return Number.isInteger(m.answer) && m.answer >= -1 && m.answer < 4 ? null : "보기를 고르세요";
-    case "peek":
-      return null;
+      return Number.isInteger(m.answer) && m.answer >= -1 && m.answer < CHOICES ? null : "보기를 고르세요";
     case "note":
+      if (busy) return "커닝 중엔 답부터 적어요";
       return noteTargets(s, seat).includes(m.target) ? null : "옆 분단까지만 쪽지를 건넬 수 있어요";
-    case "eraser":
-      return s.eraserUsed[seat] ? "지우개 메모는 교시마다 한 번" : null;
     case "toilet":
+      if (busy) return "커닝 중엔 답부터 적어요";
       return s.toiletUsed[seat] ? "화장실은 교시마다 한 번" : null;
   }
   return "알 수 없는 행동";
+}
+
+export function aidError(s: GameState, seat: Seat, aid: AidKind): string | null {
+  if (s.phase !== "beat") return "지금은 고를 수 없어요";
+  if (seat === proctorOf(s)) return "감독관이에요";
+  if (s.out[seat]) return "퇴실했어요";
+  if (s.submitted[seat]) return "이미 골랐어요";
+  if (!(aid in AIDS)) return "알 수 없는 도구";
+  if (s.aid[seat] !== null) return "한 순간에 한 가지만";
+  if (aid === "eraser" && s.eraserUsed[seat]) return "지우개 메모는 교시마다 한 번";
+  return null;
 }
 
 export function proctorMoveError(s: GameState, seat: Seat, m: ProctorMove): string | null {
@@ -423,6 +505,16 @@ export function applyAction(state: GameState, action: EngineAction): GameState {
     s.seq++;
     return maybeAdvance(s);
   }
+  if (action.type === "AID") {
+    if (aidError(state, seat, action.aid)) return state;
+    const s = clone(state);
+    s.aid[seat] = action.aid;
+    s.hint[seat] = hintFor(s, seat, action.aid);
+    if (action.aid === "eraser") s.eraserUsed[seat] = true;
+    s.idleStreak[seat] = 0;
+    s.seq++;
+    return s;
+  }
   if (action.type === "STUDENT") {
     if (!action.move || studentMoveError(state, seat, action.move)) return state;
     const s = clone(state);
@@ -451,7 +543,7 @@ function normalizeStudent(m: StudentMove): StudentMove {
     case "note":
       return { kind: "note", target: m.target };
     default:
-      return { kind: m.kind };
+      return { kind: "toilet" };
   }
 }
 
@@ -525,21 +617,22 @@ function resolveBeat(s: GameState, timeouts: Seat[]): GameState {
   for (const seat of active) {
     const m = s.moves[seat] ?? { kind: "solve", answer: -1 };
     const q = s.quiz[seat];
+    const aid = s.aid[seat];
     switch (m.kind) {
       case "solve": {
         const ok = !!q && m.answer === q.answer;
+        const code = aid === "glance" ? "peek" : aid ?? "solve";
+        s.trail[seat].push(`${code}${ok ? "+" : "-"}`);
         if (ok) gain[seat] += subj.solvePts;
-        s.trail[seat].push(ok ? "solve+" : "solve-");
+        if (aid && AIDS[aid].cheat) {
+          // whatever a copied answer earns is 커닝 점수 — a catch confiscates it
+          if (ok) cheatGain[seat] += subj.solvePts;
+          s.marks[seat]++;
+          s.lastCheat[seat] = s.beat;
+          s.tally = tallyAdd(s.tally, seat, "cheats");
+        }
         break;
       }
-      case "peek":
-        gain[seat] += subj.peekPts;
-        cheatGain[seat] += subj.peekPts;
-        s.marks[seat]++;
-        s.lastCheat[seat] = s.beat;
-        s.trail[seat].push("peek");
-        s.tally = tallyAdd(s.tally, seat, "cheats");
-        break;
       case "note":
         gain[seat] += TUNING.noteSenderPts;
         cheatGain[seat] += TUNING.noteSenderPts;
@@ -554,15 +647,6 @@ function resolveBeat(s: GameState, timeouts: Seat[]): GameState {
           s.lastCheat[m.target] = s.beat;
           received.add(m.target);
         }
-        break;
-      case "eraser":
-        gain[seat] += TUNING.eraserPts;
-        cheatGain[seat] += TUNING.eraserPts;
-        s.marks[seat]++;
-        s.lastCheat[seat] = s.beat;
-        s.eraserUsed[seat] = true;
-        s.trail[seat].push("eraser");
-        s.tally = tallyAdd(s.tally, seat, "cheats");
         break;
       case "toilet":
         gain[seat] += TUNING.toiletPts;
@@ -596,19 +680,20 @@ function resolveBeat(s: GameState, timeouts: Seat[]): GameState {
   for (const seat of active) {
     if (toilet.includes(seat) || caught.some((c) => c.seat === seat)) continue;
     const m = s.moves[seat] ?? { kind: "solve", answer: -1 };
-    const cheat = isCheat(m.kind);
+    const aid = s.aid[seat];
     const recv = received.has(seat);
     const roll = nextRandom(s);
     if (watch.kind === "col" && colOf(s, seat) === watch.col) {
       // 🚨 현행범: cheating right under the 감독관's nose is caught on the spot
-      const p = cheat ? TUNING.witness : recv ? TUNING.witnessRecv : 0;
+      // (a 🤧 헛기침 up close is just a cough — the 감독관 can see nothing's going on)
+      const p = m.kind === "note" ? TUNING.witness : aid ? AIDS[aid].witness : recv ? TUNING.witnessRecv : 0;
       if (roll < p) catchSeat(seat, "watch");
       continue;
     }
     const sig = TUNING.signal;
-    const own = m.kind === "solve" ? sig.solve : m.kind === "peek" ? sig.peek : m.kind === "note" ? sig.noteSend : m.kind === "eraser" ? sig.eraser : 0;
+    const own = m.kind === "note" ? sig.noteSend : aid ? AIDS[aid].signal : sig.solve;
     const base = recv ? 1 - (1 - own) * (1 - sig.noteRecv) : own;
-    const p = Math.min(0.95, base * signalMult(s, watch, seat, s.beat));
+    const p = aid === "cough" ? 1 : Math.min(0.95, base * signalMult(s, watch, seat, s.beat));
     if (roll < p) signals.push({ seat, kind: "rustle" });
   }
 
@@ -716,6 +801,8 @@ function endPeriod(s: GameState): GameState {
   s.moves = Array(s.seatCount).fill(null);
   s.proctorMove = null;
   s.quiz = Array(s.seatCount).fill(null);
+  s.aid = Array(s.seatCount).fill(null);
+  s.hint = Array(s.seatCount).fill(null);
   s.submitted = Array(s.seatCount).fill(false);
   return s;
 }
@@ -755,7 +842,8 @@ export function stageDurationMs(s: GameState): number {
 
 /**
  * What `seat` may see — same shape, secrets wiped. Until the 교시 review:
- * others' moves, 흔적, points, 지우개 use, quizzes and the trail stay on the
+ * others' moves, 흔적, points, 지우개 use, quizzes, 도구 and hints, the trail and
+ * every answer key (your own quiz arrives with answer −1) stay on the
  * server; the 감독관's pick is visible only to the 감독관 until the beat resolves.
  * Seed and rng are always wiped (they'd let anyone predict every 부스럭 roll).
  */
@@ -776,7 +864,12 @@ export function examView(state: GameState, seat: Seat): GameState {
     trail: state.trail.map((t, i) => (i === me ? t : [])),
     moves: mine(state.moves, null),
     proctorMove: me === proctorOf(state) ? state.proctorMove : null,
-    quiz: mine(state.quiz, null),
+    // the answer key never leaves the server — only what a 도구 showed you
+    quiz: state.quiz.map((q, i) => (i === me && q ? { ...q, answer: -1 } : null)),
+    aid: mine(state.aid, null),
+    hint: mine(state.hint, null),
+    hintRoll: state.hintRoll.map(() => 0),
+    hintAlt: state.hintAlt.map(() => 0),
   };
 }
 
