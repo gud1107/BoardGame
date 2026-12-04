@@ -1,0 +1,106 @@
+<!--
+  Rocketbox *_facial.fbx -> VRM 1.0 converter (used for the 6 photo-real profile presets, 2026-11-25, 3225bc09).
+  Browser page, not a Node script: serve it from a static server that exposes three at /three/,
+  the source FBX + TGA files at /hq/rb/, and accepts POST /<name> as a file sink for the output .vrm.
+  Output ids/tags are in AV below. See CREDITS.md for the Rocketbox (MIT) licence.
+-->
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+// Rocketbox *_facial.fbx → VRM 1.0 (T-pose, identity bones, ARKit morphs baked down to VRM presets)
+import * as T from 'three';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';import {TGALoader} from 'three/addons/loaders/TGALoader.js';
+const post=(n,b)=>fetch('/'+n,{method:'POST',body:b});
+const AV={Male_Adult_10:['m024','rb-track'],Female_Adult_08:['f008','rb-denim'],Business_Female_01:['f014','rb-suit-f'],Female_Adult_04:['f004','rb-leather'],Business_Male_01:['m005','rb-suit-m'],Male_Adult_01:['m002','rb-stripe']};
+const HUM={hips:'Pelvis',spine:'Spine',chest:'Spine1',upperChest:'Spine2',neck:'Neck',head:'Head',leftEye:'LEye',rightEye:'REye'};
+for(const [p,s] of [['left','L'],['right','R']]){Object.assign(HUM,{[p+'Shoulder']:s+'_Clavicle',[p+'UpperArm']:s+'_UpperArm',[p+'LowerArm']:s+'_Forearm',[p+'Hand']:s+'_Hand',[p+'UpperLeg']:s+'_Thigh',[p+'LowerLeg']:s+'_Calf',[p+'Foot']:s+'_Foot',[p+'Toes']:s+'_Toe0',[p+'ThumbMetacarpal']:s+'_Finger0',[p+'ThumbProximal']:s+'_Finger01',[p+'ThumbDistal']:s+'_Finger02'});
+ ['Index','Middle','Ring','Little'].forEach((f,i)=>['Proximal','Intermediate','Distal'].forEach((j,k)=>HUM[p+f+j]=`${s}_Finger${i+1}${k||''}`))}
+const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
+const both=n=>[n+'Left',n+'Right'];
+const EXPR={aa:{VI_10_aa:1},ih:{VI_12_I:1},ou:{VI_14_U:1},ee:{VI_11_E:1},oh:{VI_13_O:1},
+ blink:{EyeBlinkLeft:1,EyeBlinkRight:1},blinkLeft:{EyeBlinkLeft:1},blinkRight:{EyeBlinkRight:1},
+ happy:{MouthSmileLeft:.75,MouthSmileRight:.75,CheekSquintLeft:.5,CheekSquintRight:.5,EyeSquintLeft:.35,EyeSquintRight:.35,JawOpen:.06},
+ sad:{MouthFrownLeft:.8,MouthFrownRight:.8,BrowInnerUp:.8,MouthShrugLower:.2},
+ angry:{BrowDownLeft:.9,BrowDownRight:.9,MouthPressLeft:.4,MouthPressRight:.4,NoseSneerLeft:.3,NoseSneerRight:.3,EyeSquintLeft:.3,EyeSquintRight:.3},
+ surprised:{BrowInnerUp:.8,BrowOuterUpLeft:.8,BrowOuterUpRight:.8,EyeWideLeft:.8,EyeWideRight:.8,JawOpen:.3},
+ relaxed:{MouthSmileLeft:.3,MouthSmileRight:.3,EyeSquintLeft:.15,EyeSquintRight:.15}};
+const NAMES=Object.keys(EXPR);
+async function convert(n,[tag,id]){
+ const o=await new FBXLoader().loadAsync(`/hq/rb/${n}__facial.fbx`);o.updateMatrixWorld(true);
+ let mesh;const B={};o.traverse(x=>{if(x.isSkinnedMesh)mesh=x;if(x.isBone&&!(x.name in B))B[x.name.replace('Bip01_','')]=x});
+ const sk=mesh.skeleton;
+ // ---- T-pose
+ const wp=b=>b.getWorldPosition(V()),wq=b=>b.getWorldQuaternion(Q());
+ const turn=(b,q)=>{const pq=wq(b.parent);b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq));o.updateMatrixWorld(true)};
+ const aim=(b,c,d)=>turn(b,Q().setFromUnitVectors(wp(c).sub(wp(b)).normalize(),d));
+ for(const s of['L','R']){const X=V().set(s=='L'?1:-1,0,0),g=k=>B[s+'_'+k];
+  const fq=wq(g('Foot'));aim(g('Thigh'),g('Calf'),V().set(0,-1,0));aim(g('Calf'),g('Foot'),V().set(0,-1,0));turn(g('Foot'),fq.multiply(wq(g('Foot')).invert()));
+  aim(g('UpperArm'),g('Forearm'),X);aim(g('Forearm'),g('Hand'),X);aim(g('Hand'),g('Finger2'),X);
+  const ang=()=>{const d=wp(g('Finger1')).sub(wp(g('Finger4')));return Math.atan2(d.y,d.z)};
+  const a=ang();turn(g('Forearm'),Q().setFromAxisAngle(V().set(1,0,0),a*.5));turn(g('Hand'),Q().setFromAxisAngle(V().set(1,0,0),ang()));
+  for(const f of[1,2,3,4]){aim(g('Finger'+f),g('Finger'+f+1),X);aim(g('Finger'+f+'1'),g('Finger'+f+'2'),X)}
+  console.log(id,s,'twist',(a*57.3).toFixed(0),'hand',wp(g('Hand')).toArray().map(v=>v.toFixed(0)).join())}
+ // ---- bake skin
+ const g=mesh.geometry,P=g.attributes.position,N=g.attributes.normal,UV=g.attributes.uv,SI=g.attributes.skinIndex,SW=g.attributes.skinWeight;
+ const mats=sk.bones.map((b,i)=>new T.Matrix4().multiplyMatrices(b.matrixWorld,sk.boneInverses[i]).multiply(mesh.bindMatrix));
+ const dict={};for(const k in mesh.morphTargetDictionary)dict[k.replace(/^.*?\.(AA_|AK_\d+_)/,'')]=mesh.morphTargetDictionary[k];
+ const need=NAMES.map(e=>Object.entries(EXPR[e]).map(([k,w])=>{if(!(k in dict))throw Error('no '+k);return[g.morphAttributes.position[dict[k]],w]}));
+ const rel=g.morphTargetsRelative;
+ // bones kept: humanoid only (face joints fold into the head, Bip01 into the hips)
+ const hk=Object.keys(HUM),idxOf={};hk.forEach((h,i)=>idxOf[HUM[h]]=i);for(const h of hk)if(!B[HUM[h]])throw Error('bone '+h);
+ const own=b=>{let x=b;while(x&&x.isBone){const k=x.name.replace('Bip01_','');if(k in idxOf)return idxOf[k];x=x.parent}return 0};
+ const remap=sk.bones.map(own);
+ let min=1e9;const bp=hk.map(h=>wp(B[HUM[h]]).multiplyScalar(.01));
+ const PAR=h=>{const t={hips:null,spine:'hips',chest:'spine',upperChest:'chest',neck:'upperChest',head:'neck',leftEye:'head',rightEye:'head'};if(h in t)return t[h];const p=h.startsWith('left')?'left':'right',r=h.slice(p.length);const c={Shoulder:'upperChest',UpperArm:p+'Shoulder',LowerArm:p+'UpperArm',Hand:p+'LowerArm',UpperLeg:'hips',LowerLeg:p+'UpperLeg',Foot:p+'LowerLeg',Toes:p+'Foot',ThumbMetacarpal:p+'Hand',ThumbProximal:p+'ThumbMetacarpal',ThumbDistal:p+'ThumbProximal'};if(c[r])return c[r];if(r.endsWith('Proximal'))return p+'Hand';return p+(r.endsWith('Intermediate')?r.replace('Intermediate','Proximal'):r.replace('Distal','Intermediate'))};
+ const prims={};const list=[].concat(mesh.material);const groups=g.groups.length?g.groups:[{start:0,count:P.count,materialIndex:0}];
+ const M=new T.Matrix4(),v=V(),nn=V(),d=V(),base=V();
+ for(const gr of groups){const mn=list[gr.materialIndex].name,kind=/head/i.test(mn)?'face':/opac/i.test(mn)?'lash':'body';
+  const pr=prims[kind]??={pos:[],nor:[],uv:[],ji:[],jw:[],idx:[],mo:NAMES.map(()=>[]),map:new Map()};
+  for(let i=gr.start;i<gr.start+gr.count;i++){const vi=g.index?g.index.getX(i):i;
+   M.elements.fill(0);const w=new Map();let tot=0;
+   for(let k=0;k<4;k++){const ww=SW.getComponent(vi,k);if(!ww)continue;tot+=ww;const b=SI.getComponent(vi,k);for(let e=0;e<16;e++)M.elements[e]+=mats[b].elements[e]*ww;w.set(remap[b],(w.get(remap[b])||0)+ww)}
+   for(let e=0;e<16;e++)M.elements[e]/=tot;
+   v.fromBufferAttribute(P,vi).applyMatrix4(M).multiplyScalar(.01);nn.fromBufferAttribute(N,vi).transformDirection(M);
+   const u=UV.getX(vi),t=1-UV.getY(vi);const key=[v.x.toFixed(5),v.y.toFixed(5),v.z.toFixed(5),nn.x.toFixed(2),nn.y.toFixed(2),nn.z.toFixed(2),u.toFixed(5),t.toFixed(5)].join();
+   let at=pr.map.get(key);
+   if(at===undefined){at=pr.pos.length/3;pr.map.set(key,at);pr.pos.push(v.x,v.y,v.z);pr.nor.push(nn.x,nn.y,nn.z);pr.uv.push(u,t);min=Math.min(min,v.y);
+    const ws=[...w].sort((a,b)=>b[1]-a[1]).slice(0,4);while(ws.length<4)ws.push([0,0]);const sum=ws.reduce((a,x)=>a+x[1],0);ws.forEach(([b,x])=>{pr.ji.push(x?b:0);pr.jw.push(x/sum)});
+    need.forEach((ls,e)=>{d.set(0,0,0);for(const[at2,wt]of ls){base.fromBufferAttribute(at2,vi);if(!rel)base.sub(V().fromBufferAttribute(P,vi));d.addScaledVector(base,wt)}const m=M.elements;
+     const x=(m[0]*d.x+m[4]*d.y+m[8]*d.z)*.01,y=(m[1]*d.x+m[5]*d.y+m[9]*d.z)*.01,z=(m[2]*d.x+m[6]*d.y+m[10]*d.z)*.01;if(Math.hypot(x,y,z)>5e-5)pr.mo[e].push([at,x,y,z])})}
+   pr.idx.push(at)}}
+ for(const b of bp)b.y-=min;for(const k in prims){const p=prims[k].pos;for(let i=1;i<p.length;i+=3)p[i]-=min}
+ // ---- glTF
+ const J={asset:{version:'2.0',generator:'rocketbox2vrm'},extensionsUsed:['VRMC_vrm','EXT_texture_webp'],extensionsRequired:['EXT_texture_webp'],scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],skins:[],materials:[],textures:[],images:[],samplers:[{magFilter:9729,minFilter:9987,wrapS:10497,wrapT:10497}],accessors:[],bufferViews:[],buffers:[]};
+ const chunks=[];let off=0;const bv=(u8,target)=>{const pad=(4-off%4)%4;if(pad){chunks.push(new Uint8Array(pad));off+=pad}J.bufferViews.push({buffer:0,byteOffset:off,byteLength:u8.byteLength,...(target?{target}:{})});chunks.push(u8);off+=u8.byteLength;return J.bufferViews.length-1};
+ const u8=a=>new Uint8Array(a.buffer);
+ const acc=(arr,ct,type,o2={})=>{J.accessors.push({bufferView:bv(u8(arr),o2.t),componentType:ct,count:arr.length/{SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[type],type,...(o2.n?{normalized:true}:{}),...(o2.mm||{})});return J.accessors.length-1};
+ const mm=a=>{const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<a.length;i++){lo[i%3]=Math.min(lo[i%3],a[i]);hi[i%3]=Math.max(hi[i%3],a[i])}return{min:lo,max:hi}};
+ hk.forEach((h,i)=>{const p=PAR(h),pi=p?hk.indexOf(p):-1,t=bp[i].clone();if(pi>=0)t.sub(bp[pi]);J.nodes.push({name:h,translation:t.toArray()});if(pi>=0)(J.nodes[pi].children??=[]).push(i);else J.scenes[0].nodes.push(i)});
+ // child links need every parent node to exist first (order in hk guarantees it)
+ const ibm=new Float32Array(hk.length*16);bp.forEach((b,i)=>new T.Matrix4().makeTranslation(-b.x,-b.y,-b.z).toArray(ibm,i*16));
+ J.skins.push({joints:hk.map((_,i)=>i),skeleton:0,inverseBindMatrices:acc(ibm,5126,'MAT4')});
+ const tex=async(k,size,q)=>{const t=await new TGALoader().loadAsync(`/hq/rb/${n}__${tag}_${k}.tga`),im=t.image,c=new OffscreenCanvas(im.width,im.height);c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(im.data),im.width,im.height),0,0);
+  const dd=new OffscreenCanvas(size,size),x=dd.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,size,size);const bytes=new Uint8Array(await(await dd.convertToBlob({type:'image/webp',quality:q})).arrayBuffer());
+  J.images.push({bufferView:bv(bytes),mimeType:'image/webp',name:k});J.textures.push({sampler:0,extensions:{EXT_texture_webp:{source:J.images.length-1}}});return J.textures.length-1};
+ const T5={bc:await tex('body_color',1024,.88),bn:await tex('body_normal',1024,.85),hc:await tex('head_color',1024,.9),hn:await tex('head_normal',1024,.85),oc:await tex('opacity_color',1024,.8)};
+ const mat=(name,c,nm,r,ex={})=>{J.materials.push({name,pbrMetallicRoughness:{baseColorTexture:{index:c},metallicFactor:0,roughnessFactor:r},...(nm!==null?{normalTexture:{index:nm}}:{}),...ex});return J.materials.length-1};
+ const MT={body:mat('real_body',T5.bc,T5.bn,.8),face:mat('real_face',T5.hc,T5.hn,.65),lash:mat('real_lash',T5.oc,null,.7,{alphaMode:'MASK',alphaCutoff:.35,doubleSided:true})};
+ const binds=[];
+ for(const k of['body','face','lash']){const p=prims[k];if(!p)continue;const has=p.mo.some(m=>m.length)&&k!=='body';const pos=new Float32Array(p.pos);
+  const prim={attributes:{POSITION:acc(pos,5126,'VEC3',{t:34962,mm:mm(pos)}),NORMAL:acc(new Float32Array(p.nor),5126,'VEC3',{t:34962}),TEXCOORD_0:acc(new Float32Array(p.uv),5126,'VEC2',{t:34962}),JOINTS_0:acc(new Uint8Array(p.ji),5121,'VEC4',{t:34962}),WEIGHTS_0:acc(new Float32Array(p.jw),5126,'VEC4',{t:34962})},indices:acc(new Uint16Array(p.idx),5123,'SCALAR',{t:34963}),material:MT[k]};
+  if(has){prim.targets=p.mo.map(list2=>{list2.sort((a,b)=>a[0]-b[0]);const l=list2.length?list2:[[0,0,0,0]];const iv=bv(u8(new Uint16Array(l.map(x=>x[0])))),vals=new Float32Array(l.flatMap(x=>x.slice(1))),vv=bv(u8(vals));const m=mm(vals);
+   J.accessors.push({componentType:5126,count:pos.length/3,type:'VEC3',min:m.min.map(x=>Math.min(0,x)),max:m.max.map(x=>Math.max(0,x)),sparse:{count:l.length,indices:{bufferView:iv,componentType:5123},values:{bufferView:vv}}});return{POSITION:J.accessors.length-1}})}
+  J.meshes.push({name:'real_'+k,primitives:[prim],...(has?{weights:NAMES.map(()=>0),extras:{targetNames:NAMES}}:{})});
+  J.nodes.push({name:'real_'+k,mesh:J.meshes.length-1,skin:0});J.scenes[0].nodes.push(J.nodes.length-1);if(has)binds.push(J.nodes.length-1);console.log(id,k,pos.length/3,'verts')}
+ J.extensions={VRMC_vrm:{specVersion:'1.0',meta:{name:'Microsoft Rocketbox '+n,version:'1',authors:['Microsoft Corporation'],copyrightInformation:'Copyright (c) 2020 Microsoft (MIT License)',references:['https://github.com/microsoft/Microsoft-Rocketbox'],thirdPartyLicenses:"MIT License\n\nCopyright (c) 2020 Microsoft\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",licenseUrl:'https://vrm.dev/licenses/1.0/',avatarPermission:'everyone',commercialUsage:'corporation',creditNotation:'required',allowRedistribution:true,modification:'allowModificationRedistribution',otherLicenseUrl:'https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md'},
+  humanoid:{humanBones:Object.fromEntries(hk.map((h,i)=>[h,{node:i}]))},
+  firstPerson:{meshAnnotations:J.nodes.map((x,i)=>x.mesh!==undefined?{node:i,type:'auto'}:null).filter(Boolean)},
+  lookAt:{offsetFromHeadBone:[0,.1,.1],type:'bone',rangeMapHorizontalInner:{inputMaxValue:30,outputScale:20},rangeMapHorizontalOuter:{inputMaxValue:30,outputScale:20},rangeMapVerticalDown:{inputMaxValue:20,outputScale:10},rangeMapVerticalUp:{inputMaxValue:20,outputScale:10}},
+  expressions:{preset:Object.fromEntries(NAMES.map((e,i)=>[e,{morphTargetBinds:binds.map(node=>({node,index:i,weight:1})),isBinary:false,overrideBlink:e==='happy'||e==='surprised'?'none':'none',overrideLookAt:'none',overrideMouth:'none'}]))}}};
+ const pad=(4-off%4)%4;if(pad){chunks.push(new Uint8Array(pad));off+=pad}J.buffers.push({byteLength:off});
+ let js=new TextEncoder().encode(JSON.stringify(J));const jp=(4-js.length%4)%4;if(jp){const z=new Uint8Array(js.length+jp).fill(32);z.set(js);js=z}
+ const h=new DataView(new ArrayBuffer(20));h.setUint32(0,0x46546c67,true);h.setUint32(4,2,true);h.setUint32(8,28+js.length+off,true);h.setUint32(12,js.length,true);h.setUint32(16,0x4e4f534a,true);
+ const h2=new DataView(new ArrayBuffer(8));h2.setUint32(0,off,true);h2.setUint32(4,0x004e4942,true);
+ await post(id+'.vrm',new Blob([h.buffer,js,h2.buffer,...chunks]));console.log(id,((28+js.length+off)/1e6).toFixed(2)+'MB','min',min.toFixed(3));
+}
+try{for(const n in AV)await convert(n,AV[n])}catch(e){console.log('ERR '+e.stack)}
+window.DONE=1
+</script>

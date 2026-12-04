@@ -9,4 +9,5 @@
 - **룰북 폴더 이름 9개**(git mv, 코드는 주석 참조뿐이라 동작 변화 없음): 오타 `노떙스`→`노땡스`, `렛어텟켓`→`랫어탯캣`, `스플랜더`(·`스플랜더 대결`)→`스플렌더`, 내용과 안 맞던 `반지의제왕_세븐윈더스`→`반지의제왕가운데땅에서의대결`, 원작 상표 이름이던 `갈틱폰`→`그림전화기`, `더마인드`→`텔레파시`, `라이어게임`→`라이어를찾아라`, 그리고 `숨바꼭질`→`한밤의숨바꼭질`(변신 숨바꼭질과 구분). README 룰북 링크 8개는 폴더 구조로 바뀌기 전 경로라 원래부터 깨져 있었음 → 실제 경로로 고침.
 - **기타**: 9월 배포용 워크트리 2개(1.8MB·510KB HANDOFF 사본) 제거(node_modules 정션 없음 확인 후), 병합된 `worktree-deploy-memory-feast` 브랜치 삭제.
 - **확인**: tsc 0, eslint 0(변경 ts·새 스크립트), vitest handoffDoc 5 통과, `node scripts/handoff.mjs --check` 통과, 옮긴 파일·README·docs 링크 검사에서 깨진 링크 0.
+- **memory 정리(후속)**: 크기가 큰 메모 2개(merge-defense 21KB, mafia 17KB)를 코드·git으로 알 수 없는 결정과 함정만 남겨 줄임. MEMORY.md 색인에서 게임별 줄 49개를 `new-games-catalog`로 옮김(125→76줄). memory에 있던 도구 소스 `rocketbox-vrm-converter.html.txt`는 [scripts/rocketbox/vrm-converter.html](../../../scripts/rocketbox/vrm-converter.html)로 옮김.
 - **남은 것**: `docs/history.md`(2.2MB) 목차/분할, `boardGameRule/` kebab-case 통일(보류 유지), 시티체이스 폴더명(`도둑과 경찰` 순서)은 틀린 게 아니라 그대로 둠. `docs/reports/2026-09-14-theme-toggle-token-review.md`는 원래 추적 안 되던 사용자 파일이라 옮기기만 하고 커밋하지 않음.
