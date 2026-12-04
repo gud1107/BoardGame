@@ -7,7 +7,7 @@ import { isSfxEffectivelyMuted, useAudioSettingsStore } from "@/lib/audio/audioS
 import { BIND_MS, BLEED_MS, CREAK_R, DIFFICULTY_INFO, FLICKER_MS, GRACE_MS, ITEM_INFO, PLACE_MS, REVIVE_MS, SEARCH_MS, SEAT_COLORS, SEAT_SYMBOLS, TIME_LIMIT_MS, clockText, type MoveMode } from "./data";
 import { getMannequinMallSound } from "./mannequinMallSound";
 import { createLocal, iSee, reportOf, syncLocal, type LocalBody } from "./localBody";
-import { CELL, COLS, CONTAINERS, EXIT, KIND, PANEL, ROOM, ROOM_NAMES, ROWS, colOf, idx, roomNameAt, rowOf } from "./map";
+import { CELL, COLS, CONTAINERS, EXIT, KIND, PANEL, ROOM, ROOM_NAMES, ROWS, cellX, cellZ, clearLine, colOf, idx, nextCell, pathDist, roomNameAt, rowOf, walkCellAt } from "./map";
 import type { SnapBuffer, Snap } from "./net";
 import { ITEM_ORDER, type GameEvent, type PlayerAct, type PosReport } from "./sim";
 import RulebookModal from "./RulebookModal";
@@ -105,9 +105,35 @@ interface Hud {
   x: number;
   z: number;
   yaw: number;
+  /** 지금 가야 할 곳(배전반·정문) 안내: 화면 기준 각도(라디안, 0 = 정면, + = 왼쪽)와 걸어서 잰 거리 */
+  guide: { to: "panel" | "exit"; rel: number; dist: number } | null;
 }
 
-const HUD0: Hud = { stamina: 100, mv: 0, light: true, target: null, using: false, useK: 0, near: 0, watching: 0, stare: 0, room: "", x: 0, z: 0, yaw: 0 };
+const HUD0: Hud = { stamina: 100, mv: 0, light: true, target: null, using: false, useK: 0, near: 0, watching: 0, stare: 0, room: "", x: 0, z: 0, yaw: 0, guide: null };
+
+/**
+ * 목표 방향: 벽을 뚫고 가리키지 않게, 길을 따라 몇 칸 앞까지 가 보고 지금 자리에서 곧장 보이는 가장 먼 칸을 가리킨다.
+ * 몸 정면은 (-sin yaw, -cos yaw) — 안내도 화살표와 같은 약속.
+ */
+function guideTo(x: number, z: number, yaw: number, goal: { x: number; z: number }): { rel: number; dist: number } {
+  const dist = pathDist(x, z, goal.x, goal.z);
+  let aim = goal;
+  if (Math.hypot(goal.x - x, goal.z - z) > 3 && !clearLine(x, z, goal.x, goal.z)) {
+    const target = walkCellAt(goal.x, goal.z);
+    let cur = walkCellAt(x, z);
+    for (let k = 0; k < 10 && cur !== target; k++) {
+      const nx = nextCell(cur, target);
+      if (nx === cur) break;
+      cur = nx;
+      const p = { x: cellX(colOf(cur)), z: cellZ(rowOf(cur)) };
+      // 첫 칸은 언제나 따라간다 (코너에 붙어 있어도 방향이 나오게)
+      if (k > 0 && !clearLine(x, z, p.x, p.z)) break;
+      aim = p;
+    }
+  }
+  const rel = Math.atan2(-(aim.x - x), -(aim.z - z)) - yaw;
+  return { rel: Math.atan2(Math.sin(rel), Math.cos(rel)), dist };
+}
 
 interface Toast {
   id: number;
@@ -524,6 +550,8 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
         sound().play("stare", stare);
       }
       const tgt = b.target;
+      const goalTo: "panel" | "exit" | null = p.st !== "alive" ? null : s.exitOpen ? "exit" : p.fuses > 0 ? "panel" : null;
+      const guide = goalTo ? { to: goalTo, ...guideTo(b.x, b.z, b.yaw, goalTo === "exit" ? EXIT : PANEL) } : null;
       setHud({
         stamina: b.stamina,
         mv: b.mv,
@@ -538,6 +566,7 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
         x: b.x,
         z: b.z,
         yaw: b.yaw,
+        guide,
       });
     }, 100);
     return () => window.clearInterval(id);
@@ -696,11 +725,14 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
   const sleeping = snap.t < GRACE_MS;
   const info = DIFFICULTY_INFO[snap.options.difficulty];
   const carried = snap.players.reduce((n, p) => n + (p.st === "alive" || p.st === "down" ? p.fuses : 0), 0);
+  /** 승리 목표 3단계: ① 퓨즈 찾기 → ② 배전반에 꽂기 → ③ 정문으로 탈출 */
+  const step = snap.exitOpen ? 3 : me.fuses > 0 ? 2 : 1;
+  const unsearched = snap.searched.reduce((n, v) => n + (v ? 0 : 1), 0);
   const objective = snap.exitOpen
-    ? "🚪 셔터가 열렸다 — 남쪽 정문으로 탈출!"
+    ? "셔터가 열렸다 — 남쪽 정문 🚪 으로 걸어 나가면 탈출!"
     : me.fuses > 0
-      ? `⚡ 퓨즈 ${me.fuses}개를 들고 있다 — 가운데 에스컬레이터 앞 배전반에 꽂아라`
-      : `⚡ 셔터 퓨즈 찾기 — 계산대·상자를 뒤져라 (꽂은 것 ${snap.placed}/${snap.need}${carried > 0 ? ` · 동료가 ${carried}개 들고 있음` : ""})`;
+      ? `퓨즈 ${me.fuses}개를 들고 있다 — 가운데 배전반 ⚡ 에 꽂아라`
+      : `계산대·상자를 뒤져 퓨즈를 찾아라 (안 뒤진 상자 ${unsearched}개${carried > 0 ? ` · 동료가 ${carried}개 들고 있음` : ""})`;
   const prompt = !alive || !hud.target
     ? null
     : hud.target.kind === "search"
@@ -712,6 +744,8 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
           : "🎀 마네킹 묶기 (누르고 있기)";
   const timeLeft = Math.max(0, TIME_LIMIT_MS - snap.t);
   const showTips = !tipsSeen && playing && snap.t < 40_000;
+  /** 판 시작 직후 몇 초: 승리 조건 카드 (도움말을 꺼도 늘 보인다) */
+  const missionCard = playing && alive && snap.t < 8000;
   const tip =
     snap.t < 9000
       ? "셔터가 내려갔다. 손전등 하나뿐이다… 계산대와 상자를 뒤져 셔터 퓨즈를 찾자"
@@ -835,7 +869,56 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
 
         {/* 왼쪽 위: 목표 · 동료 */}
         <div className="pointer-events-none absolute top-2 left-2 z-20 flex max-w-[62%] flex-col gap-1.5">
-          {playing && <p className="rounded-lg bg-black/60 px-2.5 py-1.5 text-[11px] leading-snug font-semibold break-keep text-amber-50 sm:text-xs">{objective}</p>}
+          {playing && (
+            <div className="rounded-lg bg-black/65 px-2.5 py-1.5 text-amber-50" aria-label={`목표 ${step}단계: ${objective}`}>
+              <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold sm:text-[11px]">
+                <span className="mr-0.5 text-white/55">🎯 목표</span>
+                {(["⚡ 퓨즈 찾기", "🔌 배전반에 꽂기", "🚪 정문 탈출"] as const).map((label, i) => {
+                  const n = i + 1;
+                  const done = n < step;
+                  const now = n === step;
+                  return (
+                    <span key={label} className="flex items-center gap-1">
+                      {i > 0 && <span className="text-white/30">›</span>}
+                      <span className={`rounded-full px-1.5 py-0.5 ${now ? "bg-amber-400 text-slate-900" : done ? "text-emerald-300 line-through decoration-emerald-300/60" : "text-white/40"}`}>
+                        {done ? "✓ " : `${n}. `}
+                        {label}
+                      </span>
+                    </span>
+                  );
+                })}
+              </div>
+              <div className="mt-1 flex items-center gap-1.5" aria-label={`배전반에 꽂은 퓨즈 ${snap.placed}/${snap.need}`}>
+                <span className="text-[10px] text-white/55">배전반</span>
+                <span className="flex gap-0.5">
+                  {Array.from({ length: snap.need }, (_, i) => (
+                    <span
+                      key={i}
+                      className={`grid h-3.5 w-3.5 place-items-center rounded-sm border text-[9px] leading-none ${i < snap.placed ? "border-amber-300 bg-amber-400 text-slate-900" : i < snap.placed + carried ? "border-dashed border-amber-300/80 text-amber-200" : "border-white/25 text-white/25"}`}
+                    >
+                      {i < snap.placed + carried ? "⚡" : ""}
+                    </span>
+                  ))}
+                </span>
+                <span className="text-[10px] font-bold tabular-nums">
+                  {snap.placed}/{snap.need}
+                </span>
+                {snap.exitOpen && <span className="text-[10px] font-bold text-emerald-300">셔터 열림!</span>}
+              </div>
+              <p className="mt-1 text-[11px] leading-snug font-semibold break-keep sm:text-xs">{objective}</p>
+              {hud.guide && (
+                <div className={`mt-1 flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${hud.guide.to === "exit" ? "bg-emerald-500/25 text-emerald-100" : "bg-amber-400/20 text-amber-100"}`}>
+                  <svg viewBox="-10 -10 20 20" className="h-5 w-5 transition-transform duration-100" style={{ transform: `rotate(${(-hud.guide.rel * 180) / Math.PI}deg)` }} aria-hidden>
+                    <path d="M0,-8 L6,5 L0,2 L-6,5 Z" fill="currentColor" stroke="#000" strokeWidth={1} />
+                  </svg>
+                  <span>
+                    {hud.guide.to === "exit" ? "🚪 정문" : "⚡ 배전반"} {hud.guide.dist < 2.5 ? "바로 앞!" : `${Math.round(hud.guide.dist)}m`}
+                  </span>
+                  <span className="sr-only">{Math.abs(hud.guide.rel) < 0.4 ? "정면" : Math.abs(hud.guide.rel) > 2.6 ? "뒤쪽" : hud.guide.rel > 0 ? "왼쪽" : "오른쪽"}</span>
+                </div>
+              )}
+            </div>
+          )}
           {playing && hud.room && <p className="w-fit rounded bg-black/45 px-2 py-0.5 text-[10px] text-white/60">📍 {hud.room}</p>}
           <div className="flex flex-col gap-1">
             {snap.players.map((p) =>
@@ -877,8 +960,24 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
               {banner.sub && <p className="mt-0.5 text-[11px] break-keep opacity-90 sm:text-xs">{banner.sub}</p>}
             </div>
           )}
-          {showTips && !banner && !dark && <p className="max-w-md rounded-xl bg-black/65 px-3 py-1.5 text-[11px] leading-snug break-keep text-white/85 sm:text-xs">💡 {tip}</p>}
-          {sleeping && playing && tipsSeen && <p className="rounded-full bg-black/55 px-3 py-1 text-[11px] text-white/60">…아직은 모두 그냥 마네킹 같다</p>}
+          {missionCard && !banner && !dark && (
+            <div className="max-w-md rounded-2xl border border-amber-300/40 bg-black/80 px-4 py-3 text-amber-50 shadow-[0_0_30px_rgba(0,0,0,0.6)]">
+              <p className="text-[11px] font-bold tracking-[0.25em] text-amber-300/80">승리 조건</p>
+              <p className="mt-0.5 text-lg font-black break-keep sm:text-2xl">자정 전에 셔터 밖으로 탈출하라</p>
+              <div className="mt-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold sm:text-xs">
+                <span className="rounded-lg bg-white/10 px-2 py-1">
+                  ⚡ 퓨즈 {snap.need}개 찾기
+                </span>
+                <span className="text-white/40">→</span>
+                <span className="rounded-lg bg-white/10 px-2 py-1">🔌 배전반에 꽂기</span>
+                <span className="text-white/40">→</span>
+                <span className="rounded-lg bg-emerald-500/25 px-2 py-1">🚪 정문으로 탈출</span>
+              </div>
+              <p className="mt-2 text-[10px] break-keep text-white/60 sm:text-[11px]">한 명이라도 나가면 성공 · 모두 나가면 최고 등급 · 붙잡힌 동료는 다가가서 풀어 줄 수 있다</p>
+            </div>
+          )}
+          {showTips && !missionCard && !banner && !dark && <p className="max-w-md rounded-xl bg-black/65 px-3 py-1.5 text-[11px] leading-snug break-keep text-white/85 sm:text-xs">💡 {tip}</p>}
+          {sleeping && playing && tipsSeen && !missionCard && <p className="rounded-full bg-black/55 px-3 py-1 text-[11px] text-white/60">…아직은 모두 그냥 마네킹 같다</p>}
         </div>
 
         {/* 왼쪽 아래: 상태 */}

@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.245.0",
+    releaseDate: "2026-12-05",
+    title: "🧍 마네킹 백화점 — 이기려면 뭘 해야 하는지 한눈에",
+    changes: [
+      { game: "mannequin-mall", type: "IMPROVE", desc: "🎯 판이 시작되면 승리 조건 카드가 떠요 — 퓨즈 찾기 → 배전반에 꽂기 → 정문으로 탈출, 자정 전에" },
+      { game: "mannequin-mall", type: "IMPROVE", desc: "📋 왼쪽 위 목표에 지금 몇 단계인지와 배전반 퓨즈 칸(꽂은 것·동료가 든 것)이 보여요" },
+      { game: "mannequin-mall", type: "IMPROVE", desc: "🧭 퓨즈를 들었거나 셔터가 열리면 배전반·정문 쪽을 가리키는 화살표와 남은 거리가 나와요 — 벽을 뚫지 않고 길을 따라 가리켜요" },
+    ],
+  },
+  {
     version: "v1.244.0",
     releaseDate: "2026-12-05",
     title: "🎭 인생 상황극 — 배역 그 사람이 또렷한 목소리로 말해요",
