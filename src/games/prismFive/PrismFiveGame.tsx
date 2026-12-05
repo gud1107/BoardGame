@@ -144,7 +144,7 @@ export default function PrismFiveGame({ participants, onComplete }: PlayableGame
               <div className="text-xs font-bold tracking-[0.3em] text-yellow-200">FLASH SQUADRON</div>
               <h2 className="text-3xl font-black italic drop-shadow">섬광전대 프리즘파이브</h2>
               <p className="mt-1 max-w-xl text-sm text-white/85">
-                화염 검사·번개 격투가·중화기 공병·대지의 거인·물결 무희 — 싸우는 방식이 전혀 다른 다섯 히어로 중 하나로 변신해 암흑제국 졸개를 쓸어버리고, 괴인 보스를 브레이크한 뒤 합체 로봇 <b>{MECHA.name}</b>로 필살 일도양단!
+                화염 검사·번개 격투가·중화기 공병·대지의 거인·물결 무희 — 싸우는 방식이 전혀 다른 다섯 히어로 중 하나로 변신해 암흑제국 졸개를 쓸어버리고 개조병기 보스를 브레이크하라. 제철소와 옥좌에선 궤도에서 강하하는 <b>{MECHA.name}</b>가 기다린다!
               </p>
               <div className="mt-3 flex -space-x-3">
                 {HERO_ORDER.map((id) => (

@@ -38,7 +38,18 @@ export interface RenderOpts {
   noShake: boolean;
   calm: boolean;
   touch: boolean;
+  /** Live key labels for the desktop HUD (follow ⚙ 키 설정); defaults to the stock binds. */
+  keys?: HudKeys;
 }
+
+export interface HudKeys {
+  s: [string, string, string];
+  ult: string;
+  light: string;
+  heavy: string;
+  poke: string;
+}
+const STOCK_KEYS: HudKeys = { s: ["U", "I", "O"], ult: "F", light: "J", heavy: "K", poke: "H" };
 
 /** Per-session smoothing (HP lag bars) kept outside the deterministic world. */
 export interface RenderMemo {
@@ -2098,7 +2109,7 @@ function drawHud(ctx: CanvasRenderingContext2D, w: World, memo: RenderMemo, opts
   ["#ef4444", "#facc15", "#22c55e", "#3b82f6", "#ec4899"].forEach((c, i) => rg.addColorStop(i / 4, c));
   ctx.fillStyle = rg;
   ctx.fillRect(52, 41, 100 * pf, 5);
-  if (pf >= 1 && w.mode === "stage") outlinedText(ctx, opts.touch ? "필살 OK!" : "필살 OK! [F]", 156, 47, "900 9px system-ui, sans-serif", Math.floor(w.tick / 8) % 2 ? "#fde047" : "#fff");
+  if (pf >= 1 && w.mode === "stage") outlinedText(ctx, opts.touch ? "필살 OK!" : `필살 OK! [${(opts.keys ?? STOCK_KEYS).ult}]`, 156, 47, "900 9px system-ui, sans-serif", Math.floor(w.tick / 8) % 2 ? "#fde047" : "#fff");
   // Lives + assist stocks.
   for (let i = 0; i < w.lives; i++) {
     ctx.fillStyle = hd.color;
@@ -2157,7 +2168,7 @@ function drawHud(ctx: CanvasRenderingContext2D, w: World, memo: RenderMemo, opts
     const by = VIEW_H - 26;
     const bw = VIEW_W - 240;
     const def = BOSSES[b.bossId!];
-    outlinedText(ctx, `${b.kind === "giant" ? "거대 " : def.title + " "}${def.name}`, bx, by - 4, "900 11px system-ui, sans-serif", def.accent);
+    outlinedText(ctx, b.kind === "giant" ? b.name : `${def.title} ${def.name}`, bx, by - 4, "900 11px system-ui, sans-serif", def.accent);
     if (b.kind === "boss") for (let i = 0; i < 3; i++) outlinedText(ctx, i < b.phase ? "◆" : "◇", bx + bw - i * 11, by - 4, "900 10px system-ui, sans-serif", "#f43f5e", "right");
     bar(ctx, bx, by, bw, 8, bf, bf < 0.33 ? "#f43f5e" : "#f97316", memo.bossLag);
     if (b.kind === "giant") {
@@ -2172,7 +2183,10 @@ function drawHud(ctx: CanvasRenderingContext2D, w: World, memo: RenderMemo, opts
   }
   // Skill bar (desktop).
   if (!opts.touch) {
-    const skills = w.mode === "giant" ? [{ name: MECHA.rocket.name, key: "U", cd: w.cds[0], max: MECHA.rocket.cd ?? 1, en: MECHA.rocket.en ?? 0 }] : hd.skills.map((s, i) => ({ name: s.name, key: "UIO"[i], cd: w.cds[i], max: s.cd ?? 1, en: s.en ?? 0 }));
+    const kk = opts.keys ?? STOCK_KEYS;
+    const skills = w.mode === "giant" ? [{ name: MECHA.rocket.name, key: kk.s[0], cd: w.cds[0], max: MECHA.rocket.cd ?? 1, en: MECHA.rocket.en ?? 0 }] : hd.skills.map((s, i) => ({ name: s.name, key: kk.s[i], cd: w.cds[i], max: s.cd ?? 1, en: s.en ?? 0 }));
+    // 평타·강공·견제 단축키 안내 (스킬 바 위 한 줄).
+    if (w.mode === "stage") outlinedText(ctx, `${kk.light} 평타(꾹)  ${kk.heavy} 강공  ${kk.poke} 견제`, 8, VIEW_H - 27, "700 8px system-ui, sans-serif", "#cbd5e1", "left", 2);
     skills.forEach((s, i) => {
       const x = 8 + i * 74;
       const y = VIEW_H - 22;
@@ -2184,7 +2198,7 @@ function drawHud(ctx: CanvasRenderingContext2D, w: World, memo: RenderMemo, opts
         ctx.fillRect(x, y, 70 * (s.cd / s.max), 16);
       }
       outlinedText(ctx, `${s.key}`, x + 4, y + 12, "900 10px system-ui, sans-serif", ok ? "#fde047" : "#64748b");
-      outlinedText(ctx, s.name.length > 6 ? s.name.slice(0, 6) : s.name, x + 15, y + 12, "700 9px system-ui, sans-serif", ok ? "#fff" : "#94a3b8", "left", 2);
+      outlinedText(ctx, s.name.length > 6 ? s.name.slice(0, 6) : s.name, x + 6 + Math.max(9, s.key.length * 6), y + 12, "700 9px system-ui, sans-serif", ok ? "#fff" : "#94a3b8", "left", 2);
     });
   }
   // GO arrow.
@@ -2313,23 +2327,31 @@ function drawIntro(ctx: CanvasRenderingContext2D, w: World, opts: RenderOpts) {
     ctx.fillStyle = `rgba(0,0,0,${Math.max(0, 0.6 - t / 200)})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     if (t < 90) {
-      HERO_ORDER.forEach((id, i) => {
-        const k = Math.min(1, t / 80);
-        const sx = lerp(i % 2 ? VIEW_W + 60 : -60, 170, ease(k));
-        const sy = lerp(40 + i * 50, 200, ease(k));
-        ctx.fillStyle = HEROES[id].color;
-        ctx.beginPath();
-        ctx.roundRect(sx - 18, sy - 9, 36, 18, 5);
-        ctx.fill();
-        ctx.strokeStyle = "#0b0b12";
-        ctx.stroke();
-      });
+      // 궤도 강하: the robot drops from orbit in a single beam of light (no five-vehicle combine).
+      const k = Math.min(1, t / 80);
+      const bw = 18 + 40 * ease(k);
+      const beam = ctx.createLinearGradient(170 - bw, 0, 170 + bw, 0);
+      beam.addColorStop(0, "rgba(253,224,71,0)");
+      beam.addColorStop(0.5, `rgba(255,255,255,${0.35 + 0.5 * k})`);
+      beam.addColorStop(1, "rgba(253,224,71,0)");
+      ctx.fillStyle = beam;
+      ctx.fillRect(170 - bw, 0, bw * 2, VIEW_H);
+      const cy = lerp(-40, 220, ease(k));
+      ctx.fillStyle = w.hero.color;
+      ctx.beginPath();
+      ctx.moveTo(170, cy + 22);
+      ctx.lineTo(152, cy - 14);
+      ctx.lineTo(188, cy - 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#0b0b12";
+      ctx.stroke();
     }
     if (t >= 80 && t < 100 && !opts.calm) {
       ctx.fillStyle = `rgba(255,255,255,${1 - (t - 80) / 20})`;
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     }
-    if (t >= 90) outlinedText(ctx, `${MECHA.name} — 합체 완료!`, VIEW_W / 2, 70, "italic 900 22px system-ui, sans-serif", "#fde047", "center", 4);
+    if (t >= 90) outlinedText(ctx, `${MECHA.name} — 강하 완료!`, VIEW_W / 2, 70, "italic 900 22px system-ui, sans-serif", "#fde047", "center", 4);
     ctx.restore();
     return;
   }

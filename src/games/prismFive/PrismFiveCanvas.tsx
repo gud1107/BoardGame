@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ASSIST_MAX, HEROES, MECHA, PRISM_MAX, VIEW_W, type Difficulty, type HeroId } from "./data";
 import { createWorld, NO_INPUT, step, type Input, type StageSummary, type World } from "./engine";
-import { drawWorld, newMemo, VIEW_H, type RenderMemo } from "./render";
+import { drawWorld, newMemo, VIEW_H, type HudKeys, type RenderMemo, type RenderOpts } from "./render";
 import { PrismAudio } from "./audio";
 import KeyHelpTable from "./KeyHelpTable";
 import SettingsPanel, { type PrismSettings } from "./SettingsPanel";
-import { codeMap, type BindAction } from "./keybinds";
+import { codeMap, keyLabel, type BindAction, type Binds } from "./keybinds";
 
 /**
  * requestAnimationFrame host for one stage: owns the mutable `World`, turns
@@ -32,6 +32,12 @@ interface Pad {
 
 /** Actions that keep firing while held (무한 기본 공격 / 견제 연사). */
 const HOLD_REPEAT = ["light", "poke"] as const;
+
+/** First bound key of each action, for the canvas HUD ("—" when unbound). */
+function hudKeys(b: Binds): HudKeys {
+  const k = (x: BindAction) => (b[x][0] ? keyLabel(b[x][0]) : "—");
+  return { s: [k("s1"), k("s2"), k("s3")], ult: k("ult"), light: k("light"), heavy: k("heavy"), poke: k("poke") };
+}
 const PRESS_ACTIONS = new Set<BindAction>(["light", "heavy", "jump", "dodge", "s1", "s2", "s3", "ult", "assist", "poke"]);
 
 export default function PrismFiveCanvas({
@@ -66,7 +72,7 @@ export default function PrismFiveCanvas({
   const bindRef = useRef(codeMap(settings.binds));
   /** Touch buttons currently held down (꾹 누르기 연타). */
   const touchHeld = useRef(new Set<string>());
-  const optsRef = useRef({ noShake, calm: reduceFlash, touch: false });
+  const optsRef = useRef<RenderOpts>({ noShake, calm: reduceFlash, touch: false, keys: hudKeys(settings.binds) });
   const onEndRef = useRef(onEnd);
   const onToggleMute = () => onSettings({ muted: !muted });
   const muteRef = useRef(onToggleMute);
@@ -80,6 +86,7 @@ export default function PrismFiveCanvas({
   const gearRef = useRef(false);
   useEffect(() => {
     bindRef.current = codeMap(settings.binds);
+    optsRef.current = { ...optsRef.current, keys: hudKeys(settings.binds) };
     keys.current.clear();
   }, [settings.binds]);
 

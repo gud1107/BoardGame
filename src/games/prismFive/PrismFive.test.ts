@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOSSES, DIFFICULTIES, ENEMIES, HERO_ORDER, HEROES, KEY_HELP, MECHA, STAGES, stageGrade, styleRank, type MoveDef } from "./data";
-import { botInput, createWorld, heroActor, NO_INPUT, step, type Input, type World } from "./engine";
+import { botInput, createWorld, heroActor, NO_INPUT, step, VENT_PERIOD, ventXs, type Input, type World } from "./engine";
 import { applySummary, freshSave } from "./save";
 
 function run(w: World, ticks: number, inp: (w: World) => Input = () => NO_INPUT) {
@@ -208,11 +208,20 @@ describe("engine", () => {
     expect(h.hp).toBe(h.maxHp);
   });
 
-  it("giants only die to the finisher", () => {
+  it("stages without a finale clear on the boss KO — no giant duel", () => {
     const w = playToEnd(1, "red", "normal", 1);
     expect(w.phase).toBe("clear");
     expect(w.bossKills).toBe(1);
+    expect(w.mode).toBe("stage");
     expect(w.summary?.cleared).toBe(true);
+  });
+
+  it("only stage 3 and the final have a giant duel, and it ends on the finisher", () => {
+    expect(STAGES.filter((s) => s.finale).map((s) => s.id)).toEqual([3, 5]);
+    for (const s of STAGES) expect(!!s.finale || !!s.outro, s.name).toBe(true);
+    const w = playToEnd(3, "red", "easy", 1);
+    expect(w.phase).toBe("clear");
+    expect(w.mode).toBe("giant");
   });
 });
 
@@ -396,5 +405,43 @@ describe("save", () => {
     const again = applySummary(next, { ...w.summary!, score: 1 });
     expect(again.newBest).toBe(false);
     expect(again.next.best["1-normal"].score).toBe(w.summary!.score);
+  });
+});
+
+describe("hotkeys", () => {
+  it("a skill key pressed during a whiffed basic attack still fires the skill", () => {
+    for (const id of HERO_ORDER) {
+      const w = createWorld({ stage: 1, hero: id, diff: "normal", seed: 7 });
+      run(w, 151);
+      const h = heroActor(w);
+      w.waveIdx = 99;
+      w.lockX = w.camX;
+      w.en = 100;
+      step(w, press({ light: true })); // swing at nothing
+      expect(h.state, HEROES[id].name).toBe("attack");
+      step(w, press({ light: true, skill: 1 }));
+      // Keep holding the basic attack, as a player mashing J would.
+      run(w, 40, () => press({ light: true }));
+      expect(w.cds[0], HEROES[id].name).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("stage hazards", () => {
+  it("a counter stance standing in a steam vent doesn't crash (nobody to shock)", () => {
+    const w = createWorld({ stage: 3, hero: "blue", diff: "normal", seed: 7 });
+    run(w, 151);
+    const h = heroActor(w);
+    w.waveIdx = 99;
+    w.lockX = w.camX;
+    h.x = ventXs(w)[0];
+    expect(() =>
+      run(w, VENT_PERIOD, () => {
+        h.parry = 30;
+        h.invuln = 0;
+        h.x = ventXs(w)[0];
+        return NO_INPUT;
+      }),
+    ).not.toThrow();
   });
 });

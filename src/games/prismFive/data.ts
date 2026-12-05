@@ -524,7 +524,7 @@ export const MECHA: MechaDef = {
     proj: [{ at: 12, kind: "fist", dx: 90, dy: 140, vx: 9, life: 70, hit: { r: 60, dmg: 200, kind: "stagger", stun: 40, kb: 3, stop: 10, brk: 90, z: 80 } }],
   },
   finish: {
-    id: "mf", name: "성운 일도양단", anim: "slashDown", total: 150, invuln: [0, 150], shout: "필살 — 성운 일도양단!",
+    id: "mf", name: "오리온 노바 브레이크", anim: "slashDown", total: 150, invuln: [0, 150], shout: "필살 — 오리온 노바 브레이크!",
     hits: [H(110, [0, 0], 99999, "spin", { screen: true, stop: 20, brk: 999 })],
   },
 };
@@ -643,8 +643,8 @@ const giantSet = (pow: number): MoveDef[] => [
 
 export const BOSSES: Record<BossId, BossDef> = {
   hornbuster: {
-    id: "hornbuster", name: "혼버스터", title: "돌격괴인", hp: 3200, breakMax: 380, speed: 1.9, scale: 1.45, color: "#92400e", accent: "#fbbf24", score: 8000,
-    intro: "뿔로 들이받아 산을 무너뜨린 돌격괴인! 돌진이 벽에 부딪히면 기절한다.",
+    id: "hornbuster", name: "혼버스터", title: "돌격병기", hp: 3200, breakMax: 380, speed: 1.9, scale: 1.45, color: "#92400e", accent: "#fbbf24", score: 8000,
+    intro: "뿔로 들이받아 산을 무너뜨린 돌격병기! 돌진이 벽에 부딪히면 기절한다.",
     giantHp: 2600, giantMoves: giantSet(1),
     patterns: [
       { phases: [1, 2, 3], weight: 3, near: 90, cooldown: 60, move: { id: "swipe", name: "뿔 휘두르기", anim: "hook", total: 46, tell: 24, hits: [H(10, [6, 80], 90, "stagger", { z: 30, kb: 5 })] } },
@@ -654,8 +654,8 @@ export const BOSSES: Record<BossId, BossDef> = {
     ],
   },
   mirage: {
-    id: "mirage", name: "미라쥬", title: "환영괴인", hp: 3000, breakMax: 340, speed: 2.2, scale: 1.3, color: "#6d28d9", accent: "#e9d5ff", score: 9000,
-    intro: "거울 속에서 나타나는 환영괴인! 그림자가 진한 쪽이 진짜다.",
+    id: "mirage", name: "미라쥬", title: "환영병기", hp: 3000, breakMax: 340, speed: 2.2, scale: 1.3, color: "#6d28d9", accent: "#e9d5ff", score: 9000,
+    intro: "거울 속에서 나타나는 환영병기! 그림자가 진한 쪽이 진짜다.",
     giantHp: 2700, giantMoves: giantSet(1.05),
     patterns: [
       { phases: [1, 2, 3], weight: 2, near: 80, cooldown: 70, move: { id: "claw", name: "거울 손톱", anim: "slashH", total: 40, tell: 20, hits: [H(9, [6, 70], 70, "stagger", { z: 26 })] } },
@@ -666,8 +666,8 @@ export const BOSSES: Record<BossId, BossDef> = {
     ],
   },
   crabton: {
-    id: "crabton", name: "크랩톤", title: "강철괴인", hp: 3800, breakMax: 480, speed: 1.5, scale: 1.55, color: "#9f1239", accent: "#fda4af", score: 10000,
-    intro: "강철 집게의 괴인! 가드 자세일 땐 정면이 무적 — 뒤로 돌아가라.",
+    id: "crabton", name: "크랩톤", title: "강철병기", hp: 3800, breakMax: 480, speed: 1.5, scale: 1.55, color: "#9f1239", accent: "#fda4af", score: 10000,
+    intro: "강철 집게의 개조병기! 가드 자세일 땐 정면이 무적 — 뒤로 돌아가라.",
     giantHp: 3000, giantMoves: giantSet(1.1),
     patterns: [
       { phases: [1, 2, 3], weight: 3, near: 90, cooldown: 70, move: { id: "claws", name: "집게 연타", anim: "hook", total: 54, tell: 22, hits: [H(10, [6, 84], 76, "flinch", { z: 30, stun: 26 }), H(26, [6, 88], 96, "knockdown", { z: 30, kb: 7, lift: 4 })] } },
@@ -730,11 +730,19 @@ export interface StageDef {
   par: number;
   /** Stage hazard: periodic steam vents (제철소). */
   vents?: boolean;
+  /**
+   * 거대전 피날레. Only some stages have one — the boss does NOT grow giant after
+   * every defeat (that was too close to the sentai "괴인 거대화 → 로봇" formula).
+   * Without it the stage clears right after the boss goes down.
+   */
+  finale?: { name: string; line: string; sub: string };
+  /** Line shown when a stage without a finale clears on the boss KO. */
+  outro?: string;
 }
 
 export const STAGES: StageDef[] = [
   {
-    id: 1, name: "STAGE 1 · 채석장", sub: "돌격괴인 혼버스터 출현!", theme: "quarry", length: 2800, par: 210,
+    id: 1, name: "STAGE 1 · 채석장", sub: "채석장을 무너뜨리는 돌격병기 혼버스터를 막아라", theme: "quarry", length: 2800, par: 210, outro: "채석장 붕괴 저지 — 다음 신호는 도심에서!",
     waves: [
       { at: 380, groups: [{ enemies: ["grunt", "grunt", "grunt"] }], crates: 1 },
       { at: 980, groups: [{ enemies: ["grunt", "grunt", "lancer"] }, { enemies: ["grunt", "grunt"], when: 1 }] },
@@ -743,7 +751,7 @@ export const STAGES: StageDef[] = [
     ],
   },
   {
-    id: 2, name: "STAGE 2 · 도심 야경", sub: "환영괴인 미라쥬의 습격", theme: "city", length: 3200, par: 250,
+    id: 2, name: "STAGE 2 · 도심 야경", sub: "도심 한복판, 환영병기 미라쥬의 진짜를 찾아라", theme: "city", length: 3200, par: 250, outro: "환영이 걷히고 도시에 불이 다시 켜진다",
     waves: [
       { at: 380, groups: [{ enemies: ["grunt", "grunt", "shield"] }, { enemies: ["grunt", "drone"], when: 1 }], crates: 1 },
       { at: 1100, groups: [{ enemies: ["shield", "lancer", "grunt"] }, { enemies: ["drone", "drone", "grunt"], when: 1 }] },
@@ -753,7 +761,8 @@ export const STAGES: StageDef[] = [
     ],
   },
   {
-    id: 3, name: "STAGE 3 · 제철소", sub: "강철괴인 크랩톤 — 증기 배관 주의", theme: "factory", length: 3400, par: 300, vents: true,
+    id: 3, name: "STAGE 3 · 제철소", sub: "강철병기 크랩톤 — 증기 배관 주의 · 공장의 거대 중장비가 깨어난다", theme: "factory", length: 3400, par: 300, vents: true,
+    finale: { name: "크랩톤 타이탄", line: "크랩톤이 제철소 중장비와 융합했다!", sub: "그랜드 오리온 — 강하!" },
     waves: [
       { at: 400, groups: [{ enemies: ["grunt", "shield", "sniper"] }, { enemies: ["grunt", "grunt", "drone"], when: 1 }], crates: 1 },
       { at: 1150, groups: [{ enemies: ["lancer", "lancer", "bomber"] }, { enemies: ["shield", "sniper", "grunt"], when: 1 }] },
@@ -763,7 +772,7 @@ export const STAGES: StageDef[] = [
     ],
   },
   {
-    id: 4, name: "STAGE 4 · 악의 요새", sub: "숙적 흑기사 다크섀도", theme: "fortress", length: 3600, par: 320,
+    id: 4, name: "STAGE 4 · 악의 요새", sub: "숙적 흑기사 다크섀도", theme: "fortress", length: 3600, par: 320, outro: "다크섀도 퇴각 — 옥좌로 가는 길이 열렸다",
     waves: [
       { at: 400, groups: [{ enemies: ["grunt", "grunt", "lancer", "shield"] }, { enemies: ["sniper", "drone", "grunt"], when: 1 }], crates: 1 },
       { at: 1200, groups: [{ enemies: ["elite", "bomber"] }, { enemies: ["elite"], when: 1 }] },
@@ -774,6 +783,7 @@ export const STAGES: StageDef[] = [
   },
   {
     id: 5, name: "FINAL · 황제의 옥좌", sub: "암흑황제 네메시스와의 결전", theme: "throne", length: 2600, par: 300,
+    finale: { name: "옥좌요새 네메시스", line: "네메시스가 옥좌 요새 그 자체가 되었다!", sub: "그랜드 오리온 — 마지막 출격!" },
     waves: [
       { at: 400, groups: [{ enemies: ["elite", "grunt", "grunt"] }, { enemies: ["sniper", "bomber", "shield"], when: 1 }], crates: 2 },
       { at: 1200, groups: [{ enemies: ["elite", "elite"] }, { enemies: ["drone", "drone", "lancer", "grunt"], when: 1 }], crates: 1 },
@@ -869,7 +879,7 @@ export const KEY_HELP: KeyHelp[] = [
   { group: "공격", action: "견제기", bind: ["poke"], pc: "H · N", mobile: "견제 (꾹 누르기)", note: "EN·쿨타임 없는 히어로별 빠른 기본기, 누르고 있으면 연사 (아이언 권총은 탄 소모 없음)" },
   { group: "공격", action: "공중 공격 / 다이브", pc: "점프 중 J / 점프 중 K", mobile: "점프 중 공격 / 강공" },
   { group: "스킬·필살", action: "스킬 1 · 2 · 3", bind: ["s1", "s2", "s3"], pc: "U · I · O (또는 1 · 2 · 3)", mobile: "오른쪽 위 스킬 버튼", note: "EN 소모 + 쿨타임 · 일반기 적중 후 바로 캔슬 가능" },
-  { group: "스킬·필살", action: "필살기", bind: ["ult"], pc: "F · V", mobile: "필살기! (게이지가 차면 나타남)", note: "필살 게이지 100 · 거대전에서는 체력 25% 이하에서 마무리 일격" },
+  { group: "스킬·필살", action: "필살기", bind: ["ult"], pc: "F · V", mobile: "필살기! (게이지가 차면 나타남)", note: "필살 게이지 100 · 거대전(3·FINAL 스테이지)에서는 체력 25% 이하에서 마무리 일격" },
   { group: "스킬·필살", action: "팀 어시스트 / 5인 합동기", bind: ["assist"], pc: "G · B", mobile: "팀×N / 합체!", note: "스톡 1개 = 동료 1명, 3개 = 오버드라이브 노바" },
   { group: "시스템", action: "일시정지", bind: ["pause"], pc: "Esc · P", mobile: "⏸", note: "Esc는 키 설정과 상관없이 항상 일시정지" },
   { group: "시스템", action: "단축키 보기", bind: ["help"], pc: "? · F1", mobile: "⌨️" },

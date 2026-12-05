@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.253.0",
+    releaseDate: "2026-12-06",
+    title: "⚡ 프리즘파이브: 스킬 단축키가 씹히지 않게 + 매 판 거대화하던 전개를 바꿈",
+    changes: [
+      { game: "prism-five", type: "FIX", desc: "⌨️ 평타를 헛치는 중이거나 J를 꾹 누른 채로 U·I·O(스킬)·F(필살)를 눌러도 바로 나가요 — 예전엔 평타가 맞아야만 끊을 수 있어 자주 씹혔어요" },
+      { game: "prism-five", type: "IMPROVE", desc: "⌨️ 스킬 바와 '필살 OK!'에 ⚙ 키 설정에서 바꾼 키가 그대로 표시되고, 평타·강공·견제 키 안내도 한 줄로 보여요" },
+      { game: "prism-five", type: "IMPROVE", desc: "🤖 매 스테이지 거대화→로봇 합체 전개를 없앴어요 — 1·2·4는 보스 격파로 클리어, 3·FINAL만 보스가 거대 기체와 융합하고 그랜드 오리온이 궤도에서 강하해요" },
+      { game: "prism-five", type: "FIX", desc: "🌫 제철소 증기 배관 위에서 볼트의 카운터 자세가 증기에 반응하면 게임이 멈추던 문제를 고쳤어요" },
+    ],
+  },
+  {
     version: "v1.252.1",
     releaseDate: "2026-12-06",
     title: "🖥 PC에서 3D 테이블이 화면을 더 넓게",

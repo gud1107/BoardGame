@@ -19,8 +19,9 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
           <h3 className={H3}>목표</h3>
           <p className={P}>
             암흑제국의 침공을 막는 <b>5인 전대 히어로</b>가 되어 횡스크롤 거리를 돌파합니다. 화면이 잠기면 <b>잔몹(졸개)</b>을 모두 쓰러뜨려야
-            앞으로 갈 수 있고, 각 스테이지 끝에는 <b>괴인 보스</b>가 기다립니다. 보스를 쓰러뜨리면 <b>거대화</b>한 괴인과{" "}
-            <b>{MECHA.name}</b>로 거대 로봇전을 벌이고, 체력을 25% 아래로 깎은 뒤 <b>필살 섬광 일도양단</b>으로 마무리하면 스테이지 클리어!
+            앞으로 갈 수 있고, 각 스테이지 끝에는 <b>개조병기 보스</b>가 기다립니다. 보스를 쓰러뜨리면 대부분 그대로 스테이지 클리어지만,{" "}
+            <b>3스테이지(제철소)와 FINAL</b>에서는 보스가 거대 기체와 융합해 <b>{MECHA.name}</b>의 거대 로봇전이 이어집니다 — 체력을 25% 아래로 깎은 뒤{" "}
+            <b>{MECHA.finish.name}</b>으로 마무리!
             5개 스테이지를 모두 클리어하면 엔딩입니다.
           </p>
         </section>
@@ -50,7 +51,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             <li><b>약공격 2타 이상 → 강공격</b> = <b>피니셔</b>(큰 넉백·브레이크 피해). 약공격 1타 이하 → 강공격 = <b>띄우기</b>.</li>
             <li><b>띄우기 적중 직후 점프</b> = <b>점프 추격</b> → 공중 약공격 체인 → 공중 강공격(<b>다이브</b>: 내리꽂아 지면 바운드 → 다시 띄울 수 있음).</li>
             <li>공중에서 적을 맞히면 잠깐 떠 있습니다(점프당 6회). 같은 적을 너무 오래 띄우면 무거워지고, 14타를 넘기면 <b>MAX</b> — 무적 상태로 떨어집니다.</li>
-            <li><b>스킬 캔슬</b>: 일반기가 적중한 뒤엔 언제든 스킬로 캔슬. <b>회피 캔슬</b>: 적중 후 EN 10을 써서 회피로 끊기.</li>
+            <li><b>스킬 캔슬</b>: 일반기가 적중한 뒤엔 언제든, 헛쳐도 공격 동작이 끝날 즈음엔 스킬·필살기로 캔슬 (평타를 꾹 누른 채 U·I·O를 눌러도 나감). <b>회피 캔슬</b>: 적중 후 EN 10을 써서 회피로 끊기.</li>
             <li>달리면서 약공격 = 돌진기, 강공격 = 슬라이딩(낮은 띄우기).</li>
           </ul>
         </section>
@@ -183,9 +184,9 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
         <section>
           <h3 className={H3}>거대 로봇전</h3>
           <ul className={`list-disc space-y-1 pl-4 ${P}`}>
-            <li>보스 격파 → 괴인이 <b>거대화</b> → 5대의 머신이 <b>{MECHA.name}</b>로 합체(HP {MECHA.hp}).</li>
+            <li><b>3스테이지·FINAL에서만</b> 일어납니다. 보스가 공장 중장비·옥좌 요새와 융합 → 궤도에서 <b>{MECHA.name}</b>가 강하(HP {MECHA.hp}).</li>
             <li>좌우 이동만 가능. 약공격 {MECHA.chain.map((m) => m.name).join(" → ")}, 강공격 {MECHA.heavy.name}, 스킬 {MECHA.rocket.name}(EN {MECHA.rocket.en}), 회피 = 백스텝.</li>
-            <li>거대 괴인은 일반 공격으로는 <b>HP 1</b> 아래로 내려가지 않습니다. 체력 바의 노란 선(25%) 밑으로 깎으면 <b>필살 섬광 일도양단</b>이 해금 — F / 필살 버튼으로 마무리!</li>
+            <li>거대 기체는 일반 공격으로는 <b>HP 1</b> 아래로 내려가지 않습니다. 체력 바의 노란 선(25%) 밑으로 깎으면 <b>{MECHA.finish.name}</b>이 해금 — F / 필살 버튼으로 마무리!</li>
           </ul>
         </section>
 

@@ -7,7 +7,8 @@
  * the renderer reads (also advanced here so a replay looks identical).
  *
  * Flow per stage: henshin intro → scrolling waves (camera locks until each is
- * cleared) → boss → 거대화 → giant-robot duel (mecha vs giant) → stage clear.
+ * cleared) → boss → stage clear; stages with a `finale` (3·FINAL) add a giant-robot
+ * duel (mecha vs giant) between the boss KO and the clear.
  */
 
 import {
@@ -542,11 +543,13 @@ function bufferInput(w: World, inp: Input) {
   b.heavy = inp.heavy ? B : Math.max(0, b.heavy - 1);
   b.jump = inp.jump ? B : Math.max(0, b.jump - 1);
   b.dodge = inp.dodge ? B : Math.max(0, b.dodge - 1);
-  b.ult = inp.ult ? B : Math.max(0, b.ult - 1);
-  b.assist = inp.assist ? B : Math.max(0, b.assist - 1);
+  // 스킬·필살·어시스트 단축키는 더 오래 기억한다: 평타 모션 중에 눌러도 씹히지 않게.
+  const BS = 24;
+  b.ult = inp.ult ? BS : Math.max(0, b.ult - 1);
+  b.assist = inp.assist ? BS : Math.max(0, b.assist - 1);
   b.poke = inp.poke ? B : Math.max(0, b.poke - 1);
   if (inp.skill) {
-    b.skill = B;
+    b.skill = BS;
     b.skillN = inp.skill;
   } else b.skill = Math.max(0, b.skill - 1);
   // Double-tap → run.
@@ -985,7 +988,8 @@ function applyHit(w: World, a: Actor, b: Actor, h: HitDef, dir: number, melee: b
     w.events.push({ type: "hit", heavy: false, onHero: false, blocked: true });
   }
   // 볼트 뇌전 카운터: the hero blinks behind whoever struck and shocks them.
-  if (heroVictim && b.parry > 0 && !h.screen && a.team === 1) {
+  // Stage hazards (envActor, id < 0) can't be countered — there is nobody to shock.
+  if (heroVictim && b.parry > 0 && !h.screen && a.team === 1 && a.id >= 0) {
     b.parry = 0;
     if (b.move) endMove(b);
     const side = a.face === 1 ? -1 : 1;
@@ -1287,7 +1291,8 @@ function bossDown(w: World, b: Actor) {
   for (const e of w.actors) if (e.kind === "enemy" || e.kind === "clone") e.state = "gone";
   w.projs = [];
   w.events.push({ type: "ko", boss: true });
-  say(w, `${def.name} 격파!`, "#fde047", "…아직 끝나지 않았다?!", 160);
+  const st = w.stage;
+  say(w, `${def.name} 격파!`, "#fde047", st.finale ? "…땅이 울린다?!" : st.outro ?? "스테이지 클리어!", 160);
 }
 
 function giantDown(w: World, b: Actor) {
@@ -1311,7 +1316,8 @@ function enterGiant(w: World) {
   m.scale = 2.4;
   m.state = "pose";
   w.actors.push(m);
-  const g = baseActor(w, "giant", 1, w.camX + VIEW_W - 150, 75, Math.round(boss.giantHp * diffOf(w).hp), `거대 ${boss.name}`);
+  const fin = w.stage.finale;
+  const g = baseActor(w, "giant", 1, w.camX + VIEW_W - 150, 75, Math.round(boss.giantHp * diffOf(w).hp), fin?.name ?? `거대 ${boss.name}`);
   g.bossId = boss.id;
   g.scale = 2.9;
   g.breakMax = 700;
@@ -1323,7 +1329,7 @@ function enterGiant(w: World) {
   w.cds = [0, 0, 0];
   w.en = Math.max(w.en, 50);
   w.events.push({ type: "giant", boss: boss.id });
-  say(w, `거대 ${boss.name} 출현!`, "#f97316", `${MECHA.name} — 합체 출격!`, 140);
+  say(w, fin?.line ?? `거대 ${boss.name} 출현!`, "#f97316", fin?.sub ?? `${MECHA.name} — 출격!`, 140);
 }
 
 function bossAI(w: World, b: Actor) {
@@ -1476,7 +1482,11 @@ function heroControl(w: World, h: Actor, inp: Input) {
   const speed = giant ? MECHA.speed : hd.speed;
   const free = FREE.includes(h.state);
   // Ultimate / assists from any free or cancellable state.
-  const cancellable = free || h.state === "jump" || (h.state === "attack" && h.landed && h.move?.id !== "ult" && h.move?.id !== "team" && h.move?.id !== "mf");
+  // A normal attack (not a skill/ult) can be cancelled into a skill or ult once it has hit,
+  // or — if it whiffed — once its active frames are over, so a hotkey press is never eaten.
+  const normalMove = h.state === "attack" && !!h.move && !h.move.cd && h.move.id !== "ult" && h.move.id !== "team" && h.move.id !== "mf";
+  const normalCancel = normalMove && (h.landed || h.moveT >= loopCancelAt(h.move!));
+  const cancellable = free || h.state === "jump" || normalCancel || (h.state === "attack" && h.landed && h.move?.id !== "ult" && h.move?.id !== "team" && h.move?.id !== "mf");
   if (giant) {
     if (b.ult && cancellable && w.finishReady) {
       b.ult = 0;
@@ -1503,7 +1513,7 @@ function heroControl(w: World, h: Actor, inp: Input) {
     const idx = b.skillN - 1;
     const m = giant ? MECHA.rocket : hd.skills[idx];
     const cdIdx = giant ? 0 : idx;
-    const okState = free || h.state === "jump" || (h.state === "attack" && h.landed && !h.move?.cd && h.move?.id !== "ult");
+    const okState = free || h.state === "jump" || normalCancel;
     if (okState && w.cds[cdIdx] <= 0 && w.en >= (m.en ?? 0)) {
       b.skill = 0;
       w.en -= m.en ?? 0;
@@ -2285,9 +2295,16 @@ export function step(w: World, inp: Input) {
         w.events.push({ type: "explode", big: false });
       }
       if (w.phaseT >= 200) {
-        w.phase = "giantIntro";
-        w.phaseT = 0;
-        enterGiant(w);
+        if (w.stage.finale) {
+          w.phase = "giantIntro";
+          w.phaseT = 0;
+          enterGiant(w);
+        } else {
+          // No giant duel here — the boss KO is the end of the stage.
+          w.phase = "clear";
+          w.summary = summarize(w, true);
+          w.events.push({ type: "clear" });
+        }
       }
       return;
     case "giantIntro":
@@ -2362,7 +2379,7 @@ export function step(w: World, inp: Input) {
     const ready = !!g && g.hp / g.maxHp <= MECHA_FINISH_AT;
     if (ready && !w.finishReady) {
       w.events.push({ type: "finishReady" });
-      say(w, "필살기 준비 완료!", "#fde047", "F / 필살 버튼 — 섬광 일도양단!", 150);
+      say(w, "필살기 준비 완료!", "#fde047", `F / 필살 버튼 — ${MECHA.finish.name}!`, 150);
     }
     w.finishReady = ready;
   }
