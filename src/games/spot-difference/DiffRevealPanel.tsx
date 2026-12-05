@@ -6,6 +6,7 @@ import ThemeSceneArt from "./ThemeSceneArt";
 import { activeThemeMutationIds, findThemeScene, themeMutationForSpotId } from "./themeScenes";
 import { sameAnswerIndex, stageKind, type EffectKind, type PhotoDiffSpot, type Spot, type SpotDifferenceState, type TeamId } from "./engine";
 import { STAGE_KIND_META } from "./bonusRounds";
+import { findPhotoScene } from "./photoPack";
 
 const EFFECT_LABEL: Record<EffectKind, string> = {
   hue: "색조 변경",
@@ -15,6 +16,10 @@ const EFFECT_LABEL: Record<EffectKind, string> = {
   mirror: "좌우 반전",
   tint: "색 덧칠",
   grayscale: "흑백",
+  enlarge: "크기가 커짐",
+  rotate: "기울어짐",
+  recolor: "색이 바뀜",
+  clone: "다른 것으로 바뀜",
 };
 
 const TEAM_MARK: Record<TeamId, { label: string; ring: string; chip: string }> = {
@@ -23,7 +28,7 @@ const TEAM_MARK: Record<TeamId, { label: string; ring: string; chip: string }> =
 };
 
 function spotName(state: SpotDifferenceState, spot: Spot): string {
-  if (state.source.kind === "photo") return EFFECT_LABEL[(spot as PhotoDiffSpot).effect] ?? "변형";
+  if (state.source.kind !== "builtin") return EFFECT_LABEL[(spot as PhotoDiffSpot).effect] ?? "변형";
   return themeMutationForSpotId(spot.id)?.name ?? "바뀐 곳";
 }
 
@@ -41,6 +46,7 @@ export default function DiffRevealPanel({ state }: { state: SpotDifferenceState 
   if (!stage) return null;
   const sceneId = state.builtinSceneIds[stageIndex];
   const theme = sceneId ? findThemeScene(sceneId) : undefined;
+  const photo = sceneId && state.source.kind === "gallery" ? findPhotoScene(sceneId) : undefined;
   const spotIds = stage.spots.map((s) => s.id);
   const kind = stageKind(stage);
 
@@ -55,7 +61,7 @@ export default function DiffRevealPanel({ state }: { state: SpotDifferenceState 
     <section className="w-full max-w-xl text-left">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-white light:text-slate-900">
-          🔎 이번에 바뀐 곳{theme ? <span className="ml-1.5 text-xs font-medium text-white/50 light:text-slate-500">· {theme.name}</span> : null}
+          🔎 이번에 바뀐 곳{theme || photo ? <span className="ml-1.5 text-xs font-medium text-white/50 light:text-slate-500">· {(theme ?? photo)!.name}</span> : null}
         </h3>
         <div className="flex gap-1">
           <button type="button" className={tab(variant === "original")} onClick={() => setVariant("original")}>
@@ -87,6 +93,8 @@ export default function DiffRevealPanel({ state }: { state: SpotDifferenceState 
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/10 light:border-slate-300">
         {state.source.kind === "photo" ? (
           <PhotoStageCanvas imageDataUrl={state.source.imageDataUrl} spots={stage.spots as PhotoDiffSpot[]} variant={variant} className="h-full w-full object-contain" />
+        ) : photo ? (
+          <PhotoStageCanvas imageDataUrl={photo.src} spots={stage.spots as PhotoDiffSpot[]} variant={variant} realistic className="h-full w-full object-contain" />
         ) : theme ? (
           <ThemeSceneArt themeId={theme.id} active={variant === "modified" ? activeThemeMutationIds(theme.id, spotIds) : new Set()} className="h-full w-full" />
         ) : null}
@@ -120,6 +128,7 @@ export default function DiffRevealPanel({ state }: { state: SpotDifferenceState 
           );
         })}
       </ol>
+      {photo && <p className="mt-1 text-[10px] text-white/30 light:text-slate-400">사진: {photo.credit}</p>}
       </>
       )}
     </section>

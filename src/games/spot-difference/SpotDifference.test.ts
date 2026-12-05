@@ -140,7 +140,7 @@ describe("startGame", () => {
   });
 
   it("rejects out-of-range player counts", () => {
-    expect(() => startGame(1, 1, { source: { kind: "builtin" } })).toThrow();
+    expect(() => startGame(0, 1, { source: { kind: "builtin" } })).toThrow();
     expect(() => startGame(9, 1, { source: { kind: "builtin" } })).toThrow();
   });
 });
@@ -603,5 +603,64 @@ describe("bonus rounds (🪞 대칭 거울 · 🧠 기억력 · 🌫️ 흐려�
     expect(s.phase).toBe("gameOver");
     expect(foundSpotCount(s)).toBe(totalSpotCount(s));
     expect(botBonusFirstDelayMs("memory")).toBe(MEMORY_PREVIEW_MS);
+  });
+});
+
+import { computeRankings as soloRankings, GALLERY_STAGE_POOL_SIZE, isSoloMatch, totalSpotCount as soloTotal, type PhotoDiffSpot } from "./engine";
+import { findPhotoScene, galleryScenePrefix, nextRecentPhotoIds, PHOTO_PACK } from "./photoPack";
+import { PHOTO_PACK_R_PCT } from "./photoPack.generated";
+
+describe("🙋 solo match", () => {
+  it("one seat on team A, ranked 1 only on a full clear", () => {
+    let s = startGame(1, 7, { source: { kind: "gallery" }, stageCount: 1 });
+    expect(isSoloMatch(s)).toBe(true);
+    expect(s.teamOf).toEqual({ 0: "A" });
+    expect(soloRankings({ ...s, phase: "gameOver", timeUp: true })).toEqual([{ seat: 0, rank: 2 }]);
+    for (const spot of s.stages[0].spots) s = applyAction(s, { type: "click", seat: 0, xPct: spot.xPct, yPct: spot.yPct, atMs: 0 });
+    expect(s.phase).toBe("gameOver");
+    expect(soloRankings(s)).toEqual([{ seat: 0, rank: 1 }]);
+    expect(soloTotal(s)).toBe(5);
+  });
+});
+
+describe("📷 gallery (real photo) stages", () => {
+  it("every photo has an edit-visible pool big enough for a stage, inside the safe band, without overlap", () => {
+    expect(PHOTO_PACK.length).toBe(GALLERY_STAGE_POOL_SIZE);
+    for (const p of PHOTO_PACK) {
+      expect(p.pool.length).toBeGreaterThanOrEqual(5);
+      for (const [i, a] of p.pool.entries()) {
+        expect(a.fx.length).toBeGreaterThan(0);
+        expect(a.xPct).toBeGreaterThanOrEqual(12);
+        expect(a.xPct).toBeLessThanOrEqual(88);
+        expect(a.yPct).toBeGreaterThanOrEqual(12);
+        expect(a.yPct).toBeLessThanOrEqual(88);
+        if (a.fx.includes("clone")) expect(typeof a.dxPct).toBe("number");
+        for (const b of p.pool.slice(i + 1)) expect(Math.hypot(((a.xPct - b.xPct) * 4) / 3, a.yPct - b.yPct)).toBeGreaterThanOrEqual(PHOTO_PACK_R_PCT * 2);
+      }
+    }
+  });
+
+  it("is deterministic per seed, chains distinct photos, and only uses each spot's visible edits", () => {
+    const a = startGame(4, 99, { source: { kind: "gallery" }, stageCount: 3, bonusRounds: 2 });
+    const b = startGame(4, 99, { source: { kind: "gallery" }, stageCount: 3, bonusRounds: 2 });
+    expect(a).toEqual(b);
+    expect(a.stages).toHaveLength(5);
+    expect(new Set(a.builtinSceneIds).size).toBe(5);
+    a.stages.forEach((stage, i) => {
+      expect(stageKind(stage)).not.toBe("same");
+      const scene = findPhotoScene(a.builtinSceneIds[i])!;
+      for (const spot of stage.spots as PhotoDiffSpot[]) {
+        expect(galleryScenePrefix(spot.id)).toBe(scene.id);
+        const poolSpot = scene.pool[Number(spot.id.split("#")[1])];
+        expect(poolSpot.fx).toContain(spot.effect);
+      }
+    });
+  });
+
+  it("pushes recently played photos to the back", () => {
+    const recent = PHOTO_PACK.slice(0, PHOTO_PACK.length - 1).map((p) => p.id);
+    const s = startGame(2, 3, { source: { kind: "gallery" }, stageCount: 1, recentSceneIds: recent });
+    expect(s.builtinSceneIds[0]).toBe(PHOTO_PACK[PHOTO_PACK.length - 1].id);
+    expect(nextRecentPhotoIds(["nope", recent[0]], [recent[1]])).toEqual([recent[0], recent[1]]);
   });
 });

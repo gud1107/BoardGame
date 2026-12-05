@@ -20,13 +20,17 @@ import {
   MAX_BONUS_ROUNDS,
   stageKind,
   BUILTIN_STAGE_POOL_SIZE,
+  GALLERY_BONUS_KINDS,
+  GALLERY_STAGE_POOL_SIZE,
+  isSoloMatch,
+  foundSpotCount,
+  totalSpotCount,
   chooseHumanizedBotAction,
   computeRankings,
   computeTeamRankings,
   defaultTeamAssignment,
   DEFAULT_TIMER_SECONDS,
   MAX_PLAYERS,
-  MIN_PLAYERS,
   startGame,
   type EngineAction,
   type SeatIndex,
@@ -36,6 +40,7 @@ import {
 } from "./engine";
 import SpotDifferenceBoard from "./SpotDifferenceBoard";
 import { nextRecentSceneIds } from "./themeScenes";
+import { nextRecentPhotoIds } from "./photoPack";
 import { botDisplayName, botLabel } from "@/games/shared/bot/botNaming";
 import { AddBotButton, BotSeatBadge, FillEmptySeatsButton, RemoveBotButton } from "@/components/lobby/BotSeatControls";
 import RulebookGate from "@/components/lobby/RulebookGate";
@@ -116,7 +121,7 @@ type Phase =
   | "supabase-missing"
   | "channel-error";
 
-type GameMode = "builtin" | "photo";
+type GameMode = "gallery" | "builtin" | "photo";
 
 function generateRoomCode(): string {
   return String(Math.floor(1000 + Math.random() * 9000));
@@ -138,19 +143,29 @@ function storeSeat(code: string, seat: number) {
 // on every client when a builtin match starts. Best-effort: storage can be
 // unavailable (private mode etc.), in which case we just skip the deck.
 const RECENT_SCENES_KEY = "spot-difference-recent-scenes";
+const RECENT_PHOTOS_KEY = "spot-difference-recent-photos";
 
-function readRecentScenes(): string[] {
+function recentKeyFor(source: StageSource): string | null {
+  return source.kind === "builtin" ? RECENT_SCENES_KEY : source.kind === "gallery" ? RECENT_PHOTOS_KEY : null;
+}
+
+function readRecentScenes(source: StageSource): string[] {
+  const key = recentKeyFor(source);
+  if (!key) return [];
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(RECENT_SCENES_KEY) ?? "[]");
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
     return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : [];
   } catch {
     return [];
   }
 }
 
-function rememberScenes(played: string[]) {
+function rememberScenes(source: StageSource, played: string[]) {
+  const key = recentKeyFor(source);
+  if (!key) return;
+  const next = source.kind === "gallery" ? nextRecentPhotoIds : nextRecentSceneIds;
   try {
-    window.localStorage.setItem(RECENT_SCENES_KEY, JSON.stringify(nextRecentSceneIds(readRecentScenes(), played)));
+    window.localStorage.setItem(key, JSON.stringify(next(readRecentScenes(source), played)));
   } catch {
     // storage unavailable — the deck is a nicety, not required
   }
@@ -161,8 +176,8 @@ function randomSeed(): number {
 }
 
 const TIMER_PRESETS = [60, 90, 120, 180];
-// Up to 4 = one full pass through every themed scene (engine.ts orders themes first).
 const STAGE_COUNT_PRESETS = [1, 2, 3, 4].filter((n) => n <= BUILTIN_STAGE_POOL_SIZE);
+const GALLERY_STAGE_COUNT_PRESETS = [1, 2, 3, 5].filter((n) => n <= GALLERY_STAGE_POOL_SIZE);
 const DIFF_COUNT_PRESETS = [5, 8, 10];
 const BONUS_ROUND_PRESETS = [0, 1, 2, MAX_BONUS_ROUNDS];
 const MAX_PHOTO_DIMENSION = 900;
@@ -222,7 +237,10 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
   // Host-only room settings, carried into `startGame` via the `game-start`
   // broadcast payload — same "ref snapshot -> payload -> state field"
   // pattern documented in grid-poker/engine.ts's `TimerSettings`.
-  const [mode, setMode] = useState<GameMode>("builtin");
+  const [mode, setMode] = useState<GameMode>("gallery");
+  // 🙋 혼자 하기: a 1-seat room (still the same Realtime channel, so the whole
+  // start/replay path is shared) that starts as soon as the host is in.
+  const [solo, setSolo] = useState(false);
   const [stageCount, setStageCount] = useState(1);
   const [diffCount, setDiffCount] = useState(5);
   const [bonusRounds, setBonusRounds] = useState(2);
@@ -238,7 +256,7 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
   const [myPlayerId, setMyPlayerId] = useState<string | undefined>(undefined);
   const [occupants, setOccupants] = useState<Occupant[]>([]);
   const [gameState, setGameState] = useState<SpotDifferenceState | null>(null);
-  const [finalResult, setFinalResult] = useState<{ tied: boolean; winningTeam: TeamId } | null>(null);
+  const [finalResult, setFinalResult] = useState<{ tied: boolean; winningTeam: TeamId; solo?: { cleared: boolean; found: number; total: number } } | null>(null);
   // Room chat + in-game system log (see GameMeta.chatEnabled, piloted in
   // PerudoGame.tsx/DalmutiGame.tsx). Shares this component's own room
   // channel instead of opening a second Realtime subscription.
@@ -363,11 +381,12 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
       setFormError("먼저 사진을 업로드해주세요.");
       return;
     }
-    playerCountRef.current = targetPlayerCount;
-    sourceRef.current = mode === "photo" && photoDataUrl ? { kind: "photo", imageDataUrl: photoDataUrl } : { kind: "builtin" };
+    playerCountRef.current = intent === "create" && solo ? 1 : targetPlayerCount;
+    sourceRef.current =
+      mode === "photo" && photoDataUrl ? { kind: "photo", imageDataUrl: photoDataUrl } : mode === "gallery" ? { kind: "gallery" } : { kind: "builtin" };
     stageCountRef.current = stageCount;
     diffCountRef.current = diffCount;
-    bonusRoundsRef.current = mode === "builtin" ? bonusRounds : 0;
+    bonusRoundsRef.current = mode === "builtin" ? bonusRounds : mode === "gallery" ? Math.min(bonusRounds, GALLERY_BONUS_KINDS.length) : 0;
     timerSecondsRef.current = timerSeconds;
     setMyName(name);
     setMyPlayerId(identity.name.trim() ? identity.playerId : undefined);
@@ -430,7 +449,7 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
         bonusRounds: bonusRoundsPayload,
         timerSeconds: timerSecondsPayload,
       });
-      if (source.kind === "builtin") rememberScenes(started.builtinSceneIds);
+      rememberScenes(source, started.builtinSceneIds);
       setGameState(started);
       setFinalResult(null);
       setPhase("playing");
@@ -684,7 +703,7 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
       event: "game-start",
       payload: {
         seed: randomSeed(),
-        recentSceneIds: readRecentScenes(),
+        recentSceneIds: readRecentScenes(sourceRef.current),
         playerCount: playerCountRef.current,
         source: sourceRef.current,
         stageCount: stageCountRef.current,
@@ -945,7 +964,9 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
       ),
       finishedAt: new Date().toISOString(),
     });
-    setFinalResult({ tied, winningTeam });
+    const found = foundSpotCount(gameState);
+    const total = totalSpotCount(gameState);
+    setFinalResult({ tied, winningTeam, ...(isSoloMatch(gameState) ? { solo: { cleared: found >= total, found, total } } : {}) });
     setPhase("post-game");
   }
 
@@ -970,6 +991,7 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
     setCodeInput("");
     setPhotoDataUrl(null);
     setPhotoError(null);
+    setSolo(false);
     botSeatsRef.current = [];
     setBotSeats([]);
     botLevelsRef.current = [];
@@ -996,7 +1018,8 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
     gameId: "spot-difference",
     roomCode,
     isHost,
-    isWaiting: phase === "waiting",
+    // A solo run is never a joinable room — keep it off the lobby's live-room list.
+    isWaiting: phase === "waiting" && !(isHost && solo),
     isPlaying: phase === "playing",
     hostName: myName,
     playerCount: occupants.length,
@@ -1070,21 +1093,37 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
         gameId="spot-difference"
         icon="🔍"
         title="틀린 그림 찾기 온라인 대전"
-        description={<p className="text-sm text-white/50 light:text-slate-500">2~{MAX_PLAYERS}명이 두 팀으로 나뉘어 실시간으로 함께 찾아요.</p>}
+        description={
+          <p className="text-sm text-white/50 light:text-slate-500">
+            혼자 제한 시간에 도전하거나, 2~{MAX_PLAYERS}명이 두 팀으로 나뉘어 실시간으로 함께 찾아요. 📷 실사 사진 {GALLERY_STAGE_POOL_SIZE}장 · 🖼️ 그림 {BUILTIN_STAGE_POOL_SIZE}장.
+          </p>
+        }
         actions={
           <div className="mt-2 flex w-full max-w-xs flex-col gap-2">
             <button
               onClick={() => {
                 setIntent("create");
+                setSolo(true);
                 setPhase("enter-name");
               }}
-              className="w-full rounded-xl bg-fuchsia-600 py-3 text-sm font-semibold text-white transition hover:bg-fuchsia-500"
+              className="w-full rounded-xl bg-gradient-to-r from-fuchsia-600 to-violet-600 py-3 text-sm font-semibold text-white transition hover:from-fuchsia-500 hover:to-violet-500"
             >
-              🎲 방 만들기
+              🙋 혼자 하기
+            </button>
+            <button
+              onClick={() => {
+                setIntent("create");
+                setSolo(false);
+                setPhase("enter-name");
+              }}
+              className="w-full rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/10 py-3 text-sm font-semibold text-fuchsia-100 transition hover:bg-fuchsia-500/20 light:border-fuchsia-400 light:bg-fuchsia-50 light:text-fuchsia-700"
+            >
+              🎲 방 만들기 (함께 하기)
             </button>
             <button
               onClick={() => {
                 setIntent("join");
+                setSolo(false);
                 trackGameEvent("spot-difference", "invite_click");
                 setPhase("enter-name");
               }}
@@ -1101,7 +1140,10 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
   if (phase === "enter-name") {
     return withGuard(
       <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-6 light:border-slate-200 light:bg-white light:shadow-sm">
-        <h2 className="text-base font-bold text-white light:text-slate-900">{intent === "create" ? "방 만들기" : "초대 코드로 참여"}</h2>
+        <h2 className="text-base font-bold text-white light:text-slate-900">{intent === "join" ? "초대 코드로 참여" : solo ? "🙋 혼자 하기" : "방 만들기"}</h2>
+        {intent === "create" && solo && (
+          <p className="-mt-2 text-xs text-white/50 light:text-slate-500">제한 시간 안에 모든 스테이지의 틀린 곳을 찾으면 클리어! 힌트 2번, 오답은 2초 잠금.</p>
+        )}
         <div className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
           내 닉네임
           <RoomNicknameField value={identity} onChange={setIdentity} onEnter={enterRoom} accent="fuchsia" />
@@ -1126,12 +1168,13 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
         )}
         {intent === "create" && (
           <>
+            {!solo && (
             <label className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
               인원 수 (2~{MAX_PLAYERS}명, 팀은 자동으로 절반씩 나뉩니다)
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setTargetPlayerCount((n) => Math.max(MIN_PLAYERS, n - 1))}
+                  onClick={() => setTargetPlayerCount((n) => Math.max(2, n - 1))}
                   className="h-8 w-8 rounded-full border border-white/15 text-white/80 hover:border-white/30 light:border-slate-300 light:text-slate-700 light:hover:border-slate-400"
                 >
                   −
@@ -1146,26 +1189,39 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
                 </button>
               </div>
             </label>
+            )}
 
             <div className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
               게임 모드
-              <div className="flex gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <button
+                  type="button"
+                  onClick={() => setMode("gallery")}
+                  className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                    mode === "gallery"
+                      ? "border-fuchsia-400/60 bg-fuchsia-400/10 text-fuchsia-100 light:border-fuchsia-500 light:bg-fuchsia-50 light:text-fuchsia-700"
+                      : "border-white/15 text-white/60 hover:border-white/30 light:border-slate-300 light:text-slate-500 light:hover:border-slate-400"
+                  }`}
+                >
+                  <p className="font-semibold">📷 실사 사진</p>
+                  <p className="text-white/50 light:text-slate-500">시장·항구·도서관 등 {GALLERY_STAGE_POOL_SIZE}장, 자연스럽게 합성된 차이</p>
+                </button>
                 <button
                   type="button"
                   onClick={() => setMode("builtin")}
-                  className={`flex-1 rounded-xl border px-3 py-2 text-left text-xs transition ${
+                  className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                     mode === "builtin"
                       ? "border-fuchsia-400/60 bg-fuchsia-400/10 text-fuchsia-100 light:border-fuchsia-500 light:bg-fuchsia-50 light:text-fuchsia-700"
                       : "border-white/15 text-white/60 hover:border-white/30 light:border-slate-300 light:text-slate-500 light:hover:border-slate-400"
                   }`}
                 >
-                  <p className="font-semibold">🖼️ 기본 스테이지</p>
-                  <p className="text-white/50 light:text-slate-500">준비된 그림 세트로 바로 시작</p>
+                  <p className="font-semibold">🖼️ 그림 스테이지</p>
+                  <p className="text-white/50 light:text-slate-500">일러스트 {BUILTIN_STAGE_POOL_SIZE}장 + 같은 그림 찾기</p>
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode("photo")}
-                  className={`flex-1 rounded-xl border px-3 py-2 text-left text-xs transition ${
+                  className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                     mode === "photo"
                       ? "border-fuchsia-400/60 bg-fuchsia-400/10 text-fuchsia-100 light:border-fuchsia-500 light:bg-fuchsia-50 light:text-fuchsia-700"
                       : "border-white/15 text-white/60 hover:border-white/30 light:border-slate-300 light:text-slate-500 light:hover:border-slate-400"
@@ -1177,11 +1233,11 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
               </div>
             </div>
 
-            {mode === "builtin" && (
+            {mode !== "photo" && (
               <label className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
                 스테이지 수 (스테이지당 차이 5개)
                 <div className="flex gap-1.5">
-                  {STAGE_COUNT_PRESETS.map((n) => (
+                  {(mode === "gallery" ? GALLERY_STAGE_COUNT_PRESETS : STAGE_COUNT_PRESETS).map((n) => (
                     <button
                       key={n}
                       type="button"
@@ -1199,11 +1255,11 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
               </label>
             )}
 
-            {mode === "builtin" && (
+            {mode !== "photo" && (
               <label className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
                 🎁 보너스 라운드
                 <div className="flex flex-wrap gap-1.5">
-                  {BONUS_ROUND_PRESETS.map((n) => (
+                  {BONUS_ROUND_PRESETS.filter((n) => mode === "builtin" || n <= GALLERY_BONUS_KINDS.length).map((n) => (
                     <button
                       key={n}
                       type="button"
@@ -1219,7 +1275,7 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
                   ))}
                 </div>
                 <span className="text-[11px] text-white/40 light:text-slate-500">
-                  🪞 대칭 거울 · 🧠 기억력 · 🌫️ 흐려지는 그림 · 🔍 같은 그림 찾기 중 무작위 (서로 다른 종류). 스테이지 사이사이에 끼고, 점수 2~3배 · 판마다 제한 시간 +{BONUS_EXTRA_SECONDS}초
+                  🪞 대칭 거울 · 🧠 기억력 · 🌫️ 흐려지는 그림{mode === "builtin" ? " · 🔍 같은 그림 찾기" : ""} 중 무작위 (서로 다른 종류). 스테이지 사이사이에 끼고, 점수 2~3배 · 판마다 제한 시간 +{BONUS_EXTRA_SECONDS}초
                 </span>
               </label>
             )}
@@ -1295,7 +1351,7 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
             disabled={photoBusy}
             className="flex-1 rounded-xl bg-fuchsia-600 py-2.5 text-sm font-semibold text-white hover:bg-fuchsia-500 disabled:opacity-40"
           >
-            {intent === "create" ? "방 만들기" : "참여하기"}
+            {intent === "join" ? "참여하기" : solo ? "시작하기" : "방 만들기"}
           </button>
         </div>
       </div>
@@ -1306,8 +1362,8 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
     return withGuard(
       <>
       <div className="flex flex-col items-center gap-5 rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center light:border-slate-200 light:bg-white light:shadow-sm">
-        {phase === "connecting" ? (
-          <p className="text-sm text-white/50 light:text-slate-500">연결하는 중...</p>
+        {phase === "connecting" || (isHost && solo) ? (
+          <p className="text-sm text-white/50 light:text-slate-500">{solo ? "🔍 사진을 펼치는 중..." : "연결하는 중..."}</p>
         ) : (
           <>
             <p className="text-sm text-white/50 light:text-slate-500">초대 코드</p>
@@ -1354,7 +1410,7 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
               })}
             </div>
             <p className="text-xs text-white/40 light:text-slate-500">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
-            {isHost && occupants.length + botSeats.length >= MIN_PLAYERS && occupants.length + botSeats.length < knownTargetPlayerCount && (
+            {isHost && occupants.length + botSeats.length >= 2 && occupants.length + botSeats.length < knownTargetPlayerCount && (
               <button
                 onClick={sendGameStart}
                 className="rounded-full bg-fuchsia-600 px-4 py-2 text-xs font-semibold text-white hover:bg-fuchsia-500"
@@ -1419,10 +1475,21 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
     return withGuard(
       <>
       <div className="flex flex-col items-center gap-5 rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center light:border-slate-200 light:bg-white light:shadow-sm">
-        <span className="text-4xl">{finalResult.tied ? "🤝" : "🏆"}</span>
-        <p className="text-white/80 light:text-slate-700">
-          {finalResult.tied ? "두 팀이 비겼어요!" : `${finalResult.winningTeam === "A" ? "팀 A" : "팀 B"} 승리로 게임이 끝났어요.`}
-        </p>
+        {finalResult.solo ? (
+          <>
+            <span className="text-4xl">{finalResult.solo.cleared ? "🎉" : "⏰"}</span>
+            <p className="text-white/80 light:text-slate-700">
+              {finalResult.solo.cleared ? "모든 틀린 곳을 찾았어요! 다른 사진으로 또 도전해 보세요." : `${finalResult.solo.total}곳 중 ${finalResult.solo.found}곳을 찾았어요.`}
+            </p>
+          </>
+        ) : (
+          <>
+            <span className="text-4xl">{finalResult.tied ? "🤝" : "🏆"}</span>
+            <p className="text-white/80 light:text-slate-700">
+              {finalResult.tied ? "두 팀이 비겼어요!" : `${finalResult.winningTeam === "A" ? "팀 A" : "팀 B"} 승리로 게임이 끝났어요.`}
+            </p>
+          </>
+        )}
         <div className="flex gap-2">
           <button
             onClick={handleLeave}

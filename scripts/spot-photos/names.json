@@ -1,0 +1,117 @@
+{
+ "market-1": {
+  "id": "veggie-market",
+  "name": "채소 가게",
+  "emoji": "🥬"
+ },
+ "bookshelf-1": {
+  "id": "bookshelf",
+  "name": "가득 찬 책장",
+  "emoji": "📚"
+ },
+ "harbor-3": {
+  "id": "marina",
+  "name": "요트 정박장",
+  "emoji": "⛵"
+ },
+ "kitchen-0": {
+  "id": "dish-shelf",
+  "name": "그릇 선반",
+  "emoji": "🍽️"
+ },
+ "kitchen-2": {
+  "id": "mug-wall",
+  "name": "머그잔 주방",
+  "emoji": "☕"
+ },
+ "street-2": {
+  "id": "painted-houses",
+  "name": "언덕 위 주택가",
+  "emoji": "🏘️"
+ },
+ "street-7": {
+  "id": "harbor-town",
+  "name": "섬마을 항구",
+  "emoji": "🏝️"
+ },
+ "desk-3": {
+  "id": "workspace",
+  "name": "작업 책상",
+  "emoji": "🖥️"
+ },
+ "spices-0": {
+  "id": "spice-bazaar",
+  "name": "향신료 시장",
+  "emoji": "🌶️"
+ },
+ "bakery-3": {
+  "id": "pastry-trays",
+  "name": "빵 진열대",
+  "emoji": "🥐"
+ },
+ "bakery-6": {
+  "id": "bakery-counter",
+  "name": "베이커리 카운터",
+  "emoji": "🧁"
+ },
+ "livingroom-3": {
+  "id": "city-livingroom",
+  "name": "도시 아파트 거실",
+  "emoji": "🛋️"
+ },
+ "beach-2": {
+  "id": "beach-umbrellas",
+  "name": "파라솔 해변",
+  "emoji": "🏖️"
+ },
+ "nightcity-1": {
+  "id": "sign-street",
+  "name": "간판 골목",
+  "emoji": "🏮"
+ },
+ "nightcity-4": {
+  "id": "night-docks",
+  "name": "부둣가 야경",
+  "emoji": "🌃"
+ },
+ "library-5": {
+  "id": "grand-library",
+  "name": "오래된 도서관",
+  "emoji": "🏛️"
+ },
+ "candy-3": {
+  "id": "candy-barrels",
+  "name": "사탕 통",
+  "emoji": "🍬"
+ },
+ "candy-4": {
+  "id": "sweet-shop",
+  "name": "옛날 과자점",
+  "emoji": "🍭"
+ },
+ "aquarium-0": {
+  "id": "sea-fans",
+  "name": "산호 숲",
+  "emoji": "🪸"
+ },
+ "aquarium-2": {
+  "id": "reef-fish",
+  "name": "열대어 산호초",
+  "emoji": "🐠"
+ },
+ "cafe-6": {
+  "id": "ornate-hall",
+  "name": "장식 홀",
+  "emoji": "🏰"
+ },
+ "workshop-1": {
+  "id": "tool-wall",
+  "name": "공구 벽",
+  "emoji": "🔧"
+ },
+ "workshop-2": {
+  "id": "carpentry",
+  "name": "목공소",
+  "emoji": "🪚"
+ }
+}

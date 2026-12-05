@@ -35,9 +35,11 @@
 
 export type SeatIndex = number;
 export type TeamId = "A" | "B";
-export type EffectKind = "hue" | "invert" | "blur" | "mosaic" | "mirror" | "tint" | "grayscale";
+/** Upload-mode effects first; the last four are the 📷 실사 사진 pack's realistic, feathered edits (photoPack.ts). */
+export type EffectKind = "hue" | "invert" | "blur" | "mosaic" | "mirror" | "tint" | "grayscale" | "enlarge" | "rotate" | "recolor" | "clone";
 
-export const MIN_PLAYERS = 2;
+/** 1 = 🙋 혼자 하기: the lone seat is team A, racing the clock (see `isSoloMatch`). */
+export const MIN_PLAYERS = 1;
 export const MAX_PLAYERS = 8;
 export const WRONG_CLICK_PENALTY_MS = 2000;
 export const HINTS_PER_TEAM = 2;
@@ -79,9 +81,14 @@ export const BONUS_EXTRA_SECONDS = 30;
 
 import { tallyAdd, type StatTally } from "@/games/shared/statTally";
 import { findThemeScene, pickThemeMutations, THEME_DIFFS_PER_STAGE, THEME_SCENES, themeSpotId, type ThemeScene } from "./themeScenes";
+import { findPhotoScene, PHOTO_PACK, pickGallerySpots, type PhotoPackScene } from "./photoPack";
 
 /** Every scene the builtin mode can chain — one per theme. */
 export const BUILTIN_STAGE_POOL_SIZE = THEME_SCENES.length;
+/** Every real photo the 📷 실사 사진 mode can chain. */
+export const GALLERY_STAGE_POOL_SIZE = PHOTO_PACK.length;
+/** 🎁 kinds a photo stage supports — `same` needs four rendered look-alikes, which only the drawn themes provide. */
+export const GALLERY_BONUS_KINDS: BonusKind[] = ["mirror", "memory", "fade"];
 
 /** Deterministic PRNG + shuffle, shared across every engine — see src/lib/rng.ts. */
 import { seededRng, shuffle } from "@/lib/rng";
@@ -98,6 +105,9 @@ export interface Spot {
 export interface PhotoDiffSpot extends Spot {
   effect: EffectKind;
   intensity: number;
+  /** `clone` only: where the replacement patch is copied from, relative to the spot (% of width / height). */
+  dxPct?: number;
+  dyPct?: number;
 }
 
 export const EFFECT_KINDS: EffectKind[] = ["hue", "invert", "blur", "mosaic", "mirror", "tint", "grayscale"];
@@ -149,7 +159,8 @@ export function stageKind(stage: StageResult | undefined): StageKind {
 
 export const SAME_SPOT_PREFIX = "same:";
 
-export type StageSource = { kind: "builtin" } | { kind: "photo"; imageDataUrl: string };
+/** builtin = drawn themes, gallery = bundled real photos (photoPack.ts), photo = the host's upload. */
+export type StageSource = { kind: "builtin" } | { kind: "gallery" } | { kind: "photo"; imageDataUrl: string };
 
 export interface ActiveHint {
   team: TeamId;
@@ -161,7 +172,7 @@ export interface SpotDifferenceState {
   /** seat -> team, fixed for the whole match. */
   teamOf: Record<SeatIndex, TeamId>;
   source: StageSource;
-  /** Only meaningful for `source.kind === "builtin"` — the chosen scene order. */
+  /** builtin: theme id per stage; gallery: photo id per stage (photoPack.ts). Empty for an upload. */
   builtinSceneIds: string[];
   stages: StageResult[];
   currentStageIndex: number;
@@ -184,6 +195,11 @@ export type EngineAction =
   | { type: "pick"; seat: SeatIndex; index: number; atMs: number }
   | { type: "useHint"; team: TeamId; atMs: number }
   | { type: "timeUp" };
+
+/** 🙋 혼자 하기 — one seat, no rival team: scored as a clear/time-up run, not a team duel. */
+export function isSoloMatch(state: Pick<SpotDifferenceState, "playerCount">): boolean {
+  return state.playerCount === 1;
+}
 
 /** Alternating A/B/A/B/... seat assignment — the only team-split policy this engine offers (see README limitations). */
 export function defaultTeamAssignment(playerCount: number): Record<SeatIndex, TeamId> {
@@ -252,6 +268,31 @@ export function startGame(playerCount: number, seed: number, options: StartGameO
         builtinSceneIds.push(bonusIds[i]);
       }
     }
+  } else if (options.source.kind === "gallery") {
+    const recent = (options.recentSceneIds ?? []).filter((id) => findPhotoScene(id));
+    const shuffled = shuffle(
+      PHOTO_PACK.map((p) => p.id),
+      rng,
+    );
+    const order = [...shuffled.filter((id) => !recent.includes(id)), ...recent.filter((id, i) => recent.indexOf(id) === i)];
+    const count = Math.min(Math.max(options.stageCount ?? 1, 1), GALLERY_STAGE_POOL_SIZE);
+    const bonusCount = Math.min(Math.max(Math.floor(options.bonusRounds ?? 0), 0), GALLERY_BONUS_KINDS.length, GALLERY_STAGE_POOL_SIZE - count);
+    const classicIds = order.slice(0, count);
+    const bonusIds = order.slice(count, count + bonusCount);
+    const classicStages: StageResult[] = classicIds.map((id) => ({ spots: pickGallerySpots(findPhotoScene(id)!, rng, THEME_DIFFS_PER_STAGE), foundBy: {} }));
+    const kinds = bonusCount > 0 ? shuffle([...GALLERY_BONUS_KINDS], rng).slice(0, bonusCount) : [];
+    const bonusStages = bonusIds.map((id, i) => buildGalleryBonusStage(findPhotoScene(id)!, kinds[i], rng));
+    stages = [];
+    for (let i = 0; i < Math.max(classicStages.length, bonusStages.length); i++) {
+      if (classicStages[i]) {
+        stages.push(classicStages[i]);
+        builtinSceneIds.push(classicIds[i]);
+      }
+      if (bonusStages[i]) {
+        stages.push(bonusStages[i]);
+        builtinSceneIds.push(bonusIds[i]);
+      }
+    }
   } else {
     const diffCount = options.diffCount ?? 5;
     stages = [{ spots: generatePhotoDiffSpots(seed, diffCount), foundBy: {} }];
@@ -271,6 +312,11 @@ export function startGame(playerCount: number, seed: number, options: StartGameO
     activeHint: null,
     phase: "playing",
   };
+}
+
+function buildGalleryBonusStage(scene: PhotoPackScene, kind: BonusKind, rng: () => number): StageResult {
+  const n = kind === "memory" ? MEMORY_DIFFS : THEME_DIFFS_PER_STAGE;
+  return { kind, points: BONUS_POINTS_PER_SPOT, spots: pickGallerySpots(scene, rng, n), foundBy: {} };
 }
 
 function buildBonusStage(theme: ThemeScene, kind: BonusKind, rng: () => number): StageResult {
@@ -450,6 +496,8 @@ export function computeTeamRankings(state: SpotDifferenceState): RankedTeam[] {
 
 /** Per-seat ranking, for feeding `GameCompletionResult` — every seat inherits its team's rank. */
 export function computeRankings(state: SpotDifferenceState): { seat: SeatIndex; rank: number }[] {
+  // Solo has no rival to out-score: a full clear is the "win", running out of time is not.
+  if (isSoloMatch(state)) return [{ seat: 0, rank: foundSpotCount(state) >= totalSpotCount(state) ? 1 : 2 }];
   const rankOf: Record<TeamId, number> = { A: 0, B: 0 };
   for (const t of computeTeamRankings(state)) rankOf[t.team] = t.rank;
   return Object.entries(state.teamOf).map(([seat, team]) => ({ seat: Number(seat), rank: rankOf[team] }));

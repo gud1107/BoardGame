@@ -10,11 +10,13 @@ import PhotoStageCanvas from "./PhotoStageCanvas";
 import DiffRevealPanel from "./DiffRevealPanel";
 import ThemeSceneArt from "./ThemeSceneArt";
 import { activeThemeMutationIds } from "./themeScenes";
+import { findPhotoScene } from "./photoPack";
 import {
   computeTeamRankings,
   computeTeamScores,
   FADE_FULL_MS,
   foundSpotCount,
+  isSoloMatch,
   MEMORY_PREVIEW_MS,
   stageKind,
   totalSpotCount,
@@ -199,6 +201,7 @@ export default function SpotDifferenceBoard({ state, viewerSeat, names, connecte
 
   const kind = stageKind(stage);
   const kindMeta = STAGE_KIND_META[kind];
+  const galleryScene = state.source.kind === "gallery" ? findPhotoScene(sceneIdForStage(state)) : undefined;
 
   function handleUseHint() {
     if (!myTeam || state.hints[myTeam] <= 0) return;
@@ -213,6 +216,40 @@ export default function SpotDifferenceBoard({ state, viewerSeat, names, connecte
   // -------------------------------------------------------------------------
   // Game over
   // -------------------------------------------------------------------------
+  const solo = isSoloMatch(state);
+
+  if (state.phase === "gameOver" && solo) {
+    const found = foundSpotCount(state);
+    const total = totalSpotCount(state);
+    const cleared = found >= total;
+    return (
+      <div className="flex flex-col items-center gap-6 rounded-3xl border border-white/10 bg-white/[0.03] p-8 text-center light:border-slate-200 light:bg-white light:shadow-sm">
+        {clearOverlay}
+        <span className="text-4xl">{cleared ? "🎉" : "⏰"}</span>
+        <h2 className="text-lg font-bold text-white light:text-slate-900">{cleared ? "클리어! 모든 틀린 곳을 찾았어요" : "시간 종료!"}</h2>
+        <div className="grid w-full max-w-sm grid-cols-2 gap-3">
+          <div className="rounded-2xl border border-fuchsia-400/40 bg-fuchsia-500/10 p-4 light:border-fuchsia-300 light:bg-fuchsia-50">
+            <p className="text-xs font-semibold text-fuchsia-200 light:text-fuchsia-700">찾은 곳</p>
+            <p className="mt-1 text-3xl font-bold text-white light:text-slate-900">
+              {found}
+              <span className="text-base text-white/40 light:text-slate-400"> / {total}</span>
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/15 bg-white/[0.04] p-4 light:border-slate-200 light:bg-slate-50">
+            <p className="text-xs font-semibold text-white/60 light:text-slate-500">{cleared ? "남은 시간" : "점수"}</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums text-white light:text-slate-900">
+              {cleared ? `${Math.floor(timeLeft / 60)}:${String(timeLeft % 60).padStart(2, "0")}` : scores.A}
+            </p>
+          </div>
+        </div>
+        <DiffRevealPanel state={state} />
+        <button onClick={onGameEnd} className="rounded-full bg-fuchsia-500 px-8 py-3 font-medium text-white transition hover:bg-fuchsia-400">
+          계속하기
+        </button>
+      </div>
+    );
+  }
+
   if (state.phase === "gameOver") {
     const ranked = computeTeamRankings(state);
     const winners = ranked.filter((r) => r.rank === 1);
@@ -264,14 +301,14 @@ export default function SpotDifferenceBoard({ state, viewerSeat, names, connecte
       {clearOverlay}
       <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-3 light:border-slate-200 light:bg-white light:shadow-sm">
         <div className="flex gap-2">
-          {(["A", "B"] as TeamId[]).map((team) => (
+          {(solo ? (["A"] as TeamId[]) : (["A", "B"] as TeamId[])).map((team) => (
             <div
               key={team}
               className={`rounded-xl border px-3 py-1.5 ${TEAM_STYLE[team].bg} ${team === myTeam ? "ring-1 " + TEAM_STYLE[team].ring : ""}`}
             >
               <p className={`text-[10px] font-semibold ${TEAM_STYLE[team].accent}`}>
-                {TEAM_STYLE[team].label}
-                {team === myTeam && " (나)"}
+                {solo ? "🙋 내 점수" : TEAM_STYLE[team].label}
+                {!solo && team === myTeam && " (나)"}
               </p>
               <p className="text-lg font-bold text-white leading-tight light:text-slate-900">{scores[team]}</p>
             </div>
@@ -368,11 +405,19 @@ export default function SpotDifferenceBoard({ state, viewerSeat, names, connecte
         names={{ ...names, [viewerSeat]: "나" }}
       />
 
+      {galleryScene && (
+        <p className="text-center text-[10px] text-white/25 light:text-slate-400">
+          {galleryScene.emoji} {galleryScene.name} · 사진: {galleryScene.credit}
+        </p>
+      )}
+
+      {!solo && (
       <p className="text-center text-[11px] text-white/30 light:text-slate-400">
         {Array.from({ length: state.playerCount }, (_, seat) => seat)
           .map((seat) => `${names[seat] ?? `${seat + 1}번`}${connectedSeats.has(seat) ? "" : "(연결끊김)"}`)
           .join(" · ")}
       </p>
+      )}
 
       {rulebookOpen && <RulebookModal onClose={() => setRulebookOpen(false)} />}
     </div>
@@ -539,6 +584,14 @@ function StagePanel({
                 imageDataUrl={state.source.imageDataUrl}
                 spots={stage.spots as PhotoDiffSpot[]}
                 variant={variant}
+                className="h-full w-full object-contain"
+              />
+            ) : state.source.kind === "gallery" ? (
+              <PhotoStageCanvas
+                imageDataUrl={findPhotoScene(sceneIdForStage(state))?.src ?? ""}
+                spots={stage.spots as PhotoDiffSpot[]}
+                variant={variant}
+                realistic
                 className="h-full w-full object-contain"
               />
             ) : (

@@ -285,3 +285,33 @@ CMU Graphics Lab Motion Capture Database의 실제 사람 모션캡처를 VRM �
 | `toy-room-race` | https://commons.wikimedia.org/wiki/File:Red_car_toy.jpg | Jebulon | CC0 |
 | `wobble-tower` | https://commons.wikimedia.org/wiki/File:Block_tower_on_narrow_base.jpg | Reseletti | CC0 |
 | `word-tower` | https://commons.wikimedia.org/wiki/File:Foggy_skyscrapers_(Unsplash).jpg | Matthew Henry matthewhenry | CC0 |
+
+## 이미지 (틀린 그림 찾기 실사 사진)
+
+`public/spot-difference/photos/<id>.webp` (4:3으로 잘라 1200×900 재인코딩, `scripts/spot-photos/build.mjs`). 모두 Wikimedia Commons의 CC0/퍼블릭 도메인 파일이라 표기 의무는 없지만 출처를 기록해 둡니다. 게임 화면 아래에도 촬영자를 표시합니다.
+
+| 스테이지 | 원본 | 작가 | 라이선스 |
+|---|---|---|---|
+| 채소 가게 (`veggie-market`) | [Green shop (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Green_shop_(Unsplash).jpg) | ja ma ja_ma | CC0 |
+| 가득 찬 책장 (`bookshelf`) | [Bookshelf (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Bookshelf_(Unsplash).jpg) | kazuend kazuend | CC0 |
+| 요트 정박장 (`marina`) | [Just leaving (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Just_leaving_(Unsplash).jpg) | Matt Howard thematthoward | CC0 |
+| 그릇 선반 (`dish-shelf`) | [DAR KHALIFA KITCHEN SHELVES.jpg](https://commons.wikimedia.org/wiki/File:DAR_KHALIFA_KITCHEN_SHELVES.jpg) | Secretum Mundi | CC0 |
+| 머그잔 주방 (`mug-wall`) | [Kitchen wall with mugs.jpg](https://commons.wikimedia.org/wiki/File:Kitchen_wall_with_mugs.jpg) | Adamt | CC0 |
+| 언덕 위 주택가 (`painted-houses`) | [Row of houses trees and cars (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Row_of_houses_trees_and_cars_(Unsplash).jpg) | Jakob Owens jakobowens1 | CC0 |
+| 섬마을 항구 (`harbor-town`) | [Colorful houses Symi 2.jpg](https://commons.wikimedia.org/wiki/File:Colorful_houses_Symi_2.jpg) | Jebulon | CC0 |
+| 작업 책상 (`workspace`) | [Workspace organization (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Workspace_organization_(Unsplash).jpg) | Jeff Sheldon ugmonk | CC0 |
+| 향신료 시장 (`spice-bazaar`) | [Do I look colorful ? (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Do_I_look_colorful_%3F_(Unsplash).jpg) | Akhil Chandran akhiltchandran | CC0 |
+| 빵 진열대 (`pastry-trays`) | [Trays of Baked Goods (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Trays_of_Baked_Goods_(Unsplash).jpg) | Greta Punch gretap | CC0 |
+| 베이커리 카운터 (`bakery-counter`) | [Bakery products on the counter of Jacob's Bakery + Cafe 2024-04-15.jpg](https://commons.wikimedia.org/wiki/File:Bakery_products_on_the_counter_of_Jacob%27s_Bakery_%2B_Cafe_2024-04-15.jpg) | Andy Li | CC0 |
+| 도시 아파트 거실 (`city-livingroom`) | [Living room in apartment of Condomínio do Edifício Zaher, Le Blond, Rio de Janeiro, Brazil.jpg](https://commons.wikimedia.org/wiki/File:Living_room_in_apartment_of_Condom%C3%ADnio_do_Edif%C3%ADcio_Zaher,_Le_Blond,_Rio_de_Janeiro,_Brazil.jpg) | Wilfredo Rodríguez (Wilfredor) | CC0 |
+| 파라솔 해변 (`beach-umbrellas`) | [Cocoa Beach vibes (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Cocoa_Beach_vibes_(Unsplash).jpg) | Annie Spratt anniespratt | CC0 |
+| 간판 골목 (`sign-street`) | [Colorful Asian street market (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Colorful_Asian_street_market_(Unsplash).jpg) | Steven Wei stevenwei | CC0 |
+| 부둣가 야경 (`night-docks`) | [City from docks at night (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:City_from_docks_at_night_(Unsplash).jpg) | Zoltan Kovacs kovacsz1 | CC0 |
+| 오래된 도서관 (`grand-library`) | [Impressive library collection (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Impressive_library_collection_(Unsplash).jpg) | Mike Wilson mkwlsn | CC0 |
+| 사탕 통 (`candy-barrels`) | [Barrels of Candy in a Candy Shop in Savannah, GA.jpg](https://commons.wikimedia.org/wiki/File:Barrels_of_Candy_in_a_Candy_Shop_in_Savannah,_GA.jpg) | Islandsislands | CC0 |
+| 옛날 과자점 (`sweet-shop`) | [Sweet shop, Ulverston.JPG](https://commons.wikimedia.org/wiki/File:Sweet_shop,_Ulverston.JPG) | PookieFugglestein | CC0 |
+| 산호 숲 (`sea-fans`) | [Sea fans coral reef Pagan 2022.png](https://commons.wikimedia.org/wiki/File:Sea_fans_coral_reef_Pagan_2022.png) | NOAA Fisheries/Andrew Gray | Public domain |
+| 열대어 산호초 (`reef-fish`) | [Coral reef fish pacific blue tan paracanthurus hepatus.jpg](https://commons.wikimedia.org/wiki/File:Coral_reef_fish_pacific_blue_tan_paracanthurus_hepatus.jpg) | Jim Maragos, U.S. Fish and Wildlife Service | Public domain |
+| 장식 홀 (`ornate-hall`) | [Ornate office space (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Ornate_office_space_(Unsplash).jpg) | Crew crew | CC0 |
+| 공구 벽 (`tool-wall`) | [Werkstatt Werkzeuge work shop tools 690038.jpg](https://commons.wikimedia.org/wiki/File:Werkstatt_Werkzeuge_work_shop_tools_690038.jpg) | Igor Trepeshchenok | Public domain |
+| 목공소 (`carpentry`) | [Carpenter and wheelwright from Borre (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Carpenter_and_wheelwright_from_Borre_(Unsplash).jpg) | manu schwendener manuschwendener | CC0 |

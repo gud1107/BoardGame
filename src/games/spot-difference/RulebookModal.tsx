@@ -44,7 +44,17 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
           <h3 className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">모드</h3>
           <ul className="list-disc space-y-1 pl-4 text-white/70 light:text-slate-600">
             <li>
-              <span className="text-white/90 light:text-slate-900">기본 스테이지</span> — 사이버펑크 골목 · 온실 티하우스 · 마법 서재 ·
+              <span className="text-white/90 light:text-slate-900">🙋 혼자 하기</span> — 팀 없이 혼자 제한 시간에 도전해요. 모든
+              스테이지의 차이를 다 찾으면 클리어! 힌트 2번, 오답 잠금은 같아요.
+            </li>
+            <li>
+              <span className="text-white/90 light:text-slate-900">📷 실사 사진</span> — 채소 가게 · 요트 정박장 · 향신료 시장 · 오래된
+              도서관 · 산호초 등 실제 사진 23장(자유 이용 사진). 사진마다 물건이 많은 곳 중 매 판 5곳이 골라져, 다른 물건으로
+              바뀌거나 · 색이 바뀌거나 · 좌우로 뒤집히거나 · 커지거나 · 기울어져요. 가장자리를 부드럽게 섞어서 진짜 사진처럼
+              보여요. 1~5 스테이지, 보너스 라운드(같은 그림 찾기 제외)도 돼요.
+            </li>
+            <li>
+              <span className="text-white/90 light:text-slate-900">그림 스테이지</span> — 사이버펑크 골목 · 온실 티하우스 · 마법 서재 ·
               심해 연구 돔 · 바자르 · 우주 정거장 · 베이커리 · 오락실 · 캠핑장 · 유령 저택, 10개 테마 그림(스테이지당 5개
               차이). 테마마다 바뀔 수 있는 곳이 8~9군데 있고 매 판 그중 5곳이 무작위로 골라져서, 같은 그림이어도 정답
               위치가 매번 달라요. 방장이 최근에 한 그림은 뒤로 미뤄져서 연달아 같은 그림이 나오지 않아요. 방 만들 때 1~4 스테이지를 이어서 플레이할 수 있어요.
