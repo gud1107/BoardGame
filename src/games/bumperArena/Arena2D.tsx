@@ -9,7 +9,7 @@ import type { SceneShared } from "./three/ArenaScene";
  * 2D 위에서 본 화면 — WebGL이 없거나 "2D 보기"를 고른 기기용 (룰북 §11).
  * 3D와 같은 스냅샷 버퍼를 읽어 캔버스에 그린다. 이름표는 보드의 DOM 이름표를 그대로 쓴다.
  */
-export default function Arena2D({ shared }: { shared: MutableRefObject<SceneShared> }) {
+export default function Arena2D({ shared, mini }: { shared: MutableRefObject<SceneShared>; mini?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let raf = 0;
@@ -33,9 +33,10 @@ export default function Arena2D({ shared }: { shared: MutableRefObject<SceneShar
       grad.addColorStop(0, "#5aa9f5");
       grad.addColorStop(1, "#bfe3ff");
       g.fillStyle = grad;
-      g.fillRect(0, 0, w, h);
+      if (mini) g.clearRect(0, 0, w, h);
+      else g.fillRect(0, 0, w, h);
       const geo = arenaGeo(snap.rings);
-      const scale = Math.min(w, h) / (geo.radius * 2.15);
+      const scale = Math.min(w, h) / (geo.radius * (mini ? 2.3 : 2.15));
       const ox = w / 2;
       const oy = h / 2;
       const X = (x: number) => ox + x * scale;
@@ -66,7 +67,7 @@ export default function Arena2D({ shared }: { shared: MutableRefObject<SceneShar
         g.closePath();
         g.fillStyle = color;
         g.fill();
-        if (f > 0) {
+        if (f > 0 && !mini) {
           // 경고 칸엔 ! 표시 (색만으로 알리지 않음)
           g.fillStyle = "#ffffff";
           g.font = `bold ${Math.round(scale * 0.8)}px sans-serif`;
@@ -106,7 +107,7 @@ export default function Arena2D({ shared }: { shared: MutableRefObject<SceneShar
           }
           continue;
         }
-        const r = BODY_R * (snap.t < p.bigUntil ? BIG_SCALE : 1) * scale * (p.falling ? Math.max(0.2, 1 + b.y * 0.15) : 1 + Math.max(0, b.y) * 0.2);
+        const r = (mini ? 1.5 : 1) * BODY_R * (snap.t < p.bigUntil ? BIG_SCALE : 1) * scale * (p.falling ? Math.max(0.2, 1 + b.y * 0.15) : 1 + Math.max(0, b.y) * 0.2);
         g.beginPath();
         g.arc(X(b.x), Y(b.z), r, 0, Math.PI * 2);
         g.fillStyle = SEAT_COLORS[p.seat % 6];
@@ -122,12 +123,25 @@ export default function Arena2D({ shared }: { shared: MutableRefObject<SceneShar
         g.closePath();
         g.fillStyle = "rgba(255,255,255,0.85)";
         g.fill();
+        if (mini) {
+          // 작은 지도: 내 쪽만 시야 부채꼴을 그려 어느 쪽을 보고 있는지 알린다
+          if (p.seat === sh.mySeat) {
+            g.beginPath();
+            g.moveTo(X(b.x), Y(b.z));
+            g.arc(X(b.x), Y(b.z), r * 3.2, sh.yaw - 0.55, sh.yaw + 0.55);
+            g.closePath();
+            g.fillStyle = "rgba(255,255,255,0.35)";
+            g.fill();
+          }
+          continue;
+        }
         g.fillStyle = "#ffffff";
         g.font = `bold ${Math.round(r * 0.9)}px sans-serif`;
         g.textAlign = "center";
         g.textBaseline = "middle";
         g.fillText(SEAT_SYMBOLS[p.seat % 6], X(b.x), Y(b.z) + 1);
       }
+      if (mini) return; // 작은 지도는 이름표·흔들림을 건드리지 않는다 (3D 무대 몫)
       // 이름표 위치 (3D와 같은 DOM 이름표)
       for (let seat = 0; seat < sh.labels.length; seat++) {
         const el = sh.labels[seat];
@@ -147,6 +161,6 @@ export default function Arena2D({ shared }: { shared: MutableRefObject<SceneShar
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [shared]);
+  }, [shared, mini]);
   return <canvas ref={ref} className="h-full w-full" style={{ touchAction: "none" }} />;
 }

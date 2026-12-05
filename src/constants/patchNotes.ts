@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.248.0",
+    releaseDate: "2026-12-05",
+    title: "🥊 범퍼 아레나 1인칭 시점 + 날아가는 세기 한눈에",
+    changes: [
+      { game: "bumper-arena", type: "FEAT", desc: "👀 시작 카운트다운엔 섬 전체를 보고, 싸움이 시작되면 내 눈높이 1인칭으로! W/S 앞뒤 · A/D 돌기 · 바라보는 쪽이 위인 작은 지도 · V로 전체 보기" },
+      { game: "bumper-arena", type: "IMPROVE", desc: "💥 열기를 '맞으면 몇 배 날아가나'(×1.0~×3.5)로 표시 · 안정/주의/위험/초위험 단계 · 화면 위 내 게이지 · 맞으면 머리 위 🔥+N%" },
+      { game: "bumper-arena", type: "IMPROVE", desc: "📖 카운트다운에 '언제 멀리 날아가나요?' 요약 — 열기·대시에 박힘·버티기·방패가 각각 몇 배인지" },
+    ],
+  },
+  {
     version: "v1.247.1",
     releaseDate: "2026-12-05",
     title: "⚡ 3D 게임 첫 시작 렉을 크게 줄였어요",

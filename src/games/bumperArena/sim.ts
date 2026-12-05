@@ -457,6 +457,8 @@ export interface PlayerInput {
   /** 누른 횟수 카운터 — 늘어나면 한 번 누른 것 */
   dash: number;
   jump: number;
+  /** 1인칭 보기에서 바라보는 방향(라디안, face와 같은 규칙). 멈춰 있을 때 몸을 이쪽으로 돌리고, 대시도 이쪽으로 */
+  aim?: number;
 }
 
 export interface BotMemory {
@@ -519,6 +521,8 @@ export function setInput(rt: HostRuntime, seat: number, inp: Partial<PlayerInput
   cur.mx = mx;
   cur.mz = mz;
   cur.brace = !!inp.brace;
+  const aim = inp.aim == null ? NaN : Number(inp.aim);
+  cur.aim = Number.isFinite(aim) ? aim : undefined;
   const d = Number(inp.dash) || 0;
   const j = Number(inp.jump) || 0;
   if (d > rt.seenDash[seat]) {
@@ -649,8 +653,9 @@ function control(rt: HostRuntime, p: PlayerState, dt: number) {
       let dz = inp.mz;
       const l = Math.hypot(dx, dz);
       if (l < 0.2) {
-        dx = Math.cos(p.face);
-        dz = Math.sin(p.face);
+        const a = inp.aim ?? p.face;
+        dx = Math.cos(a);
+        dz = Math.sin(a);
       } else {
         dx /= l;
         dz /= l;
@@ -722,6 +727,7 @@ function moveBody(rt: HostRuntime, p: PlayerState, dt: number, live: boolean) {
   p.z += p.vz * dt;
   const sp = Math.hypot(p.vx, p.vz);
   if (Math.hypot(inp.mx, inp.mz) > 0.2) p.face = turnTo(p.face, Math.atan2(inp.mz, inp.mx), dt * 12);
+  else if ("aim" in inp && inp.aim != null) p.face = turnTo(p.face, inp.aim, dt * 12);
   else if (sp > 1.5) p.face = turnTo(p.face, Math.atan2(p.vz, p.vx), dt * 6);
   if (live && !solidAt(s, p.x, p.z)) startFall(s, p);
 }

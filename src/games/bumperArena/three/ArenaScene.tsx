@@ -30,6 +30,12 @@ export interface SceneShared {
   shake: number;
   /** 이름표 DOM (자리 순서) — 위치만 여기서 옮긴다 */
   labels: (HTMLDivElement | null)[];
+  /** 1인칭 보기를 켰나 (싸우는 중 + 살아 있을 때만 실제로 1인칭이 된다) */
+  fpv: boolean;
+  /** 1인칭에서 바라보는 방향 (보드의 조작이 돌린다, face와 같은 규칙) */
+  yaw: number;
+  /** 지금 화면이 1인칭에 얼마나 가까운가 0(전체)~1(1인칭) — 카메라가 매 프레임 쓴다 */
+  fpvBlend: number;
 }
 
 export interface ArenaSceneProps {
@@ -358,7 +364,8 @@ function RiderSlot({ seat, names, shared, lowDetail }: { seat: number; names: Re
     }
     const now = performance.now();
     const pose = seat === sh.mySeat ? sh.buf.ahead(seat, now) : sh.buf.body(seat, now);
-    if (!pose) {
+    if (!pose || (seat === sh.mySeat && sh.fpvBlend > 0.3)) {
+      // 1인칭일 땐 내 몸이 카메라를 가리지 않게 숨긴다
       f.visible = false;
       return f;
     }
@@ -442,7 +449,13 @@ function decayShake(sh: SceneShared, dt: number): number {
   return v;
 }
 
-type RigState = { cx: number; cz: number; ext: number; init: boolean };
+type RigState = { cx: number; cz: number; ext: number; init: boolean; blend: number };
+
+const OVER_FOV = 42;
+const FPV_FOV = 72;
+const fpvEye = new THREE.Vector3();
+const fpvLook = new THREE.Vector3();
+const overLook = new THREE.Vector3();
 
 /** 카메라 따라가기 + 이름표 옮기기 (매 프레임). 공유 객체·DOM을 고치므로 컴포넌트 밖 함수로 둔다. */
 function rigFrame(camera: THREE.Camera, size: { width: number; height: number }, dtRaw: number, sh: SceneShared, s0: RigState) {
@@ -504,7 +517,7 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
     s.ext += (ext - s.ext) * k;
     const aspect = size.width / Math.max(1, size.height);
     const persp = camera as THREE.PerspectiveCamera;
-    const vfov = (persp.fov * Math.PI) / 180;
+    const vfov = (OVER_FOV * Math.PI) / 180;
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
     const fitFov = Math.min(vfov, hfov);
     const dist = (s.ext * 1.05) / Math.tan(fitFov / 2);
@@ -513,13 +526,38 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
     const jx = shake > 0 ? (Math.sin(now * 0.09) + Math.sin(now * 0.23)) * 0.12 * shake : 0;
     const jy = shake > 0 ? Math.cos(now * 0.11) * 0.1 * shake : 0;
     camera.position.set(s.cx + jx, Math.sin(pitch) * dist + jy, s.cz + Math.cos(pitch) * dist);
-    camera.lookAt(s.cx + jx * 0.5, 0, s.cz + 0.6);
+    overLook.set(s.cx + jx * 0.5, 0, s.cz + 0.6);
+    // 1인칭: 싸우는 중이고 내가 살아 있을 때만. 시작 카운트다운·라운드 끝·떨어진 뒤엔 전체 보기로 돌아간다
+    const mine = snap.players[sh.mySeat];
+    const myPose = mine && mine.alive && snap.phase === "fight" && sh.fpv ? sh.buf.ahead(sh.mySeat, now) : null;
+    s.blend = Math.max(0, Math.min(1, s.blend + (myPose ? dt : -dt) / 0.7));
+    const e = s.blend * s.blend * (3 - 2 * s.blend);
+    if (myPose && e > 0) {
+      const big = snap.t < mine.bigUntil;
+      const fx = Math.cos(sh.yaw);
+      const fz = Math.sin(sh.yaw);
+      fpvEye.set(myPose.x - fx * 0.45 + jx * 0.6, Math.max(0, myPose.y) + (big ? 2.35 : 1.7) + jy, myPose.z - fz * 0.45);
+      fpvLook.set(myPose.x + fx * 7, 0.15, myPose.z + fz * 7);
+      camera.position.lerp(fpvEye, e);
+      overLook.lerp(fpvLook, e);
+    } else if (e > 0 && mine) {
+      // 막 떨어진 순간: 마지막 1인칭 자리에서 전체 보기로 빠져나온다 (기억해 둔 눈 위치 사용)
+      camera.position.lerp(fpvEye, e);
+      overLook.lerp(fpvLook, e);
+    }
+    camera.lookAt(overLook);
+    const fov = OVER_FOV + (FPV_FOV - OVER_FOV) * e;
+    if (Math.abs(persp.fov - fov) > 0.01) {
+      persp.fov = fov;
+      persp.updateProjectionMatrix();
+    }
+    sh.fpvBlend = s.blend;
     // 이름표 위치 (DOM)
     for (let seat = 0; seat < sh.labels.length; seat++) {
       const el = sh.labels[seat];
       if (!el) continue;
       const p = snap.players[seat];
-      if (!p) {
+      if (!p || (seat === sh.mySeat && s.blend > 0.3)) {
         el.style.display = "none";
         continue;
       }
@@ -548,7 +586,7 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
 }
 
 function CameraRig({ shared, rings }: { shared: MutableRefObject<SceneShared>; rings: number }) {
-  const st = useRef<RigState>({ cx: 0, cz: 0, ext: arenaGeo(rings).radius, init: false });
+  const st = useRef<RigState>({ cx: 0, cz: 0, ext: arenaGeo(rings).radius, init: false, blend: 0 });
   useFrame(({ camera, size }, dtRaw) => rigFrame(camera, size, dtRaw, shared.current, st.current));
   return null;
 }
@@ -577,7 +615,7 @@ export default function ArenaScene({ shared, names, seatCount, quality, fx, puff
       shadows={high}
       dpr={high ? [1, 1.75] : [1, 1.5]}
       gl={{ antialias: high, powerPreference: "high-performance" }}
-      camera={{ fov: 42, position: [0, 14, 14], near: 0.1, far: 300 }}
+      camera={{ fov: OVER_FOV, position: [0, 14, 14], near: 0.1, far: 300 }}
       style={{ touchAction: "none" }}
     >
       <fog attach="fog" args={["#cfe6ff", 40, 120]} />

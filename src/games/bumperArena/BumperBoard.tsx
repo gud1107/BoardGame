@@ -7,7 +7,9 @@ import { tileIndexAt, arenaGeo } from "./arena";
 import Arena2D from "./Arena2D";
 import { getBumperArenaSound } from "./bumperArenaSound";
 import {
+  BRACE_KNOCK,
   DASH_CD_MS,
+  DASH_HIT_MULT,
   FIGHT_MAX_MS,
   GUST_CD_MS,
   ITEM_INFO,
@@ -18,10 +20,11 @@ import {
   SUDDEN_MS,
 } from "./data";
 import type { SnapBuffer, Snap } from "./net";
-import type { GameEvent, PlayerInput } from "./sim";
+import type { GameEvent, PlayerInput, PlayerState } from "./sim";
 import RulebookModal from "./RulebookModal";
 import type { FxItem } from "./three/Fx";
 import type { SceneShared } from "./three/ArenaScene";
+import type { MutableRefObject } from "react";
 
 const ArenaScene = dynamic(() => import("./three/ArenaScene"), { ssr: false, loading: () => null });
 
@@ -49,18 +52,21 @@ export interface BumperBoardProps {
 
 type ViewMode = "3d" | "2d";
 type Quality = "auto" | "high" | "low";
+/** 싸우는 동안의 시점: 1인칭(기본) / 전체 보기. 시작 카운트다운엔 늘 전체 보기 */
+type CamMode = "fpv" | "over";
+type ViewPrefs = { mode: ViewMode; quality: Quality; cam: CamMode };
 const VIEW_KEY = "bumper-arena:view";
 
-function loadView(): { mode: ViewMode; quality: Quality } {
+function loadView(): ViewPrefs {
   try {
     const v = JSON.parse(window.localStorage.getItem(VIEW_KEY) ?? "{}");
-    return { mode: v.mode === "2d" ? "2d" : "3d", quality: v.quality === "high" || v.quality === "low" ? v.quality : "auto" };
+    return { mode: v.mode === "2d" ? "2d" : "3d", quality: v.quality === "high" || v.quality === "low" ? v.quality : "auto", cam: v.cam === "over" ? "over" : "fpv" };
   } catch {
-    return { mode: "3d", quality: "auto" };
+    return { mode: "3d", quality: "auto", cam: "fpv" };
   }
 }
 
-function saveView(v: { mode: ViewMode; quality: Quality }) {
+function saveView(v: ViewPrefs) {
   try {
     window.localStorage.setItem(VIEW_KEY, JSON.stringify(v));
   } catch {
@@ -89,7 +95,17 @@ const KEYS = {
   brace: ["ShiftLeft", "ShiftRight", "KeyL"],
 };
 
-function useControls(onInput: (inp: PlayerInput) => void, enabled: boolean, onLocalPress: (what: "dash" | "jump") => void) {
+/** 1인칭 회전 속도 (라디안/초) */
+const TURN_RATE = 2.6;
+
+/** 지금 1인칭 조작(탱크식: 좌우 = 회전, 위아래 = 앞뒤)인가 */
+function tankMode(sh: SceneShared): boolean {
+  const snap = sh.buf.latest();
+  const me = snap?.players[sh.mySeat];
+  return !!(sh.fpv && snap && me && me.alive && snap.phase === "fight");
+}
+
+function useControls(onInput: (inp: PlayerInput) => void, enabled: boolean, onLocalPress: (what: "dash" | "jump") => void, shared: MutableRefObject<SceneShared>) {
   const held = useRef(new Set<string>());
   const stick = useRef<{ x: number; z: number } | null>(null);
   const braceTouch = useRef(false);
@@ -103,10 +119,39 @@ function useControls(onInput: (inp: PlayerInput) => void, enabled: boolean, onLo
     pressRef.current = onLocalPress;
   }, [onInput, onLocalPress]);
 
+  /** 1인칭에서 좌우 입력 (-1~1) — 매 프레임 바라보는 방향을 돌린다 */
+  const turnInput = useCallback((): number => {
+    const h = held.current;
+    let t = 0;
+    if (KEYS.left.some((k) => h.has(k))) t -= 1;
+    if (KEYS.right.some((k) => h.has(k))) t += 1;
+    const sx = stick.current?.x ?? 0;
+    if (Math.abs(sx) > 0.18) t += sx;
+    return Math.max(-1, Math.min(1, t));
+  }, []);
+
   const compute = useCallback((): PlayerInput => {
     const h = held.current;
     let mx = 0;
     let mz = 0;
+    const sh = shared.current;
+    if (tankMode(sh)) {
+      // 1인칭: 위/아래 = 바라보는 쪽으로 앞/뒤, 좌/우는 회전(위 turnInput)
+      let fwd = 0;
+      if (KEYS.up.some((k) => h.has(k))) fwd += 1;
+      if (KEYS.down.some((k) => h.has(k))) fwd -= 1;
+      const sz = stick.current?.z ?? 0;
+      if (Math.abs(sz) > 0.18) fwd -= sz;
+      fwd = Math.max(-1, Math.min(1, fwd));
+      return {
+        mx: Math.round(Math.cos(sh.yaw) * fwd * 100) / 100,
+        mz: Math.round(Math.sin(sh.yaw) * fwd * 100) / 100,
+        brace: braceTouch.current || KEYS.brace.some((k) => h.has(k)),
+        dash: counters.current.dash,
+        jump: counters.current.jump,
+        aim: Math.round(sh.yaw * 100) / 100,
+      };
+    }
     if (KEYS.left.some((k) => h.has(k))) mx -= 1;
     if (KEYS.right.some((k) => h.has(k))) mx += 1;
     if (KEYS.up.some((k) => h.has(k))) mz -= 1;
@@ -127,7 +172,7 @@ function useControls(onInput: (inp: PlayerInput) => void, enabled: boolean, onLo
       dash: counters.current.dash,
       jump: counters.current.jump,
     };
-  }, []);
+  }, [shared]);
 
   const flush = useCallback(
     (force = false) => {
@@ -182,13 +227,36 @@ function useControls(onInput: (inp: PlayerInput) => void, enabled: boolean, onLo
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
     const id = window.setInterval(() => flush(false), 100);
+    // 1인칭 회전: 매 프레임 바라보는 방향을 돌리고, 도는 동안엔 0.06초마다 입력을 보낸다.
+    // 1인칭이 아닐 땐(카운트다운 등) 내 캐릭터가 보는 쪽에 맞춰 둬서, 싸움이 시작되면 그 방향(섬 가운데)을 보고 출발한다.
+    let raf = 0;
+    let prev = performance.now();
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      const sh = shared.current;
+      if (!tankMode(sh)) {
+        const face = sh.buf.latest()?.players[sh.mySeat]?.face;
+        if (typeof face === "number" && sh.buf.latest()?.phase !== "fight") sh.yaw = face;
+        return;
+      }
+      const t = turnInput();
+      if (t !== 0) {
+        sh.yaw += t * TURN_RATE * dt;
+        if (now - lastSent.current > 60) flush(true);
+      }
+    };
+    raf = requestAnimationFrame(tick);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
       window.clearInterval(id);
+      cancelAnimationFrame(raf);
     };
-  }, [enabled, flush, press]);
+  }, [enabled, flush, press, shared, turnInput]);
 
   return {
     press,
@@ -205,7 +273,7 @@ function useControls(onInput: (inp: PlayerInput) => void, enabled: boolean, onLo
 
 /* ── 터치 조이스틱 ─────────────────────────────────────────────────── */
 
-function Joystick({ onMove }: { onMove: (v: { x: number; z: number } | null) => void }) {
+function Joystick({ onMove, tank }: { onMove: (v: { x: number; z: number } | null) => void; tank?: boolean }) {
   const base = useRef<{ x: number; y: number; id: number } | null>(null);
   const [knob, setKnob] = useState<{ bx: number; by: number; dx: number; dy: number } | null>(null);
   const R = 52;
@@ -252,7 +320,15 @@ function Joystick({ onMove }: { onMove: (v: { x: number; z: number } | null) => 
         </div>
       ) : (
         <div className="pointer-events-none absolute bottom-6 left-6 flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-white/35 text-[11px] font-semibold text-white/70">
-          여기를 끌어 이동
+          {tank ? (
+            <span className="text-center leading-tight">
+              ↑↓ 앞뒤
+              <br />
+              ←→ 돌기
+            </span>
+          ) : (
+            "여기를 끌어 이동"
+          )}
         </div>
       )}
     </div>
@@ -313,7 +389,7 @@ function SeatTag({ seat, names, me }: { seat: number; names: Record<number, stri
 }
 
 export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, ended, isHost, onRestart, onLeave, practice, notice }: BumperBoardProps) {
-  const [view, setView] = useState<{ mode: ViewMode; quality: Quality }>({ mode: "3d", quality: "auto" });
+  const [view, setView] = useState<ViewPrefs>({ mode: "3d", quality: "auto", cam: "fpv" });
   const [canGl, setCanGl] = useState(true);
   const [touch, setTouch] = useState(false);
   const [lowFps, setLowFps] = useState(false);
@@ -327,7 +403,11 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
   const [flash, setFlash] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
   const bannerSeq = useRef(0);
-  const shared = useRef<SceneShared>({ buf, mySeat, hitAt: [], shake: 0, labels: [] });
+  const shared = useRef<SceneShared>({ buf, mySeat, hitAt: [], shake: 0, labels: [], fpv: true, yaw: 0, fpvBlend: 0 });
+  const miniRef = useRef<HTMLDivElement>(null);
+  /** 방금 맞아서 오른 열기 (이름표 위에 +N% 로 잠깐 띄움) */
+  const [gains, setGains] = useState<{ id: number; seat: number; amt: number }[]>([]);
+  const prevHeat = useRef<number[]>([]);
   useEffect(() => {
     shared.current.buf = buf;
     shared.current.mySeat = mySeat;
@@ -372,7 +452,7 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
     [snap, mySeat, sound],
   );
 
-  const controls = useControls(onInput, !ended, onLocalPress);
+  const controls = useControls(onInput, !ended, onLocalPress, shared);
 
   // 새 이벤트 → 연출·소리·알림
   const lastFresh = useRef(0);
@@ -533,6 +613,62 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
 
   const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
   const use3d = view.mode === "3d" && canGl;
+  const fpvPref = use3d && view.cam === "fpv";
+  useEffect(() => {
+    shared.current.fpv = fpvPref;
+  }, [fpvPref]);
+  /** 지금 1인칭으로 싸우는 중 (조작 안내·작은 지도용) */
+  const fpvLive = fpvPref && fighting && !!me?.alive;
+  const setCam = (cam: CamMode) => {
+    const v = { ...view, cam };
+    setView(v);
+    saveView(v);
+  };
+
+  // 1인칭 작은 지도: 바라보는 쪽이 늘 위로 오게 돌린다
+  useEffect(() => {
+    if (!fpvLive) return;
+    let raf = 0;
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      const el = miniRef.current;
+      if (el) el.style.transform = `rotate(${(-Math.PI / 2 - shared.current.yaw).toFixed(3)}rad)`;
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [fpvLive]);
+
+  // V 키: 1인칭 ↔ 전체 보기
+  useEffect(() => {
+    if (!use3d) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.code !== "KeyV" || e.repeat || (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable))) return;
+      setView((v) => {
+        const n = { ...v, cam: v.cam === "fpv" ? ("over" as const) : ("fpv" as const) };
+        saveView(n);
+        return n;
+      });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [use3d]);
+
+  // 맞아서 열기가 오르면 그 사람 이름표 위에 +N% 를 띄운다 (언제 위험해지는지 눈으로 보이게)
+  useEffect(() => {
+    const before = prevHeat.current;
+    const add: { id: number; seat: number; amt: number }[] = [];
+    for (const p of snap.players) {
+      const d = p.heat - (before[p.seat] ?? 0);
+      if (p.alive && d >= 4 && snap.phase === "fight") add.push({ id: ++bannerSeq.current, seat: p.seat, amt: Math.round(d) });
+    }
+    prevHeat.current = snap.players.map((p) => p.heat);
+    if (!add.length) return;
+    /* eslint-disable-next-line react-hooks/set-state-in-effect */
+    setGains((g) => [...g.filter((x) => !add.some((a) => a.seat === x.seat)), ...add]);
+    const ids = add.map((a) => a.id);
+    window.setTimeout(() => setGains((g) => g.filter((x) => !ids.includes(x.id))), 1100);
+  }, [snap.players, snap.phase]);
   const el = snap.phase === "fight" ? snap.t - snap.fightStart : 0;
   const clock = snap.phase === "fight" ? (el < SUDDEN_MS ? Math.ceil((SUDDEN_MS - el) / 1000) : Math.ceil((FIGHT_MAX_MS - el) / 1000)) : null;
   const alive = snap.players.filter((p) => p.alive).length;
@@ -581,6 +717,18 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
               className={`rounded-full border px-2.5 py-1 ${view.mode === m ? "border-amber-400 bg-amber-500/20 text-amber-100 light:text-amber-800" : "border-white/15 light:border-slate-300"}`}
             >
               {m === "3d" ? "🎥 3D" : "🗺️ 2D 위에서"}
+            </button>
+          ))}
+          <span className="ml-2">싸울 때 시점</span>
+          {(["fpv", "over"] as CamMode[]).map((c) => (
+            <button
+              key={c}
+              type="button"
+              disabled={!use3d}
+              onClick={() => setCam(c)}
+              className={`rounded-full border px-2.5 py-1 disabled:opacity-40 ${view.cam === c ? "border-amber-400 bg-amber-500/20 text-amber-100 light:text-amber-800" : "border-white/15 light:border-slate-300"}`}
+            >
+              {c === "fpv" ? "👀 1인칭" : "🗺️ 전체"}
             </button>
           ))}
           <span className="ml-2">화질</span>
@@ -644,6 +792,13 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
               className="absolute top-0 left-0 flex flex-col items-center gap-0.5 whitespace-nowrap"
               style={{ display: "none" }}
             >
+              {gains
+                .filter((g) => g.seat === p.seat)
+                .map((g) => (
+                  <span key={g.id} className={`animate-[ba-rise_1.1s_ease-out_forwards] rounded-full px-1.5 text-[11px] font-black shadow ${g.amt >= 15 ? "bg-rose-600 text-white" : "bg-amber-300 text-slate-900"}`}>
+                    🔥+{g.amt}%
+                  </span>
+                ))}
               <div className="flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold text-white shadow">
                 <span style={{ color: SEAT_COLORS[p.seat % 6] }} aria-hidden>
                   {SEAT_SYMBOLS[p.seat % 6]}
@@ -676,7 +831,18 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
               <span key={countLeft} className="animate-[ba-pop_0.5s_ease-out] text-7xl font-black text-white drop-shadow-[0_4px_0_rgba(0,0,0,0.35)]">
                 {countLeft}
               </span>
-              {snap.round === 1 && <span className="mt-1 rounded-full bg-black/45 px-3 py-1 text-xs text-white">{touch ? "왼쪽을 끌어 이동 · 오른쪽 버튼으로 대시·점프·버티기" : "WASD/방향키 이동 · Space 대시 · K 점프 · Shift 버티기"}</span>}
+              {snap.round === 1 && (
+                <span className="mt-1 rounded-full bg-black/45 px-3 py-1 text-xs text-white">
+                  {fpvPref
+                    ? touch
+                      ? "시작하면 1인칭! 왼쪽 끌기: ↑↓ 앞뒤 · ←→ 돌기 · 오른쪽 버튼으로 대시·점프·버티기"
+                      : "시작하면 1인칭! W/S 앞뒤 · A/D 돌기 · Space 대시 · K 점프 · Shift 버티기 · V 시점"
+                    : touch
+                      ? "왼쪽을 끌어 이동 · 오른쪽 버튼으로 대시·점프·버티기"
+                      : "WASD/방향키 이동 · Space 대시 · K 점프 · Shift 버티기"}
+                </span>
+              )}
+              <KnockGuide compact={snap.round > 1} />
             </div>
           )}
           {banners.map((b) => (
@@ -689,6 +855,19 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
             </div>
           ))}
         </div>
+
+        {/* 내가 지금 얼마나 멀리 날아가나 (1인칭에선 내 이름표가 안 보이니 화면에 크게) */}
+        {me && me.alive && (fighting || snap.phase === "countdown") && <KnockGauge p={me} t={snap.t} />}
+
+        {/* 1인칭 작은 지도: 바라보는 쪽이 위 */}
+        {fpvLive && (
+          <div className="pointer-events-none absolute top-11 left-2 z-20 h-24 w-24 overflow-hidden rounded-full border-2 border-white/60 bg-sky-900/45 shadow-lg sm:h-28 sm:w-28">
+            <div ref={miniRef} className="h-full w-full">
+              <Arena2D shared={shared} mini />
+            </div>
+            <span className="absolute top-0.5 left-1/2 -translate-x-1/2 text-[10px] font-black text-white drop-shadow">▲앞</span>
+          </div>
+        )}
 
         {/* 내 발밑 경고 (소리 없이도 보이게) */}
         {underWarn && fighting && <div className="pointer-events-none absolute inset-x-0 bottom-[30%] z-20 mx-auto w-fit animate-pulse rounded-full bg-rose-600/90 px-3 py-1 text-xs font-bold text-white">⚠️ 발밑이 무너져요! 피하세요</div>}
@@ -743,14 +922,21 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
         {notice && <div className="absolute inset-x-0 top-12 z-30 mx-auto w-fit rounded-full bg-amber-500/90 px-3 py-1 text-xs font-bold text-slate-900">{notice}</div>}
 
         {/* 전체화면 */}
-        <button type="button" onClick={toggleFull} className="absolute top-2 left-2 z-30 rounded-full bg-black/45 px-2.5 py-1 text-xs text-white" aria-label={full ? "전체화면 끄기" : "전체화면"}>
-          {full ? "↙ 작게" : "⛶ 크게"}
-        </button>
+        <div className="absolute top-2 left-2 z-30 flex gap-1.5">
+          <button type="button" onClick={toggleFull} className="rounded-full bg-black/45 px-2.5 py-1 text-xs text-white" aria-label={full ? "전체화면 끄기" : "전체화면"}>
+            {full ? "↙ 작게" : "⛶ 크게"}
+          </button>
+          {use3d && (
+            <button type="button" onClick={() => setCam(view.cam === "fpv" ? "over" : "fpv")} className="rounded-full bg-black/45 px-2.5 py-1 text-xs text-white" aria-label="시점 바꾸기 (V)" title="시점 바꾸기 (V)">
+              {view.cam === "fpv" ? "👀 1인칭" : "🗺️ 전체"}
+            </button>
+          )}
+        </div>
 
         {/* 터치 조작 */}
         {touch && !ended && snap.phase !== "gameOver" && (me?.alive || ghostMode) && (
           <>
-            <Joystick onMove={controls.setStick} />
+            <Joystick onMove={controls.setStick} tank={fpvLive} />
             <div className="absolute right-3 bottom-3 z-20 flex items-end gap-2">
               {ghostMode ? (
                 <CdButton label="💨" sub="입김" big ariaLabel="유령 입김" frac={cdFrac(me.ghost!.cdAt, GUST_CD_MS)} onDown={() => controls.press("dash")} />
@@ -774,7 +960,7 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
           {me.alive ? (
             <>
               <span>
-                내 열기 <HeatBadge heat={me.heat} /> <span className="text-white/40 light:text-slate-400">(높을수록 멀리 날아가요)</span>
+                내 열기 <HeatBadge heat={me.heat} /> <span className="text-white/40 light:text-slate-400">(맞을수록 쌓이고, 높을수록 멀리 날아가요)</span>
               </span>
               <Meter label="💨 대시" frac={cdFrac(me.dashCdAt, DASH_CD_MS)} />
               <Meter label="⤴ 점프" frac={cdFrac(me.jumpCdAt, JUMP_CD_MS)} />
@@ -791,7 +977,11 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
           ) : (
             <span>다음 라운드를 기다리는 중…</span>
           )}
-          {!touch && <span className="text-white/40 light:text-slate-400">WASD/방향키 이동 · Space/J 대시 · K/E 점프 · Shift/L 버티기(누르고 있기)</span>}
+          {!touch && (
+            <span className="text-white/40 light:text-slate-400">
+              {fpvLive ? "1인칭: W/S 앞뒤 · A/D 돌기" : "WASD/방향키 이동"} · Space/J 대시 · K/E 점프 · Shift/L 버티기(누르고 있기){use3d && " · V 시점 바꾸기"}
+            </span>
+          )}
         </div>
       )}
 
@@ -811,19 +1001,113 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
       {rulebook && <RulebookModal onClose={() => setRulebook(false)} />}
       <style>{`
         @keyframes ba-pop { 0% { transform: scale(0.6); opacity: 0 } 60% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
+        @keyframes ba-rise { 0% { transform: translateY(6px) scale(0.7); opacity: 0 } 20% { transform: translateY(0) scale(1.15); opacity: 1 } 100% { transform: translateY(-22px) scale(1); opacity: 0 } }
         @keyframes ba-flash { 0% { box-shadow: inset 0 0 80px 20px rgba(239,68,68,0.75) } 100% { box-shadow: inset 0 0 0 0 rgba(239,68,68,0) } }
       `}</style>
     </div>
   );
 }
 
+/* ── 넉백(날아가는 세기) 읽기 쉽게 ─────────────────────────────── */
+
+/** 열기 단계 — 색만이 아니라 말·아이콘으로도 구분 (색각 이상 배려) */
+const HEAT_TIERS = [
+  { min: 150, word: "초위험", icon: "☠️", tone: "bg-rose-600 text-white", bar: "bg-rose-500" },
+  { min: 80, word: "위험", icon: "⚠️", tone: "bg-orange-500 text-white", bar: "bg-orange-400" },
+  { min: 30, word: "주의", icon: "🔸", tone: "bg-amber-300 text-slate-900", bar: "bg-amber-300" },
+  { min: 0, word: "안정", icon: "🟢", tone: "bg-white/85 text-slate-900", bar: "bg-emerald-300" },
+] as const;
+const tierOf = (heat: number) => HEAT_TIERS.find((t) => heat >= t.min) ?? HEAT_TIERS[HEAT_TIERS.length - 1];
+/** 맞았을 때 평소보다 몇 배 날아가나 (시뮬 sim.ts의 kOf와 같은 식) */
+const knockMul = (heat: number, bracing = false) => (1 + heat / 100) * (bracing ? BRACE_KNOCK : 1);
+const fmtMul = (m: number) => `×${m.toFixed(1)}`;
+
 function HeatBadge({ heat, compact }: { heat: number; compact?: boolean }) {
   const h = Math.round(heat);
-  const tone = h >= 120 ? "bg-rose-600 text-white" : h >= 60 ? "bg-orange-500 text-white" : h >= 25 ? "bg-amber-300 text-slate-900" : "bg-white/80 text-slate-900";
+  const tier = tierOf(h);
   return (
-    <span className={`inline-block rounded-full px-1.5 font-black tabular-nums ${compact ? "text-[10px]" : "text-[11px]"} ${tone}`} title="열기 — 높을수록 멀리 날아가요">
-      🔥{h}%
+    <span className={`inline-block rounded-full px-1.5 font-black tabular-nums ${compact ? "text-[10px]" : "text-[11px]"} ${tier.tone}`} title={`열기 ${h}% — 맞으면 평소의 ${fmtMul(knockMul(h))} 날아가요 (${tier.word})`}>
+      {compact ? (
+        <>
+          {tier.min >= 80 && <span aria-hidden>{tier.icon}</span>}
+          {fmtMul(knockMul(h))}
+        </>
+      ) : (
+        <>
+          🔥{h}% · {fmtMul(knockMul(h))} {tier.word}
+        </>
+      )}
     </span>
+  );
+}
+
+/** 화면 위 가운데: 내 넉백 배수 게이지 + 지금 걸린 보정(버티기·방패) */
+function KnockGauge({ p, t }: { p: PlayerState; t: number }) {
+  const h = Math.round(p.heat);
+  const tier = tierOf(h);
+  const mul = knockMul(h, p.bracing);
+  const frac = Math.min(1, h / 200);
+  const danger = tier.min >= 150;
+  return (
+    <div className="pointer-events-none absolute top-2 left-1/2 z-20 w-[min(15rem,46%)] -translate-x-1/2">
+      <div className={`rounded-xl bg-black/60 px-2.5 py-1.5 text-white shadow-lg ${danger ? "animate-pulse ring-2 ring-rose-500" : ""}`}>
+        <div className="flex items-baseline justify-between gap-2 text-[11px] leading-none">
+          <span className="font-semibold text-white/80">맞으면 날아가는 거리</span>
+          <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${tier.tone}`}>
+            {tier.icon} {tier.word}
+          </span>
+        </div>
+        <div className="mt-1 flex items-center gap-2">
+          <b className="text-2xl leading-none font-black tabular-nums">{fmtMul(mul)}</b>
+          <div className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-white/20">
+            <div className={`h-full ${tier.bar} transition-[width] duration-200`} style={{ width: `${frac * 100}%` }} />
+            {/* 단계 눈금: 30% · 80% · 150% */}
+            {[30, 80, 150].map((m) => (
+              <span key={m} className="absolute top-0 h-full w-px bg-black/50" style={{ left: `${(m / 200) * 100}%` }} />
+            ))}
+          </div>
+          <span className="text-[10px] tabular-nums text-white/70">🔥{h}%</span>
+        </div>
+        {(p.bracing || p.shield || t < p.bigUntil || danger) && (
+          <div className="mt-1 flex flex-wrap gap-1 text-[10px] leading-tight">
+            {p.bracing && <span className="rounded bg-sky-500/80 px-1">🛡 버티는 중 {fmtMul(BRACE_KNOCK)}</span>}
+            {p.shield && <span className="rounded bg-cyan-500/80 px-1">🛡️ 방패: 큰 한 방 막음</span>}
+            {t < p.bigUntil && <span className="rounded bg-emerald-600/80 px-1">🍄 거대화: 덜 밀림</span>}
+            {danger && !p.bracing && <span className="rounded bg-rose-600/90 px-1 font-bold">한 방이면 날아가요! Shift로 버티기 · 가장자리 피하기</span>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 카운트다운 동안 띄우는 "언제 멀리 날아가나" 요약 */
+function KnockGuide({ compact }: { compact?: boolean }) {
+  if (compact) {
+    return <span className="mt-2 rounded-full bg-black/50 px-3 py-1 text-[11px] text-white">🔥 열기는 라운드마다 0% · 100%면 {fmtMul(knockMul(100))}, 200%면 {fmtMul(knockMul(200))} 날아가요</span>;
+  }
+  const rows: [string, string, string][] = [
+    ["🔥", "많이 맞을수록 열기%가 쌓여요", `100% ${fmtMul(knockMul(100))} · 200% ${fmtMul(knockMul(200))}`],
+    ["💨", "대시에 박히면 더 멀리", `${fmtMul(DASH_HIT_MULT)} + 열기 1.6배`],
+    ["🛡", "버티기(누르고 있기) 하는 동안", `${fmtMul(BRACE_KNOCK)}로 덜 밀림`],
+    ["🛡️", "방패 아이템", "큰 한 방을 막아 줘요"],
+  ];
+  return (
+    <div className="mt-2 w-[min(20rem,88vw)] rounded-xl bg-black/60 px-3 py-2 text-left text-white shadow-lg">
+      <p className="mb-1 text-center text-xs font-black text-amber-200">언제 멀리 날아가나요?</p>
+      <ul className="flex flex-col gap-0.5 text-[11px]">
+        {rows.map(([icon, what, how]) => (
+          <li key={what} className="flex items-center gap-1.5">
+            <span aria-hidden className="w-4 text-center">
+              {icon}
+            </span>
+            <span className="flex-1">{what}</span>
+            <b className="tabular-nums text-amber-200">{how}</b>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-center text-[10px] text-white/60">열기는 라운드마다 0%로 돌아가요 · 이름표의 ×숫자 = 지금 맞으면 몇 배 날아가나</p>
+    </div>
   );
 }
 

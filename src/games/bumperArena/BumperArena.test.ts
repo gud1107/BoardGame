@@ -113,6 +113,26 @@ describe("조작", () => {
     expect(dashes()).toBe(1);
   });
 
+  it("1인칭 aim: 멈춰서 돌면 몸이 그쪽을 보고, 대시도 그쪽으로 나간다", () => {
+    const rt = host();
+    toFight(rt);
+    const s = rt.state;
+    place(s, 0, 0, 0);
+    place(s, 1, 4, 4);
+    const aim = Math.PI / 2; // +z 쪽
+    setInput(rt, 0, { mx: 0, mz: 0, brace: false, dash: 0, jump: 0, aim });
+    run(rt, 400);
+    const p = s.players[0];
+    expect(Math.abs(p.face - aim)).toBeLessThan(0.05);
+    setInput(rt, 0, { mx: 0, mz: 0, brace: false, dash: 1, jump: 0, aim });
+    step(rt);
+    expect(p.vz).toBeGreaterThan(DASH_SPEED * 0.9);
+    expect(Math.abs(p.vx)).toBeLessThan(0.5);
+    // 숫자가 아닌 aim은 무시 (손님이 보낸 이상한 값)
+    setInput(rt, 0, { mx: 0, mz: 0, brace: false, dash: 1, jump: 0, aim: "x" as unknown as number });
+    expect(rt.inputs[0].aim).toBeUndefined();
+  });
+
   it("점프하면 떠오르고, 0.65초 뒤 내려온다", () => {
     const rt = host();
     toFight(rt);
