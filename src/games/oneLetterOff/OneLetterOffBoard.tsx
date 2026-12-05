@@ -84,7 +84,7 @@ function Whiteboard({
 }) {
   return (
     <div className="relative overflow-hidden rounded-2xl border-[6px] border-[#8b8f98] bg-gradient-to-b from-white to-[#eef1f4] px-3 pb-3 pt-2 shadow-[inset_0_2px_8px_rgba(0,0,0,0.12)]">
-      <div className="mb-1 flex items-center justify-between text-[10px] font-semibold text-slate-400">
+      <div className={`mb-1 flex items-center justify-between font-semibold ${marks.includes("changed") ? "text-sm font-black text-rose-600 sm:text-base" : "text-[10px] text-slate-400"}`}>
         <span>{caption ?? (changes > 1 ? "두 글자가 틀렸어요" : "한 글자가 틀렸어요")}</span>
         <span className="flex gap-1" aria-hidden>
           <i className="h-2 w-5 rounded-full bg-rose-400/80" />
@@ -129,7 +129,7 @@ function Whiteboard({
                 </span>
               )}
               <span className="absolute bottom-0.5 text-[10px] font-bold">
-                {mark === "ok" ? <span className="text-emerald-700">✓ 맞음</span> : mark === "changed" ? <span className="text-rose-600">✗ 바뀜</span> : <span className="text-slate-300">{i + 1}</span>}
+                {mark === "ok" ? <span className="text-emerald-700">✓ 맞음</span> : mark === "changed" ? <span className="rounded bg-rose-600 px-1 text-[11px] text-white sm:text-xs">✗ 바뀜</span> : <span className="text-slate-300">{i + 1}</span>}
               </span>
             </button>
           );
@@ -436,6 +436,34 @@ function ComposePanel({ v, me, onAction }: { v: GameState; me: Seat; onAction: (
   );
 }
 
+/* ── found banner ───────────────────────────────────────────────── */
+
+/** Big, readable "I found the changed tile" callout under the board (only this seat sees it). */
+function FoundBanner({ v, me }: { v: GameState; me: Seat }) {
+  const cells = v.puzzle.cells;
+  const left = v.options.changes - cells.length;
+  const all = !!v.found[me] || left <= 0;
+  return (
+    <div className="flex animate-[olo-pop_0.35s_ease-out] flex-col items-center gap-1.5 rounded-2xl border-2 border-rose-400/70 bg-gradient-to-b from-rose-500/25 to-rose-500/10 px-3 py-2.5 text-center shadow-[0_0_24px_rgba(244,63,94,0.25)]" role="status">
+      <p className="break-keep text-lg font-black leading-tight text-rose-100 sm:text-xl">
+        ✨ {all ? (v.options.changes > 1 ? "바뀐 글자 2개를 다 찾았어요!" : "바뀐 글자를 찾았어요!") : `바뀐 글자 ${cells.length}개 찾음 — ${left}개 더!`}
+      </p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {cells.map((p) => (
+          <span key={p} className="flex items-baseline gap-1.5 rounded-xl bg-white px-3 py-1 text-slate-800 shadow">
+            <span className="text-sm font-bold text-slate-500">{ordinal(p)} 칸</span>
+            <span className="text-3xl font-black leading-none text-rose-600 line-through decoration-rose-400/70 decoration-2 sm:text-4xl" style={{ fontFamily: "'Nanum Pen Script', 'Gaegu', 'Comic Sans MS', cursive" }}>
+              {v.puzzle.shown[p]}
+            </span>
+            <span className="text-2xl font-black leading-none text-slate-400">→ ?</span>
+          </span>
+        ))}
+      </div>
+      <p className="break-keep text-sm font-bold text-amber-100 sm:text-base">{all ? "원래 글자는 뭘까요? 📣 외치기로 맞혀 보세요!" : "🔍 남은 칸도 짚어 보세요"}</p>
+    </div>
+  );
+}
+
 /* ── reveal ───────────────────────────────────────────────────────── */
 
 function eventLine(e: StepEvent, mine: boolean, v: GameState, myProbe: number | null): { icon: string; text: string; tone: "good" | "bad" | "info" } {
@@ -494,10 +522,11 @@ function RevealPanel({ v, me, nameOf, onReady, onShown }: { v: GameState; me: Se
         {items.slice(0, n).map((e, i) => {
           const mine = e.seat === me;
           const line = eventLine(e, mine, v, mine ? myProbeThisStep : null);
+          const myHit = mine && e.kind === "probe" && e.ok;
           return (
             <li
               key={i}
-              className={`flex animate-[olo-pop_0.3s_ease-out] items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm ${line.tone === "good" ? "bg-emerald-500/20" : line.tone === "bad" ? "bg-rose-500/15" : "bg-sky-500/15"}`}
+              className={`flex animate-[olo-pop_0.3s_ease-out] items-center gap-2 rounded-xl px-2.5 ${myHit ? "border-2 border-emerald-300/70 py-2.5 text-lg font-black text-emerald-50 sm:text-xl" : "py-1.5 text-sm"} ${line.tone === "good" ? "bg-emerald-500/20" : line.tone === "bad" ? "bg-rose-500/15" : "bg-sky-500/15"}`}
             >
               <span className="text-lg">{SEAT_ICONS[e.seat]}🙋</span>
               <b className="shrink-0">{mine ? "나" : nameOf(e.seat)}</b>
@@ -745,6 +774,8 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
               🔒 출제자만 보여요 — 정답 <b>{v.puzzle.answer}</b> ({ordinals(v.puzzle.cells)} 글자)
             </p>
           )}
+
+          {!iAmSetter && v.puzzle.cells.length > 0 && (v.phase === "step" || v.phase === "reveal") && <FoundBanner v={v} me={me} />}
 
           <SeatStrip v={v} me={me} nameOf={nameOf} raised={v.phase === "reveal" ? raised : new Set()} />
 
