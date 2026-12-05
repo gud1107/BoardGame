@@ -4,7 +4,6 @@ import { useState } from "react";
 import Overlay from "@/components/Overlay";
 import { TIER_INFO } from "./color";
 import { MAKE_MS, MAX_PLAYERS, MEMO_CHOICES, MIN_PLAYERS, PAINT_EXTRA_MS, RESOLVED_MS } from "./engine";
-import { MAX_DROPS } from "./paint";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500";
 const LIST = "list-disc space-y-1.5 pl-4 text-white/70 light:text-slate-600";
@@ -74,7 +73,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
                 🎚️ <b>슬라이더</b> — 색상·채도·밝기를 직접 움직여요. 기본.
               </li>
               <li>
-                🎨 <b>물감 섞기</b> — 빨강·노랑·파랑·흰색·검정 물감을 한 방울씩 컵에 떨어뜨려 섞어요(한 물감 최대 {MAX_DROPS}방울). 빛이 아니라 물감처럼 섞여서 노랑+파랑=초록, 빨강+파랑=보라, 셋 다 넣으면 갈색이 돼요.
+                🎨 <b>물감 섞기</b> — 빨강·노랑·파랑·흰색·검정 물감을 한 방울씩 컵에 떨어뜨려 섞어요(넣는 개수 제한 없음 — 색은 물감끼리의 비율로 정해져요). 빛이 아니라 물감처럼 섞여서 노랑+파랑=초록, 빨강+파랑=보라, 셋 다 넣으면 갈색이 돼요.
               </li>
               <li>
                 🖌️ 화가처럼 섞어요 — ① 물감 통을 눌러 붓에 묻히고 ② 팔레트를 톡 눌러 떨어뜨리고 ③ 팔레트를 빙글빙글 문질러 나이프로 섞어요. 섞어야 진짜 색이 보여요(안 섞어도 점수는 넣은 물감 그대로 계산해요).

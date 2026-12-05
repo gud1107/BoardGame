@@ -28,8 +28,12 @@ export const PAINTS = [
   { key: "black", name: "검정", hex: "#1F1A17" },
 ] as const;
 export const PAINT_COUNT = PAINTS.length;
-/** Most drops of one paint a cup can hold. */
-export const MAX_DROPS = 10;
+/**
+ * Sanity cap on drops of one paint — only there so a reveal can't carry a
+ * silly number. Players never meet it in practice (only the ratio matters),
+ * so the UI shows no limit.
+ */
+export const MAX_DROPS = 99;
 export const EMPTY_MIX: Mix = [0, 0, 0, 0, 0];
 
 type Rgb = [number, number, number];

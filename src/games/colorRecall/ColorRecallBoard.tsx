@@ -445,23 +445,62 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
       </div>
 
       <div className={PANEL}>
-        <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+        <div className="mb-2 flex items-baseline justify-between gap-2">
+          <b className="text-sm font-black text-white light:text-slate-900">🏆 지금 순위</b>
+          <span className="text-[11px] text-white/50 light:text-slate-500">
+            총점 · 만점 {maxTotal(state)}점 (색 하나당 100점 × {state.options.rounds})
+          </span>
+        </div>
+        <ol className="flex flex-col gap-1.5">
           {rankings.map((row) => {
             const seat = row.seat;
             const locked = state.phase === "make" && state.commits[seat] !== null;
+            const leader = rankings[0].score;
+            const gap = leader - row.score;
+            const gain = state.phase === "resolved" && state.last ? state.last.points[seat] : null;
+            const lead = row.rank === 1 && state.playerCount > 1 && row.score > 0;
+            const medal = lead ? "👑" : row.rank === 2 ? "🥈" : row.rank === 3 ? "🥉" : null;
+            const pct = Math.min(100, (row.score / maxTotal(state)) * 100);
             return (
-              <li key={seat} className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs ${seat === viewerSeat ? "border-sky-400/60" : "border-white/10 light:border-slate-200"}`}>
-                <b className="w-6 shrink-0 text-center text-[11px] text-white/50 light:text-slate-400">{row.rank === 1 && state.playerCount > 1 && row.score > 0 ? "👑" : `${row.rank}`}</b>
-                <span className="min-w-0 flex-1 truncate font-bold text-white light:text-slate-900">
-                  {name(seat)}
-                  {!connectedSeats.has(seat) && !botSeats.has(seat) && " 📡"}
+              <li
+                key={seat}
+                className={`relative flex items-center gap-2 overflow-hidden rounded-xl border px-2.5 py-2 text-sm ${seat === viewerSeat ? "border-sky-400 ring-1 ring-sky-400/50" : lead ? "border-yellow-300/60" : "border-white/10 light:border-slate-200"}`}
+              >
+                <span
+                  className={`pointer-events-none absolute inset-y-0 left-0 transition-[width] duration-700 ${lead ? "bg-yellow-400/20 light:bg-yellow-300/40" : "bg-sky-400/10 light:bg-sky-200/50"}`}
+                  style={{ width: `${pct}%` }}
+                  aria-hidden
+                />
+                <b className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${lead ? "bg-yellow-400 text-black" : "bg-white/10 text-white/80 light:bg-slate-100 light:text-slate-600"}`}>
+                  {medal ?? row.rank}
+                </b>
+                <span className="relative min-w-0 flex-1">
+                  <b className="block truncate text-white light:text-slate-900">
+                    {name(seat)}
+                    {!connectedSeats.has(seat) && !botSeats.has(seat) && " 📡"}
+                  </b>
+                  <span className="block text-[10px] text-white/50 light:text-slate-500">
+                    {row.rank === 1 ? (state.playerCount > 1 ? (rankings[1] ? `2위와 ${(row.score - rankings[1].score).toFixed(1)}점 차` : "선두") : "혼자 도전 중") : `1위와 ${gap.toFixed(1)}점 차`}
+                  </span>
                 </span>
-                {state.phase === "make" && <span title={locked ? "제출함" : "만드는 중"}>{locked ? "🔒" : "🖌️"}</span>}
-                <b className="w-12 text-right tabular-nums text-yellow-100 light:text-yellow-700">{row.score.toFixed(1)}</b>
+                {state.phase === "make" && (
+                  <span className="relative" title={locked ? "제출함" : "만드는 중"}>
+                    {locked ? "🔒" : "🖌️"}
+                  </span>
+                )}
+                {gain !== null && (
+                  <span className="cr-anim relative rounded-full bg-emerald-500/20 px-1.5 text-[11px] font-black tabular-nums text-emerald-200 light:text-emerald-700" style={{ animation: "cr-pop .45s ease-out" }}>
+                    +{gain.toFixed(1)}
+                  </span>
+                )}
+                <span className="relative shrink-0 text-right tabular-nums">
+                  <b className="text-base font-black text-yellow-100 light:text-yellow-700">{row.score.toFixed(1)}</b>
+                  <span className="text-[11px] text-white/50 light:text-slate-500"> / {maxTotal(state)}점</span>
+                </span>
               </li>
             );
           })}
-        </ul>
+        </ol>
       </div>
 
       {ended && (
@@ -480,7 +519,15 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
               </li>
             ))}
           </ol>
-          {playing && <Palette state={state} seat={viewerSeat} />}
+          {state.playerCount > 1 ? (
+            <div className="flex flex-col gap-2">
+              {rankings.map((row) => (
+                <Palette key={row.seat} state={state} seat={row.seat} label={`${row.rank === 1 ? "👑" : `${row.rank}위`} ${name(row.seat)}의 팔레트 — ${row.score.toFixed(1)} / ${maxTotal(state)}점`} mine={row.seat === viewerSeat} />
+              ))}
+            </div>
+          ) : (
+            playing && <Palette state={state} seat={viewerSeat} />
+          )}
           {title && (title.sharpest !== null || title.steady !== null) && (
             <div className="flex flex-wrap justify-center gap-2 text-xs">
               {title.sharpest !== null && <span className="rounded-full border border-fuchsia-400/40 bg-fuchsia-500/10 px-3 py-1 text-fuchsia-100 light:text-fuchsia-800">💎 매의 눈 — {name(title.sharpest)}</span>}
@@ -604,6 +651,7 @@ function ResultView({ r, state, name, viewerSeat, final }: { r: RoundReport; sta
             <div className="cr-anim rounded-2xl bg-black/55 px-4 py-2 text-center text-white backdrop-blur-sm" style={{ animation: "cr-pop .5s ease-out .2s both" }}>
               <b className="block text-4xl font-black tabular-nums">
                 <CountUp value={myPts} />
+                <span className="text-base font-bold opacity-70"> / 100점</span>
               </b>
               <span className="text-xs font-bold">
                 {TIER_INFO[tier].icon} {TIER_INFO[tier].label}
@@ -630,44 +678,59 @@ function ResultView({ r, state, name, viewerSeat, final }: { r: RoundReport; sta
         </ul>
       )}
       {state.playerCount > 1 && (
-        <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-          {order.map(({ seat, m, p, rank }, k) => (
-            <li
-              key={seat}
-              className={`cr-anim flex items-center gap-2 rounded-xl border px-2 py-1.5 text-xs ${seat === viewerSeat ? "border-sky-400/60" : "border-white/10 light:border-slate-200"}`}
-              style={{ animation: `cr-rise .35s ease-out ${0.15 + k * 0.08}s both` }}
-            >
-              {m ? (
-                <span className="h-8 w-8 shrink-0 overflow-hidden rounded-lg" aria-hidden>
-                  <span className="block h-1/2" style={{ background: hsbToHex(t) }} />
-                  <span className="block h-1/2" style={{ background: hsbToHex(m) }} />
+        <div className="flex flex-col gap-1.5">
+          <span className="text-center text-[11px] font-bold text-white/60 light:text-slate-500">🎨 모두의 색 공개 — 위: 목표 · 아래: 그 사람이 만든 색</span>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {order.map(({ seat, m, p, rank }, k) => (
+              <li
+                key={seat}
+                className={`cr-anim flex flex-col overflow-hidden rounded-xl border text-xs ${seat === viewerSeat ? "border-sky-400 ring-1 ring-sky-400/60" : "border-white/10 light:border-slate-200"}`}
+                style={{ animation: `cr-rise .35s ease-out ${0.15 + k * 0.08}s both` }}
+              >
+                <span className="h-7" style={{ background: hsbToHex(t) }} aria-hidden />
+                {m ? (
+                  <span className="flex h-16 items-end justify-end p-1" style={{ background: hsbToHex(m), color: inkOn(m) }} role="img" aria-label={`${name(seat)}의 색 ${hsbToHex(m)}`}>
+                    <span className="font-mono text-[9px] opacity-70">{hsbToHex(m)}</span>
+                  </span>
+                ) : (
+                  <span className="flex h-16 items-center justify-center bg-black/30 text-[11px] text-white/60 light:bg-slate-100 light:text-slate-500">🤐 제출 안 함</span>
+                )}
+                <span className="flex items-center gap-1 px-2 pt-1">
+                  <b className="min-w-0 flex-1 truncate text-white light:text-slate-900">
+                    {rank === 1 ? "🥇 " : rank === 2 ? "🥈 " : rank === 3 ? "🥉 " : rank ? `${rank}위 ` : ""}
+                    {name(seat)}
+                  </b>
                 </span>
-              ) : (
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-black/30 light:bg-slate-100" aria-hidden>
-                  🤐
+                <span className="flex items-baseline justify-between gap-1 px-2 pb-1.5">
+                  {m ? (
+                    <>
+                      <span className="text-[10px] text-white/50 light:text-slate-500">
+                        {TIER_INFO[tierOf(p)].icon} ΔE {r.dE[seat]?.toFixed(1)}
+                      </span>
+                      <span className="tabular-nums">
+                        <b className={`text-sm ${TIER_TEXT[tierOf(p)]}`}>{p.toFixed(1)}</b>
+                        <span className="text-[10px] text-white/45 light:text-slate-400"> / 100점</span>
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-[10px] text-white/50 light:text-slate-500">0 / 100점</span>
+                  )}
                 </span>
-              )}
-              <span className="min-w-0 flex-1">
-                <b className="block truncate text-white light:text-slate-900">
-                  {rank === 1 ? "🥇 " : rank === 2 ? "🥈 " : rank === 3 ? "🥉 " : ""}
-                  {name(seat)}
-                </b>
-                {m ? <span className="text-[10px] text-white/50 light:text-slate-500">ΔE {r.dE[seat]?.toFixed(1)}</span> : <span className="text-[10px] text-white/50 light:text-slate-500">제출 안 함</span>}
-              </span>
-              {m && <b className={`tabular-nums ${TIER_TEXT[tierOf(p)]}`}>{p.toFixed(1)}</b>}
-            </li>
-          ))}
-        </ul>
+                {paint && m?.mix && <span className="truncate px-2 pb-1.5 text-[10px] text-white/55 light:text-slate-500" title={mixLabel(m.mix)}>{mixLabel(m.mix)}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
 }
 
 /** End-of-game strip: each round's target (top) over my colour (bottom) with points. */
-function Palette({ state, seat }: { state: ColorState; seat: Seat }) {
+function Palette({ state, seat, label, mine }: { state: ColorState; seat: Seat; label?: string; mine?: boolean }) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-[11px] text-white/50 light:text-slate-500">내 팔레트 — 위: 목표 · 아래: 내 색</span>
+    <div className={`flex flex-col gap-1 ${mine ? "rounded-xl p-1 ring-1 ring-sky-400/60" : ""}`}>
+      <span className={`text-left text-[11px] ${label ? "font-bold text-white/80 light:text-slate-700" : "text-white/50 light:text-slate-500"}`}>{label ?? "내 팔레트 — 위: 목표 · 아래: 내 색"}</span>
       <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${state.history.length}, minmax(0, 1fr))` }}>
         {state.history.map((r) => {
           const m = r.moves[seat];
@@ -678,7 +741,7 @@ function Palette({ state, seat }: { state: ColorState; seat: Seat }) {
               <span className="flex h-8 items-center justify-center text-[10px]" style={m ? { background: hsbToHex(m) } : undefined}>
                 {!m && "🤐"}
               </span>
-              <b className={`py-0.5 text-[10px] tabular-nums ${m ? TIER_TEXT[tierOf(p)] : "text-white/40 light:text-slate-400"}`}>{m ? p.toFixed(0) : "-"}</b>
+              <b className={`py-0.5 text-[10px] tabular-nums ${m ? TIER_TEXT[tierOf(p)] : "text-white/40 light:text-slate-400"}`}>{`${m ? p.toFixed(0) : "0"}${state.history.length <= 5 ? "/100" : ""}`}</b>
             </div>
           );
         })}

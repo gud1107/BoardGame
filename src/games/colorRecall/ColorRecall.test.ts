@@ -257,7 +257,8 @@ describe("🎨 paint tool", () => {
     expect(mixToHsb([2, 0, 2, 0, 0])).toEqual(mixToHsb([1, 0, 1, 0, 0]));
     expect(mixToHsb([0, 0, 0, 0, 0])).toBeNull();
     expect(isValidMix([0, 0, 0, 0, 0])).toBe(false);
-    expect(isValidMix([11, 0, 0, 0, 0])).toBe(false);
+    expect(isValidMix([99, 0, 0, 0, 0])).toBe(true);
+    expect(isValidMix([100, 0, 0, 0, 0])).toBe(false);
     expect(isValidMix([1, 0, 0, 0])).toBe(false);
   });
 

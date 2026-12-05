@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.254.0",
+    releaseDate: "2026-12-06",
+    title: "🎨 그 색 그대로: 몇 점 만점인지, 모두의 색 공개, 한눈에 보는 순위",
+    changes: [
+      { game: "color-recall", type: "IMPROVE", desc: "💯 라운드 점수가 '87.3 / 100점', 총점이 '412.3 / 500점'처럼 몇 점 만점인지 함께 보여요" },
+      { game: "color-recall", type: "FEAT", desc: "🎨 라운드가 끝나면 다른 사람이 만든 색을 큰 색 카드로 공개 — 목표 색 바로 아래에 그 사람 색·점수·물감 레시피까지, 게임이 끝나면 모두의 팔레트도 보여요" },
+      { game: "color-recall", type: "IMPROVE", desc: "🏆 순위판을 한 줄씩 크게 — 1위 👑·2위 🥈·3위 🥉, 점수 막대, '1위와 12.3점 차', 이번 라운드 +점수가 바로 보여요" },
+      { game: "color-recall", type: "IMPROVE", desc: "🧪 물감 섞기에서 한 물감 10방울 제한을 없앴어요 — 원하는 만큼 넣어서 비율을 더 섬세하게 맞춰요" },
+    ],
+  },
+  {
     version: "v1.253.0",
     releaseDate: "2026-12-06",
     title: "⚡ 프리즘파이브: 스킬 단축키가 씹히지 않게 + 매 판 거대화하던 전개를 바꿈",
