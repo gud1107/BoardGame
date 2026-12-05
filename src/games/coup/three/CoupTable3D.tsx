@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import TableScene, { useTableGeo, type TableSeat, type TableTheme } from "@/games/shared/three/TableScene";
-import { HeldFan, CoinStack, FlatCard, FlyIn, ImpactRing, StandingCard, TableSign } from "@/games/shared/three/tablePieces";
-import { paintedTexture, FONTS, type BubbleStyle } from "@/games/shared/three/tableKit";
+import { HeldFan, CoinStack, FlatCard, FlyIn, GlowDisc, ImpactRing, StandingCard, TableSign } from "@/games/shared/three/tablePieces";
+import { bubbleTexture, paintedTexture, FONTS, type BubbleStyle } from "@/games/shared/three/tableKit";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
 import { PORTRAIT } from "../CardArt";
 import { CHARACTER_EMOJI, CHARACTER_NAMES, type ActionKind, type Character } from "../engine";
+import { SEAT_COLORS, type ClaimStatus, type ClaimView } from "../chain";
 
 /**
  * 쿠 3D — 르네상스 궁정의 밀실. 각자 앞에 영향력 카드 2장이 세워져 있고
@@ -59,11 +60,14 @@ export interface CoupTable3DProps {
   passKey: number;
   deckCount: number;
   sign: string;
+  /** Characters claimed this turn (floating cards with a 주장?/진짜/블러프 stamp). */
+  claims: ClaimView[];
+  /** Changes with each new turn chain, so the claim cards pop in afresh. */
+  chainKey: string;
   overview: boolean;
   lowDetail: boolean;
 }
 
-const SEAT_COLORS = ["#f59e0b", "#60a5fa", "#4ade80", "#f472b6", "#a78bfa", "#22d3ee"];
 
 const CHAR_COLORS: Record<Character, [string, string, string]> = {
   duke: ["#6b1a68", "#1a051a", "#f0abfc"],
@@ -441,6 +445,79 @@ function Treasury({ deckCount, sign, beatKey, flash }: { deckCount: number; sign
   );
 }
 
+
+// ---------------------------------------------------------------------------
+// Claimed characters — the card someone says they hold, floating over the felt
+// in front of them (always facing the camera), stamped once a challenge shows
+// whether it was real.
+// ---------------------------------------------------------------------------
+
+const CLAIM_STAMP: Record<ClaimStatus, { text: string; style: BubbleStyle; ring: string }> = {
+  claim: { text: "주장?", style: { bg: "rgba(120,53,15,0.95)", fg: "#fef3c7", border: "#fbbf24", size: 64 }, ring: "#fbbf24" },
+  true: { text: "✅ 진짜!", style: { bg: "rgba(6,78,59,0.96)", fg: "#ecfdf5", border: "#6ee7b7", size: 64 }, ring: "#34d399" },
+  bluff: { text: "❌ 블러프", style: { bg: "rgba(127,29,29,0.96)", fg: "#fff1f2", border: "#fca5a5", size: 64 }, ring: "#ef4444" },
+};
+
+function ClaimCard({ claim }: { claim: ClaimView }) {
+  const geo = useTableGeo();
+  const pos = useMemo(() => geo.spotOf(claim.seat, claim.seat === geo.viewerSeat ? 0.42 : 0.62), [geo, claim.seat]);
+  const face = characterTexture(claim.character);
+  const stamp = CLAIM_STAMP[claim.status];
+  const { tex: stampTex, aspect } = useMemo(() => bubbleTexture(stamp.text, stamp.style), [stamp]);
+  const group = useRef<THREE.Group>(null);
+  const card = useRef<THREE.Sprite>(null);
+  const born = useRef<number | null>(null);
+  const shakeFrom = useRef<number | null>(null);
+  useEffect(() => {
+    shakeFrom.current = claim.status === "claim" ? null : -1;
+  }, [claim.status]);
+  const W = 0.34;
+  const H = W * (360 / 256);
+  useFrame(({ clock }) => {
+    const g = group.current;
+    if (!g) return;
+    const t = clock.elapsedTime;
+    if (born.current === null) born.current = t;
+    if (shakeFrom.current === -1) shakeFrom.current = t;
+    const k = Math.min(1, (t - born.current) / 0.45);
+    // pop up out of the felt with a little overshoot, then bob
+    const s = k < 1 ? 1 - Math.pow(1 - k, 3) * Math.cos(k * 6) : 1;
+    g.scale.setScalar(Math.max(0.01, s));
+    g.position.y = geo.tableY + 0.36 + Math.sin(t * 1.6 + claim.seat) * 0.02;
+    if (card.current) {
+      const since = shakeFrom.current === null ? 9 : t - shakeFrom.current;
+      const shake = claim.status === "bluff" && since < 0.6 ? Math.sin(since * 60) * 0.05 * (1 - since / 0.6) : 0;
+      const punch = claim.status === "true" && since < 0.5 ? Math.sin((since / 0.5) * Math.PI) * 0.18 : 0;
+      card.current.position.x = shake;
+      card.current.scale.set(W * (1 + punch), H * (1 + punch), 1);
+      (card.current.material as THREE.SpriteMaterial).color.set(claim.status === "bluff" ? "#9a9a9a" : "#ffffff");
+    }
+  });
+  return (
+    <group ref={group} position={[pos.x, geo.tableY + 0.36, pos.z]}>
+      <sprite ref={card} scale={[W, H, 1]} renderOrder={11}>
+        <spriteMaterial map={face} transparent depthTest={false} depthWrite={false} />
+      </sprite>
+      <sprite position={[0, -H / 2 - 0.02, 0]} scale={[0.3, 0.3 * aspect, 1]} renderOrder={12}>
+        <spriteMaterial map={stampTex} transparent depthTest={false} depthWrite={false} />
+      </sprite>
+      <group position={[0, -0.36, 0]}>
+        <GlowDisc color={stamp.ring} r={0.2} opacity={0.45} />
+      </group>
+    </group>
+  );
+}
+
+function Claims({ claims, chainKey }: { claims: ClaimView[]; chainKey: string }) {
+  return (
+    <>
+      {claims.map((c) => (
+        <ClaimCard key={`${chainKey}-${c.role}-${c.seat}`} claim={c} />
+      ))}
+    </>
+  );
+}
+
 // ---------------------------------------------------------------------------
 
 const SIGN_STYLE: BubbleStyle = { bg: "rgba(40,10,10,0.92)", fg: "#fde68a", border: "#c9a13a", size: 40 };
@@ -571,7 +648,14 @@ export default function CoupTable3D(props: CoupTable3DProps) {
       theme={THEME}
       environment={<Palazzo lowDetail={props.lowDetail} />}
       center={<Treasury deckCount={props.deckCount} sign={props.sign} beatKey={props.beatKey} flash={flash} />}
-      extras={props.attack ? <AttackArrow from={props.attack.from} to={props.attack.to} color={props.attack.color} /> : null}
+      extras={
+        <>
+          {props.attack && <AttackArrow from={props.attack.from} to={props.attack.to} color={props.attack.color} />}
+          <Claims claims={props.claims} chainKey={props.chainKey} />
+        </>
+      }
+      // eyes rest lower than the default so the felt (claims, coins, lost cards) fills the view
+      selfView={{ pitch: -0.14 }}
       overview={props.overview}
       lowDetail={props.lowDetail}
     />

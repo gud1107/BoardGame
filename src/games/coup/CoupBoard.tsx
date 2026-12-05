@@ -11,6 +11,9 @@ import { callAs } from "@/lib/audio/seatVoice";
 import RulebookModal from "./RulebookModal";
 import TargetModal from "./TargetModal";
 import ResponseDock from "./ResponseDock";
+import CoupChainHud from "./CoupChainHud";
+import CoupAbilitySidebar from "./CoupAbilitySidebar";
+import { advanceChain, chainSettled, claimsOf, seedChain } from "./chain";
 import ExchangeModal from "./ExchangeModal";
 import LoseInfluenceModal from "./LoseInfluenceModal";
 import { AbilityCaption, CardBack, CharacterCardFace, CoinStack } from "./CardArt";
@@ -167,6 +170,8 @@ export default function CoupBoard({ state, viewerSeat, names, connectedSeats, on
   const [hoverAction, setHoverAction] = useState<ActionKind | null>(null);
 
   const [trackedState, setTrackedState] = useState(state);
+  /** This turn's public events in order (선언 → 의심/방어 → 결과) — the engine keeps only the last one. */
+  const [chain, setChain] = useState(() => seedChain(state));
   const [eliminationToast, setEliminationToast] = useState<{ id: number; names: string[] } | null>(null);
   const [gameOverBanner, setGameOverBanner] = useState(false);
   const [burst, setBurst] = useState<{ id: number; spec: BurstSpec } | null>(null);
@@ -184,6 +189,8 @@ export default function CoupBoard({ state, viewerSeat, names, connectedSeats, on
     const newlyEliminated = detectNewlyEliminated(trackedState, state);
     const justEnded = detectGameJustEnded(trackedState, state);
     setTrackedState(state);
+    const nextChain = advanceChain(chain, trackedState, state);
+    if (nextChain !== chain) setChain(nextChain);
     const spec = state.lastEvent !== trackedState.lastEvent ? burstOf(state.lastEvent, names) : null;
     if (spec) setBurst((b) => ({ id: (b?.id ?? 0) + 1, spec }));
     const call = state.lastEvent !== trackedState.lastEvent ? coupCallOf(state.lastEvent) : null;
@@ -320,10 +327,19 @@ export default function CoupBoard({ state, viewerSeat, names, connectedSeats, on
 
   const ACTIONS: ActionKind[] = ["income", "foreignAid", "coup", "tax", "assassinate", "steal", "exchange"];
 
+  const settled = chainSettled(chain, state);
+  const claims = settled ? [] : claimsOf(chain);
+  const windowPrompt =
+    state.phase === "actionChallengeWindow" ? "🤨 의심할 사람?" : state.phase === "blockWindow" ? "🛡️ 방어할 사람?" : state.phase === "blockChallengeWindow" ? "🤨 방어를 의심?" : state.phase === "exchange" ? "🕊️ 교환 중" : state.pendingLoseInfluence ? `💀 ${names[state.pendingLoseInfluence.seat] ?? "상대"}님이 잃을 카드 고르는 중` : null;
+  const chainHud = (floating: boolean) => (
+    <CoupChainHud chain={chain} names={names} waiting={state.phase === "action" ? [] : responders} prompt={windowPrompt} settled={settled} floating={floating} />
+  );
+
   return (
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-4">
     <div
       onPointerDownCapture={() => getCoupSound().unlock()}
-      className={`flex flex-col gap-3 rounded-[28px] border border-black/60 p-2.5 shadow-[0_25px_60px_-25px_rgba(0,0,0,0.95)] sm:p-4 light:border-slate-200 light:shadow-md ${iAmResponding ? "pb-60" : ""}`}
+      className={`flex min-w-0 flex-1 flex-col gap-3 rounded-[28px] border border-black/60 p-2.5 shadow-[0_25px_60px_-25px_rgba(0,0,0,0.95)] sm:p-4 light:border-slate-200 light:shadow-md ${iAmResponding ? "pb-60" : ""}`}
       // TODO(theme): hardcoded dark gradient background — not trivial to branch via a CSS class variant, left dark in light mode for now.
       style={{ background: "linear-gradient(160deg,#201408 0%,#140c04 45%,#0a0602 100%)" }}
     >
@@ -391,16 +407,21 @@ export default function CoupBoard({ state, viewerSeat, names, connectedSeats, on
 잃을 카드 선택`
                           : ""
             }
+            claims={claims}
+            chainKey={String(chain?.id ?? 0)}
             overview={false}
             lowDetail={lowDetail}
           />
+          {chainHud(true)}
           <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-[11px] whitespace-nowrap text-amber-100/80">
             남의 카드는 뒷면만 보여요 🤫 · 드래그로 둘러보기
           </span>
         </div>
       )}
 
-      {narration && (
+      {boardView === "2d" && chainHud(false)}
+
+      {narration && !chain && (
         <div className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-center text-xs text-white/70 light:border-slate-200 light:bg-white/70 light:text-slate-600">
           💬 {narration}
         </div>
@@ -560,6 +581,12 @@ export default function CoupBoard({ state, viewerSeat, names, connectedSeats, on
       )}
 
       {fx}
+    </div>
+    <CoupAbilitySidebar
+      mine={(myView.influence ?? []).map((c) => c.character)}
+      revealed={view.players.flatMap((v) => v.revealed.map((c) => c.character))}
+      claimed={claims.filter((c) => c.status !== "bluff").map((c) => c.character)}
+    />
     </div>
   );
 }

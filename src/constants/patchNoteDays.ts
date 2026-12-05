@@ -18,6 +18,7 @@ export const DAY_GROUP_COLLAPSE_AT = 4;
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-05": {
+    coup: "🎭 레지스탕스 쿠 — 테이블 위에 떠오르는 주장 카드(진짜/블러프 도장), 이번 턴 수순 패널, 옆에 펴 둔 능력표",
     "life-skit": "🎭 인생 상황극 — 인물이 다시 나와 앞 선택을 갚는 새 대본, 배역 그 사람의 얼굴·목소리, 몸에 맞는 한복",
     "trick-shot": "🔫 트릭샷 쇼 — 그림으로 새로 그린 6개 맵 배경·총, 실제 권총 소리, 한눈에 보이는 탄창",
     "cheat-exam": "📝 제1교시 부정행위 — 수능급 5지선다, 훔쳐봐서 답을 적는 커닝 도구 4종, 👁 감독관의 눈",

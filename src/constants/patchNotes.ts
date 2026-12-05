@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.251.0",
+    releaseDate: "2026-12-05",
+    title: "🎭 레지스탕스 쿠 — 테이블을 보는 1인칭, 한눈에 읽히는 수순, 옆에 펴 둔 능력표",
+    changes: [
+      { game: "coup", type: "FEAT", desc: "🃏 누가 어떤 캐릭터를 주장하면 그 카드가 테이블 위에 크게 떠올라요 — 의심받으면 ✅ 진짜! / ❌ 블러프 도장이 찍혀요" },
+      { game: "coup", type: "FEAT", desc: "📋 테이블 왼쪽 위 '이번 턴 수순' — 선언 → 의심·방어 → 카드 잃음 → 결과를 순서대로, 아직 고민 중인 사람까지 보여줘요" },
+      { game: "coup", type: "FEAT", desc: "📜 캐릭터 능력표가 PC에선 테이블 옆에 늘 펼쳐져 있어요(휴대폰은 오른쪽 📜 탭) — 내 카드·지금 주장 중인 캐릭터·공개된 장수 표시" },
+      { game: "coup", type: "IMPROVE", desc: "🎥 1인칭 시선이 테이블 쪽으로 조금 내려와 코인·카드·주장 카드가 한눈에 들어와요" },
+    ],
+  },
+  {
     version: "v1.250.0",
     releaseDate: "2026-12-05",
     title: "🎭 인생 상황극 — 앞뒤가 이어지는 대본, 몸에 맞는 한복",
