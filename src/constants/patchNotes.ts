@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.250.0",
+    releaseDate: "2026-12-05",
+    title: "🎭 인생 상황극 — 앞뒤가 이어지는 대본, 몸에 맞는 한복",
+    changes: [
+      { game: "life-skit", type: "FEAT", desc: "📖 대본을 새로 썼어요 — 먹쇠·꽃분이·월향·윤 비서·민재·소은이가 다시 나와 예전 선택을 갚고, 고른 일에 따라 장면 첫머리와 엔딩이 달라져요" },
+      { game: "life-skit", type: "FIX", desc: "🧑‍💼 여자 회사원·CEO에게 '아빠'라고 부르던 대사를 '엄마'로 · 같은 상대역은 장면이 바뀌어도 같은 얼굴로 나와요" },
+      { game: "life-skit", type: "IMPROVE", desc: "👘 턱까지 덮던 상자 같은 겉옷 대신 몸에 맞는 옷을 물들였어요 — 임금은 붉은 곤룡포에 금빛 보·옥대, 여자는 저고리에 긴 치마" },
+    ],
+  },
+  {
     version: "v1.249.0",
     releaseDate: "2026-12-05",
     title: "🥁 박자 난장판 명곡 6곡 + 키 설정 어디서나",

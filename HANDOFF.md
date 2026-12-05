@@ -34,8 +34,8 @@
 |---|---|
 | `GAME_REGISTRY` 게임 | 100종 (준비중 0) |
 | Vitest 테스트 파일 (`src/**/*.test.ts`) | 244개 |
-| 최신 패치노트 | v1.244.0 |
-| 세션 기록 (`docs/sessions/`) | 88개 |
+| 최신 패치노트 | v1.250.0 |
+| 세션 기록 (`docs/sessions/`) | 89개 |
 | 주요 버전 | Next.js 16.2.12 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-05 [🎭 인생 상황극 앞뒤가 이어지는 대본 + 몸에 맞는 한복](./docs/sessions/2026-12/2026-12-05-life-skit-2.md)
 - 2026-12-05 [🎭 인생 상황극 배역 캐릭터 + 또렷한 목소리](./docs/sessions/2026-12/2026-12-05-life-skit.md)
 - 2026-12-04 [🗂️ HANDOFF 세션 파일 분리 + 루트 문서 정리 + 룰북 폴더 이름 바로잡기](./docs/sessions/2026-12/2026-12-04-handoff-restructure.md)
 - 2026-12-03 [📶 잠깐 끊김 → AI 대체 투표 8초 유예 + 부정행위 좌석 겹침](./docs/sessions/2026-12/2026-12-03-disconnect-grace.md)
@@ -80,7 +81,6 @@
 - 2026-11-29 [📝 제1교시 부정행위 (새 게임)](./docs/sessions/2026-11/2026-11-29-cheat-exam.md)
 - 2026-11-29 [✨ 보드게임허브 새 단장 — 오늘의 추천 배너](./docs/sessions/2026-11/2026-11-29-lobby-hero-banner.md)
 - 2026-11-29 [👉 추천 배너 옆으로 넘기기 + 플레이 영상](./docs/sessions/2026-11/2026-11-29-lobby-hero-swipe.md)
-- 2026-11-27 [🧹 밀린 작업 정리 — 범퍼 아레나·인생 상황극 출시, 아발론 초상화, 테스트 복구](./docs/sessions/2026-11/2026-11-27-backlog-cleanup.md)
 <!-- /handoff:recent -->
 
 ## 4. Next Action Items (우선순위 순)

@@ -87,7 +87,10 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
               <li>
                 🦋 <b>나비효과</b>: 그 성격으로 어떤 장면에 들어서면, 무엇을 고르든 예전 선택의 값이 청구돼요.
               </li>
-              <li>엔딩도 성격을 봐요 — 같은 수치라도 어떤 사람이 되었느냐에 따라 결말이 달라요.</li>
+              <li>
+                📖 <b>사연</b>: 누구를 살려 줬는지, 누구와 혼인했는지 같은 일도 기억돼요. 같은 인물(먹쇠·꽃분이·윤 비서·소은이…)이 뒤 장면에 다시 나와 그 일을 갚고, 장면 첫머리·선택지·엔딩이 달라져요. 사연은 성격 칩에는 안 보여요.
+              </li>
+              <li>엔딩도 성격과 사연을 봐요 — 같은 수치라도 어떤 사람이 되었느냐에 따라 결말이 달라요.</li>
             </ul>
             <h3 className={`${H3} mt-4`}>성격 {Object.keys(TRAITS).length}가지</h3>
             <ul className="grid grid-cols-1 gap-1 text-xs text-white/70 sm:grid-cols-2 light:text-slate-600">

@@ -12,7 +12,7 @@ import { paintedTexture } from "@/games/shared/three/tableKit";
 import type { Costume, SetId } from "../data";
 import type { SkitAction } from "../skitActions";
 import { ActSet, actFace, actPose, actProps, actShift } from "./skitActing";
-import { npcJoseonWear, npcModernLook, ROLE_OUTFIT } from "./skitCostume";
+import { npcJoseonLook, npcJoseonWear, npcModernLook, ROLE_OUTFIT } from "./skitCostume";
 import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
@@ -801,7 +801,7 @@ function Stage({ set, sceneKey, hero, npc, mood, act, lowDetail }: SkitStage3DPr
   const heroLook = useMemo(() => (outfit ? outfit.look(shown.hero.look) : shown.hero.look), [outfit, shown.hero.look]);
   const npcLook = useMemo(() => {
     const base = resolveLook(shown.npc.seed, undefined, { gender: shown.npc.g });
-    return joseon ? base : npcModernLook(base, shown.npc.seed);
+    return joseon ? npcJoseonLook(base, shown.npc.seed) : npcModernLook(base, shown.npc.seed);
   }, [shown.npc.seed, shown.npc.g, joseon]);
   const npcWear = useMemo(() => (joseon ? npcJoseonWear(shown.npc.g, shown.npc.seed) : {}), [joseon, shown.npc.g, shown.npc.seed]);
   const heroG = heroLook.gender;

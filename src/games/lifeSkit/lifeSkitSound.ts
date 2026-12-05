@@ -1,6 +1,7 @@
 import { defineSuite, fx, type SfxRecipe, type SuiteConfig } from "@/lib/audio/proceduralSuite";
 import type { SoundCue } from "@/lib/audio/useProceduralSuite";
 import type { GameState } from "./engine";
+import { isTrait } from "./data";
 
 /**
  * 인생 상황극 "Curtain Up Shuffle" (규칙서 §11) — 공개 방송 콩트 무대의 하우스 밴드 느낌으로
@@ -80,7 +81,7 @@ export function lifeSkitCues(viewer: number) {
         const sum = log.fx.reduce((a, b) => a + b, 0);
         if (sum >= 2) cues.push("good");
         else if (sum <= -1) cues.push("bad");
-        if (log.gained.length) cues.push("trait");
+        if (log.gained.some(isTrait)) cues.push("trait");
         if (log.echoes.length) cues.push("echo");
       }
       return cues;

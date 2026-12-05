@@ -46,16 +46,6 @@ function Tube({ top, bottom, rTop, rBottom, c, sx = 1.12, sz = 0.92, r, fold = f
   );
 }
 
-/** 팔에 끼우는 소매 (T자세에서 팔이 ±x로 뻗음: 왼팔 +x) */
-function Sleeve({ side, len, r0, r1, c, from = 0 }: { side: 1 | -1; len: number; r0: number; r1: number; c: string; from?: number }) {
-  return (
-    <mesh position={[side * (from + len / 2), 0, 0]} rotation-z={(side * Math.PI) / 2} castShadow>
-      <cylinderGeometry args={[r1, r0, len, 18, 1, true]} />
-      <meshStandardMaterial color={c} roughness={0.9} side={2} />
-    </mesh>
-  );
-}
-
 function Belt({ y, r, c, sx = 1.12, sz = 0.92, w = 0.04 }: { y: number; r: number; c: string; sx?: number; sz?: number; w?: number }) {
   return (
     <mesh position={[0, y, 0]} scale={[sx, 1, sz]}>
@@ -67,68 +57,62 @@ function Belt({ y, r, c, sx = 1.12, sz = 0.92, w = 0.04 }: { y: number; r: numbe
 
 /* ───────────── 조선 ───────────── */
 
-/** 남자 겉옷: 몸통(spine) + 아랫자락(hips) + 소매 */
-function robe(o: { body: string; trim?: string; belt: string; long: number; sleeve: number; badge?: string; beltR?: number; gold?: boolean }): Partial<Record<VRMHumanBoneName, ReactNode>> {
+/**
+ * 조선 옷차림 — 몸통에 원통을 덧씌우면 모델 옷이 비치고 상자처럼 보여서, 윗몸은 모델 자기 옷(긴소매
+ * 재킷/원피스)을 배역 색으로 물들이고(`joseonLook`) 허리 아래 자락만 몸에 붙게 한 겹 더한다.
+ * 신분은 소품으로 읽히게: 임금은 금빛 보(흉배)와 옥대, 양반은 붉은 세조대, 노비는 새끼줄 띠.
+ */
+export function joseonLook(l: PersonLook, color: string): PersonLook {
+  return l.gender === "f"
+    ? { ...l, model: "vroid-e", hairFrom: "vroid-shino", hairDye: true, hair: "#17110e", outfitDye: true, coat: color, outfitFrom: undefined, shoesFrom: undefined }
+    : { ...l, model: "vroid-hair-m", hairFrom: undefined, hairDye: true, hair: "#14100e", outfitDye: true, coat: color, outfitFrom: undefined, shoesFrom: undefined, glasses: false };
+}
+
+/** 남자: 허리띠 + 무릎 아래까지 내려오는 자락 (+ 가슴 보) */
+function robe(o: { body: string; belt: string; long: number; badge?: string; gold?: boolean; beltW?: number }): Partial<Record<VRMHumanBoneName, ReactNode>> {
   return {
-    spine: (
-      <group>
-        <Tube top={0.42} bottom={-0.02} rTop={0.165} rBottom={0.155} c={o.body} />
-        {o.trim && (
-          // 깃 (V자 동정)
-          <mesh position={[0, 0.36, 0.145]} rotation-z={Math.PI / 4}>
-            <boxGeometry args={[0.11, 0.11, 0.01]} />
-            <meshStandardMaterial color={o.trim} roughness={0.7} />
-          </mesh>
-        )}
-        {o.badge && (
-          // 흉배 / 보
-          <mesh position={[0, 0.24, 0.158]}>
-            <circleGeometry args={[0.07, 24]} />
-            <meshStandardMaterial color={o.badge} roughness={0.35} metalness={o.gold ? 0.6 : 0} emissive={o.gold ? "#7a5200" : "#000"} emissiveIntensity={o.gold ? 0.4 : 0} />
-          </mesh>
-        )}
-      </group>
-    ),
+    ...(o.badge
+      ? {
+          chest: (
+            // 흉배 / 보 — 가슴에 붙은 둥근 금빛 수
+            <group position={[0, 0.07, 0.118]} rotation-x={-0.12}>
+              <mesh>
+                <circleGeometry args={[0.062, 28]} />
+                <meshStandardMaterial color={o.badge} roughness={0.35} metalness={o.gold ? 0.6 : 0} emissive={o.gold ? "#7a5200" : "#000"} emissiveIntensity={o.gold ? 0.4 : 0} />
+              </mesh>
+              <mesh position={[0, 0, 0.002]}>
+                <ringGeometry args={[0.03, 0.04, 28]} />
+                <meshStandardMaterial color="#8a1a14" roughness={0.5} />
+              </mesh>
+            </group>
+          ),
+        }
+      : {}),
     hips: (
       <group>
-        <Tube top={0.06} bottom={-o.long} rTop={0.165} rBottom={0.16 + o.long * 0.16} c={o.body} fold />
-        <Belt y={0.04} r={o.beltR ?? 0.168} c={o.belt} w={0.05} />
+        <Tube top={0.03} bottom={-o.long} rTop={0.13} rBottom={0.13 + o.long * 0.17} c={o.body} sx={1.18} sz={0.95} fold />
+        <Belt y={-0.13} r={0.162} c={o.belt} sx={1.18} sz={0.98} w={o.beltW ?? 0.04} />
       </group>
     ),
-    leftUpperArm: <Sleeve side={1} len={0.28} r0={0.055} r1={0.06 + o.sleeve * 0.3} c={o.body} />,
-    rightUpperArm: <Sleeve side={-1} len={0.28} r0={0.055} r1={0.06 + o.sleeve * 0.3} c={o.body} />,
-    leftLowerArm: <Sleeve side={1} len={0.2} r0={0.06 + o.sleeve * 0.3} r1={0.06 + o.sleeve} c={o.body} />,
-    rightLowerArm: <Sleeve side={-1} len={0.2} r0={0.06 + o.sleeve * 0.3} r1={0.06 + o.sleeve} c={o.body} />,
   };
 }
 
-/** 여자: 짧은 저고리 + 가슴께부터 땅까지 퍼지는 치마 */
-function hanbok(o: { jeogori: string; chima: string; goreum: string; sleeve?: string }): Partial<Record<VRMHumanBoneName, ReactNode>> {
+/** 여자: 물들인 원피스 위에 고름, 무릎 아래로 땅까지 퍼지는 치맛자락 */
+function hanbok(o: { chima: string; goreum: string }): Partial<Record<VRMHumanBoneName, ReactNode>> {
   return {
     chest: (
-      <group>
-        <Tube top={0.28} bottom={0.08} rTop={0.16} rBottom={0.165} c={o.jeogori} />
-        {/* 고름 */}
-        <mesh position={[0.035, 0.12, 0.16]} rotation-z={0.15}>
-          <boxGeometry args={[0.03, 0.17, 0.008]} />
+      <group position={[0, 0.05, 0.11]}>
+        <mesh position={[0.03, 0, 0]} rotation-z={0.15}>
+          <boxGeometry args={[0.028, 0.15, 0.006]} />
           <meshStandardMaterial color={o.goreum} roughness={0.5} />
         </mesh>
-        <mesh position={[-0.005, 0.12, 0.162]} rotation-z={-0.1}>
-          <boxGeometry args={[0.026, 0.13, 0.008]} />
+        <mesh position={[0, 0.005, 0.003]} rotation-z={-0.1}>
+          <boxGeometry args={[0.024, 0.12, 0.006]} />
           <meshStandardMaterial color={o.goreum} roughness={0.5} />
         </mesh>
       </group>
     ),
-    hips: (
-      <group>
-        <Tube top={0.34} bottom={0.0} rTop={0.165} rBottom={0.2} c={o.chima} r={0.75} />
-        <Tube top={0.0} bottom={-0.9} rTop={0.2} rBottom={0.36} c={o.chima} r={0.75} fold />
-      </group>
-    ),
-    leftUpperArm: <Sleeve side={1} len={0.28} r0={0.055} r1={0.058} c={o.sleeve ?? o.jeogori} />,
-    rightUpperArm: <Sleeve side={-1} len={0.28} r0={0.055} r1={0.058} c={o.sleeve ?? o.jeogori} />,
-    leftLowerArm: <Sleeve side={1} len={0.2} r0={0.052} r1={0.05} c={o.sleeve ?? o.jeogori} />,
-    rightLowerArm: <Sleeve side={-1} len={0.2} r0={0.052} r1={0.05} c={o.sleeve ?? o.jeogori} />,
+    hips: <Tube top={0.02} bottom={-0.86} rTop={0.135} rBottom={0.3} c={o.chima} sx={1.15} sz={1} r={0.75} fold />,
   };
 }
 
@@ -230,21 +214,21 @@ const KEEP_FACE: Partial<PersonLook> = { mark: "none", glow: false };
 export const ROLE_OUTFIT: Record<string, Outfit> = {
   nobi: {
     // 볕에 그을린 피부, 화장기 없음, 주근깨. 삼베 바지저고리.
-    look: (l) => ({ ...l, ...KEEP_FACE, skin: l.gender === "f" ? "#d7a57f" : "#c8936b", mark: "freckles", blush: undefined, shadow: undefined, liner: "none", lip: "#b98478", lipStyle: "blur", hat: "none" }),
+    look: (l) => ({ ...joseonLook(l, l.gender === "f" ? "#d9ccb0" : "#cdbf9f"), ...KEEP_FACE, skin: l.gender === "f" ? "#d7a57f" : "#c8936b", mark: "freckles", blush: undefined, shadow: undefined, liner: "none", lip: "#b98478", lipStyle: "blur", hat: "none" }),
     wear: (g) =>
       g === "f"
-        ? hanbok({ jeogori: "#d9ccb0", chima: "#a99c82", goreum: "#8a7c62" })
-        : robe({ body: "#cdbf9f", belt: "#6b5236", long: 0.28, sleeve: 0.01, trim: "#e9e0cc", beltR: 0.17 }),
+        ? hanbok({ chima: "#a99c82", goreum: "#8a7c62" })
+        : robe({ body: "#cdbf9f", belt: "#6b5236", long: 0.22, beltW: 0.03 }),
   },
   yangban: {
     // 단정한 선비 — 옥색 도포, 세조대. 여자는 쪽빛 치마 + 연노랑 저고리 + 자주 고름.
-    look: (l) => ({ ...l, ...KEEP_FACE, blush: l.gender === "f" ? "#f0a6a6" : undefined, blushStyle: "side", shadow: l.gender === "f" ? "#c9a58e" : undefined, shadowStyle: "soft", lip: l.gender === "f" ? "#c9485b" : "#b87d74", lipStyle: "blur", hat: "none" }),
-    wear: (g) => (g === "f" ? hanbok({ jeogori: "#f6e7b0", chima: "#2f4f8f", goreum: "#7a1f4a" }) : robe({ body: "#d7ebe6", belt: "#c0392b", long: 0.72, sleeve: 0.06, trim: "#ffffff" })),
+    look: (l) => ({ ...joseonLook(l, l.gender === "f" ? "#f6e7b0" : "#d7ebe6"), ...KEEP_FACE, blush: l.gender === "f" ? "#f0a6a6" : undefined, blushStyle: "side", shadow: l.gender === "f" ? "#c9a58e" : undefined, shadowStyle: "soft", lip: l.gender === "f" ? "#c9485b" : "#b87d74", lipStyle: "blur", hat: "none" }),
+    wear: (g) => (g === "f" ? hanbok({ chima: "#2f4f8f", goreum: "#7a1f4a" }) : robe({ body: "#d7ebe6", belt: "#c0392b", long: 0.78, beltW: 0.025 })),
   },
   king: {
     // 곤룡포 — 붉은 비단, 금빛 보, 옥대. 위엄 있는 화장(또렷한 눈썹 대신 진한 섀도 살짝).
-    look: (l) => ({ ...l, ...KEEP_FACE, blush: undefined, shadow: "#7a5a4a", shadowStyle: "soft", liner: "none", lip: "#9e4b44", lipStyle: "blur", glow: true, hat: "none" }),
-    wear: () => robe({ body: "#b3261f", belt: "#1b1b22", long: 0.74, sleeve: 0.05, badge: "#e2b33c", gold: true, beltR: 0.19 }),
+    look: (l) => ({ ...joseonLook(l, "#b3261f"), ...KEEP_FACE, blush: undefined, shadow: "#7a5a4a", shadowStyle: "soft", liner: "none", lip: "#9e4b44", lipStyle: "blur", glow: true, hat: "none" }),
+    wear: () => robe({ body: "#b3261f", belt: "#1b1b22", long: 0.8, badge: "#e2b33c", gold: true, beltW: 0.05 }),
   },
   chaebol: {
     // 맞춤 정장, 버건디 타이 + 금 타이핀. 피부는 윤광, 정돈된 화장.
@@ -301,18 +285,20 @@ export const ROLE_OUTFIT: Record<string, Outfit> = {
   },
 };
 
-/** 조선 단역(마님·도련님·대감·사또…) — 남자는 도포, 여자는 치마저고리. 시드로 색만 바꾼다. */
+const NPC_HANBOK = [
+  { jeogori: "#f3d9e4", chima: "#8a1f3d", goreum: "#5a1029" },
+  { jeogori: "#e8f0d6", chima: "#4a2f6b", goreum: "#c0392b" },
+  { jeogori: "#fbf3e1", chima: "#1f5f5a", goreum: "#7a1f4a" },
+];
+const NPC_DOPO = (["#e7e3d8", "#c9d6e3", "#d8cfe6"] as const).map((body, i) => ({ body, belt: ["#2b4a7a", "#7a1f2b", "#3a3a3a"][i] }));
+
+/** 조선 단역(마님·도련님·대감·사또…) — 여자는 저고리 색으로 물들인 원피스 + 치맛자락, 남자는 도포. 시드로 색만 바꾼다. */
+export function npcJoseonLook(l: PersonLook, seed: number): PersonLook {
+  return joseonLook(l, l.gender === "f" ? NPC_HANBOK[seed % 3].jeogori : NPC_DOPO[seed % 3].body);
+}
 export function npcJoseonWear(g: "f" | "m", seed: number): Partial<Record<VRMHumanBoneName, ReactNode>> {
-  if (g === "f") {
-    const set = [
-      { jeogori: "#f3d9e4", chima: "#8a1f3d", goreum: "#5a1029" },
-      { jeogori: "#e8f0d6", chima: "#4a2f6b", goreum: "#c0392b" },
-      { jeogori: "#fbf3e1", chima: "#1f5f5a", goreum: "#7a1f4a" },
-    ][seed % 3];
-    return hanbok(set);
-  }
-  const body = ["#e7e3d8", "#c9d6e3", "#d8cfe6"][seed % 3];
-  return robe({ body, belt: ["#2b4a7a", "#7a1f2b", "#3a3a3a"][seed % 3], long: 0.7, sleeve: 0.06, trim: "#ffffff" });
+  if (g === "f") return hanbok(NPC_HANBOK[seed % 3]);
+  return robe({ ...NPC_DOPO[seed % 3], long: 0.78, beltW: 0.025 });
 }
 
 /** 현대 단역 — 같은 세트 분위기에 맞춰 단정하게 (남: 재킷, 여: 원피스) */

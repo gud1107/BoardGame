@@ -1,5 +1,5 @@
 import { tallyAdd, tallyOf, type StatTally } from "@/games/shared/statTally";
-import { ROLES, ROLE_BY_ID, SCENE_COUNT, type ChoiceDef, type EndingDef, type Fx, type RoleDef, type SceneDef } from "./data";
+import { isTrait, ROLES, ROLE_BY_ID, SCENE_COUNT, type ChoiceDef, type EndingDef, type Fx, type RoleDef, type SceneDef } from "./data";
 
 /**
  * 인생 상황극 — 1~8명이 각자 배역(조선 노비·양반·임금, 재벌 3세·흙수저·회사원·자수성가 CEO,
@@ -247,7 +247,8 @@ function toReveal(state: GameState, autoSeats: ReadonlySet<Seat>): GameState {
     tally = tallyAdd(tally, s, "scenes");
     if (def.fast) tally = tallyAdd(tally, s, "fastPicks");
     if (log.swapped) tally = tallyAdd(tally, s, "swaps");
-    if (log.gained.length) tally = tallyAdd(tally, s, "traits", log.gained.length);
+    const traits = log.gained.filter(isTrait).length;
+    if (traits) tally = tallyAdd(tally, s, "traits", traits);
     if (log.echoes.length) tally = tallyAdd(tally, s, "echoes", log.echoes.length);
     return { ...next, ready: false, clapTo: null };
   });

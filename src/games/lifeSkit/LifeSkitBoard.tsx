@@ -7,7 +7,7 @@ import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { speakLineAs } from "@/lib/audio/characterVoice";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { resolveLook } from "@/lib/character/avatar";
-import { ROLES, ROLE_BY_ID, ROLE_CAST, SCENE_COUNT, STATS, TRAITS, type Fx, type RoleDef, type SetId } from "./data";
+import { isTrait, ROLES, ROLE_BY_ID, ROLE_CAST, SCENE_COUNT, sceneView, STATS, TRAITS, type Fx, type RoleDef, type SetId } from "./data";
 import {
   choicesFor,
   clapsOf,
@@ -132,7 +132,9 @@ function StatBars({ stats, delta }: { stats: Fx; delta?: Fx }) {
   );
 }
 
-function TraitChips({ tags, fresh = [] }: { tags: readonly string[]; fresh?: readonly string[] }) {
+function TraitChips({ tags: all, fresh = [] }: { tags: readonly string[]; fresh?: readonly string[] }) {
+  // "@…"는 성격이 아니라 사연 표식 — 칩으로 보이지 않는다
+  const tags = all.filter(isTrait);
   if (tags.length === 0) return <span className={`text-[11px] ${SUB}`}>아직 굳은 성격이 없어요</span>;
   return (
     <span className="inline-flex flex-wrap gap-1">
@@ -163,28 +165,40 @@ function ResultCard({ role, scene, log, compact = false }: { role: RoleDef; scen
         {def.fast && <span title="지름길">⚡ </span>}
         {src.label}
         {log.auto && <span className="ml-1.5 rounded bg-white/10 px-1 text-[10px] font-normal text-white/60 light:bg-slate-200 light:text-slate-500">시간 초과 · 대신 고름</span>}
-        {log.swapped && <span className="ml-1.5 rounded bg-fuchsia-500/20 px-1 text-[10px] font-bold text-fuchsia-200 light:text-fuchsia-700">성격이 바꾼 선택지</span>}
+        {log.swapped && <span className="ml-1.5 rounded bg-fuchsia-500/20 px-1 text-[10px] font-bold text-fuchsia-200 light:text-fuchsia-700">지난 선택이 바꾼 선택지</span>}
       </p>
       <p className={`${compact ? "text-xs" : "text-sm"} leading-relaxed text-white/80 light:text-slate-700`}>{src.result}</p>
       {log.echoes.map((i) => {
         const e = sc.echoes?.[i];
         return e ? (
           <p key={i} className="rounded-lg border border-violet-400/30 bg-violet-500/10 px-2 py-1 text-xs leading-relaxed text-violet-100 light:text-violet-800">
-            🦋 <b>나비효과</b> ({TRAITS[e.tag]?.emoji} {TRAITS[e.tag]?.name}) — {e.text}
+            🦋 <b>나비효과</b> ({TRAITS[e.tag] ? `${TRAITS[e.tag].emoji} ${TRAITS[e.tag].name}` : "📖 지난 선택"}) — {e.text}
           </p>
         ) : null;
       })}
       <div className="flex flex-wrap items-center gap-1.5">
         <FxChips fx={log.fx} size={compact ? "sm" : "md"} />
-        {log.gained.map((t) => (
+        {log.gained.filter(isTrait).map((t) => (
           <span key={t} className="rounded-full border border-fuchsia-300/60 bg-fuchsia-500/20 px-2 py-0.5 text-[11px] font-bold text-fuchsia-100 light:text-fuchsia-800" title={TRAITS[t]?.desc}>
             {TRAITS[t]?.emoji} {TRAITS[t]?.name} 획득
           </span>
         ))}
       </div>
-      {!compact && log.gained.map((t) => <p key={t} className={`text-[11px] ${SUB}`}>{TRAITS[t]?.emoji} {TRAITS[t]?.desc} — 뒤 장면의 선택지와 결과가 달라질 수 있어요.</p>)}
+      {!compact && log.gained.filter(isTrait).map((t) => <p key={t} className={`text-[11px] ${SUB}`}>{TRAITS[t]?.emoji} {TRAITS[t]?.desc} — 뒤 장면의 선택지와 결과가 달라질 수 있어요.</p>)}
     </div>
   );
+}
+
+/** 이 장면에 들어올 때 갖고 있던 태그 — 공개 단계에 방금 얻은 사연으로 첫머리가 바뀌지 않게 */
+function tagsBefore(seat: { tags: readonly string[]; log: readonly { gained: readonly string[] }[] }, scene: number): readonly string[] {
+  const later = new Set(seat.log.slice(scene).flatMap((l) => l.gained));
+  return later.size ? seat.tags.filter((t) => !later.has(t)) : seat.tags;
+}
+
+function npcSeedOf(role: string, name: string): number {
+  let h = 7;
+  for (const ch of role + name) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+  return (h % 97) + 1;
 }
 
 export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, connectedSeats, phaseStart, nowMs, onAction, onGameEnd }: Props) {
@@ -207,6 +221,7 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
   const sceneIdx = Math.min(state.scene, SCENE_COUNT - 1);
   const sc = role?.scenes[sceneIdx] ?? null;
   const log = seat.log[sceneIdx];
+  const view = sc ? sceneView(sc, tagsBefore(seat, sceneIdx)) : null;
   // 주인공은 플레이어 프로필 캐릭터가 아니라 배역 그 사람(성별 포함) — 같은 배역은 늘 같은 얼굴
   const cast = role ? ROLE_CAST[role.id] : undefined;
   const heroSeedLook = role ? ROLES.indexOf(role) * 2 + (cast?.g === "f" ? 0 : 1) + 60 : focus;
@@ -227,15 +242,16 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
     state.phase === "choose" ? (state.seats[focus].pending === null ? "think" : "wait") : state.phase === "reveal" ? moodOf(log) : ending ? (ending.bonus >= 14 ? "cheer" : ending.bonus <= 4 ? "bad" : "plain") : "plain";
 
   // 공개 단계: 무대 위 배우가 고른 선택지를 그대로 연기한다
-  const npcSeed = (sceneIdx * 13 + focus * 5 + 40) % 97;
+  // 같은 이름의 상대역(꽃분이·먹쇠·윤 비서…)은 장면이 바뀌어도 같은 얼굴
+  const npcSeed = view && role ? npcSeedOf(role.id, view.npc.name) : 40;
   const pickedLabel = state.phase === "reveal" && log && sc ? (log.swapped && sc.choices[log.choice].swap ? sc.choices[log.choice].swap!.label : sc.choices[log.choice].label) : null;
   const actKey = `${state.seed}:${sceneIdx}:${focus}`;
   const act = useMemo(() => (pickedLabel ? { action: actionOf(pickedLabel), key: actKey } : null), [pickedLabel, actKey]);
 
   // 목소리: 장면이 열리면 상대역이, 공개되면 주인공(배역 성별·목소리)이 또박또박 — 말하는 동안 음악은 낮춘다
   const spoken = useRef("");
-  const npcLine = state.phase === "choose" && sc ? sc.line : null;
-  const npcG = sc?.npc.g ?? "f";
+  const npcLine = state.phase === "choose" && view ? view.line : null;
+  const npcG = view?.npc.g ?? "f";
   useEffect(() => {
     const key = npcLine ? `npc:${actKey}` : pickedLabel ? `hero:${actKey}` : "";
     if (!key || spoken.current === key) return;
@@ -332,7 +348,7 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
   /* ───────── 무대 (장면·공개·엔딩 공용) ───────── */
   const set = sc?.set ?? "stage";
   const meta = SET_META[set];
-  const bubble = state.phase === "ended" ? null : sc;
+  const bubble = state.phase === "ended" ? null : view;
   const stageOverlay = (
     <>
       <div className="pointer-events-none absolute top-2 left-2 flex max-w-[70%] flex-col items-start gap-1">
@@ -349,7 +365,7 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
           <p className="text-xs leading-snug font-bold sm:text-sm">“{bubble.line}”</p>
         </div>
       )}
-      {state.phase === "choose" && sc && <p className="pointer-events-none absolute inset-x-2 bottom-2 rounded-lg bg-black/70 px-3 py-1.5 text-center text-xs leading-snug text-white sm:text-sm">{sc.text}</p>}
+      {state.phase === "choose" && view && <p className="pointer-events-none absolute inset-x-2 bottom-2 rounded-lg bg-black/70 px-3 py-1.5 text-center text-xs leading-snug text-white sm:text-sm">{view.text}</p>}
       {state.phase === "reveal" && log && sc && (
         <p className="pointer-events-none absolute inset-x-2 bottom-2 rounded-lg bg-black/75 px-3 py-1.5 text-center text-xs leading-snug text-white sm:text-sm">
           {(log.swapped && sc.choices[log.choice].swap ? sc.choices[log.choice].swap! : sc.choices[log.choice]).result}
@@ -366,14 +382,14 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
   const stage =
     board.view === "3d" && role ? (
       <Frame3D>
-        <SkitStage3D set={set} sceneKey={stageKey} hero={{ look: heroLook, seed: focus * 7 + 3, costume: role.costume, role: role.id }} npc={{ g: sc?.npc.g ?? "f", seed: npcSeed, joseon: role.era === "joseon" }} mood={mood} act={act} lowDetail={lowDetail} />
+        <SkitStage3D set={set} sceneKey={stageKey} hero={{ look: heroLook, seed: focus * 7 + 3, costume: role.costume, role: role.id }} npc={{ g: view?.npc.g ?? "f", seed: npcSeed, joseon: role.era === "joseon" }} mood={mood} act={act} lowDetail={lowDetail} />
         {stageOverlay}
       </Frame3D>
     ) : (
       <div className="relative flex h-[230px] w-full items-center justify-center gap-8 overflow-hidden rounded-2xl border border-black/50 sm:h-[300px]" style={{ background: `linear-gradient(160deg, ${meta.from}, ${meta.to})` }}>
         <span className="text-6xl drop-shadow-lg sm:text-7xl">{role?.emoji}</span>
         <span className="text-4xl opacity-80">{meta.emoji}</span>
-        <span className="text-6xl drop-shadow-lg sm:text-7xl">{state.phase === "ended" ? ending?.emoji : sc?.npc.g === "f" ? "👩" : "👨"}</span>
+        <span className="text-6xl drop-shadow-lg sm:text-7xl">{state.phase === "ended" ? ending?.emoji : view?.npc.g === "f" ? "👩" : "👨"}</span>
         {stageOverlay}
       </div>
     );
@@ -424,7 +440,7 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
                   {c.fast && <span className="rounded-full bg-yellow-400/25 px-1.5 py-px font-black text-yellow-200 light:text-yellow-700">⚡ 지름길</span>}
                   {c.swappedBy && (
                     <span className="rounded-full bg-fuchsia-500/25 px-1.5 py-px font-bold text-fuchsia-100 light:text-fuchsia-700" title="내 성격 때문에 선택지가 바뀌었어요">
-                      {TRAITS[c.swappedBy]?.emoji} {TRAITS[c.swappedBy]?.name} 때문에 바뀜
+                      {TRAITS[c.swappedBy] ? `${TRAITS[c.swappedBy].emoji} ${TRAITS[c.swappedBy].name} 때문에 바뀜` : "📖 지난 선택 때문에 바뀜"}
                     </span>
                   )}
                   {c.hint.length > 0 ? (
@@ -494,7 +510,10 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
                       {l.claps.length > 0 && <span className="ml-auto shrink-0 rounded-full bg-amber-400/25 px-2 py-0.5 text-amber-100 light:text-amber-700">👏 {l.claps.length}</span>}
                     </div>
                     <p className={`text-[11px] leading-snug ${SUB}`}>
-                      {r.scenes[state.scene].npc.name}: “{r.scenes[state.scene].line}”
+                      {(() => {
+                        const v = sceneView(r.scenes[state.scene], tagsBefore(state.seats[s], state.scene));
+                        return `${v.npc.name}: “${v.line}”`;
+                      })()}
                     </p>
                     <ResultCard role={r} scene={state.scene} log={l} compact />
                     <div className="mt-auto flex gap-1.5">

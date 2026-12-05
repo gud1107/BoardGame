@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ROLES, ROLE_BY_ID, SCENE_COUNT, STATS, TRAITS } from "./data";
+import { isTrait, ROLES, ROLE_BY_ID, SCENE_COUNT, STATS, TRAITS } from "./data";
 import { chooseBotAction } from "./bot";
 import { applyAction, choicesFor, computeRankings, endingFor, pendingSeats, resolveChoice, scoreOf, seatDetails, startGame, winnerSeats, STAT_MAX, type EngineAction, type GameState } from "./engine";
 
@@ -41,15 +41,16 @@ describe("인생 상황극 대본", () => {
     }
   });
 
-  it("성격·나비효과·바뀌는 선택지가 모두 정의된 성격을 가리키고, 실제로 얻을 수 있다", () => {
+  it("성격·사연·나비효과·바뀌는 선택지·바뀌는 첫머리가 모두 정의된 성격을 가리키고, 실제로 얻을 수 있다", () => {
     for (const r of ROLES) {
       r.scenes.forEach((sc, i) => {
         const earlier = new Set(r.scenes.slice(0, i).flatMap((s) => s.choices.flatMap((c) => [...(c.tags ?? []), ...(c.swap?.tags ?? [])])));
         for (const c of sc.choices) {
-          for (const t of [...(c.tags ?? []), ...(c.swap?.tags ?? [])]) expect(TRAITS[t], `${r.id} ${t}`).toBeDefined();
+          for (const t of [...(c.tags ?? []), ...(c.swap?.tags ?? [])]) if (isTrait(t)) expect(TRAITS[t], `${r.id} ${t}`).toBeDefined();
           if (c.swap) expect(earlier.has(c.swap.tag), `${r.id} ${sc.title} swap ${c.swap.tag}`).toBe(true);
         }
         for (const e of sc.echoes ?? []) expect(earlier.has(e.tag), `${r.id} ${sc.title} echo ${e.tag}`).toBe(true);
+        for (const a of sc.alts ?? []) expect(earlier.has(a.tag), `${r.id} ${sc.title} alt ${a.tag}`).toBe(true);
       });
     }
   });
@@ -94,7 +95,7 @@ describe("인생 상황극 엔진", () => {
     s = applyAction(s, { type: "CHOOSE", seat: 1, scene: 0, choice: 0 });
     expect(s.phase).toBe("reveal");
     expect(s.seats[0].tags).toContain("greedy");
-    expect(s.seats[0].log[0].gained).toEqual(["greedy"]);
+    expect(s.seats[0].log[0].gained.filter(isTrait)).toEqual(["greedy"]);
     s = applyAction(s, { type: "CLAP", seat: 1, scene: 0, to: 0 });
     expect(s.seats[0].log[0].claps).toEqual([1]);
     expect(applyAction(s, { type: "CLAP", seat: 1, scene: 0, to: 0 })).toBe(s);
