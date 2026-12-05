@@ -9,6 +9,7 @@ import { OutdoorPlaza } from "@/games/shared/three/environments";
 import ScreenSprite from "@/games/shared/three/ScreenSprite";
 import { labelTexture, paintedTexture, simpleBackTexture, simpleCardTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
+import { fpvFov } from "@/games/shared/three/tableFraming";
 
 /**
  * 5 오이 3D — 해 질 녘 텃밭 옆 나무 테이블. 각자 손패는 뒷면 부채꼴(장수만),
@@ -139,7 +140,7 @@ function MyHand3D({ hand, playable, onPlay }: NonNullable<CucumberTable3DProps["
   const sorted = [...hand].sort((x, y) => x.value - y.value);
   const n = sorted.length;
   // same fov rule as FirstPersonCamera's fpv; 0.85 = VrmPerson's held-group scale
-  const halfTan = Math.tan(((aspect < 1 ? 80 : 68) * Math.PI) / 360) * aspect;
+  const halfTan = Math.tan((fpvFov(aspect) * Math.PI) / 360) * aspect;
   const budget = (2 * FAN_DIST * halfTan * 0.68) / 0.85;
   const w = Math.min(0.24, Math.max(0.11, budget / (1 + UNCOVERED * (n - 1))));
   const h = w * 1.45;

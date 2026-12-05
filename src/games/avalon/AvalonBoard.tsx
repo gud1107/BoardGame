@@ -3,7 +3,7 @@
 import { type CSSProperties, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePortrait } from "@/games/shared/portrait/usePortrait";
-import { preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import RulebookModal from "./RulebookModal";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -383,7 +383,7 @@ export default function AvalonBoard({
 
         {/* 3D 원탁 — 공개 정보만(투표는 전원 투표 후, 원정 카드는 장수만). 리더는 사람을 눌러 원정대를 고른다. */}
         {boardView === "3d" && state.phase !== "gameOver" && (
-          <div className="relative z-10 h-[340px] w-full overflow-hidden rounded-2xl border border-black/50 sm:h-[440px]">
+          <div className={`relative z-10 w-full overflow-hidden rounded-2xl border border-black/50 ${FRAME_3D_H}`}>
             <AvalonTable3D
               playerCount={state.playerCount}
               viewerSeat={viewerSeat}

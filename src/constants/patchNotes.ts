@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.252.0",
+    releaseDate: "2026-12-05",
+    title: "🎥 테이블 게임 3D — 캐릭터와 카드가 더 가깝고 크게",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🎥 3D 테이블 게임 29개의 테이블 시점이 화면 비율에 맞춰 다가가요 — 모두가 한 화면에 들어오는 선에서 가장 가깝게 · PC 전체화면·가로 화면은 약 1.5배 크게" },
+      { game: "common", type: "IMPROVE", desc: "📐 3D 테이블 화면이 화면 높이에 맞춰 커져요 (PC는 창 높이의 약 2/3, 휴대폰은 절반쯤) · 휴대폰에서 옆자리 플레이어가 화면 밖으로 잘리던 문제도 해결" },
+      { game: "coyote", type: "IMPROVE", desc: "🐺 다른 사람 이마 카드와 공개 때 테이블에 놓인 카드가 더 크게 보여요" },
+    ],
+  },
+  {
     version: "v1.251.0",
     releaseDate: "2026-12-05",
     title: "🎭 레지스탕스 쿠 — 테이블을 보는 1인칭, 한눈에 읽히는 수순, 옆에 펴 둔 능력표",

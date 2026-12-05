@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import type { ChatMessage } from "@/lib/chat/types";
 import type { MafiaSeat3D } from "./three/MafiaTable3D";
 import RulebookModal from "./RulebookModal";
@@ -352,7 +352,7 @@ export default function MafiaBoard({ state, viewerSeat, names, connectedSeats, o
         )}
 
         {boardView === "3d" ? (
-          <div className="relative z-10 h-[340px] w-full overflow-hidden rounded-2xl border border-black/50 sm:h-[440px]">
+          <div className={`relative z-10 w-full overflow-hidden rounded-2xl border border-black/50 ${FRAME_3D_H}`}>
             <MafiaTable3D
               playerCount={state.players.length}
               viewerSeat={viewerSeat}

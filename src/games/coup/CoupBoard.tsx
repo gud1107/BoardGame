@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import type { CoupBeat } from "./three/CoupTable3D";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -363,7 +363,7 @@ export default function CoupBoard({ state, viewerSeat, names, connectedSeats, on
 
       {/* 3D 궁정 — getPlayerView로 가린 정보만(남의 숨은 카드는 장수만). */}
       {boardView === "3d" && (
-        <div className="relative h-[340px] w-full overflow-hidden rounded-2xl border border-black/50 sm:h-[440px]">
+        <div className={`relative w-full overflow-hidden rounded-2xl border border-black/50 ${FRAME_3D_H}`}>
           <CoupTable3D
             playerCount={state.playerCount}
             viewerSeat={viewerSeat}

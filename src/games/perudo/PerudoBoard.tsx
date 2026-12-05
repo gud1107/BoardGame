@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
 import { callAs } from "@/lib/audio/seatVoice";
-import { preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import RulebookModal from "./RulebookModal";
 import PerudoSoundHud from "./PerudoSoundHud";
@@ -535,7 +535,7 @@ export default function PerudoBoard({
     const drafting = isMyTurn && iAmAlive;
     return (
       <div className="relative z-10 flex w-full flex-col overflow-hidden rounded-2xl border border-black/50 bg-black/40">
-        <div className={`relative w-full ${hud ? "h-[min(52svh,460px)] min-h-[300px] sm:h-[460px]" : "h-[330px] sm:h-[430px]"}`}>
+        <div className={`relative w-full ${hud ? "h-[min(52svh,460px)] min-h-[300px] sm:h-[460px]" : FRAME_3D_H}`}>
         <PerudoTable3D
           playerCount={state.playerCount}
           viewerSeat={viewerSeat}

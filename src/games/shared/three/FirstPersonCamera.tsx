@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { FIRST_PERSON_LAYER, THIRD_PERSON_LAYER } from "./VrmPerson";
+import { fitTableCamera, fpvFov } from "./tableFraming";
 
 /** Where my eyes are in `fpv` (my seated VRM's head; TableScene seats me at `seatR - FPV_SEAT_IN`). */
 export const FPV_SEAT_IN = 0.2;
@@ -21,6 +22,12 @@ const FPV_EYE_Y = 1.5;
  */
 export default function FirstPersonCamera({ seatR, tableY, overview, seats, eyeLevel = false, fpv }: { seatR: number; tableY: number; overview: boolean; seats: number; eyeLevel?: boolean; fpv?: { pitch: number } | null }) {
   const gl = useThree((s) => s.gl);
+  // table views: fitted to this canvas (closest shot that keeps every player in frame)
+  const aspectKey = useThree((s) => Math.round((s.size.width / Math.max(1, s.size.height)) * 50) / 50);
+  const shot = useMemo(
+    () => fitTableCamera({ seatR, tableY, seats, aspect: aspectKey, shot: overview ? "overview" : eyeLevel ? "eyeLevel" : "table" }),
+    [seatR, tableY, seats, aspectKey, overview, eyeLevel],
+  );
   const look = useRef(new THREE.Vector3(0, tableY, 0));
   const yaw = useRef(0);
   const yawTarget = useRef(0);
@@ -55,13 +62,14 @@ export default function FirstPersonCamera({ seatR, tableY, overview, seats, eyeL
   }, [gl, inFpv]);
   useFrame((frame) => {
     const cam = frame.camera as THREE.PerspectiveCamera;
-    const portrait = frame.size.width / frame.size.height < 1;
+    const aspect = frame.size.width / frame.size.height;
     yaw.current += (yawTarget.current - yaw.current) * 0.12;
     const up = new THREE.Vector3(0, 1, 0);
     if (fpv && !overview) {
       // inside my head: my head-less body (first-person layer) shows, the full one doesn't
       cam.layers.enable(FIRST_PERSON_LAYER);
       cam.layers.disable(THIRD_PERSON_LAYER);
+      cam.userData.lensBoost = false;
       const t = frame.clock.elapsedTime;
       pitch.current += (fpv.pitch + pitchDrag.current - pitch.current) * 0.1;
       // a breath of sway so the seat feels occupied, small enough not to swim
@@ -69,7 +77,7 @@ export default function FirstPersonCamera({ seatR, tableY, overview, seats, eyeL
       const dir = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(1, 0, 0), pitch.current - 0.3).applyAxisAngle(up, yaw.current);
       look.current.copy(cam.position).add(dir);
       cam.lookAt(look.current);
-      const fov = portrait ? 80 : 68;
+      const fov = fpvFov(aspect);
       if (Math.abs(cam.fov - fov) > 0.05) {
         cam.fov += (fov - cam.fov) * 0.1;
         cam.updateProjectionMatrix();
@@ -78,20 +86,11 @@ export default function FirstPersonCamera({ seatR, tableY, overview, seats, eyeL
     }
     cam.layers.disable(FIRST_PERSON_LAYER);
     cam.layers.enable(THIRD_PERSON_LAYER);
-    // narrow (portrait) canvases back off so the side seats stay in frame
-    // and bigger tables pull back further so my immediate neighbours aren't cut off
-    const extra = Math.max(0, 1.05 - frame.size.width / frame.size.height) * 3.4 + Math.max(0, seats - 4) * 0.45;
-    // eyeLevel: sit at the table like a player (lifelike faces need to be seen up close, not from above)
-    const pos = overview
-      ? new THREE.Vector3(0, 3.1 + seatR * 0.2 + extra * 0.6, seatR + 1.5 + extra)
-      : eyeLevel
-        ? new THREE.Vector3(0, 1.95 + extra * 0.35, seatR + 0.95 + extra * 0.75)
-        : new THREE.Vector3(0, 2.4 + extra * 0.5, seatR + 1.3 + extra);
-    cam.position.lerp(pos.applyAxisAngle(up, yaw.current * 0.2), 0.08);
-    const target = overview ? new THREE.Vector3(0, tableY + 0.2, -0.1) : eyeLevel ? new THREE.Vector3(0, tableY + 0.32, -0.35) : new THREE.Vector3(0, tableY + 0.45, -0.3);
-    look.current.lerp(target.applyAxisAngle(up, yaw.current), 0.08);
+    cam.userData.lensBoost = true;
+    cam.position.lerp(shot.position.clone().applyAxisAngle(up, yaw.current * 0.2), 0.08);
+    look.current.lerp(shot.target.clone().applyAxisAngle(up, yaw.current), 0.08);
     cam.lookAt(look.current);
-    const fov = (portrait ? 74 : frame.size.width / frame.size.height < 1.3 ? 64 : 58) - (eyeLevel && !overview ? 2 : 0);
+    const fov = shot.fov;
     if (Math.abs(cam.fov - fov) > 0.05) {
       cam.fov += (fov - cam.fov) * 0.1;
       cam.updateProjectionMatrix();

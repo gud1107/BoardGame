@@ -12,8 +12,14 @@ const tmp = new THREE.Vector3();
  */
 export function distanceBoost(obj: THREE.Object3D, camera: THREE.Camera, near = 3.2, max = 2.4): number {
   obj.getWorldPosition(tmp);
-  return Math.min(max, Math.max(1, tmp.distanceTo(camera.position) / near));
+  // the fitted table camera (FirstPersonCamera → tableFraming) may use a long lens that already
+  // magnifies far things: count distance as on the old 58° lens so tags keep their on-screen
+  // size instead of ballooning. Other games' cameras don't set the flag and are unaffected.
+  const p = camera as THREE.PerspectiveCamera;
+  const lens = p.userData?.lensBoost && p.isPerspectiveCamera ? Math.min(1, Math.tan((p.fov * Math.PI) / 360) / LENS_REF) : 1;
+  return Math.min(max, Math.max(1, (tmp.distanceTo(camera.position) * lens) / near));
 }
+const LENS_REF = Math.tan((58 * Math.PI) / 360);
 
 /**
  * Extra label scale on narrow canvases: a 360-px phone table drew bubble name tabs ~6 CSS px

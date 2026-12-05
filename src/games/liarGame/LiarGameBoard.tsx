@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import dynamic from "next/dynamic";
-import { preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
 import type { LiarSeat3D } from "./three/LiarTable3D";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
@@ -327,7 +327,7 @@ export default function LiarGameBoard({ state, viewerSeat, names, connectedSeats
 
       {/* 3D 방 — 말풍선·동작으로 같은 정보를 보여 주고, 아래 좌석 카드는 기록으로 남는다 */}
       {boardView === "3d" && (
-        <div className="relative h-[340px] w-full overflow-hidden rounded-2xl border border-white/10 sm:h-[440px] light:border-slate-200">
+        <div className={`relative w-full overflow-hidden rounded-2xl border border-white/10 light:border-slate-200 ${FRAME_3D_H}`}>
           <LiarTable3D
             seatCount={state.seatCount}
             viewerSeat={viewerSeat}

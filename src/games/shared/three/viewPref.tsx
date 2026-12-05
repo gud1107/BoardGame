@@ -125,10 +125,21 @@ export function ViewToggle({ board }: { board: ReturnType<typeof useBoardView> }
   );
 }
 
+/**
+ * Height of a table-game 3D frame, sized by the screen instead of a fixed 330–460px
+ * box (2026-12-05: "캐릭터가 너무 멀리 보여요"): about half a phone's height, about
+ * two-thirds of a desktop window. In page fullscreen it starts from the old size and
+ * GameFullscreen's watchFrameGrowth stretches it to exactly the free space left
+ * (a viewport-relative height there could push the controls below the fold).
+ */
+export const FRAME_3D_H = "h-[clamp(340px,54svh,480px)] sm:h-[clamp(320px,68svh,700px)] [html[data-game-full]_&]:h-[440px]";
+/** Taller variant for boards that put more on the table. */
+export const FRAME_3D_TALL_H = "h-[clamp(380px,58svh,520px)] sm:h-[clamp(360px,72svh,740px)] [html[data-game-full]_&]:h-[500px]";
+
 /** The framed canvas box every 3D board sits in, with a hint pill at the bottom. */
 export function Frame3D({ children, hint, tall = false }: { children: ReactNode; hint?: string; tall?: boolean }) {
   return (
-    <div className={`relative z-10 w-full overflow-hidden rounded-2xl border border-black/50 ${tall ? "h-[380px] sm:h-[500px]" : "h-[330px] sm:h-[440px]"}`}>
+    <div className={`relative z-10 w-full overflow-hidden rounded-2xl border border-black/50 ${tall ? FRAME_3D_TALL_H : FRAME_3D_H}`}>
       {children}
       {hint && (
         <span className="pointer-events-none absolute bottom-2 left-1/2 max-w-[92%] -translate-x-1/2 truncate rounded-full bg-black/55 px-3 py-1 text-[11px] whitespace-nowrap text-white/75">

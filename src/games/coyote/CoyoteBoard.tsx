@@ -3,7 +3,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
-import { preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import type { CoyoteSeat3D } from "./three/CoyoteTable3D";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
@@ -633,7 +633,7 @@ export default function CoyoteBoard({ state, viewerSeat, names, connectedSeats, 
 
       {/* Round table: every seat's forehead card placed around an ellipse, viewer at the bottom. Widens for 7-8 players (see `compact`) so seatPosition's slightly larger radius has more physical room to spread cards apart. */}
       {boardView === "3d" ? (
-        <div className="relative z-10 h-[360px] w-full overflow-hidden rounded-2xl border border-black/50 sm:h-[460px]">
+        <div className={`relative z-10 w-full overflow-hidden rounded-2xl border border-black/50 ${FRAME_3D_H}`}>
           <CoyoteTable3D
             playerCount={state.playerCount}
             viewerSeat={viewerSeat}
