@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.249.0",
+    releaseDate: "2026-12-05",
+    title: "🥁 박자 난장판 명곡 6곡 + 키 설정 어디서나",
+    changes: [
+      { game: "beat-mayhem", type: "FEAT", desc: "🎵 다 아는 그 멜로디로 쳐요 — 👹 산왕의 궁전 록 · 🎆 환희의 송가 록 · 🔔 징글벨 EDM · 💃 캉캉 질주 · ⚡ 운명 메탈 · 🥁 터키 행진곡 비트" },
+      { game: "beat-mayhem", type: "FEAT", desc: "⌨️ 무대 왼쪽 위 ⌨️ 버튼으로 곡 도중·전체화면에서도 키를 바로 바꿔요 · 연습 설정·대기실에서도 · 빠른 배치 6가지(S D K L, 화살표 등)" },
+    ],
+  },
+  {
     version: "v1.248.0",
     releaseDate: "2026-12-05",
     title: "🥊 범퍼 아레나 1인칭 시점 + 날아가는 세기 한눈에",

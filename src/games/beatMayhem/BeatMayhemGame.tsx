@@ -21,6 +21,7 @@ import { DEFAULT_OPTIONS, DIFFICULTY_INFO, GAME_ID, MAX_PLAYERS, MIN_PLAYERS, ST
 import { SnapBuffer, isSnap, makeSnap, stateFromSnap, type Snap } from "./net";
 import { applyInput, createHost, createMatch, hostStep, setAway, type GameEvent, type HostRuntime, type PlayerInput } from "./sim";
 import { beatMayhemStatDetails } from "./stats";
+import { KeyBindStandalone } from "./keys";
 import { STYLES } from "./song";
 import BeatMayhemBoard from "./BeatMayhemBoard";
 import { distinctSeatsFilled } from "@/games/shared/room/reseatBots";
@@ -647,6 +648,7 @@ export default function BeatMayhemGame({ onComplete }: PlayableGameProps) {
         <OptionRow label="같이 칠 봇" value={practiceBots} options={[0, 1, 2, 3, 5, 7].map((n) => ({ value: n, label: n === 0 ? "없음 (혼자)" : `${n}명` }))} onChange={setPracticeBots} />
         <OptionRow label="봇 레벨" value={practiceLevel} options={BOT_LEVELS.map((lv) => ({ value: lv, label: `Lv.${lv}` }))} onChange={setPracticeLevel} />
         <GameOptionsForm options={options} setOptions={setOptions} />
+        <KeyBindStandalone />
         <div className="flex gap-2">
           <button onClick={() => setPhase("choose")} className="flex-1 rounded-xl border border-white/15 py-2.5 text-sm text-white/70 light:border-slate-300 light:text-slate-600">
             뒤로
@@ -763,6 +765,9 @@ export default function BeatMayhemGame({ onComplete }: PlayableGameProps) {
             )}
             {amHost && filled < MIN_PLAYERS && <p className="text-xs text-white/40">최소 {MIN_PLAYERS}명이 필요해요 — 봇을 넣어도 돼요.</p>}
             {!amHost && <p className="text-xs text-white/40">방장이 시작하면 바로 들어가요.</p>}
+            <div className="w-full max-w-md">
+              <KeyBindStandalone />
+            </div>
           </>
         )}
       </div>,

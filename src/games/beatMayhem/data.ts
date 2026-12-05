@@ -11,9 +11,10 @@ export const MAX_PLAYERS = 8;
 export const LANES = 4;
 
 export type Difficulty = "easy" | "normal" | "hard";
-export type StyleId = "polka" | "city" | "rush";
+export type StyleId = "polka" | "city" | "rush" | "mountain" | "joy" | "jingle" | "cancan" | "fate" | "turkish";
 export type StyleChoice = StyleId | "random";
-export const STYLE_IDS: StyleId[] = ["polka", "city", "rush"];
+/** 명곡(누구나 아는 클래식·캐럴 멜로디)을 앞에, 자동 작곡 스타일을 뒤에 */
+export const STYLE_IDS: StyleId[] = ["mountain", "joy", "jingle", "cancan", "fate", "turkish", "polka", "city", "rush"];
 
 export interface GameOptions {
   /** 곡 수 */
@@ -29,7 +30,7 @@ export const DEFAULT_OPTIONS: GameOptions = { rounds: 2, difficulty: "normal", m
 export function sanitizeOptions(o: Partial<GameOptions> | null | undefined): GameOptions {
   const rounds = o?.rounds === 1 || o?.rounds === 3 ? o.rounds : 2;
   const difficulty = o?.difficulty === "easy" || o?.difficulty === "hard" ? o.difficulty : "normal";
-  const style = o?.style === "polka" || o?.style === "city" || o?.style === "rush" ? o.style : "random";
+  const style = typeof o?.style === "string" && (STYLE_IDS as string[]).includes(o.style) ? (o.style as StyleId) : "random";
   return { rounds, difficulty, mayhem: o?.mayhem !== false, style };
 }
 

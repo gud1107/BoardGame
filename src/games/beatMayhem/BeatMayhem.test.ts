@@ -4,6 +4,7 @@ import { isSnap, makeSnap, SnapBuffer, stateFromSnap } from "./net";
 import { activePrank, applyInput, computeRanks, createHost, createMatch, prankTarget, setAway, songOf, songTime, step, tryPrank, type HostRuntime, type MatchState, type PlayerInput } from "./sim";
 import { beatMayhemStatDetails } from "./stats";
 import { STYLES, buildSong, resolveStyle, sectionAt } from "./song";
+import { TUNES, parseBar } from "./tunes";
 
 const humans = (n: number) => Array.from({ length: n }, () => ({ bot: false, level: 5 }));
 
@@ -91,6 +92,30 @@ describe("박자 난장판 — 곡과 채보", () => {
     expect(sectionAt(song, 0)).toBe("카운트인");
     expect(sectionAt(song, song.barMs * 1.5)).toBe("인트로");
     expect(sectionAt(song, song.lengthMs - 10)).toBe("B′");
+  });
+});
+
+describe("박자 난장판 — 명곡", () => {
+  it("명곡 멜로디는 마디마다 16칸이고 화음 수가 마디 수와 같다", () => {
+    for (const [id, t] of Object.entries(TUNES)) {
+      expect(t.chords.length, id).toBe(t.bars.length);
+      for (const b of t.bars) expect(() => parseBar(b)).not.toThrow();
+    }
+  });
+
+  it("명곡 스타일은 멜로디 음이 곧 노트다 — 어려움은 동시치기만 더해진다", () => {
+    for (const style of STYLE_IDS.filter((s) => STYLES[s].tune)) {
+      const hard = buildSong(4, 1, style, "hard");
+      const times = new Set(hard.notes.map((n) => Math.round(n.t)));
+      const leadTimes = new Set(hard.audio.filter((a) => a.inst === STYLES[style].lead).map((a) => Math.round(a.t)));
+      for (const t of times) expect(leadTimes.has(t)).toBe(true);
+      expect(sectionAt(hard, hard.lengthMs - 10)).toBe("피날레");
+    }
+  });
+
+  it("옵션 저장값: 새 스타일도 통하고 모르는 값은 무작위", () => {
+    expect(sanitizeOptions({ style: "jingle" }).style).toBe("jingle");
+    expect(sanitizeOptions({ style: "nope" as never }).style).toBe("random");
   });
 });
 

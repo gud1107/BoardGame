@@ -60,6 +60,12 @@ const THEME: Record<StyleId, { bg: string; fog: string; floor: string; line: str
   polka: { bg: "#3a1d5c", fog: "#3a1d5c", floor: "#241238", line: "#f9a8d4", glow: "#fde047" },
   city: { bg: "#0b1530", fog: "#0b1530", floor: "#0a1024", line: "#38bdf8", glow: "#a78bfa" },
   rush: { bg: "#2a0d12", fog: "#2a0d12", floor: "#1a080b", line: "#fb923c", glow: "#f43f5e" },
+  mountain: { bg: "#0f1f17", fog: "#0f1f17", floor: "#08140e", line: "#4ade80", glow: "#f97316" },
+  joy: { bg: "#1b1640", fog: "#1b1640", floor: "#110d2b", line: "#fbbf24", glow: "#f472b6" },
+  jingle: { bg: "#0b2233", fog: "#0b2233", floor: "#061620", line: "#f87171", glow: "#4ade80" },
+  cancan: { bg: "#3b0b24", fog: "#3b0b24", floor: "#250716", line: "#fda4af", glow: "#fde047" },
+  fate: { bg: "#120d0d", fog: "#120d0d", floor: "#0a0707", line: "#ef4444", glow: "#e5e7eb" },
+  turkish: { bg: "#2b1a08", fog: "#2b1a08", floor: "#1c1005", line: "#fcd34d", glow: "#38bdf8" },
 };
 
 const laneX = (lane: number) => (lane - (LANES - 1) / 2) * LANE_W;

@@ -72,7 +72,7 @@ describe("박자 난장판 셀프플레이", () => {
   });
 
   it("어느 스타일·난이도·인원이든 판이 끝까지 끝난다", () => {
-    for (const style of ["polka", "city", "rush"] as const)
+    for (const style of ["polka", "city", "rush", "mountain", "jingle", "turkish"] as const)
       for (const difficulty of ["easy", "hard"] as const) {
         const s = play([3, 8], 500, { rounds: 1, style, difficulty });
         expect(s.phase).toBe("gameOver");

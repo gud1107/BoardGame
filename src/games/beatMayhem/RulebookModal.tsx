@@ -183,10 +183,11 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
                       {STYLES[id].emoji} {STYLES[id].name}
                     </b>{" "}
                     — {STYLES[id].desc}
+                    {STYLES[id].credit && <span className="text-white/50 light:text-slate-500"> (원곡: {STYLES[id].credit})</span>}
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 break-keep text-white/60 light:text-slate-500">곡은 판마다 새로 만들어져요(선율·리듬·화음 진행). 같은 방의 모든 사람은 똑같은 곡·똑같은 노트를 받아요. &quot;무작위&quot;를 고르면 곡마다 스타일이 바뀌어요.</p>
+              <p className="mt-2 break-keep text-white/60 light:text-slate-500">명곡 스타일은 누구나 아는 클래식·캐럴 멜로디를 그대로 치고, 나머지 스타일은 판마다 새 곡이 만들어져요(선율·리듬·화음 진행). 같은 방의 모든 사람은 똑같은 곡·똑같은 노트를 받아요. &quot;무작위&quot;를 고르면 곡마다 스타일이 바뀌어요.</p>
             </section>
             <section>
               <h3 className={H3}>난이도</h3>

@@ -31,6 +31,7 @@ import type { SnapBuffer, Snap } from "./net";
 import RulebookModal from "./RulebookModal";
 import type { GameEvent, PlayerInput } from "./sim";
 import { STYLES, buildSong, sectionAt } from "./song";
+import { DEFAULT_KEYS, KeyBindPanel, PREF_KEY, SPARE_LANE, SPARE_PRANK, keyLabel, validKeys } from "./keys";
 import type { StageShared } from "./three/StageScene";
 
 const StageScene = dynamic(() => import("./three/StageScene"), { ssr: false, loading: () => null });
@@ -71,31 +72,7 @@ interface Prefs {
   /** 내 키 (KeyboardEvent.code): 줄 1~4 + 장난 쏘기 */
   keys: string[];
 }
-const PREF_KEY = "beat-mayhem:prefs";
-/** 줄 1~4, 장난 쏘기 */
-const DEFAULT_KEYS = ["KeyD", "KeyF", "KeyJ", "KeyK", "Space"];
-const KEY_SLOTS = ["1번 줄", "2번 줄", "3번 줄", "4번 줄", "⚡ 장난"];
 const DEFAULT_PREFS: Prefs = { mode: "3d", quality: "auto", speed: "normal", offset: 0, fx: "full", keys: DEFAULT_KEYS };
-/** 키 설정에 쓸 수 없는 키 (취소·포커스 이동·시스템) */
-const UNBINDABLE = new Set(["Escape", "Tab", "MetaLeft", "MetaRight", "ContextMenu", "F5", "F11", "F12"]);
-
-function validKeys(v: unknown): string[] {
-  if (!Array.isArray(v) || v.length !== DEFAULT_KEYS.length) return DEFAULT_KEYS;
-  if (!v.every((k) => typeof k === "string" && k.length > 0 && k.length < 24 && !UNBINDABLE.has(k))) return DEFAULT_KEYS;
-  return new Set(v).size === v.length ? (v as string[]) : DEFAULT_KEYS;
-}
-
-const ARROW_LABEL: Record<string, string> = { ArrowLeft: "←", ArrowDown: "↓", ArrowUp: "↑", ArrowRight: "→" };
-const PUNCT_LABEL: Record<string, string> = { Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/", Backslash: "\\", BracketLeft: "[", BracketRight: "]", Minus: "-", Equal: "=", Backquote: "`" };
-const MOD_LABEL: Record<string, string> = { ShiftLeft: "왼Shift", ShiftRight: "오른Shift", ControlLeft: "왼Ctrl", ControlRight: "오른Ctrl", AltLeft: "왼Alt", AltRight: "오른Alt" };
-/** KeyboardEvent.code → 화면에 보일 짧은 글자 */
-function keyLabel(code: string): string {
-  if (code.startsWith("Key")) return code.slice(3);
-  if (code.startsWith("Digit")) return code.slice(5);
-  if (code.startsWith("Numpad")) return `넘패드${code.slice(6)}`;
-  return ARROW_LABEL[code] ?? PUNCT_LABEL[code] ?? MOD_LABEL[code] ?? code;
-}
-
 function loadPrefs(): Prefs {
   try {
     const v = JSON.parse(window.localStorage.getItem(PREF_KEY) ?? "{}");
@@ -128,10 +105,6 @@ function webglOk(): boolean {
     return false;
   }
 }
-
-/** 내 키에 안 쓴 경우에만 통하는 예비 키 */
-const SPARE_LANE: Record<string, number> = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
-const SPARE_PRANK = "Enter";
 
 /** 이 기기에서 치고 있는 한 곡의 기록 */
 interface LocalPlay {
@@ -174,8 +147,8 @@ export default function BeatMayhemBoard({ snap, buf, fresh, mySeat, names, onInp
   const [lowFps, setLowFps] = useState(false);
   const [rulebook, setRulebook] = useState(false);
   const [settings, setSettings] = useState(false);
-  /** 키 설정 중인 칸 (0~3 줄, 4 장난) */
-  const [binding, setBinding] = useState<number | null>(null);
+  /** 무대 위 ⌨️ 키 설정 창 (전체화면에서도 열림) */
+  const [keyPanel, setKeyPanel] = useState(false);
   const [flash, setFlash] = useState<JudgeFlash | null>(null);
   const [feed, setFeed] = useState<Feed[]>([]);
   const [mine, setMine] = useState<Tally | null>(null);
@@ -408,33 +381,6 @@ export default function BeatMayhemBoard({ snap, buf, fresh, mySeat, names, onInp
     return () => window.clearInterval(id);
   }, [playing]);
 
-  // 키 설정: 칸을 누른 뒤 아무 키나 누르면 그 키로 바뀐다 (이미 다른 칸에 쓰던 키면 서로 맞바꿈, Esc = 취소)
-  useEffect(() => {
-    if (binding === null) return;
-    const grab = (e: KeyboardEvent) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (e.repeat) return;
-      if (e.code === "Escape" || !e.code) {
-        setBinding(null);
-        return;
-      }
-      if (UNBINDABLE.has(e.code)) return;
-      const p = live.current.prefs;
-      const keys = [...p.keys];
-      const other = keys.indexOf(e.code);
-      if (other >= 0 && other !== binding) keys[other] = keys[binding];
-      keys[binding] = e.code;
-      const next = { ...p, keys };
-      setPrefs(next);
-      savePrefs(next);
-      sound().play("ui");
-      setBinding(null);
-    };
-    window.addEventListener("keydown", grab, true);
-    return () => window.removeEventListener("keydown", grab, true);
-  }, [binding, sound]);
-
   // 키보드 (⚙️ 키 설정에서 바꾼 키, 안 쓴 화살표·Enter는 예비)
   useEffect(() => {
     if (ended) return;
@@ -560,7 +506,6 @@ export default function BeatMayhemBoard({ snap, buf, fresh, mySeat, names, onInp
   const uiClick = () => sound().play("ui");
   const laneKeys = prefs.keys.slice(0, LANES).map(keyLabel);
   const prankKey = keyLabel(prefs.keys[LANES]);
-  const isDefaultKeys = prefs.keys.every((k, i) => k === DEFAULT_KEYS[i]);
   const spareArrows = !prefs.keys.some((k) => k in SPARE_LANE);
   const laneKeyText = `${laneKeys.join(" · ")}${spareArrows ? " (또는 ← ↓ ↑ →)" : ""}`;
 
@@ -648,35 +593,7 @@ export default function BeatMayhemBoard({ snap, buf, fresh, mySeat, names, onInp
               </button>
             ))}
           </div>
-          {!touch && (
-            <div className="flex flex-wrap items-center gap-2">
-              키 설정
-              {KEY_SLOTS.map((label, i) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={(e) => {
-                    // 포커스를 빼 둔다: 안 그러면 Space를 새 키로 고를 때 손을 떼는 순간 이 버튼이 다시 눌린다
-                    e.currentTarget.blur();
-                    uiClick();
-                    setBinding(binding === i ? null : i);
-                  }}
-                  aria-label={`${label} 키 바꾸기 (지금 ${keyLabel(prefs.keys[i])})`}
-                  className={`flex items-center gap-1 rounded-full border px-2.5 py-1 ${binding === i ? "animate-pulse border-amber-300 bg-amber-400/20 text-amber-100 light:text-amber-800" : "border-white/15 light:border-slate-300"}`}
-                  style={i < LANES ? { borderLeftColor: LANE_COLORS[i], borderLeftWidth: 4 } : undefined}
-                >
-                  <span className="text-white/50 light:text-slate-500">{label}</span>
-                  <b className="min-w-[1.2rem] text-center text-white light:text-slate-900">{binding === i ? "…" : keyLabel(prefs.keys[i])}</b>
-                </button>
-              ))}
-              {!isDefaultKeys && (
-                <button type="button" onClick={() => { uiClick(); setBinding(null); updatePrefs({ ...prefs, keys: DEFAULT_KEYS }); }} className="rounded-full border border-white/15 px-2.5 py-1 light:border-slate-300">
-                  ↺ 기본(D F J K · Space)
-                </button>
-              )}
-              <span className="break-keep text-white/50 light:text-slate-500">{binding !== null ? `${KEY_SLOTS[binding]}에 쓸 키를 누르세요 (Esc 취소 · 이미 쓰는 키면 서로 바뀜)` : "칸을 누른 뒤 원하는 키를 누르세요. 안 쓴 화살표 · Enter는 예비 키로 통해요."}</span>
-            </div>
-          )}
+          <KeyBindPanel keys={prefs.keys} onClick={uiClick} onChange={(keys) => updatePrefs({ ...prefs, keys })} />
         </div>
       )}
 
@@ -833,6 +750,22 @@ export default function BeatMayhemBoard({ snap, buf, fresh, mySeat, names, onInp
         <button type="button" onClick={() => { uiClick(); toggleFull(); }} className="absolute top-2 left-2 z-30 rounded-full bg-black/45 px-2.5 py-1 text-xs text-white" aria-label={full ? "전체화면 끄기" : "전체화면"}>
           {full ? "↙ 작게" : "⛶ 크게"}
         </button>
+        {!touch && (
+          <button type="button" onClick={() => { uiClick(); setKeyPanel((v) => !v); }} className={`absolute top-2 left-[5.25rem] z-30 rounded-full px-2.5 py-1 text-xs text-white ${keyPanel ? "bg-fuchsia-600/80" : "bg-black/45"}`} aria-expanded={keyPanel} aria-label="키 설정">
+          ⌨️ {laneKeys.join("")}
+        </button>
+        )}
+        {keyPanel && (
+          <div className="absolute inset-x-2 top-11 z-40 mx-auto max-w-xl rounded-2xl border border-white/15 bg-slate-950/90 p-3 text-xs text-white/80 shadow-2xl">
+            <div className="mb-1.5 flex items-center justify-between font-bold text-white">
+              ⌨️ 키 설정
+              <button type="button" onClick={() => { uiClick(); setKeyPanel(false); }} className="rounded-full border border-white/20 px-2 py-0.5" aria-label="키 설정 닫기">
+                ✕
+              </button>
+            </div>
+            <KeyBindPanel compact keys={prefs.keys} onClick={uiClick} onChange={(keys) => updatePrefs({ ...prefs, keys })} />
+          </div>
+        )}
 
         {/* 조작: 네 칸 (터치는 누르는 판, 키보드는 글자 안내) + ⚡ */}
         {playing && iPlay && !ended && (
@@ -877,7 +810,7 @@ export default function BeatMayhemBoard({ snap, buf, fresh, mySeat, names, onInp
 
       {!touch && snap.phase !== "gameOver" && (
         <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-white/50 light:border-slate-200 light:bg-white light:text-slate-500">
-          <b>{laneKeys.join(" ")}</b>{spareArrows && " (또는 ← ↓ ↑ →)"} — 노트가 흰 판정선에 닿을 때 누르기{snap.options.mayhem && <> · <b>{prankKey}</b> — 게이지가 가득 찼을 때 장난 쏘기</>} · 키는 ⚙️에서 바꿀 수 있어요 · 소리가 꺼져 있으면 위쪽 🔇을 눌러 켜세요 (꺼도 플레이할 수 있어요)
+          <b>{laneKeys.join(" ")}</b>{spareArrows && " (또는 ← ↓ ↑ →)"} — 노트가 흰 판정선에 닿을 때 누르기{snap.options.mayhem && <> · <b>{prankKey}</b> — 게이지가 가득 찼을 때 장난 쏘기</>} · 키는 무대 왼쪽 위 ⌨️ 또는 ⚙️에서 언제든 바꿀 수 있어요 · 소리가 꺼져 있으면 위쪽 🔇을 눌러 켜세요 (꺼도 플레이할 수 있어요)
         </div>
       )}
 
