@@ -6572,6 +6572,15 @@ html[data-game-full] [data-site-chrome] {
   display: none !important;
 }
 
+/* 3D table games (TableScene / Coyote, 2026-12-05 "캐릭터·카드를 더 크게"): the table view is
+   bound by the frame's width, so on a desktop window the game column widens to 64rem while a 3D
+   table is on screen. 2D views, phones and tablets keep their column; wider columns are left alone. */
+@media (min-width: 1180px) {
+  [data-game-column]:is(.max-w-2xl, .max-w-3xl, .max-w-4xl):has([data-table-3d]) {
+    max-width: 64rem;
+  }
+}
+
 /* ── 보드게임허브 spotlight banner (LobbyHero.tsx, 2026-11-28) ──────────── */
 /* Uses the individual `scale`/`translate` properties so it never fights the
    inline `transform` (tilt) on the same elements. */

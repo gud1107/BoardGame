@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.252.1",
+    releaseDate: "2026-12-06",
+    title: "🖥 PC에서 3D 테이블이 화면을 더 넓게",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🖥 PC 창(가로 1180px 이상)에서 3D 테이블이 떠 있는 동안 게임 칸이 넓어져요 — 맞은편 캐릭터가 이전보다 약 1.8배 크게 (2D 보기·휴대폰은 그대로)" },
+      { game: "common", type: "IMPROVE", desc: "🃏 세로로 긴 3D 화면에선 테이블을 조금 더 내려다봐서 테이블 위 카드가 더 크게 보이고, 위쪽 빈 하늘이 줄었어요" },
+    ],
+  },
+  {
     version: "v1.252.0",
     releaseDate: "2026-12-05",
     title: "🎥 테이블 게임 3D — 캐릭터와 카드가 더 가깝고 크게",

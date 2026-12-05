@@ -90,12 +90,15 @@ export interface TableCameraShot {
  * Where the table camera sits and looks, and with what lens, for this frame.
  * Pure (no React), so it can be memoised on size and unit-tested.
  */
-export function fitTableCamera(opts: { seatR: number; tableY: number; seats: number; aspect: number; shot: TableShot }): TableCameraShot {
+export function fitTableCamera(opts: { seatR: number; tableY: number; seats: number; aspect: number; shot: TableShot; elev?: number }): TableCameraShot {
   const { seatR, tableY, seats, shot } = opts;
   const aspect = Math.max(0.3, Math.min(4, opts.aspect || 1));
   const s = SHOTS[shot];
   const target = new THREE.Vector3(0, tableY + s.targetY, s.targetZ * seatR);
-  const dir = new THREE.Vector3(0, Math.sin(s.elev), Math.cos(s.elev));
+  // tall frames are bound by their width, so the spare height goes to looking further
+  // down: the felt (and the cards on it) grows while the players keep their size
+  const elev = opts.elev ?? (shot === "table" ? (aspect < 1.25 ? 0.5 : aspect < 1.6 ? 0.42 : 0.34) : s.elev);
+  const dir = new THREE.Vector3(0, Math.sin(elev), Math.cos(elev));
   // never inside / in front of my own seat (TableScene seats my body there in table view)
   const dMin = (seatR + s.minBack - target.z) / dir.z;
   const dReach = (MAX_REACH - target.z) / dir.z;
@@ -125,11 +128,63 @@ export function fitTableCamera(opts: { seatR: number; tableY: number; seats: num
     }
     return hi;
   };
-  const shotAt = (fov: number, d: number): TableCameraShot => ({ position: target.clone().addScaledVector(dir, d), target, fov });
+  const shotAt = (fov: number, d: number): TableCameraShot => centred(target.clone().addScaledVector(dir, d), target, fov, pts, labelTops(seatR, seats));
   for (let fov = FOV_MIN; fov <= FOV_MAX; fov += 4) {
     const d = closest(fov, Math.max(dMin, dReach));
     if (d !== null) return shotAt(fov, d);
   }
   // even the widest lens needs to leave the room: stand back past the wall rather than crop players
   return shotAt(FOV_MAX, closest(FOV_MAX, dMin + 20) ?? dMin + 20);
+}
+
+/** Where the name tags above the other players' heads reach. */
+function labelTops(seatR: number, seats: number): THREE.Vector3[] {
+  const out: THREE.Vector3[] = [];
+  for (let k = 1; k < Math.max(2, seats); k++) {
+    const a = (k / Math.max(2, seats)) * Math.PI * 2;
+    out.push(new THREE.Vector3(Math.sin(a) * seatR, 2.15, Math.cos(a) * seatR));
+  }
+  return out;
+}
+
+const _f = new THREE.Vector3();
+const _r = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Vertical middle (NDC) of what has to be seen, on the camera as placed in _cam. */
+function contentMid(pts: THREE.Vector3[], tops: THREE.Vector3[]): number {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const p of [...pts, ...tops]) {
+    const y = _v.copy(p).project(_cam).y;
+    lo = Math.min(lo, y);
+    hi = Math.max(hi, y);
+  }
+  return (lo + hi) / 2;
+}
+
+/**
+ * Tilt the shot so the players + felt sit in the middle of the frame instead of
+ * leaving a band of empty sky (or floor) — keeps everything that fitted in frame.
+ */
+function centred(position: THREE.Vector3, target: THREE.Vector3, fov: number, pts: THREE.Vector3[], tops: THREE.Vector3[]): TableCameraShot {
+  const dist = position.distanceTo(target);
+  const aim = (t: THREE.Vector3) => {
+    _cam.position.copy(position);
+    _cam.lookAt(t);
+    _cam.updateMatrixWorld(true);
+  };
+  aim(target);
+  const mid = contentMid(pts, tops);
+  if (Math.abs(mid) < 0.03) return { position, target, fov };
+  _f.copy(target).sub(position).normalize();
+  _r.crossVectors(_f, UP).normalize();
+  // content below the middle (mid < 0) → tilt down, i.e. rotate the view about its right axis
+  let angle = Math.atan(mid * Math.tan((fov * Math.PI) / 360));
+  for (let i = 0; i < 4; i++, angle /= 2) {
+    const t = position.clone().addScaledVector(_f.clone().applyAxisAngle(_r, angle), dist);
+    aim(t);
+    if (fits(pts)) return { position, target: t, fov };
+  }
+  return { position, target, fov };
 }

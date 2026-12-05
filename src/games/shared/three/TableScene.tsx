@@ -684,6 +684,8 @@ export default function TableScene(props: TableSceneProps) {
       gl={{ antialias: true, powerPreference: "high-performance" }}
       camera={{ fov: 58, position: [0, 2.4, 4.2], near: 0.05, far: 120 }}
       style={{ touchAction: "pan-y" }}
+      // lets the game page widen its column on desktop while a 3D table is up (globals.css)
+      data-table-3d=""
       onCreated={fastShaders}
       onPointerMissed={() => {
         document.body.style.cursor = "";

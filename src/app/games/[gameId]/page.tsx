@@ -552,7 +552,7 @@ function GamePageFrame({
     if (!playing && full) toggle();
   }, [playing, full, toggle]);
   return (
-    <div className={full ? "mx-auto w-full max-w-none px-2 pt-2 pb-24 sm:px-4 sm:pb-6" : `mx-auto ${pageMaxWidth} px-4 pt-8 pb-24 sm:px-6 sm:pb-8`}>
+    <div data-game-column="" className={full ? "mx-auto w-full max-w-none px-2 pt-2 pb-24 sm:px-4 sm:pb-6" : `mx-auto ${pageMaxWidth} px-4 pt-8 pb-24 sm:px-6 sm:pb-8`}>
       {children(fs)}
     </div>
   );
