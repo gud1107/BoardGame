@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seededRng } from "@/lib/rng";
 import {
   applyAction,
+  canUseItems,
   computeRankings,
   currentActor,
   DEFAULT_OPTIONS,
@@ -11,16 +12,19 @@ import {
   startGame,
   stoneCountFor,
   type AlkkagiState,
+  type ItemKind,
   type Stone,
 } from "./engine";
+import { chooseBotItem } from "./bot";
+import { ITEM_HAND_MAX, pickItem } from "./items";
 import { chooseBotAction } from "./bot";
 import { EDGE, firstContact, simulate, speedForPower, powerForSpeed, STONE_R } from "./physics";
 import { alkkagiStatDetails } from "./stats";
 import { fatalHits } from "./replay";
 import { wordTier } from "./three/fxWords";
 
-function withStones(stones: Omit<Stone, "id">[], patch: Partial<AlkkagiState> = {}): AlkkagiState {
-  const s = startGame(2, 1);
+function withStones(stones: Omit<Stone, "id">[], patch: Partial<AlkkagiState> = {}, items = false): AlkkagiState {
+  const s = startGame(2, 1, { items });
   return { ...s, stones: stones.map((st, id) => ({ ...st, id })), activeSeat: 0, ...patch };
 }
 
@@ -295,5 +299,179 @@ describe("bots", { timeout: 60_000 }, () => {
       if (applyAction(st, a).lastShot!.knocked > 0) hits++;
     }
     expect(hits).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe("items (§17)", () => {
+  /** 2p board with items on, seat 0 to move, holding `hand`. */
+  const itemBoard = (stones: Omit<Stone, "id">[], hand: ItemKind[], patch: Partial<AlkkagiState> = {}) =>
+    withStones(stones, { hands: [hand, []], itemUsed: false, armed: null, extraShot: false, ...patch }, true);
+
+  it("off: no hands, no fences", () => {
+    const s = startGame(2, 5, { items: false });
+    expect(s.hands.every((h) => h.length === 0)).toBe(true);
+    expect(s.stones.some((st) => st.guard)).toBe(false);
+  });
+
+  it("round start: one item each, everyone but the first player starts fenced", () => {
+    for (const n of [2, 3, 4]) {
+      const s = startGame(n, 40 + n);
+      expect(s.hands.map((h) => h.length)).toEqual(Array(n).fill(1));
+      expect(s.hands.flat()).not.toContain("revive");
+      for (const st of s.stones) expect(!!st.guard).toBe(st.owner !== s.activeSeat);
+    }
+    expect(startGame(4, 77)).toEqual(startGame(4, 77));
+  });
+
+  it("pickItem covers every kind and never deals 🐣 when not allowed", () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 200; i++) seen.add(pickItem(i / 200, true));
+    expect(seen.size).toBe(6);
+    for (let i = 0; i < 200; i++) expect(pickItem(i / 200, false)).not.toBe("revive");
+  });
+
+  it("🛡️ a fenced stone bounces back off the edge once", () => {
+    const st = [
+      { id: 0, x: 0, y: 5, r: STONE_R, m: 1, team: 0 },
+      { id: 1, x: 0, y: 7.5, r: STONE_R, m: 1, team: 1, guard: true },
+    ];
+    const res = simulate(st, 0, 0, 15);
+    expect(res.falls.map((f) => f.id)).not.toContain(1);
+    expect(res.saved).toEqual([1]);
+    const plain = simulate(st.map((s) => ({ ...s, guard: false })), 0, 0, 15);
+    expect(plain.falls.map((f) => f.id)).toContain(1);
+  });
+
+  it("👻 the ghost slides through its own stones but hits the enemy", () => {
+    const st = [
+      { id: 0, x: 0, y: 0, r: STONE_R, m: 1, team: 0, ghost: true },
+      { id: 1, x: 0, y: 2, r: STONE_R, m: 1, team: 0 },
+      { id: 2, x: 0, y: 4, r: STONE_R, m: 1, team: 1 },
+    ];
+    const res = simulate(st, 0, 0, 12);
+    const own = res.rest.find((r) => r.id === 1)!;
+    expect(own.y).toBeCloseTo(2, 6);
+    const foe = res.rest.find((r) => r.id === 2);
+    expect(foe ? foe.y : 99).toBeGreaterThan(5);
+  });
+
+  it("💣 the bomb shoves bystanders on its first hit", () => {
+    const st = [
+      { id: 0, x: 0, y: 0, r: STONE_R, m: 1, team: 0, bomb: true },
+      { id: 1, x: 0, y: 3, r: STONE_R, m: 1, team: 1 },
+      { id: 2, x: 1.5, y: 3.4, r: STONE_R, m: 1, team: 1 },
+    ];
+    const res = simulate(st, 0, 0, 8);
+    expect(res.burst).not.toBeNull();
+    const side = res.rest.find((r) => r.id === 2);
+    const quiet = simulate(st.map((s) => ({ ...s, bomb: false })), 0, 0, 8).rest.find((r) => r.id === 2)!;
+    expect(side ? Math.hypot(side.x - 1.5, side.y - 3.4) : 99).toBeGreaterThan(Math.hypot(quiet.x - 1.5, quiet.y - 3.4) + 0.5);
+  });
+
+  it("one item per turn; a shot item loads the next flick and is recorded", () => {
+    const s0 = itemBoard(
+      [
+        { owner: 0, x: 0, y: 5, king: false },
+        { owner: 1, x: 0, y: 7.5, king: false },
+        { owner: 1, x: -6, y: -6, king: false },
+      ],
+      ["iron", "guard"],
+    );
+    expect(canUseItems(s0, 0)).toBe(true);
+    expect(applyAction(s0, { type: "item", seat: 1, item: "iron" })).toBe(s0);
+    expect(applyAction(s0, { type: "item", seat: 0, item: "bomb" })).toBe(s0);
+    const s1 = applyAction(s0, { type: "item", seat: 0, item: "iron" });
+    expect(s1.armed).toBe("iron");
+    expect(s1.hands[0]).toEqual(["guard"]);
+    expect(s1.turn).toBe(s0.turn);
+    expect(applyAction(s1, { type: "item", seat: 0, item: "guard" })).toBe(s1);
+    const s2 = applyAction(s1, { type: "flick", seat: 0, stone: 0, vx: 0, vy: 12000 });
+    expect(s2.lastShot!.armed).toBe("iron");
+    expect(s2.armed).toBeNull();
+  });
+
+  it("knocked-off players draw an item (up to the hand limit)", () => {
+    const s0 = itemBoard(
+      [
+        { owner: 0, x: 0, y: 5, king: false },
+        { owner: 1, x: 0, y: 7.5, king: false },
+        { owner: 1, x: -6, y: -6, king: false },
+      ],
+      [],
+    );
+    const s1 = applyAction(s0, { type: "flick", seat: 0, stone: 0, vx: 0, vy: 15000 });
+    expect(s1.lastShot!.knocked).toBe(1);
+    expect(s1.hands[1]).toHaveLength(1);
+    expect(s1.lastShot!.gained).toEqual([1]);
+    const full = applyAction({ ...s0, hands: [[], Array(ITEM_HAND_MAX).fill("guard")] }, { type: "flick", seat: 0, stone: 0, vx: 0, vy: 15000 });
+    expect(full.hands[1]).toHaveLength(ITEM_HAND_MAX);
+  });
+
+  it("🛡️ fences hold through the opponent's turn and drop when mine begins", () => {
+    const s0 = itemBoard(
+      [
+        { owner: 0, x: 0, y: 7.5, king: false },
+        { owner: 1, x: 0, y: 5, king: false },
+        { owner: 1, x: -6, y: -6, king: false },
+      ],
+      ["guard"],
+    );
+    const s1 = applyAction(s0, { type: "item", seat: 0, item: "guard" });
+    expect(s1.stones.filter((s) => s.owner === 0).every((s) => s.guard)).toBe(true);
+    // a soft shot that hits nothing passes the turn to seat 1
+    const s2 = applyAction(s1, { type: "flick", seat: 0, stone: 0, vx: 1500, vy: 0 });
+    expect(s2.activeSeat).toBe(1);
+    expect(s2.stones.find((s) => s.id === 0)!.guard).toBe(true);
+    // seat 1 drives the fenced stone into the edge: it survives
+    const s3 = applyAction(s2, { type: "flick", seat: 1, stone: 1, vx: s2.stones[0].x * 1000 - 0, vy: 15000 });
+    expect(s3.stones.some((s) => s.id === 0)).toBe(true);
+    expect(s3.lastShot!.saved).toContain(0);
+    // back to seat 0: no fence left
+    const s4 = s3.activeSeat === 0 ? s3 : applyAction(s3, { type: "timeout", seat: s3.activeSeat, turn: s3.turn });
+    expect(s4.activeSeat).toBe(0);
+    expect(s4.stones.filter((s) => s.owner === 0).some((s) => s.guard)).toBe(false);
+  });
+
+  it("✌️ keeps the turn for one more shot", () => {
+    const s0 = itemBoard(
+      [
+        { owner: 0, x: 0, y: -5, king: false },
+        { owner: 1, x: 6, y: 6, king: false },
+      ],
+      ["extra"],
+    );
+    const s1 = applyAction(applyAction(s0, { type: "item", seat: 0, item: "extra" }), { type: "flick", seat: 0, stone: 0, vx: 1500, vy: 0 });
+    expect(s1.activeSeat).toBe(0);
+    expect(s1.extraShot).toBe(false);
+    const s2 = applyAction(s1, { type: "flick", seat: 0, stone: 0, vx: -1500, vy: 0 });
+    expect(s2.activeSeat).toBe(1);
+  });
+
+  it("🐣 brings a fallen stone back on my side, only when one has fallen", () => {
+    const full = startGame(2, 9);
+    const seat = full.activeSeat;
+    const fresh = { ...full, hands: full.hands.map((h, s) => (s === seat ? ["revive" as ItemKind] : h)) };
+    expect(applyAction(fresh, { type: "item", seat, item: "revive" })).toBe(fresh);
+    const mine = fresh.stones.filter((s) => s.owner === seat);
+    const lost = { ...fresh, stones: fresh.stones.filter((s) => s.id !== mine[0].id) };
+    const back = applyAction(lost, { type: "item", seat, item: "revive" });
+    expect(back.stones).toHaveLength(fresh.stones.length);
+    expect(back.stones.some((s) => s.id === mine[0].id)).toBe(true);
+    expect(back.lastItem).toMatchObject({ seat, item: "revive", stoneId: mine[0].id });
+    for (const a of back.stones) for (const b of back.stones) if (a.id < b.id) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(STONE_R * 2);
+  });
+
+  it("bots use 🐣 and ✌️ right away and play out item games", () => {
+    const s0 = itemBoard(
+      [
+        { owner: 0, x: 0, y: -5, king: false },
+        { owner: 1, x: 6, y: 6, king: false },
+      ],
+      ["extra"],
+    );
+    expect(chooseBotItem(s0, 0, 10, seededRng(1))).toBe("extra");
+    const s = playOut(startGame(3, 21, { stones: "normal", rounds: 3, items: true }), () => 6, 5);
+    expect(s.phase).toBe("ended");
+    expect((alkkagiStatDetails(s, 0).items ?? 0) + (alkkagiStatDetails(s, 1).items ?? 0) + (alkkagiStatDetails(s, 2).items ?? 0)).toBeGreaterThan(0);
   });
 });

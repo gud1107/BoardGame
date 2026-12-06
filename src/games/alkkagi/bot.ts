@@ -9,7 +9,7 @@
  */
 
 import { clampBotLevel, pickByLevel, type BotLevel } from "@/games/shared/bot/botDifficulty";
-import { aliveSeats, edgeDistance, maxChain, quantizeShot, resolveShot, type AlkkagiState, type EngineAction, type Seat, type Stone } from "./engine";
+import { aliveSeats, edgeDistance, handOf, itemUsable, maxChain, quantizeShot, resolveShot, type AlkkagiState, type EngineAction, type ItemKind, type Seat, type Stone } from "./engine";
 import { V_MAX } from "./physics";
 
 interface Params {
@@ -49,7 +49,7 @@ interface Candidate {
 export function evaluateShot(state: AlkkagiState, seat: Seat, c: Candidate): number {
   const before = state.stones;
   const q = quantizeShot(c.vx, c.vy);
-  const out = resolveShot(before, c.stone, q.vx, q.vy, state.options.king);
+  const out = resolveShot(before, c.stone, q.vx, q.vy, state.options.king, state.armed ?? null);
   const byId = new Map(before.map((s) => [s.id, s]));
   let score = 0;
   let knocked = 0;
@@ -139,12 +139,54 @@ export function tremble(c: Candidate, p: Pick<Params, "angleSd" | "speedSd">, rn
   return { stone: c.stone, vx, vy };
 }
 
+/**
+ * §17 — which item (if any) to use before this turn's shot. 🐣/✌️ are always
+ * worth it; 🪨/👻/💣 only when they clearly improve the best shot found;
+ * 🛡️ when some of my stones sit near the edge. Weak bots sometimes forget.
+ */
+export function chooseBotItem(state: AlkkagiState, seat: Seat, level: BotLevel, rng: () => number, cands?: Candidate[], base?: { move: Candidate; score: number }[]): ItemKind | null {
+  const hand = handOf(state, seat);
+  if (hand.length === 0) return null;
+  const l = clampBotLevel(level);
+  if (l <= 3 && rng() < 0.45) return null;
+  const usable = (k: ItemKind) => hand.includes(k) && itemUsable(state, seat, k);
+  if (usable("revive")) return "revive";
+  if (usable("extra")) return "extra";
+  const shotItems = (["bomb", "iron", "ghost"] as const).filter(usable);
+  if (shotItems.length > 0) {
+    const p = botParams(level);
+    const pool = cands ?? candidateShots(state, seat, p, rng);
+    const scoredBase = base ?? pool.map((c) => ({ move: c, score: evaluateShot(state, seat, c) }));
+    const top = [...scoredBase].sort((a, b) => b.score - a.score).slice(0, 40);
+    const best0 = top.length ? top[0].score : -Infinity;
+    let pick: ItemKind | null = null;
+    let gain = l >= 7 ? 4 : 7;
+    for (const k of shotItems) {
+      const armed = { ...state, armed: k };
+      for (const t of top) {
+        const g = evaluateShot(armed, seat, t.move) - best0;
+        if (g > gain) {
+          gain = g;
+          pick = k;
+        }
+      }
+    }
+    if (pick) return pick;
+  }
+  if (usable("guard") && state.stones.some((s) => s.owner === seat && edgeDistance(s.x, s.y) < 2.6)) return "guard";
+  return null;
+}
+
 export function chooseBotAction(state: AlkkagiState, seat: Seat, level: BotLevel, rng: () => number = Math.random): EngineAction | null {
   if (state.phase !== "aim" || state.activeSeat !== seat) return null;
   const p = botParams(level);
   const cands = candidateShots(state, seat, p, rng);
   if (cands.length === 0) return null;
   let scored = cands.map((c) => ({ move: c, score: evaluateShot(state, seat, c) }));
+  if (state.options.items && !state.itemUsed && !state.armed) {
+    const item = chooseBotItem(state, seat, level, rng, cands, scored);
+    if (item) return { type: "item", seat, item };
+  }
   if (p.robust) {
     // judge the best few by how they turn out with my own shaky hand
     scored = [...scored].sort((a, b) => b.score - a.score).slice(0, 6);

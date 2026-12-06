@@ -40,7 +40,21 @@ export interface SimStone {
   m: number;
   /** Friction multiplier (1 = normal stone). */
   mu?: number;
+  /** Owner — only read for `ghost`. */
+  team?: number;
+  /** 👻 slides through stones of its own team. */
+  ghost?: boolean;
+  /** 🛡️ bounces back off the edge once instead of falling. */
+  guard?: boolean;
+  /** 💣 bursts on its first hit, shoving every stone nearby outward. */
+  bomb?: boolean;
 }
+
+/** 💣 burst reach (board units) and push (speed at point blank, for mass 1). */
+export const BOMB_RADIUS = 2.6;
+export const BOMB_PUSH = 11;
+/** 🛡️ speed kept (normal component) when a guarded stone bounces off the edge. */
+const GUARD_KEEP = 0.3;
 
 export interface SimCollision {
   step: number;
@@ -66,6 +80,10 @@ export interface SimResult {
   rest: { id: number; x: number; y: number }[];
   falls: SimFall[];
   steps: number;
+  /** 🛡️ guarded stones that bounced off the edge (each guard saves once). */
+  saved: number[];
+  /** 💣 where the bomb went off (step + spot), if it did. */
+  burst: { step: number; x: number; y: number } | null;
   /** Only with `record`: positions per kept frame, `frames[f][i]` = [x, y] of input stone i (NaN once fallen). */
   frames?: Float32Array[];
   collisions?: SimCollision[];
@@ -82,16 +100,22 @@ export function simulate(stones: readonly SimStone[], shooter: number, vx: numbe
   const u = new Float64Array(n);
   const v = new Float64Array(n);
   const on = new Uint8Array(n);
+  const guard = new Uint8Array(n);
+  let bomb = -1;
   for (let i = 0; i < n; i++) {
     x[i] = stones[i].x;
     y[i] = stones[i].y;
     on[i] = 1;
+    if (stones[i].guard) guard[i] = 1;
+    if (stones[i].bomb && stones[i].id === shooter) bomb = i;
     if (stones[i].id === shooter) {
       u[i] = vx;
       v[i] = vy;
     }
   }
   const falls: SimFall[] = [];
+  const saved: number[] = [];
+  let burst: SimResult["burst"] = null;
   const frames: Float32Array[] | undefined = record ? [] : undefined;
   const collisions: SimCollision[] | undefined = record ? [] : undefined;
 
@@ -121,6 +145,7 @@ export function simulate(stones: readonly SimStone[], shooter: number, vx: numbe
       if (!on[i]) continue;
       for (let j = i + 1; j < n; j++) {
         if (!on[j]) continue;
+        if ((stones[i].ghost || stones[j].ghost) && stones[i].team !== undefined && stones[i].team === stones[j].team) continue;
         const dx = x[j] - x[i];
         const dy = y[j] - y[i];
         const rr = stones[i].r + stones[j].r;
@@ -154,6 +179,25 @@ export function simulate(stones: readonly SimStone[], shooter: number, vx: numbe
         u[j] += (jn / mj) * nx;
         v[j] += (jn / mj) * ny;
         if (collisions && jn > 0.05) collisions.push({ step, a: stones[i].id, b: stones[j].id, impulse: jn, x: x[i] + nx * stones[i].r, y: y[i] + ny * stones[i].r });
+        if (bomb >= 0 && (i === bomb || j === bomb)) {
+          // 💣 burst: every other stone within reach gets shoved straight away from the bomb
+          const bx = x[bomb];
+          const by = y[bomb];
+          burst = { step, x: bx, y: by };
+          for (let k = 0; k < n; k++) {
+            if (k === bomb || !on[k]) continue;
+            const ex = x[k] - bx;
+            const ey = y[k] - by;
+            const ed = Math.sqrt(ex * ex + ey * ey);
+            if (ed >= BOMB_RADIUS || ed < 1e-9) continue;
+            const push = (BOMB_PUSH * (1 - ed / BOMB_RADIUS)) / stones[k].m;
+            u[k] += (ex / ed) * push;
+            v[k] += (ey / ed) * push;
+          }
+          u[bomb] *= 0.2;
+          v[bomb] *= 0.2;
+          bomb = -1;
+        }
       }
     }
 
@@ -173,6 +217,25 @@ export function simulate(stones: readonly SimStone[], shooter: number, vx: numbe
           v[i] *= k;
         }
       }
+      if (guard[i] && (x[i] > EDGE || x[i] < -EDGE || y[i] > EDGE || y[i] < -EDGE)) {
+        // 🛡️ the fence: mirror back inside, keep a little of the speed
+        guard[i] = 0;
+        saved.push(stones[i].id);
+        if (x[i] > EDGE) {
+          x[i] = EDGE - (x[i] - EDGE);
+          u[i] = -u[i] * GUARD_KEEP;
+        } else if (x[i] < -EDGE) {
+          x[i] = -EDGE - (x[i] + EDGE);
+          u[i] = -u[i] * GUARD_KEEP;
+        }
+        if (y[i] > EDGE) {
+          y[i] = EDGE - (y[i] - EDGE);
+          v[i] = -v[i] * GUARD_KEEP;
+        } else if (y[i] < -EDGE) {
+          y[i] = -EDGE - (y[i] + EDGE);
+          v[i] = -v[i] * GUARD_KEEP;
+        }
+      }
       if (x[i] > EDGE || x[i] < -EDGE || y[i] > EDGE || y[i] < -EDGE) {
         on[i] = 0;
         falls.push({ id: stones[i].id, step, x: x[i], y: y[i], vx: u[i], vy: v[i] });
@@ -184,7 +247,7 @@ export function simulate(stones: readonly SimStone[], shooter: number, vx: numbe
 
   const rest: SimResult["rest"] = [];
   for (let i = 0; i < n; i++) if (on[i]) rest.push({ id: stones[i].id, x: x[i], y: y[i] });
-  return { rest, falls, steps: step, frames, collisions };
+  return { rest, falls, steps: step, saved, burst, frames, collisions };
 }
 
 /** Rulebook §4 — power (0..1 drag) to launch speed: 1.5 power curve so soft shots are fine-grained. */

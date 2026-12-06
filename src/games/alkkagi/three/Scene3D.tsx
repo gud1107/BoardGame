@@ -94,6 +94,8 @@ function Stones(props: SceneProps) {
   const roster = useMemo(() => setupStones(state.playerCount, state.options), [state.playerCount, state.options]);
   const meshes = useRef(new Map<number, THREE.Group>());
   const rings = useRef(new Map<number, THREE.Mesh>());
+  /** §17 🛡️ fence rings, one per stone. */
+  const fences = useRef(new Map<number, THREE.Mesh>());
   const arrow = useRef<THREE.Group>(null);
   const shaft = useRef<THREE.Mesh>(null);
   const head = useRef<THREE.Mesh>(null);
@@ -234,6 +236,22 @@ function Stones(props: SceneProps) {
         ring.position.set(p.x, 0.02, -p.y);
         ring.scale.set(r, r, r * 1.6);
         (ring.material as THREE.MeshBasicMaterial).opacity = pulse;
+      }
+    }
+
+    // ---- §17 🛡️ fenced stones wear a spinning cyan ring (the pre-shot fences while a shot plays)
+    const fenceSrc = view.busy && state.lastShot ? state.lastShot.before : state.stones;
+    const fenced = new Set(fenceSrc.filter((s) => s.guard).map((s) => s.id));
+    for (const [id, m] of fences.current) {
+      const p = positions.current.get(id);
+      const show = fenced.has(id) && !!p;
+      m.visible = show;
+      if (show && p) {
+        const st = roster.find((s) => s.id === id)!;
+        const r = (st.king ? 0.62 : 0.46) * 1.22;
+        m.position.set(p.x, 0.05, -p.y);
+        m.rotation.set(Math.PI / 2, 0, t / 600);
+        m.scale.set(r, r, 1.2);
       }
     }
 
@@ -429,6 +447,19 @@ function Stones(props: SceneProps) {
             <meshBasicMaterial color="#ffd36b" transparent opacity={0.6} depthWrite={false} />
           </mesh>
         ))}
+      {roster.map((s) => (
+        <mesh
+          key={`fence-${s.id}`}
+          ref={(m) => {
+            if (m) fences.current.set(s.id, m);
+            else fences.current.delete(s.id);
+          }}
+          geometry={ringGeo}
+          visible={false}
+        >
+          <meshBasicMaterial color="#67e8f9" transparent opacity={0.75} depthWrite={false} />
+        </mesh>
+      ))}
       <group ref={arrow} visible={false}>
         <mesh ref={shaft}>
           <boxGeometry args={[0.14, 0.04, 1]} />

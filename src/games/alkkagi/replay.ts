@@ -89,6 +89,8 @@ interface Playing {
   fatal: Set<number>;
   fallIdx: number;
   flicked: boolean;
+  /** §17 💣 burst already shown. */
+  burstShown?: boolean;
 }
 
 const slideTime = (sim: SimResult) => sim.steps * DT;
@@ -196,7 +198,7 @@ export class ReplayPlayer {
 
     if (!this.cur && this.queue.length > 0) {
       const rec = this.queue.shift()!;
-      const sim = simulate(toSim(rec.before), rec.stoneId, rec.vx / 1000, rec.vy / 1000, true);
+      const sim = simulate(toSim(rec.before, rec.stoneId, rec.armed), rec.stoneId, rec.vx / 1000, rec.vy / 1000, true);
       this.cur = { rec, sim, t: 0, clackIdx: 0, fallIdx: 0, flicked: false, fatal: fatalHits(sim) };
     }
 
@@ -242,6 +244,11 @@ export class ReplayPlayer {
         const c = cols[idx];
         emit?.({ kind: "clack", impulse: c.impulse, x: c.x, y: c.y, a: c.a, b: c.b, fatal: cur.fatal.has(idx) });
       }
+      const burst = cur.sim.burst;
+      if (burst && !cur.burstShown && burst.step <= step) {
+        cur.burstShown = true;
+        emit?.({ kind: "clack", impulse: 12, x: burst.x, y: burst.y, a: rec.stoneId, b: rec.stoneId, fatal: true });
+      }
       const falls = cur.sim.falls;
       while (cur.fallIdx < falls.length && falls[cur.fallIdx].step <= step) {
         const f = falls[cur.fallIdx++];
@@ -275,6 +282,12 @@ export class ReplayPlayer {
       stones = state.stones.map((s) => ({ id: s.id, owner: s.owner, king: s.king, x: s.x, y: s.y, fade: 0 }));
     }
 
+    // §17 🐣 a revived stone is back on the board — stop drawing it on the floor
+    for (const s of stones) {
+      if (s.fade > 0 || cur?.rec.fallen.includes(s.id)) continue;
+      this.falls.delete(s.id);
+      this.fades.delete(s.id);
+    }
     // king-mode surrender: those stones lift and fade out
     for (const [id, fd] of this.fades) {
       const k = (now - fd.at) / 700;

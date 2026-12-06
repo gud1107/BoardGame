@@ -18,6 +18,7 @@ export const DAY_GROUP_COLLAPSE_AT = 4;
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-06": {
+    alkkagi: "⚫ 알까기 대전 — 🎒 아이템 6종, 선 플레이어 말고는 🛡️울타리로 시작, 알을 잃으면 아이템 받기",
     "color-recall": "🎨 그 색 그대로 — 몇 점 만점 표시, 라운드마다 모두의 색 공개, 한눈에 보는 순위판, 물감 제한 없음",
     "prism-five": "⚡ 프리즘파이브 — 스킬 단축키가 씹히지 않게, 거대화 전개는 3·FINAL 스테이지에만",
     common: "⚡ 3D 턴제 게임 렉 줄이기·흐린 글씨 밝게, PC에서 3D 테이블을 더 넓게",

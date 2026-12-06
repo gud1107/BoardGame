@@ -6,7 +6,8 @@ import type { AlkkagiState, Seat } from "./engine";
  * highest, others sum). knocked = 떨어뜨린 상대 알, lost = 잃은 내 알,
  * selfFalls = 튕긴 알이 스스로 떨어짐, multiKnocks = 한 번에 2개 이상,
  * bestShot = 한 번에 가장 많이 떨어뜨린 수, roundWins = 판 1등,
- * flawless = 알을 하나도 안 잃고 이긴 판, kingKills = 왕 잡기, shots = 튕긴 횟수.
+ * flawless = 알을 하나도 안 잃고 이긴 판, kingKills = 왕 잡기, shots = 튕긴 횟수,
+ * items = 쓴 아이템(§17).
  */
 export function alkkagiStatDetails(state: AlkkagiState, seat: Seat): Record<string, number> {
   const t = tallyOf(state.statTally, seat);
@@ -20,5 +21,6 @@ export function alkkagiStatDetails(state: AlkkagiState, seat: Seat): Record<stri
     flawless: t.flawless ?? 0,
     kingKills: t.kingKills ?? 0,
     shots: t.shots ?? 0,
+    items: t.items ?? 0,
   };
 }

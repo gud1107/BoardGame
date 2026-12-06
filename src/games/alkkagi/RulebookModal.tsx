@@ -2,6 +2,7 @@
 
 import Overlay from "@/components/Overlay";
 import { AIM_TIMEOUT_MS, DEFAULT_BONUS_SHOTS, ROUND_SHOT_LIMIT } from "./engine";
+import { ITEM_HAND_MAX, ITEM_INFO, ITEM_KINDS } from "./items";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500";
 const LIST = "list-disc space-y-1.5 pl-4 text-white/70 light:text-slate-600";
@@ -44,6 +45,27 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             <li>내 알이 스스로 떨어지면 그 알도 잃어요.</li>
             <li>여러 명이 한꺼번에 탈락하면 알이 더 오래 판에 남았던 사람이 위예요(같은 순간이면 튕긴 사람이 아래).</li>
             <li>한 판에 {ROUND_SHOT_LIMIT}번 튕겨도 안 끝나면 남은 알 수(왕알은 2개) → 이번 판에 떨어뜨린 수로 순위를 정해요.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h3 className={H3}>🎒 아이템 (방장 옵션, 기본 켜짐)</h3>
+          <ul className={LIST}>
+            <li>판이 시작하면 모두 아이템 1개를 받아요. <b>선 플레이어를 뺀 나머지는 🛡️ 울타리를 두르고 시작</b> — 첫 차례 싹쓸이를 막아줘요.</li>
+            <li>
+              <b>상대가 내 알을 떨어뜨릴 때마다 아이템 1개</b>를 더 받아요(최대 {ITEM_HAND_MAX}개, 판이 바뀌면 새로 받아요). 밀리는 쪽이 반격할 수단이에요.
+            </li>
+            <li>내 차례에 튕기기 전에 <b>한 차례 1개</b>만 쓸 수 있어요. 누가 뭘 들고 있는지는 모두에게 보여요.</li>
+          </ul>
+          <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {ITEM_KINDS.map((k) => (
+              <li key={k} className="flex gap-2 rounded-lg bg-white/[0.04] px-2.5 py-1.5 text-xs break-keep text-white/70 light:bg-slate-50 light:text-slate-600">
+                <span className="text-lg leading-none">{ITEM_INFO[k].icon}</span>
+                <span>
+                  <b className="text-white light:text-slate-900">{ITEM_INFO[k].name}</b> — {ITEM_INFO[k].desc}
+                </span>
+              </li>
+            ))}
           </ul>
         </section>
 

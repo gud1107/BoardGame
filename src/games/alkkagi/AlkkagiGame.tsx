@@ -143,6 +143,7 @@ export default function AlkkagiGame({ onComplete }: PlayableGameProps) {
   const [stoneOpt, setStoneOpt] = useState<StoneCount>("normal");
   const [kingMode, setKingMode] = useState(false);
   const [bonusShots, setBonusShots] = useState(DEFAULT_BONUS_SHOTS);
+  const [itemsOn, setItemsOn] = useState(true);
   const optionsRef = useRef<GameOptions>(DEFAULT_OPTIONS);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -240,7 +241,7 @@ export default function AlkkagiGame({ onComplete }: PlayableGameProps) {
       return;
     }
     playerCountRef.current = targetPlayerCount;
-    optionsRef.current = { rounds, stones: stoneOpt, king: kingMode, bonusShots };
+    optionsRef.current = { rounds, stones: stoneOpt, king: kingMode, bonusShots, items: itemsOn };
     getAlkkagiSound().unlock();
     setMyName(name);
     setMyPlayerId(identity.name.trim() ? identity.playerId : undefined);
@@ -984,6 +985,15 @@ export default function AlkkagiGame({ onComplete }: PlayableGameProps) {
             >
               <b className="block text-sm">👑 왕알 모드 {kingMode ? "켜짐" : "꺼짐"}</b>
               가운데 알이 크고 무거운 왕알 — 왕알이 떨어지면 바로 탈락
+            </button>
+            <button
+              type="button"
+              onClick={() => setItemsOn((v) => !v)}
+              aria-pressed={itemsOn}
+              className={`rounded-xl border px-3 py-2 text-left text-xs ${itemsOn ? "border-amber-400 bg-amber-500/15 text-amber-100 light:text-amber-800" : "border-white/15 text-white/60 light:border-slate-300 light:text-slate-600"}`}
+            >
+              <b className="block text-sm">🎒 아이템 {itemsOn ? "켜짐" : "꺼짐"}</b>
+              🪨무쇠알·💣폭탄알·🛡️울타리 등 — 알을 잃을 때마다 하나씩 받아요. 선 플레이어 말고는 🛡️울타리를 두르고 시작
             </button>
             <div className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
               🔥 떨어뜨리면 한 번 더

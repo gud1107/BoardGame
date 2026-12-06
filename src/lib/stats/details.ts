@@ -280,6 +280,7 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "더블킬 (한 번에 2개+)", value: (d) => n(d.multiKnocks) },
     { label: "한 번에 최다", value: (d) => `${n(d.bestShot)}개` },
     { label: "왕 잡기 / 스스로 떨어짐", value: (d) => `${n(d.kingKills)} / ${n(d.selfFalls)}` },
+    { label: "🎒 쓴 아이템", value: (d) => n(d.items) },
   ],
   "bowling-mayhem": [
     { label: "최고 점수 (10프레임 정식)", value: (d) => `${n(d.maxScore)}점 (${n(d.maxScore10)}점)` },

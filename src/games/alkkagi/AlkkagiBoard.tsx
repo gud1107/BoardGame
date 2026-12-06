@@ -8,6 +8,8 @@ import {
   AIM_TIMEOUT_MS,
   aliveCount,
   computeRankings,
+  handOf,
+  itemUsable,
   maxChain,
   quantizeShot,
   ROUND_SHOT_LIMIT,
@@ -16,9 +18,11 @@ import {
   toSim,
   type AlkkagiState,
   type EngineAction,
+  type ItemKind,
   type Seat,
   type Stone,
 } from "./engine";
+import { ITEM_HAND_MAX, ITEM_INFO } from "./items";
 import { EDGE, firstContact, slideDistance, speedForPower } from "./physics";
 import { ReplayPlayer, type ReplayEvent, type ReplayView } from "./replay";
 import { alkkagiCues, getAlkkagiSound } from "./alkkagiSound";
@@ -176,6 +180,7 @@ function Board2D({
 
   const stones = view?.stones ?? state.stones.map((s) => ({ ...s, fade: 0 }));
   const radius = (king: boolean) => (king ? 0.62 : 0.46);
+  const fenced = new Set(state.stones.filter((s) => s.guard).map((s) => s.id));
   const guide = (() => {
     if (!aimView) return null;
     const me = stones.find((s) => s.id === aimView.stoneId);
@@ -293,6 +298,7 @@ function Board2D({
               style={{ cursor: mine ? "grab" : "default" }}
             >
               {mine && <circle {...p} r={r * 1.35} fill="none" stroke="#ffd36b" strokeWidth={0.08} opacity={0.8} />}
+              {fenced.has(s.id) && !view?.busy && <circle {...p} r={r * 1.18} fill="none" stroke="#67e8f9" strokeWidth={0.09} strokeDasharray="0.25 0.12" />}
               <circle {...p} r={r} fill={SEAT_COLORS[s.owner]} stroke="rgba(0,0,0,0.55)" strokeWidth={0.05} />
               {s.owner === 2 && <circle {...p} r={r * 0.45} fill="none" stroke="#e7b43a" strokeWidth={0.08} />}
               {s.owner === 3 && <circle {...p} r={r * 0.25} fill="#e7b43a" />}
@@ -401,7 +407,9 @@ export default function AlkkagiBoard({ state, viewerSeat, names, connectedSeats,
           showToast(`🔥 ${who} 알이 ${shot.knocked}개 떨어뜨림! 한 번 더`, "good");
         } else if (shot.knocked >= 2) showToast(`💥 한 방에 ${shot.knocked}개!`, "good");
         else if (shot.knocked === 1) showToast(`⚫ ${shot.knocked}개 떨어뜨림`, "info");
+        else if (shot.saved && shot.saved.length > 0) showToast(`🛡️ 울타리가 알 ${shot.saved.length}개를 지켰어요!`, "info");
         else if (shot.shooterFell) showToast(`😵 ${who} 알이 스스로 떨어졌어요`, "bad");
+        if (shot.gained?.includes(viewerSeat) && shot.eliminated.length === 0) window.setTimeout(() => showToast("🎒 알을 잃은 대신 아이템을 받았어요", "info"), 1300);
         if (state.phase !== "aim" && state.lastShot?.turn === shot.turn) sound.play("round");
       }
     },
@@ -439,6 +447,26 @@ export default function AlkkagiBoard({ state, viewerSeat, names, connectedSeats,
       onAction({ type: "flick", seat: viewerSeat, stone: stoneId, vx: q.vx, vy: q.vy });
     },
     [canAim, state.turn, onAction, viewerSeat],
+  );
+
+  // §17 — someone used an item
+  const itemSeqSeen = useRef(state.lastItem?.seq ?? 0);
+  useEffect(() => {
+    const u = state.lastItem;
+    if (!u || u.seq <= itemSeqSeen.current) return;
+    itemSeqSeen.current = u.seq;
+    const info = ITEM_INFO[u.item];
+    const who = u.seat === viewerSeat ? "나" : (names[u.seat] ?? "상대");
+    getAlkkagiSound().play("combo");
+    showToast(`${info.icon} ${who}: ${info.name}${info.shot ? " 장전!" : "!"}`, u.seat === viewerSeat ? "good" : "info");
+  }, [state.lastItem, viewerSeat, names, showToast]);
+
+  const applyItem = useCallback(
+    (item: ItemKind) => {
+      if (!canAim || !itemUsable(state, viewerSeat, item)) return;
+      onAction({ type: "item", seat: viewerSeat, item });
+    },
+    [canAim, state, viewerSeat, onAction],
   );
 
   // auto next round (driver only), once the last shot has played out
@@ -537,6 +565,12 @@ export default function AlkkagiBoard({ state, viewerSeat, names, connectedSeats,
             <SeatChip seat={state.activeSeat} />
             {busy ? "🎬 결과 보는 중" : myTurn ? "🫵 내 차례" : `${activeIsBot ? "🤖 " : ""}${activeName}`}
             {!busy && state.chain > 0 && <span className="text-amber-300">🔥 연속 {state.chain + 1}/{maxChain(state.options)}</span>}
+            {!busy && state.armed && (
+              <span className="text-cyan-200">
+                {ITEM_INFO[state.armed].icon} {ITEM_INFO[state.armed].name} 장전
+              </span>
+            )}
+            {!busy && state.extraShot && <span className="text-cyan-200">✌️ 한 번 더</span>}
             {!busy && remaining !== null && <span className={`tabular-nums ${remaining <= 8 ? "text-rose-300" : "text-white/60"}`}>{remaining}s</span>}
           </div>
         )}
@@ -596,6 +630,9 @@ export default function AlkkagiBoard({ state, viewerSeat, names, connectedSeats,
           {passNote && <p className="mt-1 text-xs text-white/45 light:text-slate-400">{passNote}</p>}
         </div>
       )}
+      {state.phase === "aim" && state.options.items && viewerSeat >= 0 && (
+        <ItemBar state={state} seat={viewerSeat} canAim={canAim} onUse={applyItem} />
+      )}
       {state.phase === "roundOver" && (
         <div className={`${PANEL} flex items-center justify-between gap-2 text-sm text-white/70 light:text-slate-600`}>
           <span>{busy ? "마지막 장면을 보는 중…" : state.round + 1 >= state.options.rounds ? "곧 최종 결과가 나와요" : "곧 새 배치로 다음 판을 시작해요"}</span>
@@ -625,6 +662,11 @@ export default function AlkkagiBoard({ state, viewerSeat, names, connectedSeats,
                 <span className="shrink-0 tracking-tighter text-white/70 light:text-slate-500" aria-label={`남은 알 ${mine.length}개`}>
                   {out ? "💀 탈락" : `${state.options.king ? (kingAlive ? "👑" : "") : ""}${"●".repeat(Math.max(0, mine.length - (kingAlive ? 1 : 0)))}${"○".repeat(Math.max(0, startCount - mine.length))}`}
                 </span>
+                {state.options.items && !out && handOf(state, s).length > 0 && (
+                  <span className="shrink-0 text-[11px]" title={handOf(state, s).map((k) => ITEM_INFO[k].name).join(", ")} aria-label={`아이템 ${handOf(state, s).map((k) => ITEM_INFO[k].name).join(", ")}`}>
+                    {handOf(state, s).map((k) => ITEM_INFO[k].icon).join("")}
+                  </span>
+                )}
                 {state.options.rounds > 1 && <span className="shrink-0 font-bold text-amber-200 tabular-nums light:text-amber-700">{state.scores[s]}점</span>}
               </div>
             );
@@ -633,6 +675,51 @@ export default function AlkkagiBoard({ state, viewerSeat, names, connectedSeats,
       )}
 
       {rules && <RulebookModal onClose={() => setRules(false)} />}
+    </div>
+  );
+}
+
+/** §17 — my items: tap one before flicking (one per turn). */
+function ItemBar({ state, seat, canAim, onUse }: { state: AlkkagiState; seat: Seat; canAim: boolean; onUse: (item: ItemKind) => void }) {
+  const hand = handOf(state, seat);
+  const note = !canAim
+    ? "내 차례에 쓸 수 있어요"
+    : state.itemUsed
+      ? "이번 차례엔 이미 아이템을 썼어요"
+      : hand.length === 0
+        ? "알을 잃으면 아이템을 받아요"
+        : "튕기기 전에 하나 골라 써요 (한 차례 1개)";
+  return (
+    <div className={`${PANEL} flex flex-col gap-2`}>
+      <div className="flex items-center justify-between text-xs font-bold text-white/70 light:text-slate-600">
+        <span>
+          🎒 내 아이템 {hand.length}/{ITEM_HAND_MAX}
+        </span>
+        <span className="font-normal text-white/50 light:text-slate-500">{note}</span>
+      </div>
+      {hand.length > 0 && (
+        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+          {hand.map((k, i) => {
+            const info = ITEM_INFO[k];
+            const ok = canAim && itemUsable(state, seat, k);
+            return (
+              <button
+                key={`${k}-${i}`}
+                type="button"
+                disabled={!ok}
+                onClick={() => onUse(k)}
+                className="flex min-h-11 items-start gap-2 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-2.5 py-2 text-left text-xs text-white/80 transition enabled:hover:border-cyan-200 enabled:hover:bg-cyan-400/20 disabled:opacity-45 light:border-cyan-500/50 light:bg-cyan-50 light:text-slate-700"
+              >
+                <span className="text-xl leading-none">{info.icon}</span>
+                <span className="min-w-0">
+                  <b className="block text-sm text-white light:text-slate-900">{info.name}</b>
+                  <span className="break-keep">{k === "revive" && canAim && !itemUsable(state, seat, k) && !state.itemUsed ? "되돌릴 알이 없거나 자리가 없어요" : info.desc}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

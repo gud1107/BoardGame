@@ -11,7 +11,7 @@ const N = Number(process.env.AK_SIM ?? 0);
 
 function playRound(levels: number[], seed: number, options: Partial<GameOptions> = {}): { state: AlkkagiState; first: number; ms: number } {
   const rng = seededRng(seed * 31 + 7);
-  let s = startGame(levels.length, seed, { stones: "normal", rounds: 1, king: false, ...options });
+  let s = startGame(levels.length, seed, { stones: "normal", rounds: 1, king: false, items: false, ...options });
   const first = s.activeSeat;
   let ms = 0;
   for (let guard = 0; guard < 400 && s.phase === "aim"; guard++) {
@@ -27,19 +27,26 @@ function playRound(levels: number[], seed: number, options: Partial<GameOptions>
 const winner = (s: AlkkagiState) => s.history[0].places[0];
 
 describe.skipIf(!N)("alkkagi balance", { timeout: 1_200_000 }, () => {
-  it.each([[1], [5], [10]])("Lv.%i mirror 2p: length, first-player win rate", (lv) => {
+  it.each([
+    [1, false],
+    [1, true],
+    [5, false],
+    [5, true],
+    [10, false],
+    [10, true],
+  ])("Lv.%i mirror 2p (items %s): length, first-player win rate", (lv, items) => {
     let shots = 0;
     let firstWins = 0;
     let limit = 0;
     let worst = 0;
     for (let i = 0; i < N; i++) {
-      const r = playRound([lv, lv], 1000 + i);
+      const r = playRound([lv, lv], 1000 + i, { items });
       shots += r.state.roundShots;
       if (winner(r.state) === r.first) firstWins++;
       if (r.state.history[0].limitHit) limit++;
       worst = Math.max(worst, r.ms);
     }
-    console.log(`Lv${lv}×2 mean shots ${(shots / N).toFixed(1)}, first wins ${((firstWins / N) * 100).toFixed(1)}%, limit ${((limit / N) * 100).toFixed(1)}%, slowest bot ${worst.toFixed(0)}ms`);
+    console.log(`items ${items ? "on " : "off"} Lv${lv}×2 mean shots ${(shots / N).toFixed(1)}, first wins ${((firstWins / N) * 100).toFixed(1)}%, limit ${((limit / N) * 100).toFixed(1)}%, slowest bot ${worst.toFixed(0)}ms`);
     expect(shots).toBeGreaterThan(0);
   });
 
@@ -55,17 +62,17 @@ describe.skipIf(!N)("alkkagi balance", { timeout: 1_200_000 }, () => {
     }
   });
 
-  it("4p Lv.5: length and seat/first fairness", () => {
+  it.each([[false], [true]])("4p Lv.5 (items %s): length and seat/first fairness", (items) => {
     let shots = 0;
     let firstWins = 0;
     const bySide = [0, 0, 0, 0];
     for (let i = 0; i < N; i++) {
-      const r = playRound([5, 5, 5, 5], 6000 + i);
+      const r = playRound([5, 5, 5, 5], 6000 + i, { items });
       shots += r.state.roundShots;
       if (winner(r.state) === r.first) firstWins++;
       bySide[winner(r.state)]++;
     }
-    console.log(`4p Lv5 mean shots ${(shots / N).toFixed(1)}, first wins ${((firstWins / N) * 100).toFixed(1)}%, wins by seat ${bySide.join("/")}`);
+    console.log(`items ${items ? "on " : "off"} 4p Lv5 mean shots ${(shots / N).toFixed(1)}, first wins ${((firstWins / N) * 100).toFixed(1)}%, wins by seat ${bySide.join("/")}`);
   });
 
   it("3p Lv.5: seat fairness (south is between two neighbours)", () => {

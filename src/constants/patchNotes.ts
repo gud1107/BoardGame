@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.257.0",
+    releaseDate: "2026-12-06",
+    title: "⚫ 알까기 대전: 🎒 아이템 6종 — 선 플레이어 싹쓸이를 막아요",
+    changes: [
+      { game: "alkkagi", type: "FEAT", desc: "🎒 아이템 6종: 🪨무쇠알·👻유령알·💣폭탄알·🛡️울타리·✌️한 번 더·🐣부활 — 내 차례에 튕기기 전 1개씩 써요" },
+      { game: "alkkagi", type: "FEAT", desc: "🛡️ 선 플레이어를 뺀 모두가 울타리를 두르고 시작해요 — 판 끝을 넘어도 한 번은 튕겨 돌아와요" },
+      { game: "alkkagi", type: "FEAT", desc: "🎁 상대가 내 알을 떨어뜨릴 때마다 아이템을 1개 받아요(최대 3개) — 밀리는 쪽의 반격 수단" },
+      { game: "alkkagi", type: "IMPROVE", desc: "⚖️ 봇 대전 기준 선 플레이어 승률이 2인 63~98% → 44~49%로 내려갔어요. 방 만들 때 아이템을 끌 수도 있어요" },
+    ],
+  },
+  {
     version: "v1.256.0",
     releaseDate: "2026-12-06",
     title: "🦎 변신 숨바꼭질: 팀원 피해·술래 체력 바닥 알림",
