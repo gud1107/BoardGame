@@ -158,8 +158,11 @@ export function watchFrameGrowth(el: HTMLElement): () => void {
       .filter((node) => node.style.height !== "100%") // R3F's own wrappers follow their parent
       .map((node) => ({ node, h: node.getBoundingClientRect().height }));
     for (const { node, h } of chain) set(node, "height", `${Math.round(h + delta)}px`);
-    // the layout didn't absorb it — never make scrolling worse than before
-    if (freeSpace() < Math.min(free, 0) - 8) reset();
+    // the layout didn't absorb it — never make scrolling worse than before;
+    // and a shrink that didn't pull the page up (a taller side column sets the
+    // height) only makes the 3D view smaller for nothing
+    const after = freeSpace();
+    if (after < Math.min(free, 0) - 8 || (delta < 0 && after - free < -delta / 2)) reset();
   };
   // Coalesce without cancelling: boards that mutate every frame must not starve the pending pass.
   let raf = 0;

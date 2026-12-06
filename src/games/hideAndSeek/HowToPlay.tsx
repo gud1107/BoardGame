@@ -1,11 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { useGameFullscreenOn } from "@/components/common/useWideFullscreen";
 import { FLASH_CHARGES, ITCH_AT, SCORE_CATCH, SCORE_HELPER, SCORE_HOME, SCORE_SURVIVE } from "./engine";
 
 /** 게임 화면의 접히는 "게임 방법" 패널 — 첫 라운드엔 펼쳐서 시작 */
 export default function HowToPlay({ startOpen }: { startOpen: boolean }) {
-  const [open, setOpen] = useState(startOpen);
+  // auto-opened on the first round, but not in page fullscreen (it pushed the 3D view and controls off-screen); a tap decides from then on
+  const fullscreen = useGameFullscreenOn();
+  const [picked, setPicked] = useState<boolean | null>(null);
+  const open = picked ?? (startOpen && !fullscreen);
+  const setOpen = (f: (o: boolean) => boolean) => setPicked(f(open));
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] text-sm light:border-slate-200 light:bg-white">
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between px-3 py-2 text-left font-semibold text-white/85 light:text-slate-800">

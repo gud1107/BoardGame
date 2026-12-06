@@ -1,5 +1,6 @@
 "use client";
 
+import { useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -200,6 +201,7 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
 
   // 3D classroom with uniformed VRM students (default) or the flat seating chart
   const board3d = useBoardView("cheat-exam-view");
+  const wideFs = useWideFullscreen();
   const [lowDetail] = useState(preferLowDetail);
   const byName = useRoomCharacters((s) => s.byName);
   const looks = useMemo(() => Array.from({ length: v.seatCount }, (_, s) => resolveLook(s, undefined, roomCharacterOf(byName, names[s]))), [v.seatCount, byName, names]);
@@ -211,6 +213,50 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
         : iAmProctor
           ? "👮 고른 감시 위치로 걸어가요 (나만 보임)"
           : "✍️ 내 행동은 내 화면에서만 보여요 · 남의 행동은 교시가 끝나면 공개";
+
+  // Wide-screen page fullscreen: 3D classroom on the left, panels and scoreboard on the right.
+  const side = wideFs && !ended && board3d.view === "3d";
+  const examControls = (
+    <>
+        {v.phase === "beat" && !iAmProctor && !v.out[me] && <WatchHud v={v} me={me} nameOf={nameOf} lastRecord={lastRecord} />}
+        {v.phase === "beat" && lastRecord && <LastBeat r={lastRecord} nameOf={nameOf} />}
+
+        {v.phase === "bell" && <BellPanel v={v} me={me} nameOf={nameOf} onReady={() => onAction({ type: "READY", seat: me, stage: v.stage })} ready={v.ready[me]} />}
+
+        {v.phase === "beat" && !iAmProctor && <StudentPanel v={v} me={me} nameOf={nameOf} onAction={onAction} />}
+        {v.phase === "beat" && iAmProctor && <ProctorPanel v={v} me={me} nameOf={nameOf} onAction={onAction} />}
+
+        {v.phase === "review" && v.history.length > 0 && (
+          <ReviewPanel result={v.history[v.history.length - 1]} me={me} nameOf={nameOf} ready={v.ready[me]} onReady={() => onAction({ type: "READY", seat: me, stage: v.stage })} />
+        )}
+
+        {ended && <ReportCard v={v} me={me} nameOf={nameOf} onGameEnd={onGameEnd} />}
+
+        {/* scoreboard */}
+        {!ended && (
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+            {Array.from({ length: v.seatCount }, (_, s) => s)
+              .sort((a, b) => v.scores[b] - v.scores[a] || a - b)
+              .map((s) => (
+                <div key={s} className={`flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs ${s === me ? "bg-white/15 ring-1 ring-white/40" : "bg-white/5"}`}>
+                  <SeatBadge seat={s} />
+                  <span className="min-w-0 flex-1 truncate">
+                    {s === proctor ? "👮 " : ""}
+                    {nameOf(s)}
+                  </span>
+                  <span className="text-[10px] text-white/55">{ranks.find((r) => r.seat === s)?.rank}위</span>
+                  <b className="tabular-nums">{v.scores[s]}</b>
+                  {v.phase === "beat" && (s === proctor || activeStudents(v).includes(s)) && (
+                    <span className="text-[10px]" title={v.submitted[s] ? "골랐어요" : "고르는 중"}>
+                      {v.submitted[s] ? "✔️" : "⏳"}
+                    </span>
+                  )}
+                </div>
+              ))}
+          </div>
+        )}
+    </>
+  );
 
   return (
     <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-3xl bg-gradient-to-b from-[#1b2a3a] via-[#142131] to-[#0d1520] p-2 text-white sm:p-3">
@@ -281,7 +327,18 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
         </div>
       )}
 
+      {side && (
+        <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-2.5">
+          <div className="min-w-0">
+            <Frame3D fill hint={hint3d}>
+              <CheatExamClassroom3D v={v} me={me} names={names} looks={looks} lowDetail={lowDetail} />
+            </Frame3D>
+          </div>
+          <div className="flex min-w-0 flex-col gap-2.5">{examControls}</div>
+        </div>
+      )}
       {!ended &&
+        !side &&
         (board3d.view === "3d" ? (
           <Frame3D tall hint={hint3d}>
             <CheatExamClassroom3D v={v} me={me} names={names} looks={looks} lowDetail={lowDetail} />
@@ -290,43 +347,7 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
           <Classroom v={v} me={me} nameOf={nameOf} rustles={rustles} lastRecord={lastRecord} />
         ))}
 
-      {v.phase === "beat" && !iAmProctor && !v.out[me] && <WatchHud v={v} me={me} nameOf={nameOf} lastRecord={lastRecord} />}
-      {v.phase === "beat" && lastRecord && <LastBeat r={lastRecord} nameOf={nameOf} />}
-
-      {v.phase === "bell" && <BellPanel v={v} me={me} nameOf={nameOf} onReady={() => onAction({ type: "READY", seat: me, stage: v.stage })} ready={v.ready[me]} />}
-
-      {v.phase === "beat" && !iAmProctor && <StudentPanel v={v} me={me} nameOf={nameOf} onAction={onAction} />}
-      {v.phase === "beat" && iAmProctor && <ProctorPanel v={v} me={me} nameOf={nameOf} onAction={onAction} />}
-
-      {v.phase === "review" && v.history.length > 0 && (
-        <ReviewPanel result={v.history[v.history.length - 1]} me={me} nameOf={nameOf} ready={v.ready[me]} onReady={() => onAction({ type: "READY", seat: me, stage: v.stage })} />
-      )}
-
-      {ended && <ReportCard v={v} me={me} nameOf={nameOf} onGameEnd={onGameEnd} />}
-
-      {/* scoreboard */}
-      {!ended && (
-        <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-          {Array.from({ length: v.seatCount }, (_, s) => s)
-            .sort((a, b) => v.scores[b] - v.scores[a] || a - b)
-            .map((s) => (
-              <div key={s} className={`flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs ${s === me ? "bg-white/15 ring-1 ring-white/40" : "bg-white/5"}`}>
-                <SeatBadge seat={s} />
-                <span className="min-w-0 flex-1 truncate">
-                  {s === proctor ? "👮 " : ""}
-                  {nameOf(s)}
-                </span>
-                <span className="text-[10px] text-white/55">{ranks.find((r) => r.seat === s)?.rank}위</span>
-                <b className="tabular-nums">{v.scores[s]}</b>
-                {v.phase === "beat" && (s === proctor || activeStudents(v).includes(s)) && (
-                  <span className="text-[10px]" title={v.submitted[s] ? "골랐어요" : "고르는 중"}>
-                    {v.submitted[s] ? "✔️" : "⏳"}
-                  </span>
-                )}
-              </div>
-            ))}
-        </div>
-      )}
+      {side ? null : examControls}
     </div>
   );
 }

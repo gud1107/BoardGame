@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
+import { useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
 import RulebookModal from "./RulebookModal";
@@ -377,6 +378,7 @@ export default function SummonersRiftBoard({ state, viewerSeat, names, connected
   // Rift Battle Hymn BGM (summonersRiftBgm.ts) — choir climax while the rift resolves.
   useSuiteBgm(getSummonersRiftBgm, state.phase !== "gameOver", state.phase === "resolvingRift" ? 1 : 0);
   const board3d = useBoardView("summoners-rift-view");
+  const wideFs = useWideFullscreen();
   const [lowDetail] = useState(preferLowDetail);
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const [lastRoundOpen, setLastRoundOpen] = useState(false);
@@ -709,6 +711,221 @@ export default function SummonersRiftBoard({ state, viewerSeat, names, connected
   // 백드롭 딤 + 살짝 확대(줌인) 포커싱을 얹는다.
   const namedFlashActive = combatFlash !== null && getMonsterDef(combatFlash.entry.monster.threat).copies === 1;
 
+  // Wide-screen page fullscreen: 3D table on the left, champions/turn/scoreboard on the right.
+  const side = wideFs && board3d.view === "3d" && state.phase !== "gameOver";
+  const riftControls = (
+    <>
+
+      {/* Shared champion + item HUD */}
+      <section
+        className="flex flex-col gap-2 rounded-2xl border p-2.5 sm:p-3 light:bg-white/95! light:border-slate-200! light:shadow-sm!"
+        style={{ borderColor: "rgba(200,170,110,0.25)", background: "linear-gradient(160deg,#1c2434 0%,#131a26 55%,#0a0e15 100%)" }}
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="text-[11px] font-semibold tracking-wide uppercase light:text-amber-700!" style={{ color: "#c8aa6e" }}>
+            ⚔️ 공유 챔피언
+          </h3>
+          {/* Combat phases now own the live HP readout via the large `HpBanner` below — this small badge is only the bidding-phase equip preview, so the two never show conflicting numbers side by side (also suppressed while a prior round's final reveal is still being held on screen). */}
+          {state.phase === "bidding" && !isHoldingFinalReveal && liveTotalHp !== null && (
+            <span className="flex items-center gap-1 text-xs font-bold text-white light:text-slate-900">❤️ {liveTotalHp}</span>
+          )}
+        </div>
+        {/* Task brief §3: the base HP-3 champion tile, physically-set-up-style — the hero card centered above the items equipped onto it. */}
+        <div className="flex justify-center">
+          {/*
+            One-shot theatrical life/death FX below (grayscale, glow-pulse, crack overlay) intentionally left unthemed/dark-only in both site themes — same exception as SummonersRiftEffects.tsx's full-screen overlays.
+
+            라운드가 막 확정된 2.5초 동안(`lifeDeathFlash`) 챔피언 카드 자체에
+            생사 판정을 덧입힌다 — 생존(성공)이면 골드/에메랄드 글로우 테두리로
+            "수호"를, 사망(실패)이면 흑백화 + 손으로 그은 듯한 크랙 오버레이로
+            "쓰러짐"을 표현한다. 다음 라운드의 `dealRound`가 이미
+            `equippedItemIds`를 리셋했을 수 있어도 이 카드 자체 연출은
+            `lifeDeathFlash`의 로컬 타이머로만 켜지고 꺼지므로 무관하다.
+          */}
+          <div
+            className={`relative ${lifeDeathFlash?.outcome === "failure" ? "grayscale" : ""}`}
+            style={lifeDeathFlash?.outcome === "success" ? { animation: `rift-hero-glow-pulse ${LIFE_DEATH_HOLD_MS}ms ease-in-out` } : undefined}
+          >
+            <HeroCard />
+            {lifeDeathFlash?.outcome === "failure" && (
+              <svg
+                className="pointer-events-none absolute inset-0 h-full w-full"
+                viewBox="0 0 100 160"
+                preserveAspectRatio="none"
+                style={{ animation: "rift-hero-crack-in 0.4s ease-out forwards" }}
+              >
+                <path d="M50 0 L46 30 L58 55 L40 80 L52 105 L38 130 L50 160" stroke="rgba(0,0,0,0.75)" strokeWidth="2.4" fill="none" />
+                <path d="M20 40 L46 30" stroke="rgba(0,0,0,0.6)" strokeWidth="1.6" fill="none" />
+                <path d="M58 55 L85 62" stroke="rgba(0,0,0,0.6)" strokeWidth="1.6" fill="none" />
+                <path d="M40 80 L15 92" stroke="rgba(0,0,0,0.6)" strokeWidth="1.6" fill="none" />
+                <path d="M52 105 L80 118" stroke="rgba(0,0,0,0.6)" strokeWidth="1.6" fill="none" />
+              </svg>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          {ITEM_CATALOG.map((item) => (
+            <ItemSlot
+              key={item.id}
+              itemId={item.id}
+              equipped={state.equippedItemIds.includes(item.id)}
+              highlighted={flashKillerItemId === item.id}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* 네임드 몬스터 조우 시 백드롭 딤(전체 화면 포털) — namedFlashActive일 때만 마운트. One-shot theatrical FX, intentionally left dark-only regardless of site theme (see SummonersRiftEffects.tsx). */}
+      {namedFlashActive && <NamedMonsterDim />}
+
+      {/* HP 배너 + 카드더미 묶음 — 네임드 조우 중엔 이 블록 전체를 딤 배경 위로 끌어올리고(z-index) 살짝 확대해 "카메라 줌인" 포커싱을 흉내낸다(작업 지시 §2 "카메라 줌인 또는 백드롭 딤"). */}
+      <div className={`relative flex flex-col gap-3 transition-transform duration-300 ${namedFlashActive ? "z-50 scale-[1.03] sm:scale-105" : ""}`}>
+        {/* Part of the same one-shot named-monster theatrical sequence as `NamedMonsterDim` above — intentionally left dark-only in both themes. */}
+        {namedFlashActive && (
+          <span
+            className="self-center rounded-full border px-3 py-1 text-[11px] font-black tracking-wide"
+            style={{ borderColor: "rgba(230,120,255,0.5)", background: "rgba(120,40,180,0.25)", color: "#e8b8ff", animation: "rift-named-dim-in 0.35s ease-out" }}
+          >
+            👑 네임드 몬스터 등장!
+          </span>
+        )}
+
+        {/* Task brief §2: a large, central live HP readout for the dungeon-combat phases, with the per-monster kill/damage flash baked in. */}
+        <HpBanner state={state} flash={combatFlash} onSkip={handleSkipEncounter} />
+
+        {/* Card piles: the monster draw deck (task brief §1) beside the Rift accumulation pile — both face-down, remaining count badged on top. */}
+        <section className="flex flex-wrap items-start justify-center gap-4 rounded-2xl border border-white/10 bg-black/25 p-3 light:border-slate-200 light:bg-slate-50">
+          <div className="flex flex-col items-center gap-2">
+            <h3 className="text-[11px] font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">🃏 던전 입장 카드더미</h3>
+            <CardPileStack count={state.deck.length} emptyHint="덱 소진" />
+          </div>
+          <div ref={riftStackRef} className="flex flex-col items-center gap-2">
+            <h3 className="text-[11px] font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">🗡️ 협곡 더미</h3>
+            {state.riftPile.length === 0 && state.phase === "bidding" ? (
+              <div className="flex h-16 w-12 items-center justify-center">
+                <p className="text-center text-[9px] leading-tight text-white/50 light:text-slate-400">아직 없음</p>
+              </div>
+            ) : (
+              <CardPileStack count={state.riftPile.length} />
+            )}
+
+            {/*
+              Dungeon phase: current reveal slot — keyed remount replays the flip/resolve
+              animation each new flash (task brief §2 "카드 제거 애니메이션"). combatBadge는
+              애니메이션 래퍼 *밖*에 렌더링한다 — rift-monster-slay/strike가 `forwards`로
+              몬스터 카드를 투명하게 마무리해도(2026-08-30 세션 전까지는 배지까지 같이
+              사라졌음) 처치/피격 결과 배지는 조우 유지 5초 내내 계속 보이도록.
+
+              2026-08-30 마지막 카드 홀드 세션: 렌더 소스를 `state.combatLog.at(-1)`에서
+              `combatFlash.entry`로 바꿨다 — 라운드/게임을 끝낸 마지막 조우일 때는 이
+              렌더 시점에 `state.combatLog`가 이미 다음 라운드용으로 리셋돼 있을 수 있어
+              (`isHoldingFinalReveal`), `state`가 아니라 `combatFlash` 자신의 스냅샷만
+              신뢰할 수 있다. 그 마지막 카드에는 사라짐 애니메이션(slay/strike의
+              `forwards`)도 걸지 않고 뒤집기만 재생한 뒤 정지시켜 3초 이상 카드 자체가
+              안정적으로 화면에 남아있게 하고, 사용자가 요청한 골드 글로우 테두리를
+              덧붙인다 — 일반 조우는 다음 카드가 바로 이어지므로 기존처럼 살짝 페이드돼도
+              무방하지만, "마지막 카드"는 정확히 그 페이드 때문에 카드가 사라지는 것처럼
+              보인다는 게 이번 신고의 핵심이었다.
+            */}
+            {combatFlash && (
+              <div key={combatFlash.key} className="flex flex-col items-center gap-1">
+                <div
+                  className={isHoldingFinalReveal ? "rounded-xl drop-shadow-[0_0_16px_rgba(232,199,122,0.75)]" : undefined}
+                  style={{
+                    animation: isHoldingFinalReveal
+                      ? "rift-monster-flip 0.4s ease-out forwards"
+                      : combatFlash.entry.killedBy
+                        ? "rift-monster-flip 0.4s ease-out, rift-monster-slay 0.5s ease-in 1.1s forwards"
+                        : "rift-monster-flip 0.4s ease-out, rift-monster-strike 0.6s ease-in 1.1s forwards",
+                  }}
+                >
+                  <MonsterFace threat={combatFlash.entry.monster.threat} size="md" />
+                </div>
+                {combatBadge(combatFlash.entry)}
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+
+      <TurnPanel
+        state={state}
+        viewerSeat={viewerSeat}
+        me={me}
+        isChallenger={isChallenger}
+        onAction={onAction}
+        revealLocked={combatFlash !== null}
+        holdingFinalReveal={isHoldingFinalReveal || lifeDeathFlash !== null}
+        onManualReveal={handleManualReveal}
+        onBulkReveal={handleBulkReveal}
+      />
+
+      {/* Scoreboard */}
+      <section className="flex flex-col gap-1.5">
+        {seatOrder.map((seat) => {
+          const p = state.players.find((pl) => pl.seat === seat)!;
+          const isActive = state.activeSeat === seat && !p.eliminated;
+          const isSelf = seat === viewerSeat;
+          // 패스 지속 배지/딤 — `p.passed`가 소스: bidding에서 declaringSpatula/
+          // resolvingRift로 phase가 넘어가도 켜진 채 남고, 다음 라운드
+          // `dealRound`가 모든 좌석의 `passed`를 일괄 리셋할 때만 꺼진다(engine.ts
+          // "Deals a fresh round" 참고) — 즉 요청서의 "해당 라운드가 끝날 때까지
+          // 유지" 요구가 기존 엔진 상태만으로 이미 충족된다. 탈락한 좌석은 이미
+          // 자체 딤/배지(💀 탈락)가 있으므로 패스 배지는 그 위에 겹치지 않게 제외.
+          const isPassed = p.passed && !p.eliminated;
+          // 방금 패스를 누른 그 순간의 1회성 스탬프 슬램/쉐이크/글로우 — PASS_FLASH_MS 뒤 자동으로 꺼지고, 이후에도 `isPassed`가 살아있는 동안은 위 지속 배지가 그대로 남는다.
+          const isFlashing = passFlash !== null && passFlash.seat === seat;
+          return (
+            // Task brief §1: the row itself stays a single line (name/turn/tokens), with removed items relocated to their own dedicated strip right below it instead of stacked on top of a face-down card — see `RemovedItemsRow`.
+            <div key={seat} className="flex flex-col gap-1">
+              <div
+                ref={setSeatRowRef(seat)}
+                className={`relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-xl border p-2 text-xs transition ${
+                  p.eliminated
+                    ? "border-white/5 bg-black/10 opacity-50 light:border-slate-200 light:bg-slate-100"
+                    : isPassed
+                      ? "border-red-500/40 bg-black/20 opacity-75 light:border-rose-300 light:bg-rose-50"
+                      : isActive
+                        ? "bg-amber-400/10 light:bg-amber-100"
+                        : "border-white/10 bg-black/20 light:border-slate-200 light:bg-slate-50"
+                }`}
+                style={{
+                  ...(isActive && !isPassed ? { borderColor: "rgba(200,170,110,0.6)" } : {}),
+                  ...(isFlashing ? { animation: "rift-pass-row-shake 0.5s ease-in-out, rift-pass-glow-flash 0.6s ease-out" } : {}),
+                }}
+              >
+                {/* 패스 딤 오버레이 — 텍스트/토큰은 아래에서 별도로 z-10을 줘 그 위에 계속 읽히게 남긴다. */}
+                {isPassed && <div className="pointer-events-none absolute inset-0 rounded-xl bg-black/50 backdrop-blur-[1px]" />}
+                <span className="relative z-10 flex items-center gap-1.5 font-semibold text-white/90 light:text-slate-900">
+                  <Avatar size={20} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${connectedSeats.has(seat) ? "bg-emerald-400" : "bg-white/20 light:bg-slate-300"}`} />
+                  {isActive && <span title="차례">👉</span>}
+                  {state.challengerSeat === seat && (state.phase === "declaringSpatula" || state.phase === "resolvingRift") && <span title="도전자">🛡️</span>}
+                  {names[seat]}
+                  {isSelf && <span className="light:text-amber-700!" style={{ color: "#e8c77a" }}>(나)</span>}
+                  {p.eliminated && <span className="text-rose-300 light:text-rose-600">💀 탈락</span>}
+                </span>
+                <div className="relative z-10 flex items-center gap-2 text-white/70 light:text-slate-600">
+                  <span title={`성공 ${p.successTokens}/${SUCCESS_TOKENS_TO_WIN}`}>{"🏆".repeat(p.successTokens)}{"·".repeat(Math.max(0, SUCCESS_TOKENS_TO_WIN - p.successTokens))}</span>
+                  <span title={`실패 ${p.failureTokens}/${FAILURE_TOKENS_TO_ELIMINATE}`}>{"💀".repeat(p.failureTokens)}{"·".repeat(Math.max(0, FAILURE_TOKENS_TO_ELIMINATE - p.failureTokens))}</span>
+                  {isPassed && (
+                    <span
+                      className="animate-pulse rounded border border-red-500 bg-red-950/80 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider text-red-400"
+                      style={isFlashing ? { animation: "rift-pass-badge-slam 0.45s cubic-bezier(0.34,1.56,0.64,1) forwards" } : undefined}
+                    >
+                      ⛔ PASS
+                    </span>
+                  )}
+                </div>
+              </div>
+              <RemovedItemsRow removedItemIds={p.removedItemIds} />
+            </div>
+          );
+        })}
+      </section>
+    </>
+  );
+
   return (
     // Three columns wide, narrowing to a single stack: the monster history
     // panel (task brief §3, dungeon-phase only) leftmost/topmost, the board
@@ -757,245 +974,75 @@ export default function SummonersRiftBoard({ state, viewerSeat, names, connected
           </div>
         )}
 
-        {board3d.view === "3d" && state.phase !== "gameOver" && (
-          <Frame3D hint="뽑은 몬스터는 뒷면으로만 · 드래그로 둘러보기">
-            <RiftTable3D
-              playerCount={state.playerCount}
-              viewerSeat={viewerSeat}
-              seats={state.players.map((p) => ({
-                seat: p.seat,
-                name: names[p.seat] ?? `${p.seat + 1}번`,
-                success: p.successTokens,
-                failure: p.failureTokens,
-                eliminated: p.eliminated,
-                passed: p.passed,
-                removedItems: p.removedItemIds,
-                holding: state.pendingDraw?.seat === p.seat,
-                away: !connectedSeats.has(p.seat),
-              }))}
-              phase={state.phase}
-              activeSeat={state.activeSeat}
-              challenger={state.challengerSeat}
-              equipped={state.equippedItemIds}
-              deckCount={state.deck.length}
-              riftCount={state.riftPile.length}
-              revealed={state.combatLog.map((e, i) => ({ threat: e.monster.threat, killed: e.killedBy !== null, key: `${state.roundNumber}-${i}-${e.monster.id}` }))}
-              hp={state.currentHp !== null && state.totalHp !== null ? { current: state.currentHp, total: state.totalHp } : null}
-              round={state.roundNumber}
-              overview={state.phase === "resolvingRift"}
-              lowDetail={lowDetail}
-            />
-          </Frame3D>
-        )}
-
-        {/* Shared champion + item HUD */}
-        <section
-          className="flex flex-col gap-2 rounded-2xl border p-2.5 sm:p-3 light:bg-white/95! light:border-slate-200! light:shadow-sm!"
-          style={{ borderColor: "rgba(200,170,110,0.25)", background: "linear-gradient(160deg,#1c2434 0%,#131a26 55%,#0a0e15 100%)" }}
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-semibold tracking-wide uppercase light:text-amber-700!" style={{ color: "#c8aa6e" }}>
-              ⚔️ 공유 챔피언
-            </h3>
-            {/* Combat phases now own the live HP readout via the large `HpBanner` below — this small badge is only the bidding-phase equip preview, so the two never show conflicting numbers side by side (also suppressed while a prior round's final reveal is still being held on screen). */}
-            {state.phase === "bidding" && !isHoldingFinalReveal && liveTotalHp !== null && (
-              <span className="flex items-center gap-1 text-xs font-bold text-white light:text-slate-900">❤️ {liveTotalHp}</span>
+        {side ? (
+          <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3">
+            <div className="min-w-0">
+                        <Frame3D fill hint="뽑은 몬스터는 뒷면으로만 · 드래그로 둘러보기">
+                <RiftTable3D
+                  playerCount={state.playerCount}
+                  viewerSeat={viewerSeat}
+                  seats={state.players.map((p) => ({
+                    seat: p.seat,
+                    name: names[p.seat] ?? `${p.seat + 1}번`,
+                    success: p.successTokens,
+                    failure: p.failureTokens,
+                    eliminated: p.eliminated,
+                    passed: p.passed,
+                    removedItems: p.removedItemIds,
+                    holding: state.pendingDraw?.seat === p.seat,
+                    away: !connectedSeats.has(p.seat),
+                  }))}
+                  phase={state.phase}
+                  activeSeat={state.activeSeat}
+                  challenger={state.challengerSeat}
+                  equipped={state.equippedItemIds}
+                  deckCount={state.deck.length}
+                  riftCount={state.riftPile.length}
+                  revealed={state.combatLog.map((e, i) => ({ threat: e.monster.threat, killed: e.killedBy !== null, key: `${state.roundNumber}-${i}-${e.monster.id}` }))}
+                  hp={state.currentHp !== null && state.totalHp !== null ? { current: state.currentHp, total: state.totalHp } : null}
+                  round={state.roundNumber}
+                  overview={state.phase === "resolvingRift"}
+                  lowDetail={lowDetail}
+                />
+              </Frame3D>
+            </div>
+            <div className="flex min-w-0 flex-col gap-3">{riftControls}</div>
+          </div>
+        ) : (
+          <>
+            {board3d.view === "3d" && state.phase !== "gameOver" && (
+              <Frame3D hint="뽑은 몬스터는 뒷면으로만 · 드래그로 둘러보기">
+                <RiftTable3D
+                  playerCount={state.playerCount}
+                  viewerSeat={viewerSeat}
+                  seats={state.players.map((p) => ({
+                    seat: p.seat,
+                    name: names[p.seat] ?? `${p.seat + 1}번`,
+                    success: p.successTokens,
+                    failure: p.failureTokens,
+                    eliminated: p.eliminated,
+                    passed: p.passed,
+                    removedItems: p.removedItemIds,
+                    holding: state.pendingDraw?.seat === p.seat,
+                    away: !connectedSeats.has(p.seat),
+                  }))}
+                  phase={state.phase}
+                  activeSeat={state.activeSeat}
+                  challenger={state.challengerSeat}
+                  equipped={state.equippedItemIds}
+                  deckCount={state.deck.length}
+                  riftCount={state.riftPile.length}
+                  revealed={state.combatLog.map((e, i) => ({ threat: e.monster.threat, killed: e.killedBy !== null, key: `${state.roundNumber}-${i}-${e.monster.id}` }))}
+                  hp={state.currentHp !== null && state.totalHp !== null ? { current: state.currentHp, total: state.totalHp } : null}
+                  round={state.roundNumber}
+                  overview={state.phase === "resolvingRift"}
+                  lowDetail={lowDetail}
+                />
+              </Frame3D>
             )}
-          </div>
-          {/* Task brief §3: the base HP-3 champion tile, physically-set-up-style — the hero card centered above the items equipped onto it. */}
-          <div className="flex justify-center">
-            {/*
-              One-shot theatrical life/death FX below (grayscale, glow-pulse, crack overlay) intentionally left unthemed/dark-only in both site themes — same exception as SummonersRiftEffects.tsx's full-screen overlays.
-
-              라운드가 막 확정된 2.5초 동안(`lifeDeathFlash`) 챔피언 카드 자체에
-              생사 판정을 덧입힌다 — 생존(성공)이면 골드/에메랄드 글로우 테두리로
-              "수호"를, 사망(실패)이면 흑백화 + 손으로 그은 듯한 크랙 오버레이로
-              "쓰러짐"을 표현한다. 다음 라운드의 `dealRound`가 이미
-              `equippedItemIds`를 리셋했을 수 있어도 이 카드 자체 연출은
-              `lifeDeathFlash`의 로컬 타이머로만 켜지고 꺼지므로 무관하다.
-            */}
-            <div
-              className={`relative ${lifeDeathFlash?.outcome === "failure" ? "grayscale" : ""}`}
-              style={lifeDeathFlash?.outcome === "success" ? { animation: `rift-hero-glow-pulse ${LIFE_DEATH_HOLD_MS}ms ease-in-out` } : undefined}
-            >
-              <HeroCard />
-              {lifeDeathFlash?.outcome === "failure" && (
-                <svg
-                  className="pointer-events-none absolute inset-0 h-full w-full"
-                  viewBox="0 0 100 160"
-                  preserveAspectRatio="none"
-                  style={{ animation: "rift-hero-crack-in 0.4s ease-out forwards" }}
-                >
-                  <path d="M50 0 L46 30 L58 55 L40 80 L52 105 L38 130 L50 160" stroke="rgba(0,0,0,0.75)" strokeWidth="2.4" fill="none" />
-                  <path d="M20 40 L46 30" stroke="rgba(0,0,0,0.6)" strokeWidth="1.6" fill="none" />
-                  <path d="M58 55 L85 62" stroke="rgba(0,0,0,0.6)" strokeWidth="1.6" fill="none" />
-                  <path d="M40 80 L15 92" stroke="rgba(0,0,0,0.6)" strokeWidth="1.6" fill="none" />
-                  <path d="M52 105 L80 118" stroke="rgba(0,0,0,0.6)" strokeWidth="1.6" fill="none" />
-                </svg>
-              )}
-            </div>
-          </div>
-          <div className="flex flex-wrap justify-center gap-2">
-            {ITEM_CATALOG.map((item) => (
-              <ItemSlot
-                key={item.id}
-                itemId={item.id}
-                equipped={state.equippedItemIds.includes(item.id)}
-                highlighted={flashKillerItemId === item.id}
-              />
-            ))}
-          </div>
-        </section>
-
-        {/* 네임드 몬스터 조우 시 백드롭 딤(전체 화면 포털) — namedFlashActive일 때만 마운트. One-shot theatrical FX, intentionally left dark-only regardless of site theme (see SummonersRiftEffects.tsx). */}
-        {namedFlashActive && <NamedMonsterDim />}
-
-        {/* HP 배너 + 카드더미 묶음 — 네임드 조우 중엔 이 블록 전체를 딤 배경 위로 끌어올리고(z-index) 살짝 확대해 "카메라 줌인" 포커싱을 흉내낸다(작업 지시 §2 "카메라 줌인 또는 백드롭 딤"). */}
-        <div className={`relative flex flex-col gap-3 transition-transform duration-300 ${namedFlashActive ? "z-50 scale-[1.03] sm:scale-105" : ""}`}>
-          {/* Part of the same one-shot named-monster theatrical sequence as `NamedMonsterDim` above — intentionally left dark-only in both themes. */}
-          {namedFlashActive && (
-            <span
-              className="self-center rounded-full border px-3 py-1 text-[11px] font-black tracking-wide"
-              style={{ borderColor: "rgba(230,120,255,0.5)", background: "rgba(120,40,180,0.25)", color: "#e8b8ff", animation: "rift-named-dim-in 0.35s ease-out" }}
-            >
-              👑 네임드 몬스터 등장!
-            </span>
-          )}
-
-          {/* Task brief §2: a large, central live HP readout for the dungeon-combat phases, with the per-monster kill/damage flash baked in. */}
-          <HpBanner state={state} flash={combatFlash} onSkip={handleSkipEncounter} />
-
-          {/* Card piles: the monster draw deck (task brief §1) beside the Rift accumulation pile — both face-down, remaining count badged on top. */}
-          <section className="flex flex-wrap items-start justify-center gap-4 rounded-2xl border border-white/10 bg-black/25 p-3 light:border-slate-200 light:bg-slate-50">
-            <div className="flex flex-col items-center gap-2">
-              <h3 className="text-[11px] font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">🃏 던전 입장 카드더미</h3>
-              <CardPileStack count={state.deck.length} emptyHint="덱 소진" />
-            </div>
-            <div ref={riftStackRef} className="flex flex-col items-center gap-2">
-              <h3 className="text-[11px] font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">🗡️ 협곡 더미</h3>
-              {state.riftPile.length === 0 && state.phase === "bidding" ? (
-                <div className="flex h-16 w-12 items-center justify-center">
-                  <p className="text-center text-[9px] leading-tight text-white/50 light:text-slate-400">아직 없음</p>
-                </div>
-              ) : (
-                <CardPileStack count={state.riftPile.length} />
-              )}
-
-              {/*
-                Dungeon phase: current reveal slot — keyed remount replays the flip/resolve
-                animation each new flash (task brief §2 "카드 제거 애니메이션"). combatBadge는
-                애니메이션 래퍼 *밖*에 렌더링한다 — rift-monster-slay/strike가 `forwards`로
-                몬스터 카드를 투명하게 마무리해도(2026-08-30 세션 전까지는 배지까지 같이
-                사라졌음) 처치/피격 결과 배지는 조우 유지 5초 내내 계속 보이도록.
-
-                2026-08-30 마지막 카드 홀드 세션: 렌더 소스를 `state.combatLog.at(-1)`에서
-                `combatFlash.entry`로 바꿨다 — 라운드/게임을 끝낸 마지막 조우일 때는 이
-                렌더 시점에 `state.combatLog`가 이미 다음 라운드용으로 리셋돼 있을 수 있어
-                (`isHoldingFinalReveal`), `state`가 아니라 `combatFlash` 자신의 스냅샷만
-                신뢰할 수 있다. 그 마지막 카드에는 사라짐 애니메이션(slay/strike의
-                `forwards`)도 걸지 않고 뒤집기만 재생한 뒤 정지시켜 3초 이상 카드 자체가
-                안정적으로 화면에 남아있게 하고, 사용자가 요청한 골드 글로우 테두리를
-                덧붙인다 — 일반 조우는 다음 카드가 바로 이어지므로 기존처럼 살짝 페이드돼도
-                무방하지만, "마지막 카드"는 정확히 그 페이드 때문에 카드가 사라지는 것처럼
-                보인다는 게 이번 신고의 핵심이었다.
-              */}
-              {combatFlash && (
-                <div key={combatFlash.key} className="flex flex-col items-center gap-1">
-                  <div
-                    className={isHoldingFinalReveal ? "rounded-xl drop-shadow-[0_0_16px_rgba(232,199,122,0.75)]" : undefined}
-                    style={{
-                      animation: isHoldingFinalReveal
-                        ? "rift-monster-flip 0.4s ease-out forwards"
-                        : combatFlash.entry.killedBy
-                          ? "rift-monster-flip 0.4s ease-out, rift-monster-slay 0.5s ease-in 1.1s forwards"
-                          : "rift-monster-flip 0.4s ease-out, rift-monster-strike 0.6s ease-in 1.1s forwards",
-                    }}
-                  >
-                    <MonsterFace threat={combatFlash.entry.monster.threat} size="md" />
-                  </div>
-                  {combatBadge(combatFlash.entry)}
-                </div>
-              )}
-            </div>
-          </section>
-        </div>
-
-        <TurnPanel
-          state={state}
-          viewerSeat={viewerSeat}
-          me={me}
-          isChallenger={isChallenger}
-          onAction={onAction}
-          revealLocked={combatFlash !== null}
-          holdingFinalReveal={isHoldingFinalReveal || lifeDeathFlash !== null}
-          onManualReveal={handleManualReveal}
-          onBulkReveal={handleBulkReveal}
-        />
-
-        {/* Scoreboard */}
-        <section className="flex flex-col gap-1.5">
-          {seatOrder.map((seat) => {
-            const p = state.players.find((pl) => pl.seat === seat)!;
-            const isActive = state.activeSeat === seat && !p.eliminated;
-            const isSelf = seat === viewerSeat;
-            // 패스 지속 배지/딤 — `p.passed`가 소스: bidding에서 declaringSpatula/
-            // resolvingRift로 phase가 넘어가도 켜진 채 남고, 다음 라운드
-            // `dealRound`가 모든 좌석의 `passed`를 일괄 리셋할 때만 꺼진다(engine.ts
-            // "Deals a fresh round" 참고) — 즉 요청서의 "해당 라운드가 끝날 때까지
-            // 유지" 요구가 기존 엔진 상태만으로 이미 충족된다. 탈락한 좌석은 이미
-            // 자체 딤/배지(💀 탈락)가 있으므로 패스 배지는 그 위에 겹치지 않게 제외.
-            const isPassed = p.passed && !p.eliminated;
-            // 방금 패스를 누른 그 순간의 1회성 스탬프 슬램/쉐이크/글로우 — PASS_FLASH_MS 뒤 자동으로 꺼지고, 이후에도 `isPassed`가 살아있는 동안은 위 지속 배지가 그대로 남는다.
-            const isFlashing = passFlash !== null && passFlash.seat === seat;
-            return (
-              // Task brief §1: the row itself stays a single line (name/turn/tokens), with removed items relocated to their own dedicated strip right below it instead of stacked on top of a face-down card — see `RemovedItemsRow`.
-              <div key={seat} className="flex flex-col gap-1">
-                <div
-                  ref={setSeatRowRef(seat)}
-                  className={`relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-xl border p-2 text-xs transition ${
-                    p.eliminated
-                      ? "border-white/5 bg-black/10 opacity-50 light:border-slate-200 light:bg-slate-100"
-                      : isPassed
-                        ? "border-red-500/40 bg-black/20 opacity-75 light:border-rose-300 light:bg-rose-50"
-                        : isActive
-                          ? "bg-amber-400/10 light:bg-amber-100"
-                          : "border-white/10 bg-black/20 light:border-slate-200 light:bg-slate-50"
-                  }`}
-                  style={{
-                    ...(isActive && !isPassed ? { borderColor: "rgba(200,170,110,0.6)" } : {}),
-                    ...(isFlashing ? { animation: "rift-pass-row-shake 0.5s ease-in-out, rift-pass-glow-flash 0.6s ease-out" } : {}),
-                  }}
-                >
-                  {/* 패스 딤 오버레이 — 텍스트/토큰은 아래에서 별도로 z-10을 줘 그 위에 계속 읽히게 남긴다. */}
-                  {isPassed && <div className="pointer-events-none absolute inset-0 rounded-xl bg-black/50 backdrop-blur-[1px]" />}
-                  <span className="relative z-10 flex items-center gap-1.5 font-semibold text-white/90 light:text-slate-900">
-                    <Avatar size={20} />
-                    <span className={`h-1.5 w-1.5 rounded-full ${connectedSeats.has(seat) ? "bg-emerald-400" : "bg-white/20 light:bg-slate-300"}`} />
-                    {isActive && <span title="차례">👉</span>}
-                    {state.challengerSeat === seat && (state.phase === "declaringSpatula" || state.phase === "resolvingRift") && <span title="도전자">🛡️</span>}
-                    {names[seat]}
-                    {isSelf && <span className="light:text-amber-700!" style={{ color: "#e8c77a" }}>(나)</span>}
-                    {p.eliminated && <span className="text-rose-300 light:text-rose-600">💀 탈락</span>}
-                  </span>
-                  <div className="relative z-10 flex items-center gap-2 text-white/70 light:text-slate-600">
-                    <span title={`성공 ${p.successTokens}/${SUCCESS_TOKENS_TO_WIN}`}>{"🏆".repeat(p.successTokens)}{"·".repeat(Math.max(0, SUCCESS_TOKENS_TO_WIN - p.successTokens))}</span>
-                    <span title={`실패 ${p.failureTokens}/${FAILURE_TOKENS_TO_ELIMINATE}`}>{"💀".repeat(p.failureTokens)}{"·".repeat(Math.max(0, FAILURE_TOKENS_TO_ELIMINATE - p.failureTokens))}</span>
-                    {isPassed && (
-                      <span
-                        className="animate-pulse rounded border border-red-500 bg-red-950/80 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider text-red-400"
-                        style={isFlashing ? { animation: "rift-pass-badge-slam 0.45s cubic-bezier(0.34,1.56,0.64,1) forwards" } : undefined}
-                      >
-                        ⛔ PASS
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <RemovedItemsRow removedItemIds={p.removedItemIds} />
-              </div>
-            );
-          })}
-        </section>
-
+            {riftControls}
+          </>
+        )}
         {rulebookOpen && <RulebookModal onClose={() => setRulebookOpen(false)} />}
         {lastRoundModal}
         {lifeDeathOverlay}

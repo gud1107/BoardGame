@@ -1,5 +1,6 @@
 "use client";
 
+import { useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
@@ -88,6 +89,7 @@ export default function GreatLegacyBoard({ state, viewerSeat, names, connectedSe
   const ownedAssetIds = useMemo(() => new Set(me.assets.filter((a) => !a.discarded).map((a) => a.assetId)), [me.assets]);
   const auction = state.auction;
   const board3d = useBoardView("great-legacy-view");
+  const wideFs = useWideFullscreen();
   const [lowDetail] = useState(preferLowDetail);
   const totalLots = countAuctionCards(state.mode) - EXCLUDE_COUNT[state.mode];
 
@@ -176,10 +178,51 @@ export default function GreatLegacyBoard({ state, viewerSeat, names, connectedSe
     };
   }
 
+  // Wide-screen page fullscreen: 3D table on the left, the lot/bids/actions on the right.
+  const side = wideFs && board3d.view === "3d" && state.phase !== "gameOver";
+  const auctionControls = (
+    <>
+
+      {auction && (
+        <div className="mb-4">
+          <LotCatalogCard
+            key={auction.card.cardId}
+            card={auction.card}
+            auctionKind={auction.kind}
+            lotNumber={totalLots - state.deck.length}
+            totalLots={totalLots}
+          >
+            <span className="text-[#fbf1d6]/60 light:text-[#5c4515]">
+              현재 최고 입찰 <b className="font-serif text-sm text-[#f2c94c] light:text-[#8a6418]">{auction.highestBid}코인</b>
+              {auction.highestBidder !== null && ` (${names[auction.highestBidder] ?? "상대"})`} · 차례:{" "}
+              <b className="text-[#fbf1d6] light:text-[#2a1d08]">{names[auction.activeSeat] ?? "상대"}</b>
+            </span>
+          </LotCatalogCard>
+        </div>
+      )}
+
+      {auction && (
+        <div className="mb-4">
+          <BettingArena
+            players={state.players}
+            auction={auction}
+            names={names}
+            registerBetSpotRef={setBetSpotRef}
+            registerVaultRef={(el) => {
+              vaultRef.current = el;
+            }}
+          />
+        </div>
+      )}
+
+      {state.phase === "playing" && auction && <ActionPanel state={state} viewerSeat={viewerSeat} onAction={onAction} />}
+    </>
+  );
+
   return (
     // Any tap on the board doubles as the gesture that unlocks Web Audio (browser autoplay policy).
     <div className="flex flex-col gap-4 lg:flex-row" onPointerDownCapture={() => getInvestmentSound().unlock()}>
-      <aside className="order-2 lg:order-1 lg:w-64 lg:shrink-0">
+      <aside className={`order-2 lg:order-1 lg:w-64 lg:shrink-0 ${side ? "lg:max-h-[calc(100svh-5rem)] lg:overflow-y-auto lg:pr-1" : ""}`}>
         <div className="flex flex-col gap-4">
           <CollectionSynergyPanel
             assets={me.assets}
@@ -214,68 +257,67 @@ export default function GreatLegacyBoard({ state, viewerSeat, names, connectedSe
             </div>
           </div>
 
-          {board3d.view === "3d" && (
-            <div className="mb-4">
-              <Frame3D hint={state.coinVisibility === "public" ? "입찰한 코인은 모두 공개 · 드래그로 둘러보기" : "남의 지갑은 비공개 🔒 · 입찰 코인은 공개"}>
-                <InvestTable3D
-                  playerCount={state.players.length}
-                  viewerSeat={viewerSeat}
-                  seats={state.players.map((p) => ({
-                    seat: p.seat,
-                    name: names[p.seat] ?? `${p.seat + 1}번`,
-                    purse: p.seat === viewerSeat || state.coinVisibility === "public" ? purseValue(p.purse) : null,
-                    committed: auction?.committed[p.seat] ? purseValue(auction.committed[p.seat]!) : 0,
-                    passed: auction?.passed.includes(p.seat) ?? false,
-                    assets: p.assets.map((a) => ({ id: a.assetId, market: a.market, score: a.currentScore, discarded: a.discarded })),
-                    away: !connectedSeats.has(p.seat),
-                  }))}
-                  card={auction?.card ?? null}
-                  reverse={auction?.kind === "reverse"}
-                  activeSeat={auction?.activeSeat ?? null}
-                  highestBidder={auction?.highestBidder ?? null}
-                  highestBid={auction?.highestBid ?? 0}
-                  lotsLeft={state.deck.length + (auction ? 1 : 0)}
-                  overview={state.phase === "gameOver"}
-                  lowDetail={lowDetail}
-                />
-              </Frame3D>
+          {side ? (
+            <div className="grid mb-4 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3">
+              <div className="min-w-0">
+                      <Frame3D fill hint={state.coinVisibility === "public" ? "입찰한 코인은 모두 공개 · 드래그로 둘러보기" : "남의 지갑은 비공개 🔒 · 입찰 코인은 공개"}>
+                  <InvestTable3D
+                    playerCount={state.players.length}
+                    viewerSeat={viewerSeat}
+                    seats={state.players.map((p) => ({
+                      seat: p.seat,
+                      name: names[p.seat] ?? `${p.seat + 1}번`,
+                      purse: p.seat === viewerSeat || state.coinVisibility === "public" ? purseValue(p.purse) : null,
+                      committed: auction?.committed[p.seat] ? purseValue(auction.committed[p.seat]!) : 0,
+                      passed: auction?.passed.includes(p.seat) ?? false,
+                      assets: p.assets.map((a) => ({ id: a.assetId, market: a.market, score: a.currentScore, discarded: a.discarded })),
+                      away: !connectedSeats.has(p.seat),
+                    }))}
+                    card={auction?.card ?? null}
+                    reverse={auction?.kind === "reverse"}
+                    activeSeat={auction?.activeSeat ?? null}
+                    highestBidder={auction?.highestBidder ?? null}
+                    highestBid={auction?.highestBid ?? 0}
+                    lotsLeft={state.deck.length + (auction ? 1 : 0)}
+                    overview={state.phase === "gameOver"}
+                    lowDetail={lowDetail}
+                  />
+                </Frame3D>
+              </div>
+              <div className="flex min-w-0 flex-col gap-3">{auctionControls}</div>
             </div>
+          ) : (
+            <>
+              {board3d.view === "3d" && (
+                <div className="mb-4">
+                  <Frame3D hint={state.coinVisibility === "public" ? "입찰한 코인은 모두 공개 · 드래그로 둘러보기" : "남의 지갑은 비공개 🔒 · 입찰 코인은 공개"}>
+                    <InvestTable3D
+                      playerCount={state.players.length}
+                      viewerSeat={viewerSeat}
+                      seats={state.players.map((p) => ({
+                        seat: p.seat,
+                        name: names[p.seat] ?? `${p.seat + 1}번`,
+                        purse: p.seat === viewerSeat || state.coinVisibility === "public" ? purseValue(p.purse) : null,
+                        committed: auction?.committed[p.seat] ? purseValue(auction.committed[p.seat]!) : 0,
+                        passed: auction?.passed.includes(p.seat) ?? false,
+                        assets: p.assets.map((a) => ({ id: a.assetId, market: a.market, score: a.currentScore, discarded: a.discarded })),
+                        away: !connectedSeats.has(p.seat),
+                      }))}
+                      card={auction?.card ?? null}
+                      reverse={auction?.kind === "reverse"}
+                      activeSeat={auction?.activeSeat ?? null}
+                      highestBidder={auction?.highestBidder ?? null}
+                      highestBid={auction?.highestBid ?? 0}
+                      lotsLeft={state.deck.length + (auction ? 1 : 0)}
+                      overview={state.phase === "gameOver"}
+                      lowDetail={lowDetail}
+                    />
+                  </Frame3D>
+                </div>
+              )}
+              {auctionControls}
+            </>
           )}
-
-          {auction && (
-            <div className="mb-4">
-              <LotCatalogCard
-                key={auction.card.cardId}
-                card={auction.card}
-                auctionKind={auction.kind}
-                lotNumber={totalLots - state.deck.length}
-                totalLots={totalLots}
-              >
-                <span className="text-[#fbf1d6]/60 light:text-[#5c4515]">
-                  현재 최고 입찰 <b className="font-serif text-sm text-[#f2c94c] light:text-[#8a6418]">{auction.highestBid}코인</b>
-                  {auction.highestBidder !== null && ` (${names[auction.highestBidder] ?? "상대"})`} · 차례:{" "}
-                  <b className="text-[#fbf1d6] light:text-[#2a1d08]">{names[auction.activeSeat] ?? "상대"}</b>
-                </span>
-              </LotCatalogCard>
-            </div>
-          )}
-
-          {auction && (
-            <div className="mb-4">
-              <BettingArena
-                players={state.players}
-                auction={auction}
-                names={names}
-                registerBetSpotRef={setBetSpotRef}
-                registerVaultRef={(el) => {
-                  vaultRef.current = el;
-                }}
-              />
-            </div>
-          )}
-
-          {state.phase === "playing" && auction && <ActionPanel state={state} viewerSeat={viewerSeat} onAction={onAction} />}
-
           {state.phase === "gameOver" && rankings && (
             <div className="flex flex-col gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 light:border-amber-300 light:bg-amber-50 p-4 text-center">
               <p className="text-lg font-bold text-white light:text-slate-900">🏆 게임 종료!</p>

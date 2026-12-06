@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
+import { useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
   analyze,
@@ -67,6 +68,7 @@ const SIDE_NAMES = ["북", "동", "남", "서"];
 
 export default function IslandPioneersBoard({ state, viewerSeat, names, connectedSeats, isHost, onAction, onGameEnd, onRulebook }: IslandPioneersBoardProps) {
   const board3d = useBoardView("island-pioneers-view");
+  const wideFs = useWideFullscreen();
   const [lowDetail] = useState(preferLowDetail);
   const sound = getIslandPioneersSound;
   useSoundCues(state, sound, islandSoundCues);
@@ -261,89 +263,10 @@ export default function IslandPioneersBoard({ state, viewerSeat, names, connecte
   const panel = "rounded-2xl border border-white/10 bg-white/[0.03] light:border-slate-200 light:bg-white/90 light:shadow-sm";
   const seats = Array.from({ length: state.playerCount }, (_, i) => (viewerSeat + i) % state.playerCount);
 
-  return (
-    <div onPointerDownCapture={() => sound().unlock()} className="flex flex-col gap-3">
-      {/* header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-white/70 light:text-slate-600">🏝️ 남은 타일 {tilesLeft(state)} · 🌊 떠내려감 {state.washed.length}</span>
-        <div className="flex items-center gap-1.5">
-          <SuiteSoundHud suite={sound} icon="🏝️" label="Trade Winds" preview="complete" />
-          <ViewToggle board={board3d} />
-          <button onClick={onRulebook} className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-white/50 hover:border-white/25 light:border-slate-200 light:text-slate-500">
-            📖 룰북
-          </button>
-        </div>
-      </div>
-
-      {/* players */}
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
-        {seats.map((seat) => {
-          const active = state.phase === "playing" && state.active === seat;
-          const res = state.resources[seat];
-          return (
-            <div
-              key={seat}
-              className={`flex flex-col gap-0.5 rounded-xl border px-2.5 py-1.5 text-[11px] ${active ? "border-amber-300/70 bg-amber-300/10 light:bg-amber-50" : "border-white/10 bg-white/[0.03] light:border-slate-200 light:bg-white"}`}
-            >
-              <span className="flex items-center gap-1 truncate font-semibold text-white light:text-slate-800">
-                <span style={{ color: SEAT_COLORS[seat] }} className="drop-shadow-[0_0_1px_#000]">
-                  {SEAT_SHAPES[seat]}
-                </span>
-                {active && "▶"}
-                <span className="truncate">{seat === viewerSeat ? `${nameOf(seat)} (나)` : nameOf(seat)}</span>
-                {!connectedSeats.has(seat) && <span title="연결 끊김">📴</span>}
-              </span>
-              <span className="flex justify-between text-white/70 light:text-slate-600">
-                <b>⭐ {state.scores[seat]}점</b>
-                <span title="남은 개척자">🚩×{supplyOf(state, seat)}</span>
-              </span>
-              <span className="flex justify-between text-white/60 light:text-slate-500">
-                <span title="목재·양털·광석·물고기">
-                  {res.map((n, k) => (
-                    <span key={k} className={n ? "" : "opacity-40"}>
-                      {RESOURCE_EMOJI[k]}
-                      {n}{" "}
-                    </span>
-                  ))}
-                </span>
-                {active && <span className={seconds <= 10 ? "font-bold text-rose-300 light:text-rose-600" : ""}>⏱{seconds}</span>}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* quests */}
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-        {state.quests.map((id, i) => {
-          const q = questDef(id);
-          const done = state.questDone[i];
-          return (
-            <div key={id} className={`${panel} flex items-start gap-2 px-2.5 py-1.5 text-[11px]`}>
-              <span className="text-lg leading-none">{q.emoji}</span>
-              <span className="flex-1">
-                <b className="text-white light:text-slate-800">📜 {q.name}</b> <span className="text-white/45 light:text-slate-400">처음 +{QUEST_FIRST} · 이후 +{QUEST_LATER}</span>
-                <br />
-                <span className="text-white/60 light:text-slate-500">{q.desc}</span>
-                {done.length > 0 && <span className="block text-emerald-300 light:text-emerald-700">✔ {done.map((s) => (s === viewerSeat ? "나" : nameOf(s))).join(" → ")}</span>}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      {board3d.view === "3d" && (
-        <Frame3D hint="타일 고르기·놓기는 아래 지도에서 · 드래그로 둘러보기">
-          <IslandScene3D
-            board={state.board}
-            settlers={state.settlers}
-            ghost={myTurn && draft && draft.cell !== null && pickedTile !== undefined ? { cell: draft.cell, tile: pickedTile, rot: draft.rot, ok: !!ghostOk, settler: draft.settler, seat: viewerSeat } : null}
-            flashCells={flashOn ? [...flashCells] : []}
-            lastCell={ev?.cell ?? null}
-            lowDetail={lowDetail}
-          />
-        </Frame3D>
-      )}
+  // Wide-screen page fullscreen: 3D island on the left, harbour/map/actions on the right.
+  const side = wideFs && board3d.view === "3d";
+  const controls = (
+    <>
 
       <p className="rounded-xl bg-black/25 px-3 py-2 text-center text-xs leading-relaxed text-white/80 light:bg-slate-100 light:text-slate-700">{eventText}</p>
 
@@ -378,7 +301,7 @@ export default function IslandPioneersBoard({ state, viewerSeat, names, connecte
       <section className={`${panel} relative p-1.5`}>
         <svg
           viewBox={`${view.x0 - 0.15} ${view.y0 - 0.15} ${view.w + 0.3} ${view.h + 0.3}`}
-          className="mx-auto block w-full max-w-[640px] touch-manipulation select-none"
+          className={`mx-auto block touch-manipulation select-none ${side ? "h-[clamp(220px,calc(100svh-36rem),560px)] w-auto max-w-full" : "w-full max-w-[640px]"}`}
           style={{ aspectRatio: `${view.w + 0.3} / ${view.h + 0.3}` }}
           role="img"
           aria-label="섬 지도"
@@ -514,6 +437,113 @@ export default function IslandPioneersBoard({ state, viewerSeat, names, connecte
         <p className="text-center text-xs text-white/55 light:text-slate-500">
           ⏳ {nameOf(state.active)} 님이 타일을 고르는 중… ({seconds}초)
         </p>
+      )}
+    </>
+  );
+
+  return (
+    <div onPointerDownCapture={() => sound().unlock()} className="flex flex-col gap-3">
+      {/* header */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-white/70 light:text-slate-600">🏝️ 남은 타일 {tilesLeft(state)} · 🌊 떠내려감 {state.washed.length}</span>
+        <div className="flex items-center gap-1.5">
+          <SuiteSoundHud suite={sound} icon="🏝️" label="Trade Winds" preview="complete" />
+          <ViewToggle board={board3d} />
+          <button onClick={onRulebook} className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-white/50 hover:border-white/25 light:border-slate-200 light:text-slate-500">
+            📖 룰북
+          </button>
+        </div>
+      </div>
+
+      {/* players */}
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+        {seats.map((seat) => {
+          const active = state.phase === "playing" && state.active === seat;
+          const res = state.resources[seat];
+          return (
+            <div
+              key={seat}
+              className={`flex flex-col gap-0.5 rounded-xl border px-2.5 py-1.5 text-[11px] ${active ? "border-amber-300/70 bg-amber-300/10 light:bg-amber-50" : "border-white/10 bg-white/[0.03] light:border-slate-200 light:bg-white"}`}
+            >
+              <span className="flex items-center gap-1 truncate font-semibold text-white light:text-slate-800">
+                <span style={{ color: SEAT_COLORS[seat] }} className="drop-shadow-[0_0_1px_#000]">
+                  {SEAT_SHAPES[seat]}
+                </span>
+                {active && "▶"}
+                <span className="truncate">{seat === viewerSeat ? `${nameOf(seat)} (나)` : nameOf(seat)}</span>
+                {!connectedSeats.has(seat) && <span title="연결 끊김">📴</span>}
+              </span>
+              <span className="flex justify-between text-white/70 light:text-slate-600">
+                <b>⭐ {state.scores[seat]}점</b>
+                <span title="남은 개척자">🚩×{supplyOf(state, seat)}</span>
+              </span>
+              <span className="flex justify-between text-white/60 light:text-slate-500">
+                <span title="목재·양털·광석·물고기">
+                  {res.map((n, k) => (
+                    <span key={k} className={n ? "" : "opacity-40"}>
+                      {RESOURCE_EMOJI[k]}
+                      {n}{" "}
+                    </span>
+                  ))}
+                </span>
+                {active && <span className={seconds <= 10 ? "font-bold text-rose-300 light:text-rose-600" : ""}>⏱{seconds}</span>}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* quests */}
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+        {state.quests.map((id, i) => {
+          const q = questDef(id);
+          const done = state.questDone[i];
+          return (
+            <div key={id} className={`${panel} flex items-start gap-2 px-2.5 py-1.5 text-[11px]`}>
+              <span className="text-lg leading-none">{q.emoji}</span>
+              <span className="flex-1">
+                <b className="text-white light:text-slate-800">📜 {q.name}</b> <span className="text-white/45 light:text-slate-400">처음 +{QUEST_FIRST} · 이후 +{QUEST_LATER}</span>
+                <br />
+                <span className="text-white/60 light:text-slate-500">{q.desc}</span>
+                {done.length > 0 && <span className="block text-emerald-300 light:text-emerald-700">✔ {done.map((s) => (s === viewerSeat ? "나" : nameOf(s))).join(" → ")}</span>}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {side ? (
+        <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-3">
+          <div className="min-w-0">
+            <Frame3D fill hint="타일 고르기·놓기는 오른쪽 지도에서 · 드래그로 둘러보기">
+              <IslandScene3D
+                board={state.board}
+                settlers={state.settlers}
+                ghost={myTurn && draft && draft.cell !== null && pickedTile !== undefined ? { cell: draft.cell, tile: pickedTile, rot: draft.rot, ok: !!ghostOk, settler: draft.settler, seat: viewerSeat } : null}
+                flashCells={flashOn ? [...flashCells] : []}
+                lastCell={ev?.cell ?? null}
+                lowDetail={lowDetail}
+              />
+            </Frame3D>
+          </div>
+          <div className="flex min-w-0 flex-col gap-3">{controls}</div>
+        </div>
+      ) : (
+        <>
+          {board3d.view === "3d" && (
+            <Frame3D hint="타일 고르기·놓기는 아래 지도에서 · 드래그로 둘러보기">
+              <IslandScene3D
+                board={state.board}
+                settlers={state.settlers}
+                ghost={myTurn && draft && draft.cell !== null && pickedTile !== undefined ? { cell: draft.cell, tile: pickedTile, rot: draft.rot, ok: !!ghostOk, settler: draft.settler, seat: viewerSeat } : null}
+                flashCells={flashOn ? [...flashCells] : []}
+                lastCell={ev?.cell ?? null}
+                lowDetail={lowDetail}
+              />
+            </Frame3D>
+          )}
+          {controls}
+        </>
       )}
 
       {state.phase === "gameOver" && <FinalPanel state={state} nameOf={nameOf} viewerSeat={viewerSeat} onGameEnd={onGameEnd} />}

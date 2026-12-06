@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
+import { useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import RulebookModal from "./RulebookModal";
 import { RESOURCE_ORDER, bundleTotal, type MerchantCard, type Resource, type ResourceBundle } from "./cards";
@@ -66,6 +67,7 @@ export interface CenturyBoardProps {
 
 export default function CenturyBoard({ state, viewerSeat, names, connectedSeats, onAction, onGameEnd }: CenturyBoardProps) {
   const isMobile = useIsMobile();
+  const wideFs = useWideFullscreen();
   const [rulebookOpen, setRulebookOpen] = useState(false);
   // Silk Road Caravan sound suite (centurySound.ts) — per-seat state-diff cues heard by every client.
   useSoundCues(state, getCenturySound, centurySoundCues);
@@ -329,23 +331,11 @@ export default function CenturyBoard({ state, viewerSeat, names, connectedSeats,
   // See useIsMobile.ts's doc comment for why only one of these two trees is
   // ever mounted.
   // ---------------------------------------------------------------------
-  const body = isMobile ? (
-    // Mobile compact dashboard, per the brief's ②: point-card strip /
-    // merchant market + spice bowls / my caravan / my hand + opponents,
-    // stacked so all four are visible without scrolling. Deliberately
-    // content-sized rather than pinned to `100dvh` — this component renders
-    // *inside* the shared `/games/[gameId]` page template (site header +
-    // game-title block + page padding all sit above it, see that route's
-    // `pageMaxWidth`/`py-8` wrapper), so a hard 100dvh here would overflow
-    // past the actual viewport by however tall that surrounding chrome is,
-    // clipping the bottom sections right out of view instead of fitting the
-    // screen. Every section below is tuned to a small fixed/compact size so
-    // the whole stack comfortably fits the space left under that chrome on
-    // a typical phone viewport.
-    // TODO(theme): mirrors MAT/CARAVAN_STYLE's intentional dark physical-mat surface (boardChrome.tsx) — its `statusBar()` text below is shared verbatim with the desktop MAT branch (which stays permanently dark), so this wrapper is deliberately left unprefixed rather than lightened, to avoid making that shared text invisible on the still-dark desktop mat.
-    <div className="flex w-full flex-col gap-1.5 rounded-2xl border border-amber-900/30 bg-slate-950 p-2 select-none">
-      <div className="space-y-1">{statusBar(true)}</div>
-
+  // Wide-screen page fullscreen with the 3D table: table on the left, the
+  // compact (phone) dashboard on the right — stacked, the full-width markets
+  // ran ~900px past the bottom of a 1080p monitor.
+  const compactDashboard = (
+    <>
       <section className="overflow-hidden">
         <PointCardsMarket state={state} isMyTurn={isMyTurn} me={me} onSelect={previewPoint} compact />
       </section>
@@ -365,6 +355,62 @@ export default function CenturyBoard({ state, viewerSeat, names, connectedSeats,
         <OpponentsSummaryCompact players={otherPlayers} names={names} activeSeat={state.activeSeat} connectedSeats={connectedSeats} setRef={setPlayerSummaryRef} />
         <MyHandCards hand={me.hand} playedCards={me.playedCards} isMyTurn={isMyTurn} highlightedCardId={highlightedCardId} onPlayCard={playCard} onRest={() => onAction({ type: "rest", seat: viewerSeat })} compact />
       </div>
+    </>
+  );
+
+  const body = !isMobile && wideFs && board3d.view === "3d" ? (
+    <div className={`${MAT} grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-3`} style={MAT_STYLE}>
+      <div className="col-span-2">{statusBar(false)}</div>
+      <div className="min-w-0">
+        <Frame3D fill hint={isMyTurn ? "점수 카드를 눌러 완성 — 상인 카드는 오른쪽 시장에서" : "드래그로 둘러보기"}>
+          <CenturyTable3D
+            playerCount={state.playerCount}
+            viewerSeat={viewerSeat}
+            seats={state.players.map((p) => ({
+              seat: p.seat,
+              name: names[p.seat] ?? `${p.seat + 1}번`,
+              resources: p.resources,
+              pointCards: p.pointCards.length,
+              gold: p.gold,
+              silver: p.silver,
+              score: computePlayerScore(p).total,
+              away: !connectedSeats.has(p.seat),
+            }))}
+            pointMarket={state.pointMarket}
+            pointDeck={state.pointDeck.length}
+            gold={state.goldSupply}
+            silver={state.silverSupply}
+            activeSeat={state.activeSeat}
+            affordable={state.pointMarket.map((c) => !!c && isMyTurn && canClaimPoint(me, c))}
+            onPoint={isMyTurn ? previewPoint : null}
+            goal={state.pointCardGoal}
+            endTriggered={state.endTriggered}
+            overview={false}
+            lowDetail={lowDetail}
+          />
+        </Frame3D>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl bg-slate-950/70 p-2 [&>*]:flex-none">{compactDashboard}</div>
+      {flyingEffects}
+    </div>
+  ) : isMobile ? (
+    // Mobile compact dashboard, per the brief's ②: point-card strip /
+    // merchant market + spice bowls / my caravan / my hand + opponents,
+    // stacked so all four are visible without scrolling. Deliberately
+    // content-sized rather than pinned to `100dvh` — this component renders
+    // *inside* the shared `/games/[gameId]` page template (site header +
+    // game-title block + page padding all sit above it, see that route's
+    // `pageMaxWidth`/`py-8` wrapper), so a hard 100dvh here would overflow
+    // past the actual viewport by however tall that surrounding chrome is,
+    // clipping the bottom sections right out of view instead of fitting the
+    // screen. Every section below is tuned to a small fixed/compact size so
+    // the whole stack comfortably fits the space left under that chrome on
+    // a typical phone viewport.
+    // TODO(theme): mirrors MAT/CARAVAN_STYLE's intentional dark physical-mat surface (boardChrome.tsx) — its `statusBar()` text below is shared verbatim with the desktop MAT branch (which stays permanently dark), so this wrapper is deliberately left unprefixed rather than lightened, to avoid making that shared text invisible on the still-dark desktop mat.
+    <div className="flex w-full flex-col gap-1.5 rounded-2xl border border-amber-900/30 bg-slate-950 p-2 select-none">
+      <div className="space-y-1">{statusBar(true)}</div>
+
+      {compactDashboard}
 
       {flyingEffects}
     </div>

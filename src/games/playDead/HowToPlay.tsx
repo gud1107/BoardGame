@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useGameFullscreenOn } from "@/components/common/useWideFullscreen";
 import { BANDAGE_COST, DMG, FINISH_COST, LOOT_TAKE, MAX_AMMO, MAX_LIE, MEDKIT_ROUND, MEDKIT_STEP, REVIVE_CHANCE, START_HP, SURGE_ROUND } from "./engine";
 import { AUG_ROUNDS } from "./augments";
 
@@ -24,7 +25,11 @@ function Row({ icon, name, cost, text }: { icon: string; name: string; cost?: st
 }
 
 export default function HowToPlay({ startOpen, augments }: { startOpen: boolean; augments?: boolean }) {
-  const [open, setOpen] = useState(startOpen);
+  // auto-opened on the first round, but not in page fullscreen (it pushed the 3D view and controls off-screen); a tap decides from then on
+  const fullscreen = useGameFullscreenOn();
+  const [picked, setPicked] = useState<boolean | null>(null);
+  const open = picked ?? (startOpen && !fullscreen);
+  const setOpen = (f: (o: boolean) => boolean) => setPicked(f(open));
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] light:border-slate-200 light:bg-white">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-semibold text-white/85 light:text-slate-800">

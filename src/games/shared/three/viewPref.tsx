@@ -137,9 +137,13 @@ export const FRAME_3D_H = "h-[clamp(340px,54svh,480px)] sm:h-[clamp(320px,68svh,
 export const FRAME_3D_TALL_H = "h-[clamp(380px,58svh,520px)] sm:h-[clamp(360px,72svh,740px)] [html[data-game-full]_&]:h-[500px]";
 
 /** The framed canvas box every 3D board sits in, with a hint pill at the bottom. */
-export function Frame3D({ children, hint, tall = false }: { children: ReactNode; hint?: string; tall?: boolean }) {
+/**
+ * `fill`: take the full height of a stretched parent (the left column of a
+ * side-by-side fullscreen layout, see useWideFullscreen) instead of a fixed height.
+ */
+export function Frame3D({ children, hint, tall = false, fill = false }: { children: ReactNode; hint?: string; tall?: boolean; fill?: boolean }) {
   return (
-    <div className={`relative z-10 w-full overflow-hidden rounded-2xl border border-black/50 ${tall ? FRAME_3D_TALL_H : FRAME_3D_H}`}>
+    <div className={`relative z-10 w-full overflow-hidden rounded-2xl border border-black/50 ${fill ? "h-full min-h-[360px]" : tall ? FRAME_3D_TALL_H : FRAME_3D_H}`}>
       {children}
       {hint && (
         <span className="pointer-events-none absolute bottom-2 left-1/2 max-w-[92%] -translate-x-1/2 truncate rounded-full bg-black/55 px-3 py-1 text-[11px] whitespace-nowrap text-white/75">
