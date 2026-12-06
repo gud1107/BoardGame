@@ -70,6 +70,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "everyone-choice": dynamic(() => import("./everyoneChoice/EveryoneChoiceGame"), { ssr: false }),
   "pet-guard": dynamic(() => import("./petGuard/PetGuardGame"), { ssr: false }),
   "three-day-resolve": dynamic(() => import("./threeDayResolve/ThreeDayResolveGame"), { ssr: false }),
+  "dice-city": dynamic(() => import("./diceCity/DiceCityGame"), { ssr: false }),
   "magic-shop": dynamic(() => import("./magicShop/MagicShopGame"), { ssr: false }),
   "lightning-pair": dynamic(() => import("./lightningPair/LightningPairGame"), { ssr: false }),
   "mannequin-mall": dynamic(() => import("./mannequinMall/MannequinMallGame"), { ssr: false }),

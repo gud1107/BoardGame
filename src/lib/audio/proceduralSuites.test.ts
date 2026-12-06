@@ -90,7 +90,8 @@ describe("game sound suites", () => {
     // + bomb range (시한폭탄 사격장).
     // + diamond duel (야구 수싸움).
     // + one letter off (한끗 차이).
-    expect(suites.length).toBe(81);
+    // + dice city (주사위 도시계획).
+    expect(suites.length).toBe(82);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

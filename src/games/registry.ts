@@ -478,6 +478,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "dice-city",
+    name: "주사위 도시계획",
+    nameEn: "Dice City Planner",
+    description:
+      "나는 새 도시의 시장! 매 라운드 모두가 똑같은 주사위 3개를 보고, 그중 2개를 골라 내 5×5 지도에 🏠 주택 · 🌳 공원 · 🏪 상가 · 🏭 공장 · ⛲ 광장을 지어요. 주택은 공원 옆에서, 상가는 주택 사이에서, 공장은 가장자리에서 빛나고, 공원은 이어질수록 점수가 폭발! 같은 주사위로도 모두의 도시가 달라지는 동시 진행 롤앤라이트라 기다림이 없어요. ⭐ 자유 면, 🔧 특례 허가 2장, 먼저 이루면 더 받는 공공 목표 3개. 💡 추천 수와 칸별 점수 설명으로 처음이어도 쉬워요. 혼자 연습부터 8명까지 · AI 봇 Lv.1~10.",
+    players: { min: 1, max: 8 },
+    playTime: { minMinutes: 8, maxMinutes: 15 },
+    category: "family",
+    thumbnail: { emoji: "🎲", gradient: ["#fbbf24", "#312e81"] },
+    tags: ["롤앤라이트", "주사위", "도시건설", "타일배치", "동시진행", "솔로", "초보환영", "AI봇"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "three-day-resolve",
     name: "작심삼일",
     nameEn: "Three-Day Resolve",

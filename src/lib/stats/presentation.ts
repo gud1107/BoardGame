@@ -233,6 +233,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "변수 적중", key: "twistHits", unit: "번" },
     { label: "최고 점수", key: "maxScore", unit: "점" },
   ],
+  "dice-city": [
+    { label: "최종 점수", key: "maxScore", unit: "점" },
+    { label: "건물 점수", key: "maxCity", unit: "점" },
+    { label: "공공 목표", key: "goals", unit: "개" },
+    { label: "최대 공원", key: "maxPark", unit: "칸" },
+  ],
   "three-day-resolve": [
     { label: "성공한 시즌", key: "successes", unit: "번" },
     { label: "무너진 시즌", key: "fails", unit: "번" },
@@ -603,6 +609,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "pet-guard": [
     { id: "pg-safe", label: "🛡️ 버틴 라운드", num: "survived", format: "count", unit: "번" },
     { id: "pg-best", label: "🐶 최고 점수", num: "maxScore", format: "count", unit: "점" },
+  ],
+  "dice-city": [
+    { id: "dc-best", label: "🏙️ 최고 점수", num: "maxScore", format: "count", unit: "점" },
+    { id: "dc-goals", label: "🎯 공공 목표", num: "goals", format: "count", unit: "개" },
   ],
   "three-day-resolve": [
     { id: "tdr-success", label: "✅ 성공한 결심", num: "successes", format: "count", unit: "번" },

@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.259.0",
+    releaseDate: "2026-12-07",
+    title: "🎲 새 게임 주사위 도시계획",
+    changes: [
+      { game: "dice-city", type: "FEAT", desc: "🎲 새 게임 — 같은 주사위 3개 중 2개를 골라 내 5×5 지도에 도시를 짓는 1~8인 동시 진행 롤앤라이트 · 혼자 연습 · AI 봇 Lv.1~10" },
+      { game: "dice-city", type: "FEAT", desc: "🏠🌳🏪🏭⛲ 건물마다 다른 점수 규칙 · ⭐ 자유 면 · 🔧 특례 허가 2장 · 먼저 이루면 +6인 공공 목표 3개(7종 중)" },
+      { game: "dice-city", type: "FEAT", desc: "🔰 처음 30초 설명 · 💡 추천 수 · 빛나는 칸에 +점수 미리보기 · 칸을 누르면 점수 이유 · 🎵 BGM “Blueprint Morning” · 기록·업적 6종" },
+    ],
+  },
+  {
     version: "v1.258.0",
     releaseDate: "2026-12-06",
     title: "🧊 2D였던 네 게임에 3D 화면 — 야구 중계·당구대·연회 테이블·사격장 무대",

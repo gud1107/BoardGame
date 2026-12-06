@@ -240,6 +240,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🪙 남긴 예산 · 🧱 놓은 기물 · 💎 무결점", value: (d) => `${n(d.coinsSaved)} · ${n(d.pieces)} · ${n(d.flawless)}` },
     { label: "🕳️ 삼킨 물질 · 💧 빠뜨린 생물 · ⚡ 피뢰침 · 🎴 변수 적중", value: (d) => `${n(d.drained)} · ${n(d.drowned)} · ${n(d.rodCatches)} · ${n(d.twistHits)}` },
   ],
+  "dice-city": [
+    { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
+    { label: "🏗️ 지은 건물 · 🏙️ 최고 건물 점수", value: (d) => `${n(d.buildings)} · ${n(d.maxCity)}` },
+    { label: "🎯 공공 목표 (1등) · 🔧 쓴 특례", value: (d) => `${n(d.goals)} (${n(d.goalsFirst)}) · ${n(d.permitsUsed)}` },
+    { label: "🌳 최대 공원 · ⛲ 최고 광장", value: (d) => `${n(d.maxPark)}칸 · ${n(d.maxPlaza)}점` },
+  ],
   "three-day-resolve": [
     { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
     { label: "✅ 성공 · 💥 실패 · 🤝 타협", value: (d) => `${n(d.successes)} · ${n(d.fails)} · ${n(d.compromises)}` },

@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 100종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 244개 |
-| 최신 패치노트 | v1.250.0 |
-| 세션 기록 (`docs/sessions/`) | 89개 |
+| `GAME_REGISTRY` 게임 | 101종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 248개 |
+| 최신 패치노트 | v1.259.0 |
+| 세션 기록 (`docs/sessions/`) | 90개 |
 | 주요 버전 | Next.js 16.2.12 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-07 [🎲 주사위 도시계획 (새 게임)](./docs/sessions/2026-12/2026-12-07-dice-city.md)
 - 2026-12-05 [🎭 인생 상황극 앞뒤가 이어지는 대본 + 몸에 맞는 한복](./docs/sessions/2026-12/2026-12-05-life-skit-2.md)
 - 2026-12-05 [🎭 인생 상황극 배역 캐릭터 + 또렷한 목소리](./docs/sessions/2026-12/2026-12-05-life-skit.md)
 - 2026-12-04 [🗂️ HANDOFF 세션 파일 분리 + 루트 문서 정리 + 룰북 폴더 이름 바로잡기](./docs/sessions/2026-12/2026-12-04-handoff-restructure.md)

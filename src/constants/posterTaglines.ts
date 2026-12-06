@@ -34,6 +34,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "everyone-choice": "정답은 없다, 대세만 있을 뿐",
   "pet-guard": "쏟아지는 재난, 내 펫은 내가 지킨다!",
   "three-day-resolve": "버틸까, 타협할까? 3일차가 고비다",
+  "dice-city": "주사위는 같아도, 도시는 모두 다르다",
   "magic-shop": "재료를 사고, 덱을 키우고, 손님을 홀려라!",
   "lightning-pair": "딱 하나 같은 그림, 먼저 본 사람이 임자!",
   "cloud-squadron": "탄막 사이로, 편대는 함께 난다",

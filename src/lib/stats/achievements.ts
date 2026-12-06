@@ -371,6 +371,14 @@ const GAME_SPECS: Record<string, Spec[]> = {
     ["twist-10", "🎴", "훼방꾼", "보낸 변수로 상대 펫이 다친 횟수 누적 10", 10, k("twistHits")],
     ["safe-50", "🏠", "펫 보호소", "누적 50라운드 버티기", 50, k("survived")],
   ],
+  "dice-city": [
+    ["win-1", "🏛️", "명예 시장", "여럿이 한 판에서 1등 하기", 1, k("gamesWon")],
+    ["score-80", "🏙️", "메가시티", "한 판에 80점 이상", 80, k("maxScore")],
+    ["park-6", "🌳", "센트럴 파크", "공원 6칸을 하나로 잇기", 6, k("maxPark")],
+    ["plaza-4", "⛲", "광장의 중심", "4점짜리 광장 짓기", 4, k("maxPlaza")],
+    ["goal-first-5", "🥇", "개발 선점", "공공 목표 1등 누적 5번", 5, k("goalsFirst")],
+    ["build-240", "🏗️", "건설왕", "건물 누적 240채 짓기", 240, k("buildings")],
+  ],
   "three-day-resolve": [
     ["success-1", "✅", "작심 나흘째", "결심 7일 완주하기", 1, k("successes")],
     ["win-1", "🏆", "결심의 아이콘", "1등 하기", 1, k("gamesWon")],
