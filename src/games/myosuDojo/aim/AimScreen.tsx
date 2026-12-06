@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { dojoAudio } from "../sound";
 import { normParam, type AimAdapter, type AimStage, type Params, type ShotRun } from "./types";
+
+const AimTable3D = dynamic(() => import("./AimTable3D"), { ssr: false, loading: () => <Loading3D label="3D 판 준비 중…" /> });
 
 /**
  * One physics puzzle stage (🎱 당구 / 🥏 알까기 / 🥌 컬링): aim with the
@@ -26,6 +30,9 @@ export default function AimScreen<S extends AimStage>({
   hasNext: boolean;
   onExit: () => void;
 }) {
+  const board3d = useBoardView("myosu-dojo-view");
+  const [lowDetail] = useState(preferLowDetail);
+  const is3D = board3d.view === "3d";
   const [params, setParams] = useState<Params>(() => adapter.defaults(stage));
   const [run, setRun] = useState<ShotRun | null>(null);
   const [frame, setFrame] = useState(0);
@@ -158,7 +165,7 @@ export default function AimScreen<S extends AimStage>({
         ctx.fillText(b.label, a, c + 0.5);
       }
     });
-  }, [adapter, stage, params, run, frame, bodies, cw, ch, scale, v.minX, v.minY]);
+  }, [adapter, stage, params, run, frame, bodies, cw, ch, scale, v.minX, v.minY, is3D]);
 
   const set = (key: string, value: number) => {
     const spec = adapter.params.find((p) => p.key === key)!;
@@ -224,6 +231,12 @@ export default function AimScreen<S extends AimStage>({
   const onDown = (e: React.PointerEvent) => {
     if (run) return;
     const [wx, wy] = toWorld(e);
+    if (pressAt(wx, wy)) return;
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  /** A press on the table at world (wx, wy): pick a shooter, else start aiming there. False = picked. */
+  const pressAt = (wx: number, wy: number): boolean => {
+    if (run) return true;
     if (adapter.pick) {
       const hit = bodies.find((b) => b.pickable && (b.x - wx) ** 2 + (b.y - wy) ** 2 <= (b.r * 1.6) ** 2);
       if (hit) {
@@ -232,18 +245,22 @@ export default function AimScreen<S extends AimStage>({
           setParams(p);
           dojoAudio.unlock();
           dojoAudio.place();
-          return;
+          return true;
         }
       }
     }
     dragging.current = true;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    setParams((p) => adapter.dragTo(stage, p, wx, wy));
+    return false;
+  };
+  const moveTo = (wx: number, wy: number) => {
+    if (!dragging.current || run) return;
     setParams((p) => adapter.dragTo(stage, p, wx, wy));
   };
   const onMove = (e: React.PointerEvent) => {
     if (!dragging.current || run) return;
     const [wx, wy] = toWorld(e);
-    setParams((p) => adapter.dragTo(stage, p, wx, wy));
+    moveTo(wx, wy);
   };
   const onUp = () => {
     dragging.current = false;
@@ -261,6 +278,7 @@ export default function AimScreen<S extends AimStage>({
           </div>
           <div className="text-sm text-amber-200">{stage.goal}</div>
         </div>
+        <ViewToggle board={board3d} />
         <div className="text-sm" aria-label={`최고 별 ${bestStars}개`}>
           {"⭐".repeat(bestStars)}
           <span className="opacity-25">{"⭐".repeat(3 - bestStars)}</span>
@@ -281,16 +299,40 @@ export default function AimScreen<S extends AimStage>({
       </ol>
 
       <div ref={wrapRef} className="relative w-full">
-        <canvas
-          ref={canvasRef}
-          style={{ width: cw, height: ch, touchAction: "none" }}
-          className="mx-auto block cursor-crosshair rounded-xl shadow-lg"
-          onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-          aria-label="조준판 — 끌어서 방향을 정하세요"
-        />
+        {is3D ? (
+          <div
+            style={{ height: Math.round(Math.min(maxH, Math.max(300, width * (adapter.look3d === "sheet" ? 0.8 : 0.68)))) }}
+            className="w-full cursor-crosshair overflow-hidden rounded-xl shadow-lg"
+            aria-label="3D 조준판 — 판을 끌어서 방향을 정하세요"
+          >
+            <AimTable3D
+              adapter={adapter}
+              stage={stage}
+              params={params}
+              bodies={bodies}
+              frame={run ? run.frames[Math.min(frame, run.frames.length - 1)] : null}
+              showGuide={!run}
+              look={adapter.look3d}
+              lowDetail={lowDetail}
+              onDown={(wx, wy) => {
+                pressAt(wx, wy);
+              }}
+              onMove={moveTo}
+              onUp={onUp}
+            />
+          </div>
+        ) : (
+          <canvas
+            ref={canvasRef}
+            style={{ width: cw, height: ch, touchAction: "none" }}
+            className="mx-auto block cursor-crosshair rounded-xl shadow-lg"
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+            aria-label="조준판 — 끌어서 방향을 정하세요"
+          />
+        )}
         {out && (
           <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
             <div className={`rounded-2xl px-5 py-2 text-xl font-black shadow-xl ${out.stars > 0 ? "bg-amber-400 text-stone-900" : "bg-rose-700 text-white"}`}>{out.summary}</div>

@@ -82,6 +82,8 @@ export interface AimStage {
 }
 
 export interface AimAdapter<S extends AimStage> {
+  /** How the 🧊 3D view dresses the pieces (AimTable3D): 당구공 · 바둑알 · 컬링 스톤. */
+  look3d: "pool" | "goban" | "sheet";
   /** World rect shown on the canvas. */
   view: { minX: number; maxX: number; minY: number; maxY: number };
   params: ParamSpec[];

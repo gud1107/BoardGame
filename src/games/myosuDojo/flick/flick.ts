@@ -89,6 +89,7 @@ export function runFlick(stage: FlickStage, params: Params): ShotRun {
 }
 
 export const flickAdapter: AimAdapter<FlickStage> = {
+  look3d: "goban",
   view: { minX: -EDGE - 0.6, maxX: EDGE + 0.6, minY: -EDGE - 0.6, maxY: EDGE + 0.6 },
   params: FLICK_PARAMS,
   defaults: (stage) => ({ angle: 270, power: 50, shooter: shootersOf(stage)[0] }),

@@ -8,6 +8,11 @@ import { fuseAt, type GameEvent, type PlayerInput, type PlayerState, type ShotIn
 import { getBombRangeSound } from "./bombRangeSound";
 import RulebookModal from "./RulebookModal";
 import Range from "./Range";
+import dynamic from "next/dynamic";
+import { Loading3D, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import type { RangeLink } from "./three/RangeScene3D";
+
+const RangeScene3D = dynamic(() => import("./three/RangeScene3D"), { ssr: false, loading: () => <Loading3D label="사격장 무대 준비 중…" /> });
 
 /**
  * 시한폭탄 사격장 게임 화면 (룰북 §2·§9~§11): 가로 사격장 캔버스 + 목숨·점수 HUD + 보스 전선 순서 +
@@ -125,6 +130,10 @@ export default function BombRangeBoard({ snap, buf, fresh, mySeat, names, onInpu
   }, [buf, sound]);
 
   const low = quality === "auto" ? touch : quality === "low";
+  const board3d = useBoardView("bomb-range-view");
+  const is3D = board3d.view === "3d";
+  // 3D 무대와 2D 조준 층이 나눠 쓰는 것: 내가 맞혀서 미리 숨긴 표적, 화면 흔들림
+  const link = useRef<RangeLink>({ gone: new Map(), shake: { until: 0, amp: 0 } });
   const bgmLevel = snap.phase === "play" && (snap.seg === "boss" || snap.seg === "warn") ? 1 : 0;
   useSuiteBgm(sound, !ended && snap.phase !== "gameOver", bgmLevel);
 
@@ -317,6 +326,7 @@ export default function BombRangeBoard({ snap, buf, fresh, mySeat, names, onInpu
           <span>팀 점수 {totalScore.toLocaleString()}</span>
         </span>
         <span className="flex gap-1">
+          <ViewToggle board={board3d} />
           <button type="button" onClick={cycleQuality} className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600" title="화질">
             ✨ {quality === "auto" ? "자동" : quality === "high" ? "고화질" : "저화질"}
           </button>
@@ -344,7 +354,8 @@ export default function BombRangeBoard({ snap, buf, fresh, mySeat, names, onInpu
           style={full ? undefined : { width: "min(100%, calc((100dvh - 200px) * 4 / 3), 900px)", aspectRatio: "4 / 3" }}
         >
           <div className="relative" style={full ? { width: "min(100vw, calc(100dvh * 4 / 3))", aspectRatio: "4 / 3" } : { width: "100%", height: "100%" }}>
-            <Range buf={buf} mySeat={mySeat} names={names} fresh={fresh} reloadSeq={reloadSeq} onShot={onShot} onAim={onAim} onGun={onGun} onDry={onDry} onReload={onReload} low={low} reduceMotion={reduceMotion} touch={touch} live={live} />
+            {is3D && <RangeScene3D buf={buf} link={link} low={low} />}
+            <Range buf={buf} mySeat={mySeat} names={names} fresh={fresh} reloadSeq={reloadSeq} onShot={onShot} onAim={onAim} onGun={onGun} onDry={onDry} onReload={onReload} low={low} reduceMotion={reduceMotion} touch={touch} live={live} scene3d={is3D} link={link} />
 
             {/* 보스 시계 + 전선 순서 */}
             {boss && snap.seg === "boss" && snap.phase === "play" && (

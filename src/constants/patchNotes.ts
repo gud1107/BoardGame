@@ -64,6 +64,18 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.258.0",
+    releaseDate: "2026-12-06",
+    title: "🧊 2D였던 네 게임에 3D 화면 — 야구 중계·당구대·연회 테이블·사격장 무대",
+    changes: [
+      { game: "diamond-duel", type: "FEAT", desc: "⚾ 3D 야구장 중계: 투수가 던진 공이 구종대로 휘어 실제 코스에 꽂히고, 스윙·번트·타구·홈런까지 보여요" },
+      { game: "myosu-dojo", type: "FEAT", desc: "🎱 당구·알까기·컬링 문제를 3D 판 위에서 풀 수 있어요 — 판을 끌어 조준하고 버튼으로 0.1° 조정은 그대로" },
+      { game: "memory-feast", type: "FEAT", desc: "🍽️ 3D 연회 테이블: 내가 올린 금화만 보이고, 상대 몫은 유리 덮개 아래 숨어요 — 숫자표는 2D와 같아요" },
+      { game: "bomb-range", type: "FEAT", desc: "💣 3D 사격장: 폭탄이 심지가 탈수록 붉게 달아오르고 풍선·상자도 입체로 — 조준·판정은 2D와 똑같아요" },
+      { game: "common", type: "IMPROVE", desc: "🖼️ 네 게임 모두 오른쪽 위 버튼으로 언제든 2D 화면으로 돌아갈 수 있어요" },
+    ],
+  },
+  {
     version: "v1.257.0",
     releaseDate: "2026-12-06",
     title: "⚫ 알까기 대전: 🎒 아이템 6종 — 선 플레이어 싹쓸이를 막아요",

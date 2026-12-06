@@ -107,6 +107,7 @@ function bodiesOf(stage: CueStage): Body[] {
 }
 
 export const cueAdapter: AimAdapter<CueStage> = {
+  look3d: "pool",
   view: { minX: -HALF_W - 1.1, maxX: HALF_W + 1.1, minY: -HALF_H - 1.1, maxY: HALF_H + 1.1 },
   params: CUE_PARAMS,
   defaults: () => ({ angle: 0, power: 40, spin: 0, side: 0 }),

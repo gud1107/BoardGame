@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
@@ -44,6 +46,8 @@ import { duelIntensity, duelSoundCues, getDiamondDuelSound } from "./diamondDuel
  * always dark (a night game under the lights), so nothing inside it carries
  * `light:` overrides.
  */
+
+const Ballpark3D = dynamic(() => import("./three/Ballpark3D"), { ssr: false, loading: () => <Loading3D label="구장 준비 중…" /> });
 
 interface Props {
   state: GameState;
@@ -756,6 +760,8 @@ function PlayLog({ v, nameOf }: { v: GameState; nameOf: (s: Seat) => string }) {
 /* ── main ─────────────────────────────────────────────────────────── */
 
 export default function DiamondDuelBoard({ state: v, viewerSeat: me, names, deadlineMs, nowMs, onAction, onGameEnd, onRulebook }: Props) {
+  const board3d = useBoardView("diamond-duel-view");
+  const [lowDetail] = useState(preferLowDetail);
   const sound = getDiamondDuelSound;
   useSoundCues(v, sound, duelSoundCues);
   useSuiteBgm(sound, v.phase !== "ended", duelIntensity(v));
@@ -818,6 +824,7 @@ export default function DiamondDuelBoard({ state: v, viewerSeat: me, names, dead
           {secLeft !== null && !ended && (
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>
           )}
+          <ViewToggle board={board3d} />
           <SuiteSoundHud suite={sound} icon="⚾" label="Ballpark Organ" preview="crack" />
           <button type="button" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
@@ -830,6 +837,17 @@ export default function DiamondDuelBoard({ state: v, viewerSeat: me, names, dead
       ) : (
         <>
           <LineScore v={v} nameOf={nameOf} />
+
+          {board3d.view === "3d" && (
+            <div className="relative h-[clamp(230px,38svh,340px)] w-full overflow-hidden rounded-2xl border border-black/50 bg-[#0b1530] sm:h-[clamp(280px,48svh,460px)] [html[data-game-full]_&]:h-[400px]">
+              <Ballpark3D state={v} names={names} lowDetail={lowDetail} />
+              {v.phase === "pitch" && (
+                <span className="pointer-events-none absolute bottom-2 left-1/2 max-w-[92%] -translate-x-1/2 truncate rounded-full bg-black/55 px-3 py-1 text-[11px] whitespace-nowrap text-white/75">
+                  포수 시점 · 왼쪽이 우타자 몸쪽 — 공개되면 투구가 재생돼요
+                </span>
+              )}
+            </div>
+          )}
 
           {/* situation */}
           <div className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-xl border border-white/10 bg-black/30 p-2">

@@ -368,15 +368,17 @@ export function fuseColor(frac: number): string {
 }
 
 /** 폭탄 몸 (일반·장갑·분열·꼬마·쌍둥이) */
-export function drawBomb(c: Ctx, x: number, y: number, r: number, kind: "bomb" | "armor" | "cluster" | "mini" | "twin", fuse: number, fuseMax: number, now: number, opts: { hp?: number; primed?: number; low?: boolean }) {
+export function drawBomb(c: Ctx, x: number, y: number, r: number, kind: "bomb" | "armor" | "cluster" | "mini" | "twin", fuse: number, fuseMax: number, now: number, opts: { hp?: number; primed?: number; low?: boolean; hud?: boolean }) {
   const crit = fuse <= 0;
   const frac = Math.max(0, fuse / fuseMax);
   const flash = crit && Math.floor(now / 70) % 2 === 0;
-  // 그림자
-  c.fillStyle = "rgba(0,0,0,.25)";
-  c.beginPath();
-  c.ellipse(x + 3, y + r * 0.9, r * 0.8, r * 0.25, 0, 0, Math.PI * 2);
-  c.fill();
+  // 그림자 (3D 층이 있으면 몸통·그림자·심지는 3D가 그린다 — 여기선 시간 고리·숫자 판·장갑 칸만)
+  if (!opts.hud) {
+    c.fillStyle = "rgba(0,0,0,.25)";
+    c.beginPath();
+    c.ellipse(x + 3, y + r * 0.9, r * 0.8, r * 0.25, 0, 0, Math.PI * 2);
+    c.fill();
+  }
   // 시간 고리
   c.lineWidth = 4;
   c.strokeStyle = "rgba(0,0,0,.45)";
@@ -387,6 +389,12 @@ export function drawBomb(c: Ctx, x: number, y: number, r: number, kind: "bomb" |
   c.beginPath();
   c.arc(x, y, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (crit ? 1 : frac));
   c.stroke();
+  if (opts.hud) {
+    if (kind === "armor") armorPips(c, x, y, r, opts.hp ?? 3);
+    fusePlate(c, x, y, r, kind, fuse, frac, crit, flash);
+    primedRing(c, x, y, r, opts.primed);
+    return;
+  }
   // 몸
   const base = kind === "armor" ? ["#c9d3de", "#6b7787", "#2c3440"] : kind === "twin" ? ["#8c7cff", "#3b2f88", "#1a1446"] : kind === "cluster" ? ["#ff9b5c", "#8a3b1c", "#2b130b"] : ["#5a6b8c", "#1e2638", "#0a0e18"];
   const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
@@ -414,17 +422,7 @@ export function drawBomb(c: Ctx, x: number, y: number, r: number, kind: "bomb" |
       c.arc(x + Math.cos(a) * r * 0.82, y + Math.sin(a) * r * 0.3, 1.6, 0, Math.PI * 2);
       c.fill();
     }
-    // 남은 장갑 칸
-    const hp = opts.hp ?? 3;
-    for (let i = 0; i < 3; i++) {
-      c.fillStyle = i < hp ? "#ffd23f" : "rgba(255,255,255,.18)";
-      c.strokeStyle = "#1b1f27";
-      c.lineWidth = 1;
-      c.beginPath();
-      c.rect(x - 15 + i * 11, y + r * 0.42, 8, 6);
-      c.fill();
-      c.stroke();
-    }
+    armorPips(c, x, y, r, opts.hp ?? 3);
   } else if (kind === "cluster") {
     c.strokeStyle = "rgba(255,200,140,.6)";
     c.lineWidth = 1.4;
@@ -467,6 +465,24 @@ export function drawBomb(c: Ctx, x: number, y: number, r: number, kind: "bomb" |
     c.arc(sx, sy, 7 + Math.sin(now / 40) * 2, 0, Math.PI * 2);
     c.fill();
   }
+  fusePlate(c, x, y, r, kind, fuse, frac, crit, flash);
+  primedRing(c, x, y, r, opts.primed);
+}
+
+function armorPips(c: Ctx, x: number, y: number, r: number, hp: number) {
+  // 남은 장갑 칸
+  for (let i = 0; i < 3; i++) {
+    c.fillStyle = i < hp ? "#ffd23f" : "rgba(255,255,255,.18)";
+    c.strokeStyle = "#1b1f27";
+    c.lineWidth = 1;
+    c.beginPath();
+    c.rect(x - 15 + i * 11, y + r * 0.42, 8, 6);
+    c.fill();
+    c.stroke();
+  }
+}
+
+function fusePlate(c: Ctx, x: number, y: number, r: number, kind: "bomb" | "armor" | "cluster" | "mini" | "twin", fuse: number, frac: number, crit: boolean, flash: boolean) {
   // 숫자 판
   if (kind !== "mini" || r >= 16) {
     const secs = crit ? "!!" : fuse < 1000 ? (fuse / 1000).toFixed(1) : String(Math.ceil(fuse / 1000));
@@ -481,13 +497,16 @@ export function drawBomb(c: Ctx, x: number, y: number, r: number, kind: "bomb" |
     c.textBaseline = "middle";
     c.fillText(secs, x, py + 0.5);
   }
+}
+
+function primedRing(c: Ctx, x: number, y: number, r: number, primed: number | undefined) {
   // 쌍둥이 한쪽 맞음
-  if (opts.primed !== undefined && opts.primed > 0) {
+  if (primed !== undefined && primed > 0) {
     c.strokeStyle = "#fff";
     c.lineWidth = 3;
     c.setLineDash([4, 3]);
     c.beginPath();
-    c.arc(x, y, r + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * opts.primed);
+    c.arc(x, y, r + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * primed);
     c.stroke();
     c.setLineDash([]);
   }

@@ -41,7 +41,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "cctv-alibi": "both",
   "cheat-exam": "2d",
   "anchor-drop": "2d",
-  "diamond-duel": "2d",
+  "diamond-duel": "both",
   century: "both",
   "city-chase": "both",
   coup: "both",
@@ -113,16 +113,16 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "doodle-phone": "2d",
   "spot-difference": "2d",
   "god-life-planner": "2d",
-  "memory-feast": "2d",
+  "memory-feast": "both",
   "pieces-of-language": "2d",
   "prism-five": "2d",
   "one-shot": "2d",
-  "myosu-dojo": "2d",
+  "myosu-dojo": "both",
   "pet-guard": "2d",
   "three-day-resolve": "2d",
   "magic-shop": "2d",
   "cloud-squadron": "2d",
-  "bomb-range": "2d",
+  "bomb-range": "both",
 };
 
 export type ViewFilter = "all" | "3d" | "2d";

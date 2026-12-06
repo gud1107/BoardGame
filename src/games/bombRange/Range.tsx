@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 import { BLAST_R, FIRE_GAP_MS, H, RELOAD_MS, SEAT_COLORS, STAGES, TARGETS, TOUCH_SLOP, TWIN_WINDOW_MS, W, WIRE_LOOKS } from "./data";
 import type { SnapBuffer } from "./net";
 import { newGun, settleGun, startReload } from "./gun";
 import { BOSS_R, bossCenter, fuseAt, pickAt, targetPos, type GameEvent, type ShotInput, type Target } from "./sim";
+import type { RangeLink } from "./three/RangeScene3D";
 import { boothLayer, drawBalloon, drawBomb, drawBossBody, drawCrosshair, drawItem, drawWire, stageBackground } from "./art";
 
 /**
@@ -33,21 +34,27 @@ export interface RangeProps {
   touch: boolean;
   /** 사격 가능한가 (놀이 중) */
   live: boolean;
+  /**
+   * 🧊 3D 무대가 뒤에 깔려 있음: 배경·부스·폭탄 몸통·풍선·아이템·보스 몸통은 3D가 그리고, 이 캔버스는
+   * 투명하게 시간 고리·숫자 판·전선·조준점·효과만 그린다. `link`로 미리 숨긴 표적과 흔들림을 3D와 나눈다.
+   */
+  scene3d?: boolean;
+  link?: MutableRefObject<RangeLink>;
 }
 
-export default function Range({ buf, mySeat, names, fresh, reloadSeq, onShot, onAim, onGun, onDry, onReload, low, reduceMotion, touch, live }: RangeProps) {
+export default function Range({ buf, mySeat, names, fresh, reloadSeq, onShot, onAim, onGun, onDry, onReload, low, reduceMotion, touch, live, scene3d = false, link }: RangeProps) {
   const gun = useRef(newGun());
   const gunSeed = useRef<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const aim = useRef<{ x: number; y: number; seen: boolean }>({ x: W / 2, y: H / 2, seen: false });
-  const gone = useRef(new Map<number, number>());
+  const gone = useRef(link?.current.gone ?? new Map<number, number>());
   const fx = useRef<Particle[]>([]);
   const holes = useRef<{ x: number; y: number; at: number; seat: number }[]>([]);
-  const shake = useRef({ until: 0, amp: 0 });
-  const propsRef = useRef({ names, low, reduceMotion, live, touch, mySeat });
+  const shake = useRef(link?.current.shake ?? { until: 0, amp: 0 });
+  const propsRef = useRef({ names, low, reduceMotion, live, touch, mySeat, scene3d });
   useEffect(() => {
-    propsRef.current = { names, low, reduceMotion, live, touch, mySeat };
-  }, [names, low, reduceMotion, live, touch, mySeat]);
+    propsRef.current = { names, low, reduceMotion, live, touch, mySeat, scene3d };
+  }, [names, low, reduceMotion, live, touch, mySeat, scene3d]);
   const cbRef = useRef({ onShot, onAim, onGun, onDry, onReload });
   useEffect(() => {
     cbRef.current = { onShot, onAim, onGun, onDry, onReload };
@@ -111,12 +118,12 @@ export default function Range({ buf, mySeat, names, fresh, reloadSeq, onShot, on
           burst(e.x, e.y, "#ff8a3d", 26, 320);
           burst(e.x, e.y, "#3b3640", 10, 90, "smoke");
           ring(e.x, e.y, "#ff6a3d", 70, 520);
-          if (!propsRef.current.reduceMotion) shake.current = { until: performance.now() + 380, amp: 9 };
+          if (!propsRef.current.reduceMotion) Object.assign(shake.current, { until: performance.now() + 380, amp: 9 });
           break;
         case "civ":
           burst(e.x, e.y, "#ffd1dc", 16, 240, "shard");
           text(e.x, e.y - 18, "앗! 풍선 친구", "#ff8fab", 15);
-          if (!propsRef.current.reduceMotion) shake.current = { until: performance.now() + 220, amp: 4 };
+          if (!propsRef.current.reduceMotion) Object.assign(shake.current, { until: performance.now() + 220, amp: 4 });
           break;
         case "twinPrime":
           ring(e.x, e.y, "#b9a8ff", 34, 500);
@@ -143,7 +150,7 @@ export default function Range({ buf, mySeat, names, fresh, reloadSeq, onShot, on
           } else {
             ring(e.x, e.y, "#ff4d4d", 34);
             text(e.x, e.y - 20, "✖ 순서 틀림 −4초", "#ff8080", 14);
-            if (!propsRef.current.reduceMotion) shake.current = { until: performance.now() + 200, amp: 4 };
+            if (!propsRef.current.reduceMotion) Object.assign(shake.current, { until: performance.now() + 200, amp: 4 });
           }
           break;
         case "bossBoom": {
@@ -152,7 +159,7 @@ export default function Range({ buf, mySeat, names, fresh, reloadSeq, onShot, on
           fx.current.push({ x: c.x, y: c.y, vx: 0, vy: 0, life: 0, max: 700, color: "#fff2c0", size: 220, kind: "flash" });
           burst(c.x, c.y, "#ff8a3d", 40, 420);
           ring(c.x, c.y, "#ff6a3d", 160, 700);
-          if (!propsRef.current.reduceMotion) shake.current = { until: performance.now() + 700, amp: 14 };
+          if (!propsRef.current.reduceMotion) Object.assign(shake.current, { until: performance.now() + 700, amp: 14 });
           break;
         }
         case "bossDefused": {
@@ -295,7 +302,8 @@ export default function Range({ buf, mySeat, names, fresh, reloadSeq, onShot, on
         sx = (Math.random() - 0.5) * shake.current.amp * k * 2;
         sy = (Math.random() - 0.5) * shake.current.amp * k * 2;
       }
-      c.drawImage(stageBackground(stage.id, Math.round(scale * 100) / 100), sx * scale, sy * scale, cv.width, cv.height);
+      if (p.scene3d) c.clearRect(0, 0, cv.width, cv.height);
+      else c.drawImage(stageBackground(stage.id, Math.round(scale * 100) / 100), sx * scale, sy * scale, cv.width, cv.height);
       c.setTransform(scale, 0, 0, scale, sx * scale, sy * scale);
 
       // 멈춤 시계: 푸른 막
@@ -327,7 +335,7 @@ export default function Range({ buf, mySeat, names, fresh, reloadSeq, onShot, on
         const bc = bossCenter(snap, t);
         const rewinding = t < boss.rewindUntil;
         const bfuse = boss.fuse - (frozen || rewinding ? 0 : Math.max(0, t - Math.max(snap.t, snap.freezeUntil)));
-        drawBossBody(c, stage.id, bc.x, bc.y, BOSS_R, bfuse, boss.fuseMax, now, rewinding);
+        if (!p.scene3d) drawBossBody(c, stage.id, bc.x, bc.y, BOSS_R, bfuse, boss.fuseMax, now, rewinding);
         if (!rewinding) {
           const next = boss.order[boss.cut];
           for (const w of visible) if (w.kind === "wire") {
@@ -363,18 +371,21 @@ export default function Range({ buf, mySeat, names, fresh, reloadSeq, onShot, on
         const pos = targetPos(snap, q, t);
         const r = TARGETS[q.kind].r;
         if (pos.x < -r * 2 || pos.x > W + r * 2 || pos.y < -r * 3 || pos.y > H + r * 2) continue;
-        if (q.kind === "civ") drawBalloon(c, pos.x, pos.y, r, q.id, now);
-        else if (q.kind === "clock" || q.kind === "med" || q.kind === "blast") drawItem(c, pos.x, pos.y, r, q.kind, now);
+        if (q.kind === "civ") {
+          if (!p.scene3d) drawBalloon(c, pos.x, pos.y, r, q.id, now);
+        } else if (q.kind === "clock" || q.kind === "med" || q.kind === "blast") {
+          if (!p.scene3d) drawItem(c, pos.x, pos.y, r, q.kind, now);
+        }
         else {
           const f = fuseAt(snap, q, t);
           const primed = q.kind === "twin" && q.primedAt > 0 ? Math.max(0, 1 - (t - q.primedAt) / TWIN_WINDOW_MS) : undefined;
-          drawBomb(c, pos.x, pos.y, r, q.kind, f, q.fuseMax, now, { hp: q.hp, primed, low: p.low });
+          drawBomb(c, pos.x, pos.y, r, q.kind, f, q.fuseMax, now, { hp: q.hp, primed, low: p.low, hud: p.scene3d });
         }
       }
 
       // 부스 (앞)
       c.setTransform(1, 0, 0, 1, 0, 0);
-      c.drawImage(boothLayer(Math.round(scale * 100) / 100), sx * scale, sy * scale, cv.width, cv.height);
+      if (!p.scene3d) c.drawImage(boothLayer(Math.round(scale * 100) / 100), sx * scale, sy * scale, cv.width, cv.height);
       c.setTransform(scale, 0, 0, scale, sx * scale, sy * scale);
 
       // 효과
@@ -450,5 +461,5 @@ export default function Range({ buf, mySeat, names, fresh, reloadSeq, onShot, on
     };
   }, [buf]);
 
-  return <canvas ref={canvasRef} className={`block h-full w-full touch-none ${touch ? "" : "cursor-none"}`} aria-label="사격장 — 폭탄을 쏘아 해체하세요. 풍선 친구는 쏘면 안 돼요." />;
+  return <canvas ref={canvasRef} className={`relative block h-full w-full touch-none ${touch ? "" : "cursor-none"}`} aria-label="사격장 — 폭탄을 쏘아 해체하세요. 풍선 친구는 쏘면 안 돼요." />;
 }

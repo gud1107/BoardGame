@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import Tooltip from "@/components/Tooltip";
 import RulebookModal from "./RulebookModal";
 import {
@@ -16,6 +18,8 @@ import {
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { getMemoryFeastSound, memoryFeastSoundCues } from "./memoryFeastSound";
+
+const MemoryFeastTable3D = dynamic(() => import("./three/MemoryFeastTable3D"), { ssr: false, loading: () => <Loading3D label="연회 테이블 준비 중…" /> });
 
 /**
  * Pure game UI + rules driver — the caller (`MemoryFeastGame`, which owns
@@ -154,6 +158,8 @@ export default function MemoryFeastBoard({
   onAction,
   onGameEnd,
 }: MemoryFeastBoardProps) {
+  const board3d = useBoardView("memory-feast-view");
+  const [lowDetail] = useState(preferLowDetail);
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const opponentRole = other(viewerRole);
   const cfg = configFor(state.difficulty, state.tokenMode);
@@ -295,6 +301,7 @@ export default function MemoryFeastBoard({
                 : "오픈(맞히기) 단계"}
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
+            <ViewToggle board={board3d} />
             <SuiteSoundHud suite={getMemoryFeastSound} icon="🍽️" label="Masquerade Banquet" preview="match" />
             {rulebookButton}
           </div>
@@ -330,6 +337,32 @@ export default function MemoryFeastBoard({
           </div>
         )}
 
+        {board3d.view === "3d" ? (
+          <Frame3D hint={myTurnToPlace ? "토큰을 올릴 접시를 눌러요 · 드래그로 둘러보기" : myTurnToGuess ? "접시 2개를 눌러 고르세요 · 드래그로 둘러보기" : "덮개 아래엔 내가 넣은 금화만 보여요"}>
+            <MemoryFeastTable3D
+              viewerSeat={viewerRole === "p1" ? 0 : 1}
+              names={[names.p1, names.p2]}
+              plates={state.plates.map((plate) => ({
+                known: plate.revealedTo[viewerRole],
+                total: plateTotal(plate),
+                mine: viewerRole === "p1" ? plate.p1Count : plate.p2Count,
+                claimedBy: state.phase === "open" && plate.claimedBy ? (plate.claimedBy === "p1" ? 0 : 1) : null,
+              }))}
+              selectable={myTurnToPlace || myTurnToGuess}
+              selected={selected}
+              flash={
+                visibleFlashSeq !== null && state.lastFlash?.seq === visibleFlashSeq
+                  ? { plate: state.lastFlash.plateIndex, amount: state.lastFlash.amount, key: visibleFlashSeq }
+                  : null
+              }
+              activeSeat={state.phase === "placement" ? (state.activePlacer === "p1" ? 0 : state.activePlacer === "p2" ? 1 : null) : state.activeGuesser === "p1" ? 0 : state.activeGuesser === "p2" ? 1 : null}
+              scores={[state.score.p1, state.score.p2]}
+              penalties={[state.penalties.p1, state.penalties.p2]}
+              onPlate={(i) => (myTurnToPlace ? onAction({ type: "place", plateIndex: i }) : togglePlateSelection(i))}
+              lowDetail={lowDetail}
+            />
+          </Frame3D>
+        ) : (
         <div className={plateGridClass}>
           {state.plates.map((plate, i) => {
             const known = plate.revealedTo[viewerRole];
@@ -358,6 +391,7 @@ export default function MemoryFeastBoard({
             );
           })}
         </div>
+        )}
 
         <div className="rounded-2xl border border-white/10 bg-black/30 p-4 text-center">
           {state.phase === "placement" ? (

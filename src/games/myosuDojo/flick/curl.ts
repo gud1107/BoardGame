@@ -107,6 +107,7 @@ function lonePath(params: Params): [number, number][] {
 const VIEW_MAX_Y = HOG_Y + 2.4;
 
 export const curlAdapter: AimAdapter<CurlStage> = {
+  look3d: "sheet",
   view: { minX: -SHEET_HALF - 0.15, maxX: SHEET_HALF + 0.15, minY: BACK_Y - 0.9, maxY: VIEW_MAX_Y },
   params: CURL_PARAMS,
   defaults: () => ({ aim: 0, weight: 30, spin: 1 }),
