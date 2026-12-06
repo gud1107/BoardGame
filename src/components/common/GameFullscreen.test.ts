@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fullscreenColumnPx, fullscreenZoom } from "./GameFullscreen";
+import { fitZoom, frameDelta, fullscreenColumnPx, fullscreenZoom, minFrameH } from "./GameFullscreen";
 
 describe("fullscreenZoom", () => {
   it("never shrinks below 1 (phones, small windows)", () => {
@@ -27,5 +27,37 @@ describe("fullscreenColumnPx", () => {
   });
   it("is safe before the viewport is measured", () => {
     expect(fullscreenColumnPx(0, 1.38)).toBe(0);
+  });
+});
+
+describe("fitZoom", () => {
+  it("keeps the resolution zoom when the board fits", () => {
+    expect(fitZoom(1.38, 600, 1000)).toBe(1.38);
+  });
+  it("scales a long board down to fit the screen height", () => {
+    expect(fitZoom(1.38, 1000, 1000)).toBe(1);
+    expect(fitZoom(1.38, 900, 1000)).toBeCloseTo(1.11, 2);
+  });
+  it("goes below 1 only down to 0.8", () => {
+    expect(fitZoom(1, 1000, 900)).toBe(0.9);
+    expect(fitZoom(1, 2000, 700)).toBe(0.8);
+  });
+  it("is safe before anything is measured", () => {
+    expect(fitZoom(1.38, 0, 1000)).toBe(1.38);
+  });
+});
+
+describe("frameDelta", () => {
+  it("grows into free space under the column", () => {
+    expect(frameDelta(200, 438, 1080)).toBe(200);
+  });
+  it("leaves small gaps and overflows alone", () => {
+    expect(frameDelta(10, 438, 1080)).toBe(0);
+    expect(frameDelta(-5, 438, 1080)).toBe(0);
+  });
+  it("shrinks the frame when the page runs off the bottom, down to the minimum", () => {
+    expect(frameDelta(-100, 600, 768)).toBe(-100);
+    expect(frameDelta(-300, 438, 768)).toBe(-(438 - minFrameH(768)));
+    expect(frameDelta(-300, minFrameH(768) + 10, 768)).toBe(0);
   });
 });

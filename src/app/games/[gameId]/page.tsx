@@ -484,7 +484,8 @@ export default function GamePlayPage() {
       </div>
 
       {/* 🎁 보상 도전 — 모든 게임 공통, 클라이언트에서만(localStorage로 접힘 상태를 기억) */}
-      {stage === "playing" && hydrated && <RewardTracker />}
+      {/* 전체화면에선 숨기고, 새 보상을 달성했을 때만 잠깐 띄운다 */}
+      {stage === "playing" && hydrated && <RewardTracker onlyWhenNew={fs.full} />}
 
       {matchRecord && <MatchRecordCard key={matchRecord.id} record={matchRecord} onClose={closeMatchRecord} />}
 

@@ -86,8 +86,12 @@ function GoalRow({ id, p, isNew }: { id: UnlockId; p: SkinProgress; isNew: boole
  * the right) that folds open into every reward goal: the three closest first,
  * then all of them by tier, each with live progress and its prize. Lives on
  * the shared game page, so every game shows it. Open/closed is remembered.
+ *
+ * `onlyWhenNew` (fullscreen): stay out of the way unless a reward was just
+ * earned — the pill appears with its NEW badge, and closing it after a look
+ * marks them seen, which hides it again.
  */
-export default function RewardTracker() {
+export default function RewardTracker({ onlyWhenNew = false }: { onlyWhenNew?: boolean }) {
   const p = useSkinProgressState();
   const [open, setOpen] = useState(readOpen);
   const [seen, setSeen] = useState(readSeen);
@@ -106,19 +110,28 @@ export default function RewardTracker() {
     }
   }, [seen]);
 
+  // fullscreen: always starts folded (just the pill) and doesn't touch the remembered state
+  const [fsOpen, setFsOpen] = useState(false);
+  const isOpen = onlyWhenNew ? fsOpen : open;
+
   const toggle = () => {
-    const next = !open;
-    setOpen(next);
-    try {
-      localStorage.setItem(OPEN_KEY, next ? "1" : "0");
-    } catch {
-      // keep the in-memory state
+    const next = !isOpen;
+    if (onlyWhenNew) {
+      setFsOpen(next);
+    } else {
+      setOpen(next);
+      try {
+        localStorage.setItem(OPEN_KEY, next ? "1" : "0");
+      } catch {
+        // keep the in-memory state
+      }
     }
     // closing after a look clears the NEW marks
     if (!next && fresh.length) setSeen(new Set([...(seen ?? []), ...fresh]));
   };
 
   if (!p) return null;
+  if (onlyWhenNew && !fresh.length) return null;
   const next = nextGoals(p);
   const top = next[0];
 
@@ -127,7 +140,7 @@ export default function RewardTracker() {
       <button
         type="button"
         onClick={toggle}
-        aria-expanded={open}
+        aria-expanded={isOpen}
         className={`flex max-w-[44vw] items-center gap-1.5 rounded-full border border-amber-300/50 bg-stone-950/85 px-3 py-1.5 text-xs font-bold text-amber-100 shadow-lg backdrop-blur sm:max-w-sm light:border-amber-300 light:bg-amber-50/95 light:text-amber-900 ${
           fresh.length ? "animate-pulse" : ""
         }`}
@@ -139,10 +152,10 @@ export default function RewardTracker() {
             · 다음: {UNLOCKS[top].label} {Math.min(p[UNLOCKS[top].of], UNLOCKS[top].goal)}/{UNLOCKS[top].goal}
           </span>
         )}
-        <span className="shrink-0 opacity-60">{open ? "▲" : "▼"}</span>
+        <span className="shrink-0 opacity-60">{isOpen ? "▲" : "▼"}</span>
       </button>
 
-      {open && (
+      {isOpen && (
         <div className="flex max-h-[min(72vh,600px)] w-[min(92vw,360px)] flex-col gap-2 overflow-y-auto rounded-2xl border border-white/15 bg-stone-950/95 p-2.5 text-white shadow-2xl backdrop-blur light:border-slate-200 light:bg-white/95 light:text-slate-900">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-sm font-bold">🎁 보상 도전</h2>

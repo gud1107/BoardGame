@@ -193,7 +193,7 @@ export default function GreatLegacyBoard({ state, viewerSeat, names, connectedSe
         </div>
       </aside>
 
-      <div className="order-1 flex flex-1 flex-col gap-4 lg:order-2">
+      <div className="order-1 flex min-w-0 flex-1 flex-col gap-4 lg:order-2">
         <div
           className="rounded-3xl border border-black/50 bg-gradient-to-b from-[#1a1023] via-[#120a17] to-[#0a0610] p-4 shadow-[0_0_60px_-20px_rgba(0,0,0,0.9)] light:border-slate-200 light:shadow-md"
           // Hardcoded dark inline gradient (via Tailwind arbitrary colors) — intentionally left as-is per theme-system guidance.

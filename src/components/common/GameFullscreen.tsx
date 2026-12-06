@@ -38,6 +38,20 @@ export function fullscreenZoom(vw: number, vh: number, basePx: number): number {
   return Math.max(1, Math.min(MAX_ZOOM, Math.floor(z * 100) / 100));
 }
 
+/** A long DOM board may be scaled down this far to fit the screen without scrolling. */
+const MIN_FIT_ZOOM = 0.8;
+
+/**
+ * Zoom that makes a DOM board `naturalH` px tall (unzoomed) fit in `availH`,
+ * capped by the resolution zoom. Below 1 only when the board would otherwise
+ * run off the bottom of the screen.
+ */
+export function fitZoom(baseZoom: number, naturalH: number, availH: number): number {
+  if (naturalH <= 0 || availH <= 0) return baseZoom;
+  const z = Math.floor((availH / naturalH) * 100) / 100;
+  return Math.max(MIN_FIT_ZOOM, Math.min(baseZoom, z));
+}
+
 /** Horizontal padding of the immersive page wrapper (sm:px-4 on both sides). */
 const PAGE_PAD_X = 32;
 
@@ -78,30 +92,74 @@ function ancestorChain(canvas: HTMLCanvasElement, root: HTMLElement): HTMLElemen
   return out;
 }
 
-/** Keeps the main R3F frame grown into the empty space under the column; returns the cleanup. */
+/** The board's main fixed-aspect 2D canvas (CSS aspect-ratio, full column width), e.g. ink-duel's arena. */
+function mainAspectCanvas(root: HTMLElement): HTMLCanvasElement | null {
+  const minW = root.getBoundingClientRect().width * 0.5;
+  for (const c of root.querySelectorAll("canvas")) {
+    const r = c.getBoundingClientRect();
+    if (r.width < minW || r.height < 120) continue;
+    if (getComputedStyle(c).aspectRatio !== "auto") return c;
+  }
+  return null;
+}
+
+/** Smallest a fitted 3D frame may shrink to so the HUD below it still fits on screen. */
+export function minFrameH(vh: number): number {
+  return Math.max(260, Math.round(vh * 0.4));
+}
+
+/**
+ * Height change for the main 3D frame: grow into free space under the column,
+ * or — when the page already runs past the bottom of the screen — shrink it
+ * (never below `minFrameH`) so the controls under it aren't pushed off-screen.
+ * 0 = leave it alone.
+ */
+export function frameDelta(free: number, frameH: number, vh: number): number {
+  if (free >= 24) return free;
+  if (free > -8) return 0;
+  const shrink = Math.min(-free, frameH - minFrameH(vh));
+  return shrink >= 16 ? -shrink : 0;
+}
+
+/** Keeps the main R3F frame fitted to the space under the column (grown or shrunk); returns the cleanup. */
 export function watchFrameGrowth(el: HTMLElement): () => void {
   const column = el.parentElement ?? el;
-  let grown: { node: HTMLElement; prev: string }[] = [];
+  let grown: { node: HTMLElement; prop: "height" | "maxWidth" | "marginInline"; prev: string }[] = [];
   const reset = () => {
-    for (const g of grown) g.node.style.height = g.prev;
+    for (const g of grown) g.node.style[g.prop] = g.prev;
     grown = [];
+  };
+  const set = (node: HTMLElement, prop: "height" | "maxWidth" | "marginInline", value: string) => {
+    grown.push({ node, prop, prev: node.style[prop] });
+    node.style[prop] = value;
   };
   const freeSpace = () => Math.floor(window.innerHeight - (column.getBoundingClientRect().bottom + window.scrollY) - 4);
   const apply = () => {
     reset();
     const target = mainR3fCanvas(el);
-    if (!target) return;
     // (documentElement.scrollHeight never drops below the viewport, so measure the column itself.)
-    const extra = freeSpace();
-    if (extra < 24) return;
+    const free = freeSpace();
+    if (!target) {
+      // A fixed-aspect 2D canvas can't change shape: when the page runs off the
+      // bottom, narrow it (centred) so its height shrinks by the overflow.
+      const flat = mainAspectCanvas(el);
+      if (!flat) return;
+      const r = flat.getBoundingClientRect();
+      const shrink = -frameDelta(free, r.height, window.innerHeight);
+      if (shrink <= 0) return;
+      set(flat, "maxWidth", `${Math.floor(((r.height - shrink) * r.width) / r.height)}px`);
+      set(flat, "marginInline", "auto");
+      if (freeSpace() < free - 8) reset();
+      return;
+    }
+    const delta = frameDelta(free, target.parentElement!.getBoundingClientRect().height, window.innerHeight);
+    if (!delta) return;
     const chain = ancestorChain(target, el)
       .filter((node) => node.style.height !== "100%") // R3F's own wrappers follow their parent
       .map((node) => ({ node, h: node.getBoundingClientRect().height }));
-    for (const { node, h } of chain) {
-      grown.push({ node, prev: node.style.height });
-      node.style.height = `${Math.round(h + extra)}px`;
-    }
-    if (freeSpace() < -8) reset(); // the layout didn't absorb it — never introduce scrolling
+    for (const { node, h } of chain) set(node, "height", `${Math.round(h + delta)}px`);
+    // the layout didn't absorb it — never make scrolling worse than before
+    if (freeSpace() < Math.min(free, 0) - 8) reset();
   };
   // Coalesce without cancelling: boards that mutate every frame must not starve the pending pass.
   let raf = 0;
@@ -136,6 +194,7 @@ export function useGameFullscreen(basePx: number) {
   const [full, setFull] = useState(false);
   const [vp, setVp] = useState({ w: 0, h: 0 });
   const [hasCanvas, setHasCanvas] = useState(false);
+  const [fit, setFit] = useState<{ z: number; wide: boolean } | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const nativeRef = useRef(false);
 
@@ -244,15 +303,98 @@ export function useGameFullscreen(basePx: number) {
     }
   }, [full]);
 
-  const zoom = full ? fullscreenZoom(vp.w, vp.h, basePx) : 1;
+  const baseZoom = full ? fullscreenZoom(vp.w, vp.h, basePx) : 1;
+  const zoom = full && !hasCanvas && fit ? fit.z : baseZoom;
+  // Layout column width: at the resolution zoom's width unless the fitted
+  // zoom was also checked to still fit with the column widened to match.
+  const layoutZoom = full && !hasCanvas && fit?.wide ? fit.z : baseZoom;
+
+  // Long DOM boards (standings, logs, hands under the table) ran past the
+  // bottom of the screen at the resolution zoom → scale to fit the height.
+  //  1. With the column kept at the resolution zoom's width the board's
+  //     height doesn't depend on the zoom, so the fitting zoom is exact.
+  //  2. Then try widening the column to that zoom (no side margins). Boards
+  //     get shorter OR taller when widened (aspect-square card grids grow),
+  //     so keep the wide column only if it still fits; otherwise go back.
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!full || hasCanvas || !el || !vp.h) {
+      setFit(null);
+      return;
+    }
+    const column = el.parentElement ?? el;
+    let phase: "fixed" | "wide" | "done" = "fixed";
+    let z1 = baseZoom;
+    let doneH = 0;
+    let waited = false;
+    let raf = 0;
+    const measure = () => {
+      const cur = parseFloat(el.style.zoom) || 1;
+      const r = el.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(column).paddingBottom) || 0;
+      return { cur, natural: r.height / cur, avail: window.innerHeight - (r.top + window.scrollY) - pad };
+    };
+    const apply = (next: { z: number; wide: boolean }) => {
+      setFit((prev) => (prev && prev.z === next.z && prev.wide === next.wide ? prev : next));
+      // re-check once React has committed the new layout
+      raf = requestAnimationFrame(() => {
+        raf = requestAnimationFrame(check);
+      });
+    };
+    const check = () => {
+      raf = 0;
+      const { cur, natural, avail } = measure();
+      if (phase === "fixed") {
+        if (!waited && el.style.width !== `${fullscreenColumnPx(window.innerWidth, baseZoom)}px` && el.style.width !== "100%") {
+          waited = true;
+          apply({ z: z1, wide: false }); // wait (once) for the fixed-width column
+          return;
+        }
+        waited = false;
+        z1 = fitZoom(baseZoom, natural, avail);
+        doneH = natural;
+        if (z1 >= baseZoom) {
+          phase = "done";
+          apply({ z: z1, wide: false });
+        } else {
+          phase = "wide";
+          apply({ z: z1, wide: true });
+        }
+        return;
+      }
+      if (phase === "wide") {
+        phase = "done";
+        // keep the wide column if it fits — or, at the minimum zoom, isn't any longer
+        if (natural * cur > Math.max(avail + 2, doneH * cur)) apply({ z: z1, wide: false });
+        else doneH = natural;
+        return;
+      }
+      // done: a new game phase changed the board's height → fit again
+      if (Math.abs(natural - doneH) > doneH * 0.08) {
+        phase = "fixed";
+        apply({ z: z1, wide: false });
+      }
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    schedule();
+    const ro = new ResizeObserver(schedule);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [full, hasCanvas, vp.h, vp.w, baseZoom]);
+
   // Fill the whole monitor: canvas boards take the full width; DOM boards are
   // scaled up by `zoom` AND their layout column widens to the remaining width
   // (vw / zoom), so wide screens don't leave empty side margins.
   const contentStyle: CSSProperties | undefined = !full
     ? undefined
-    : hasCanvas || zoom === 1
+    : hasCanvas || (zoom === 1 && baseZoom === 1)
       ? { width: "100%", maxWidth: "none" }
-      : { width: `${fullscreenColumnPx(vp.w, zoom)}px`, maxWidth: "none", marginInline: "auto", zoom };
+      : { width: `${fullscreenColumnPx(vp.w, layoutZoom)}px`, maxWidth: "none", marginInline: "auto", zoom };
 
   return { full, toggle, contentRef, contentStyle, zoom: hasCanvas ? 1 : zoom };
 }
