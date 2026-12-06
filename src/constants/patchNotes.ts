@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.255.0",
+    releaseDate: "2026-12-06",
+    title: "🌃 운명전쟁39: 3D 테이블에서 바로 카드 내기",
+    changes: [
+      { game: "destiny-war-39", type: "FEAT", desc: "🃏 3D 테이블 내 앞에 손패가 앞면으로 깔리고, 내 차례엔 카드가 빛나요 — 눌러서 바로 내면 테이블 가운데로 날아가요" },
+    ],
+  },
+  {
     version: "v1.254.1",
     releaseDate: "2026-12-06",
     title: "⚡ 3D 턴제 게임 렉 줄이기 + 🔎 흐린 글씨를 더 밝게",

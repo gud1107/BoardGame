@@ -198,6 +198,14 @@ export default function DestinyWar39Board({ state, viewerSeat, names, connectedS
   );
   const historyModal = historyOpen && <LastRoundHistoryModal state={state} viewerSeat={viewerSeat} names={names} onClose={() => setHistoryOpen(false)} />;
 
+  // one path for the 2D hand row and the 3D table hand
+  const playCard = (cardId: number) => {
+    const engine = getSoundEngine();
+    engine.unlock();
+    engine.playCardSubmitImpact();
+    onAction({ type: "play", seat: viewerSeat, cardId });
+  };
+
   const seatLabel = (seat: SeatIndex) => (seat === viewerSeat ? `${names[seat]} (나)` : names[seat]);
 
   let centerContent: ReactNode;
@@ -495,12 +503,7 @@ export default function DestinyWar39Board({ state, viewerSeat, names, connectedS
                   playerCount={playerCount}
                   size="md"
                   interactive
-                  onClick={() => {
-                    const engine = getSoundEngine();
-                    engine.unlock();
-                    engine.playCardSubmitImpact();
-                    onAction({ type: "play", seat: viewerSeat, cardId: c.id });
-                  }}
+                  onClick={() => playCard(c.id)}
                   // Pop-up scale on touch/hover/keyboard-focus instead of fan-out
                   // overlap (this session's confirmed answer) — cards stay laid
                   // out in a plain wrapping row, but the one under the
@@ -542,7 +545,7 @@ export default function DestinyWar39Board({ state, viewerSeat, names, connectedS
       <RankedLeaderboard state={state} viewerSeat={viewerSeat} names={names} connectedSeats={connectedSeats} />
       <div className="flex min-w-0 flex-1 flex-col gap-5">
         {board3d.view === "3d" && (state.phase === "predicting" || state.phase === "playing" || state.phase === "roundEnd") && (
-          <Frame3D hint="손패는 뒷면 · 예측은 공개 전까지 ✓만 · 드래그로 둘러보기">
+          <Frame3D hint={isMyBattleTurn && !resolvingTurn ? "내 앞의 카드를 눌러 내기 · 드래그로 둘러보기" : "내 손패는 내 앞에 앞면 · 예측은 공개 전까지 ✓만 · 드래그로 둘러보기"}>
             <DestinyTable3D
               order={state.seatOrder}
               viewerSeat={viewerSeat}
@@ -573,6 +576,8 @@ export default function DestinyWar39Board({ state, viewerSeat, names, connectedS
               lastTurnKey={`${R}-${round.turnRecords.length}`}
               overview={state.phase === "roundEnd"}
               lowDetail={lowDetail}
+              myHand={state.phase === "roundEnd" ? [] : (round.hands[viewerSeat] ?? [])}
+              onPlay={isMyBattleTurn && !resolvingTurn ? playCard : null}
             />
           </Frame3D>
         )}

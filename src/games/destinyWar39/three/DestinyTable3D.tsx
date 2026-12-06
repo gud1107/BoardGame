@@ -1,7 +1,8 @@
 "use client";
 
 import TableScene, { useTableGeo, type TableSeat, type TableTheme } from "@/games/shared/three/TableScene";
-import { HeldFan, FlatCard, FlyIn, ImpactRing, StandingCard, TableSign } from "@/games/shared/three/tablePieces";
+import * as THREE from "three";
+import { HeldFan, Clickable, FlatCard, FlyIn, GlowDisc, HitBox, ImpactRing, StandingCard, TableSign } from "@/games/shared/three/tablePieces";
 import { OutdoorPlaza } from "@/games/shared/three/environments";
 import { simpleBackTexture, simpleCardTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
@@ -12,6 +13,8 @@ import { isReverseCard, type Card, type PlayerCount } from "../engine";
  * 이번 라운드 손패(뒷면, 장수만)와 예측 팻말(예측 단계엔 "제출함"만, 히든은
  * 끝까지 ❓), 이번 턴에 낸 카드는 그 자리에서 앞으로 날아와 앞면으로 선다.
  * 턴을 가져간 사람은 승수가 오르며 환호, 데스 카드는 붉은 충격파.
+ * 내 손패는 내 앞 테이블 가장자리에 앞면으로 깔리고, 내가 낼 차례면 빛나며
+ * 눌러서 바로 낼 수 있다(낸 카드는 손패 자리에서 테이블 안쪽으로 날아간다).
  */
 
 export interface DestinySeat3D {
@@ -38,7 +41,17 @@ export interface DestinyTable3DProps {
   lastTurnKey: string;
   overview: boolean;
   lowDetail: boolean;
+  /** My own hand, face up on the table edge in front of me. */
+  myHand: Card[];
+  /** Set while it's my turn to play: tapping a card in `myHand` plays it. */
+  onPlay: ((cardId: number) => void) | null;
 }
+
+const HAND_INSET = 0.3;
+const PLAY_INSET = 0.75;
+const HAND_W = 0.13;
+const HAND_H = 0.185;
+const HAND_GAP = 0.016;
 
 const back = () => simpleBackTexture("dw39", "#4a044e", "#12001a", "#f0abfc", "🌃");
 function face(c: Card, n: PlayerCount) {
@@ -54,14 +67,38 @@ function predictionTex(p: DestinySeat3D["prediction"]) {
 
 function Played({ seat, card, n }: { seat: number; card: Card; n: PlayerCount }) {
   const geo = useTableGeo();
-  const p = geo.spotOf(seat, 0.75);
-  const from = geo.spotOf(seat, 0.4).sub(p);
+  const p = geo.spotOf(seat, PLAY_INSET);
+  // seat-local frame (+z = toward the owner): fly in from where their hand is
+  const from = new THREE.Vector3(0, 0.05, PLAY_INSET - HAND_INSET);
   return (
     <group position={[p.x, geo.tableY, p.z]} rotation-y={geo.angleOf(seat)}>
       <FlyIn key={card.id} from={from} dur={0.4} arc={0.3}>
         <FlatCard face={face(card, n)} back={back()} w={0.2} h={0.28} glow={card.kind === "death" ? "#ef4444" : null} />
         {card.kind === "death" && <ImpactRing color="#ef4444" size={1} />}
       </FlyIn>
+    </group>
+  );
+}
+
+/** My hand, face up in a row along my table edge; the playable cards glow and lift when it's my turn. */
+function MyHand({ seat, cards, n, onPlay }: { seat: number; cards: Card[]; n: PlayerCount; onPlay: ((cardId: number) => void) | null }) {
+  const geo = useTableGeo();
+  if (cards.length === 0) return null;
+  const p = geo.spotOf(seat, HAND_INSET);
+  // by value, like a hand you'd sort yourself (Death last — the strongest)
+  const sorted = [...cards].sort((a, b) => (a.kind === "death" ? 99 : a.value) - (b.kind === "death" ? 99 : b.value));
+  const step = HAND_W + HAND_GAP;
+  return (
+    <group position={[p.x, geo.tableY, p.z]} rotation-y={geo.angleOf(seat)}>
+      {onPlay && <GlowDisc color="#e879f9" r={0.12 + sorted.length * 0.045} opacity={0.18} />}
+      {sorted.map((c, i) => (
+        <group key={c.id} position={[(i - (sorted.length - 1) / 2) * step, 0, 0]}>
+          <Clickable onClick={onPlay ? () => onPlay(c.id) : null} lift={0.05}>
+            <FlatCard face={face(c, n)} back={back()} w={HAND_W} h={HAND_H} lift={0.004} glow={onPlay ? "#f0abfc" : null} />
+            {onPlay && <HitBox size={[step, 0.12, HAND_H + 0.03]} />}
+          </Clickable>
+        </group>
+      ))}
     </group>
   );
 }
@@ -109,7 +146,8 @@ export default function DestinyTable3D(props: DestinyTable3DProps) {
       held: s.seat !== viewerSeat && s.handCount > 0 ? <HeldFan count={s.handCount} back={back()} max={9} /> : null,
       front: (
         <group>
-          <group position={[0.4, 0, 0.02]}>
+          {/* my prediction sign sits past the end of my hand row, out of its way */}
+          <group position={s.seat === viewerSeat ? [0.82, 0, 0.05] : [0.4, 0, 0.02]}>
             <StandingCard face={predictionTex(pred)} back={back()} w={0.12} h={0.17} tilt={-0.6} />
           </group>
         </group>
@@ -117,12 +155,11 @@ export default function DestinyTable3D(props: DestinyTable3DProps) {
     };
   });
 
-  const me = props.seats.find((x) => x.seat === viewerSeat);
   return (
     <TableScene
       cameraKey="destiny-war39-camera"
-      // my own body holds my hand too (backs: the 2D hand panel shows the faces)
-      selfView={{ held: me && me.handCount > 0 ? <HeldFan count={me.handCount} back={back()} max={9} /> : null }}
+      // my hand lies face up on the table in front of me (MyHand), so my own body keeps its hands free
+      selfView={{}}
       seatCount={order.length}
       viewerSeat={pos(viewerSeat)}
       seats={seats}
@@ -138,7 +175,12 @@ export default function DestinyTable3D(props: DestinyTable3DProps) {
         />
       }
       center={<TableSign text={`ROUND ${props.round} / 9${phase === "playing" ? ` · 턴 ${props.turn}` : phase === "predicting" ? " · 승수 예측" : ""}`} style={SIGN} y={0.8} />}
-      extras={props.seats.filter((s) => s.played).map((s) => <Played key={`${s.seat}-${s.played!.id}`} seat={pos(s.seat)} card={s.played!} n={props.playerCount} />)}
+      extras={
+        <>
+          {props.seats.filter((s) => s.played).map((s) => <Played key={`${s.seat}-${s.played!.id}`} seat={pos(s.seat)} card={s.played!} n={props.playerCount} />)}
+          <MyHand seat={pos(viewerSeat)} cards={props.myHand} n={props.playerCount} onPlay={props.onPlay} />
+        </>
+      }
       overview={props.overview}
       lowDetail={props.lowDetail}
       ringColor="#e879f9"
