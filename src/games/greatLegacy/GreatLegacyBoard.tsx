@@ -1,6 +1,6 @@
 "use client";
 
-import { useWideFullscreen } from "@/components/common/useWideFullscreen";
+import { useFitToWindowBottom, useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
@@ -180,6 +180,7 @@ export default function GreatLegacyBoard({ state, viewerSeat, names, connectedSe
 
   // Wide-screen page fullscreen: 3D table on the left, the lot/bids/actions on the right.
   const side = wideFs && board3d.view === "3d" && state.phase !== "gameOver";
+  const sideColRef = useFitToWindowBottom<HTMLDivElement>(side);
   const auctionControls = (
     <>
 
@@ -215,7 +216,12 @@ export default function GreatLegacyBoard({ state, viewerSeat, names, connectedSe
         </div>
       )}
 
-      {state.phase === "playing" && auction && <ActionPanel state={state} viewerSeat={viewerSeat} onAction={onAction} />}
+      {state.phase === "playing" && auction && (
+        // Side-by-side fullscreen: the column scrolls on short screens, so the bid buttons ride its bottom edge.
+        <div className={side ? "sticky bottom-0 z-10 rounded-2xl bg-[#120a17]/95 pt-1" : undefined}>
+          <ActionPanel state={state} viewerSeat={viewerSeat} onAction={onAction} />
+        </div>
+      )}
     </>
   );
 
@@ -284,7 +290,7 @@ export default function GreatLegacyBoard({ state, viewerSeat, names, connectedSe
                   />
                 </Frame3D>
               </div>
-              <div className="flex min-w-0 flex-col gap-3">{auctionControls}</div>
+              <div ref={sideColRef} className="flex min-w-0 flex-col gap-3 overflow-y-auto pr-1">{auctionControls}</div>
             </div>
           ) : (
             <>

@@ -35,6 +35,7 @@ import {
 import { buildFx, chantAt, describeEvents, fightersAt, MOVE_LABEL, SHOW } from "./show";
 import { SEAT_COLORS } from "./three/PlayDeadArena3D";
 import HowToPlay from "./HowToPlay";
+import { useFitToWindowBottom, useWideFullscreen } from "@/components/common/useWideFullscreen";
 import AugmentPicker, { AugChips, nextAugRound } from "./AugmentPicker";
 import type { AugId } from "./augments";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -121,6 +122,10 @@ export default function PlayDeadBoard(props: PlayDeadBoardProps) {
   useSoundCues(state, getPlayDeadSound, playDeadSoundCues);
   useSuiteBgm(getPlayDeadSound, state.phase !== "ended", playDeadIntensity(state));
   const [gl] = useState(() => webglAvailable());
+  // Wide-screen page fullscreen: the 3D arena on the left, augments/moves/table on the right
+  // (stacked, they ran 124px past a 1366×768 screen even with the arena at its minimum).
+  const side = useWideFullscreen() && gl;
+  const sideColRef = useFitToWindowBottom<HTMLDivElement>(side);
 
   // --- 판정 연출 타임라인 -------------------------------------------------
   // 판정 직전의 자리 상태 — 판정 화면에서 "원래 서 있던/누워 있던" 자세로 시작하려고 보관
@@ -309,10 +314,11 @@ export default function PlayDeadBoard(props: PlayDeadBoardProps) {
 
       <HowToPlay startOpen={state.round === 1} augments={augOn} />
 
-      {state.phase === "augment" && <AugmentPicker state={state} me={me} secsLeft={secsLeft} onPick={onAugPick} onReroll={onAugReroll} />}
+      {!side && state.phase === "augment" && <AugmentPicker state={state} me={me} secsLeft={secsLeft} onPick={onAugPick} onReroll={onAugReroll} />}
 
+      <div className={side ? "grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-3" : "contents"}>
       {/* 전장 */}
-      <div className={`relative h-[clamp(300px,58vw,500px)] overflow-hidden rounded-2xl border bg-[#15111f] transition-[filter,border-color] duration-700 ${deadVeil ? "border-rose-700/70 [filter:grayscale(0.65)_brightness(0.85)]" : "border-white/10"}`}>
+      <div className={`relative ${side ? "h-full min-h-[300px]" : "h-[clamp(300px,58vw,500px)]"} overflow-hidden rounded-2xl border bg-[#15111f] transition-[filter,border-color] duration-700 ${deadVeil ? "border-rose-700/70 [filter:grayscale(0.65)_brightness(0.85)]" : "border-white/10"}`}>
         {gl ? (
           <PlayDeadArena3D
             seatCount={state.seatCount}
@@ -358,6 +364,9 @@ export default function PlayDeadBoard(props: PlayDeadBoardProps) {
         <style>{`@keyframes pdChant { from { transform: scale(1.8); opacity: 0 } 40% { opacity: 1 } to { transform: scale(1); opacity: 1 } }
 @keyframes pdShake { 0%,100% { transform: translate(0,0) } 15% { transform: translate(-9px,4px) } 30% { transform: translate(8px,-5px) } 45% { transform: translate(-6px,3px) } 60% { transform: translate(5px,-2px) } 80% { transform: translate(-2px,1px) } }`}</style>
       </div>
+
+      <div ref={sideColRef} className={side ? "flex min-w-0 flex-col gap-3 overflow-y-auto pr-1" : "contents"}>
+      {side && state.phase === "augment" && <AugmentPicker state={state} me={me} secsLeft={secsLeft} onPick={onAugPick} onReroll={onAugReroll} />}
 
       {/* 내 상태 */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-white/80 light:border-slate-200 light:bg-white light:text-slate-700">
@@ -511,6 +520,8 @@ export default function PlayDeadBoard(props: PlayDeadBoardProps) {
             })}
           </tbody>
         </table>
+      </div>
+      </div>
       </div>
 
       {/* 결과 공개 */}

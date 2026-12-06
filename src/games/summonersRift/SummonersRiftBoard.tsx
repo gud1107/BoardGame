@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
-import { useWideFullscreen } from "@/components/common/useWideFullscreen";
+import { useFitToWindowBottom, useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
 import RulebookModal from "./RulebookModal";
@@ -379,6 +379,8 @@ export default function SummonersRiftBoard({ state, viewerSeat, names, connected
   useSuiteBgm(getSummonersRiftBgm, state.phase !== "gameOver", state.phase === "resolvingRift" ? 1 : 0);
   const board3d = useBoardView("summoners-rift-view");
   const wideFs = useWideFullscreen();
+  // Before the game-over early return below (hook order); `side` further down is the same test.
+  const sideColRef = useFitToWindowBottom<HTMLDivElement>(wideFs && board3d.view === "3d" && state.phase !== "gameOver");
   const [lowDetail] = useState(preferLowDetail);
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const [lastRoundOpen, setLastRoundOpen] = useState(false);
@@ -848,6 +850,8 @@ export default function SummonersRiftBoard({ state, viewerSeat, names, connected
         </section>
       </div>
 
+      {/* Side-by-side fullscreen: the column scrolls on short screens, so the turn actions ride its bottom edge. */}
+      <div className={side ? "sticky bottom-0 z-10 rounded-2xl bg-[#0a0e15]/95 pt-1 light:bg-white/95" : "contents"}>
       <TurnPanel
         state={state}
         viewerSeat={viewerSeat}
@@ -859,6 +863,7 @@ export default function SummonersRiftBoard({ state, viewerSeat, names, connected
         onManualReveal={handleManualReveal}
         onBulkReveal={handleBulkReveal}
       />
+      </div>
 
       {/* Scoreboard */}
       <section className="flex flex-col gap-1.5">
@@ -1006,7 +1011,7 @@ export default function SummonersRiftBoard({ state, viewerSeat, names, connected
                 />
               </Frame3D>
             </div>
-            <div className="flex min-w-0 flex-col gap-3">{riftControls}</div>
+            <div ref={sideColRef} className="flex min-w-0 flex-col gap-3 overflow-y-auto pr-1">{riftControls}</div>
           </div>
         ) : (
           <>
