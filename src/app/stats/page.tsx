@@ -148,7 +148,7 @@ function Achievements() {
                 <span className="w-10 shrink-0 text-right text-xs tabular-nums text-white/60 light:text-slate-500">
                   {g.done}/{g.list.length}
                 </span>
-                <span className="text-xs text-white/40 light:text-slate-400">{isOpen ? "▲" : "▼"}</span>
+                <span className="text-xs text-white/55 light:text-slate-400">{isOpen ? "▲" : "▼"}</span>
               </button>
               {isOpen && (
                 <ul className="grid gap-2 border-t border-white/10 p-3 sm:grid-cols-2 light:border-slate-200">
@@ -271,9 +271,9 @@ function MyStats({ loggedIn, filter }: { loggedIn: boolean; filter: StatsBotFilt
       )}
 
       {stats === null ? (
-        <p className="text-sm text-white/40 light:text-slate-400">불러오는 중...</p>
+        <p className="text-sm text-white/55 light:text-slate-400">불러오는 중...</p>
       ) : shown.length === 0 ? (
-        <p className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-white/40 light:border-slate-200 light:bg-slate-50 light:text-slate-400">
+        <p className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-white/55 light:border-slate-200 light:bg-slate-50 light:text-slate-400">
           {stats.filter((t) => !SOLO_GAME_IDS.has(t.gameId)).length === 0
             ? solo.length > 0
               ? "아직 기록된 대전 게임이 없어요. 혼자 한 게임은 아래 솔로 기록에 있어요."
@@ -367,7 +367,7 @@ function SoloRecords({ solo }: { solo: StatTotalsRecord[] }) {
   return (
     <section className="mt-6">
       <h2 className="mb-1 text-sm font-bold text-white/85 light:text-slate-800">🎮 솔로 기록</h2>
-      <p className="mb-2 text-[11px] text-white/40 light:text-slate-400">혼자 하는 게임은 승패 대신 기록을 모아요. 판이 끝날 때마다 바로 저장돼요.</p>
+      <p className="mb-2 text-[11px] text-white/55 light:text-slate-400">혼자 하는 게임은 승패 대신 기록을 모아요. 판이 끝날 때마다 바로 저장돼요.</p>
       <div className="overflow-hidden rounded-2xl border border-white/10 light:border-slate-200">
         {solo.map((t) => {
           const meta = getGameMeta(t.gameId);
@@ -446,7 +446,7 @@ function BotLevelTable({ stats }: { stats: StatTotalsRecord[] }) {
           </select>
         )}
       </div>
-      <p className="mb-2 text-[11px] text-white/40 light:text-slate-400">
+      <p className="mb-2 text-[11px] text-white/55 light:text-slate-400">
         판마다 테이블에 있던 가장 강한 봇의 레벨로 묶어요. 레벨 없는 교체 봇만 있던 판은 &lsquo;도중 교체 봇&rsquo;으로 따로 모아요. ({BOT_FILTER_SINCE} 이후 기록)
       </p>
       <div className="overflow-hidden rounded-2xl border border-white/10 light:border-slate-200">
@@ -467,7 +467,7 @@ function BotLevelTable({ stats }: { stats: StatTotalsRecord[] }) {
               return (
                 <tr
                   key={r.level ?? "human"}
-                  className={`border-t border-white/5 light:border-slate-100 ${empty ? "text-white/25 light:text-slate-300" : "text-white/75 light:text-slate-700"}`}
+                  className={`border-t border-white/5 light:border-slate-100 ${empty ? "text-white/40 light:text-slate-300" : "text-white/75 light:text-slate-700"}`}
                 >
                   <td className="px-3 py-1.5">{levelLabel(r.level)}</td>
                   <td className="px-2 py-1.5 text-right tabular-nums">{empty ? "-" : r.played}</td>
@@ -601,7 +601,7 @@ function Ranking({
       </div>
       {metrics.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-1 rounded-xl border border-white/10 p-1 light:border-slate-200">
-          <span className="px-1.5 text-[11px] text-white/40 light:text-slate-400">세부 기록</span>
+          <span className="px-1.5 text-[11px] text-white/55 light:text-slate-400">세부 기록</span>
           {metrics.map((m) => chip(m.id, m.label))}
         </div>
       )}
@@ -619,7 +619,7 @@ function Ranking({
         />
       ) : (
         <>
-          <p className="mb-3 text-xs text-white/40 light:text-slate-400">
+          <p className="mb-3 text-xs text-white/55 light:text-slate-400">
             로그인한 회원의 기록만 올라가요. 결과는 각 플레이어 기기에서 계산되므로 참고용 랭킹입니다.
             {metric?.minDen && metric.minDen > 1 && ` 이 순위는 ${metric.den === "played" ? `${metric.minDen}판` : `${metric.minDen}번`} 이상 기록한 회원만 들어가요.`}
             {!isDefaultBotFilter(filter) && ` 봇 필터는 ${BOT_FILTER_SINCE} 이후 판부터 집계돼요.`}
@@ -631,13 +631,13 @@ function Ranking({
               랭킹 서버 설정이 아직 끝나지 않았어요. 곧 열릴 예정이에요! (기록은 지금도 계속 쌓이고 있어요)
             </p>
           ) : rows === null ? (
-            <p className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-white/40 light:border-slate-200 light:bg-slate-50 light:text-slate-400">
+            <p className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-white/55 light:border-slate-200 light:bg-slate-50 light:text-slate-400">
               랭킹을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
             </p>
           ) : rows === undefined ? (
-            <p className="text-sm text-white/40 light:text-slate-400">불러오는 중...</p>
+            <p className="text-sm text-white/55 light:text-slate-400">불러오는 중...</p>
           ) : rows.length === 0 ? (
-            <p className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-white/40 light:border-slate-200 light:bg-slate-50 light:text-slate-400">
+            <p className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-white/55 light:border-slate-200 light:bg-slate-50 light:text-slate-400">
               {effectiveSort === "rate"
                 ? "아직 10판 이상 플레이한 회원이 없어요."
                 : metric
@@ -650,7 +650,7 @@ function Ranking({
                 const gap = i > 0 && r.isMe && r.rank > rows[i - 1].rank + 1;
                 return (
                   <Fragment key={`${r.rank}-${r.nickname}-${i}`}>
-                    {gap && <li className="py-1 text-center text-xs text-white/30 light:text-slate-400">⋯</li>}
+                    {gap && <li className="py-1 text-center text-xs text-white/50 light:text-slate-400">⋯</li>}
                     <li
                       className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${
                         r.isMe
@@ -701,7 +701,7 @@ function BotFilterBar({ filter, onChange }: { filter: StatsBotFilter; onChange: 
       >
         <span className="min-w-0 text-sm text-white/80 light:text-slate-700">
           🤖 봇과 한 판 포함
-          <span className="ml-1.5 text-xs text-white/40 light:text-slate-400">
+          <span className="ml-1.5 text-xs text-white/55 light:text-slate-400">
             {!includeBots
               ? "사람끼리만 한 판"
               : botLevel === null
@@ -769,17 +769,17 @@ function LevelCompareBoard({
     );
   if (rows === null)
     return (
-      <p className={`${box} border-white/10 bg-white/5 text-white/40 light:border-slate-200 light:bg-slate-50 light:text-slate-400`}>
+      <p className={`${box} border-white/10 bg-white/5 text-white/55 light:border-slate-200 light:bg-slate-50 light:text-slate-400`}>
         불러오지 못했어요. 잠시 후 다시 시도해 주세요.
       </p>
     );
-  if (rows === undefined) return <p className="text-sm text-white/40 light:text-slate-400">불러오는 중...</p>;
+  if (rows === undefined) return <p className="text-sm text-white/55 light:text-slate-400">불러오는 중...</p>;
 
   const rate = (wins: number, played: number) => (played > 0 ? Math.round((wins / played) * 100) : null);
 
   return (
     <>
-      <p className="mb-3 text-xs text-white/40 light:text-slate-400">
+      <p className="mb-3 text-xs text-white/55 light:text-slate-400">
         상대한 봇 레벨마다 모든 회원의 평균 승률, 1위, 내 기록을 나란히 비교해요. 1위와 내 순위는 그 레벨에서 {LEVEL_BOARD_MIN_PLAYED}판
         이상 한 회원끼리 매겨요. 줄을 누르면 그 레벨의 전체 순위표로 넘어가요. ({BOT_FILTER_SINCE} 이후 기록, 위 봇 필터와는 별개)
         {!loggedIn && " 내 기록을 비교하려면 로그인하세요."}
@@ -807,14 +807,14 @@ function LevelCompareBoard({
                   onClick={empty ? undefined : () => onPick(r.level)}
                   className={`border-t border-white/5 light:border-slate-100 ${
                     empty
-                      ? "text-white/25 light:text-slate-300"
+                      ? "text-white/40 light:text-slate-300"
                       : "cursor-pointer text-white/75 hover:bg-white/[0.04] light:text-slate-700 light:hover:bg-slate-50"
                   } ${r.me ? "bg-rose-500/[0.06] light:bg-rose-50/60" : ""}`}
                 >
                   <td className="px-3 py-1.5 whitespace-nowrap">{levelLabel(r.level)}</td>
                   <td className="px-2 py-1.5 text-right tabular-nums">
                     {avg === null ? "-" : `${avg}%`}
-                    {!empty && <span className="ml-1 text-[10px] text-white/35 light:text-slate-400">{r.players}명</span>}
+                    {!empty && <span className="ml-1 text-[10px] text-white/50 light:text-slate-400">{r.players}명</span>}
                   </td>
                   <td className="max-w-[9rem] truncate px-2 py-1.5">
                     {r.top ? (
@@ -824,7 +824,7 @@ function LevelCompareBoard({
                     ) : empty ? (
                       "-"
                     ) : (
-                      <span className="text-xs text-white/35 light:text-slate-400">{LEVEL_BOARD_MIN_PLAYED}판↑ 없음</span>
+                      <span className="text-xs text-white/50 light:text-slate-400">{LEVEL_BOARD_MIN_PLAYED}판↑ 없음</span>
                     )}
                   </td>
                   <td
@@ -833,7 +833,7 @@ function LevelCompareBoard({
                     }`}
                   >
                     {mine === null ? "-" : `${mine}%`}
-                    {r.me && <span className="ml-1 text-[10px] text-white/35 light:text-slate-400">{r.me.played}판</span>}
+                    {r.me && <span className="ml-1 text-[10px] text-white/50 light:text-slate-400">{r.me.played}판</span>}
                   </td>
                   <td className="px-3 py-1.5 text-right tabular-nums">
                     {r.me?.rank ? `${r.me.rank} / ${r.rankedPlayers}` : r.me ? `${LEVEL_BOARD_MIN_PLAYED}판↑부터` : "-"}
@@ -866,7 +866,7 @@ function MyRankingName() {
         {publicName ? (
           <b className="text-white light:text-slate-900">{publicName}</b>
         ) : (
-          <span className="text-white/40 light:text-slate-400">아직 없음 (게이머_xxxxxx로 표시)</span>
+          <span className="text-white/55 light:text-slate-400">아직 없음 (게이머_xxxxxx로 표시)</span>
         )}
       </p>
       <button
@@ -887,7 +887,7 @@ function pct(wins: number, played: number): string {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-center light:border-slate-200 light:bg-white light:shadow-sm">
-      <p className="text-xs text-white/40 light:text-slate-400">{label}</p>
+      <p className="text-xs text-white/55 light:text-slate-400">{label}</p>
       <p className="mt-0.5 text-lg font-bold tabular-nums text-white light:text-slate-900">{value}</p>
     </div>
   );

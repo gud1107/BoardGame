@@ -52,7 +52,7 @@ export default function SourcesTab({
               />
             </div>
             <span className="text-right tabular-nums text-white/80 light:text-slate-700">
-              {fmt(r.visits)}회 <span className="text-white/40">{rate(Number(r.visits), total)}</span>
+              {fmt(r.visits)}회 <span className="text-white/55">{rate(Number(r.visits), total)}</span>
               <span className="ml-2 text-white/50">
                 {fmt(r.visitors)}명 (신규 {fmt(r.new_visitors)})
               </span>

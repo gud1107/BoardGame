@@ -205,7 +205,7 @@ export default function EveryoneChoiceBoard({ state, viewerSeat, names, connecte
                   >
                     <OptMark i={i} size={24} />
                     <span className="min-w-0 flex-1 break-keep">{o.label}</span>
-                    <span className="hidden text-[10px] text-white/40 sm:inline light:text-slate-400">{i + 1}</span>
+                    <span className="hidden text-[10px] text-white/55 sm:inline light:text-slate-400">{i + 1}</span>
                   </button>
                 );
               })}

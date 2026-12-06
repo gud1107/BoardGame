@@ -958,7 +958,7 @@ export default function HanamikojiGame({ onComplete }: PlayableGameProps) {
                   <div key={role} className="flex items-center justify-between gap-3 text-sm text-white/70 light:text-slate-600">
                     <span>
                       {role === myRole ? "나" : role === "p1" ? "1번" : "2번"}:{" "}
-                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && role !== myRole && !occ && (
                       isBot ? <RemoveBotButton onClick={() => removeBot(role)} /> : <AddBotButton onAddWithLevel={addBot} />
@@ -967,7 +967,7 @@ export default function HanamikojiGame({ onComplete }: PlayableGameProps) {
                 );
               })}
             </div>
-            <p className="text-xs text-white/40 light:text-slate-400">2명이 모이면 자동으로 게임이 시작됩니다. AI 봇으로도 채울 수 있어요.</p>
+            <p className="text-xs text-white/55 light:text-slate-400">2명이 모이면 자동으로 게임이 시작됩니다. AI 봇으로도 채울 수 있어요.</p>
           </>
         )}
       </div>

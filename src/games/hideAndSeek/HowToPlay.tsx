@@ -10,7 +10,7 @@ export default function HowToPlay({ startOpen }: { startOpen: boolean }) {
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] text-sm light:border-slate-200 light:bg-white">
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between px-3 py-2 text-left font-semibold text-white/85 light:text-slate-800">
         <span>📖 게임 방법</span>
-        <span className="text-xs text-white/40 light:text-slate-400">{open ? "접기 ▲" : "펼치기 ▼"}</span>
+        <span className="text-xs text-white/55 light:text-slate-400">{open ? "접기 ▲" : "펼치기 ▼"}</span>
       </button>
       {open && (
         <div className="flex flex-col gap-2 border-t border-white/10 px-3 py-2.5 text-[13px] leading-relaxed text-white/75 light:border-slate-200 light:text-slate-600">

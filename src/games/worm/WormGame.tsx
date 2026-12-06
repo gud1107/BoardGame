@@ -841,12 +841,12 @@ export default function WormGame({ onComplete }: PlayableGameProps) {
                 const occ = occupants.find((o) => o.seat === seat);
                 return (
                   <p key={seat} className="text-sm text-white/70 light:text-slate-600">
-                    {seat === mySeat ? "나" : `${seat + 1}번`}: {occ ? occ.name : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                    {seat === mySeat ? "나" : `${seat + 1}번`}: {occ ? occ.name : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                   </p>
                 );
               })}
             </div>
-            <p className="text-xs text-white/40 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
+            <p className="text-xs text-white/55 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
             {isHost && occupants.length >= 2 && occupants.length < knownTargetPlayerCount && (
               <button onClick={sendGameStart} className="rounded-full bg-lime-600 px-4 py-2 text-xs font-semibold text-white hover:bg-lime-500">
                 지금 시작 ({occupants.length}명)

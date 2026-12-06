@@ -434,7 +434,7 @@ function MyStatus({ hp, hpMax, ammo, maxAmmo, giant, touch }: { hp: number; hpMa
         {!touch && <span className="mr-2 w-12 text-xs font-bold text-white/80">체력</span>}
         <span key={hp} className={`flex animate-[sf-pop_0.35s_ease-out] gap-0.5 ${size}`}>
           {Array.from({ length: hpMax }, (_, k) => (
-            <span key={k} aria-hidden className={k < hp ? "text-rose-500" : "text-white/25"}>
+            <span key={k} aria-hidden className={k < hp ? "text-rose-500" : "text-white/40"}>
               {k < hp ? "♥" : "♡"}
             </span>
           ))}
@@ -741,7 +741,7 @@ export default function SnowballBoard({ snap, buf, fresh, mySeat, names, onInput
         <span className="flex items-center gap-2 font-bold">
           {teamOrder.map((t, k) => (
             <span key={t} className="flex items-center gap-1" style={{ color: TEAM_COLORS[t] }}>
-              {k === 1 && <span className="text-white/40">:</span>}
+              {k === 1 && <span className="text-white/55">:</span>}
               {TEAM_EMOJI[t]} {TEAM_SYMBOLS[t]} {snap.wins[t]}
             </span>
           ))}
@@ -834,7 +834,7 @@ export default function SnowballBoard({ snap, buf, fresh, mySeat, names, onInput
                 ) : (
                   <span className={`leading-none ${touch ? "text-sm" : "text-base"}`} aria-label={`체력 ${p.hp}/${p.hpMax}`}>
                     <span className="text-rose-400">{"♥".repeat(Math.max(0, p.hp))}</span>
-                    <span className="text-white/35">{"♡".repeat(Math.max(0, p.hpMax - Math.max(0, p.hp)))}</span>
+                    <span className="text-white/50">{"♡".repeat(Math.max(0, p.hpMax - Math.max(0, p.hp)))}</span>
                   </span>
                 )}
                 {p.giant && <span aria-label="왕눈덩이">🧊</span>}
@@ -1008,7 +1008,7 @@ export default function SnowballBoard({ snap, buf, fresh, mySeat, names, onInput
           {snap.t < me.cocoaUntil && <span className="text-amber-300">🍫 {Math.ceil((me.cocoaUntil - snap.t) / 1000)}초</span>}
           {me.giant && <span className="text-sky-300">🧊 다음 한 방은 왕눈덩이</span>}
           {chargingUi && <span className="text-amber-300">힘 모으는 중 — 포물선이 노란 점으로 보여요</span>}
-          {!touch && <span className="text-white/40 light:text-slate-400">WASD 이동 · 마우스 조준 · 클릭/Space 꾹→떼기 던지기 · E 꾹 뭉치기 · Q 벽({WALL_COST}개) · Shift 구르기 · 최대 {maxAmmo === AMMO_MAX ? AMMO_MAX : maxAmmo}개</span>}
+          {!touch && <span className="text-white/55 light:text-slate-400">WASD 이동 · 마우스 조준 · 클릭/Space 꾹→떼기 던지기 · E 꾹 뭉치기 · Q 벽({WALL_COST}개) · Shift 구르기 · 최대 {maxAmmo === AMMO_MAX ? AMMO_MAX : maxAmmo}개</span>}
         </div>
       )}
 

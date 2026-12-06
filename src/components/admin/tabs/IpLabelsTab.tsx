@@ -37,7 +37,7 @@ function AlertSwitch({ ip, labels, onSaved }: { ip: string; labels: IpLabelMap; 
         onSaved();
       }}
       className={`rounded-full px-2 py-0.5 text-xs font-semibold transition disabled:opacity-40 ${
-        on ? "bg-sky-500/20 text-sky-200 light:bg-sky-100 light:text-sky-800" : "text-white/40 hover:text-white/70 light:text-slate-400"
+        on ? "bg-sky-500/20 text-sky-200 light:bg-sky-100 light:text-sky-800" : "text-white/55 hover:text-white/70 light:text-slate-400"
       }`}
     >
       {on ? "🔔 알림 켜짐" : "🔕 알림 꺼짐"}
@@ -84,7 +84,7 @@ function LabelEditor({
             🏷️ {label}
           </span>
         ) : (
-          <span className="text-xs text-white/30">이름 없음</span>
+          <span className="text-xs text-white/50">이름 없음</span>
         )}
         {memo && <span className="text-xs text-white/50">{memo}</span>}
         <button type="button" onClick={() => setEditing(true)} className="text-xs text-white/50 underline hover:text-white/80">
@@ -215,7 +215,7 @@ export default function IpLabelsTab({
         <Chip active={onlyUnnamed} onClick={() => setOnlyUnnamed(true)}>
           이름 없는 IP만
         </Chip>
-        <span className="text-xs text-white/40">많이 들어온 순 · 이 기간에 기록된 IP 원문 기준</span>
+        <span className="text-xs text-white/55">많이 들어온 순 · 이 기간에 기록된 IP 원문 기준</span>
       </div>
 
       <ErrorNote message={error} />
@@ -247,12 +247,12 @@ export default function IpLabelsTab({
                     <LabelEditor ip={r.ip} label={r.label} memo={r.memo} onSaved={saved} />
                   </td>
                   <td className="px-3 py-2">
-                    {r.label ? <AlertSwitch ip={r.ip} labels={labels} onSaved={saved} /> : <span className="text-white/25">이름 먼저</span>}
+                    {r.label ? <AlertSwitch ip={r.ip} labels={labels} onSaved={saved} /> : <span className="text-white/40">이름 먼저</span>}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{fmt(r.visits)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{fmt(r.game_starts)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{fmt(r.devices)}대</td>
-                  <td className="px-3 py-2">{r.nicknames?.length ? r.nicknames.join(", ") : <span className="text-white/30">—</span>}</td>
+                  <td className="px-3 py-2">{r.nicknames?.length ? r.nicknames.join(", ") : <span className="text-white/50">—</span>}</td>
                   <td className="px-3 py-2 whitespace-nowrap tabular-nums">{DATE_TIME.format(new Date(r.last_at))}</td>
                 </tr>
               ))}

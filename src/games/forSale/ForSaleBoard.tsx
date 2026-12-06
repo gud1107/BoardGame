@@ -379,7 +379,7 @@ export default function ForSaleBoard({ state, viewerSeat, names, connectedSeats,
                 </div>
                 <div className="flex min-h-16 items-center gap-1.5 overflow-x-auto">
                   {me.properties.length === 0 ? (
-                    <span className="text-[11px] text-white/40">🏠 아직 낙찰받은 부동산이 없어요</span>
+                    <span className="text-[11px] text-white/55">🏠 아직 낙찰받은 부동산이 없어요</span>
                   ) : (
                     [...me.properties].sort((a, b) => a - b).map((c) => <PropertyCard key={c} value={c} size="sm" />)
                   )}
@@ -420,7 +420,7 @@ export default function ForSaleBoard({ state, viewerSeat, names, connectedSeats,
                     Array.from({ length: Math.min(count, 8) }, (_, i) => <CoinChip key={`${value}-${i}`} value={value} size="md" />),
                   )
                 ) : (
-                  <span className="text-[10px] text-white/30 light:text-slate-400">아직 입찰 없음</span>
+                  <span className="text-[10px] text-white/50 light:text-slate-400">아직 입찰 없음</span>
                 )}
               </div>
               <p className="text-xs text-white/70 light:text-slate-600">
@@ -508,7 +508,7 @@ export default function ForSaleBoard({ state, viewerSeat, names, connectedSeats,
           >
             <h3 className="mb-2 text-[11px] font-semibold tracking-wide text-sky-200/90 light:text-sky-700 uppercase">🏠 내 부동산 ({me.properties.length}장)</h3>
             {me.properties.length === 0 ? (
-              <p className="text-xs text-white/30 light:text-slate-400">아직 낙찰받은 부동산이 없습니다.</p>
+              <p className="text-xs text-white/50 light:text-slate-400">아직 낙찰받은 부동산이 없습니다.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {[...me.properties]
@@ -566,7 +566,7 @@ export default function ForSaleBoard({ state, viewerSeat, names, connectedSeats,
               <span className="shrink-0 whitespace-nowrap text-emerald-300 light:text-emerald-600">누적 합계 {formatDollars(me.checks.reduce((s, c) => s + c, 0))}</span>
             </h3>
             {me.checks.length === 0 ? (
-              <p className="text-xs text-white/30 light:text-slate-400">아직 판매한 수표가 없습니다.</p>
+              <p className="text-xs text-white/50 light:text-slate-400">아직 판매한 수표가 없습니다.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {[...me.checks]
@@ -588,7 +588,7 @@ export default function ForSaleBoard({ state, viewerSeat, names, connectedSeats,
               🏠 내 부동산 ({me.properties.length}장) — 1장을 뒷면으로 제출하세요
             </h3>
             {me.properties.length === 0 ? (
-              <p className="text-xs text-white/30 light:text-slate-400">제출할 부동산이 없습니다.</p>
+              <p className="text-xs text-white/50 light:text-slate-400">제출할 부동산이 없습니다.</p>
             ) : (
               submitCards
             )}

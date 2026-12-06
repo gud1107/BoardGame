@@ -233,7 +233,7 @@ export default function LightningPairBoard({ state, mySeat, names, botSeats, onA
             >
               <span className="flex min-w-0 items-center gap-1">
                 <Tag seat={seat} name={names[seat] ?? `${seat + 1}번`} />
-                {botSeats.has(seat) && <span className="text-[10px] text-white/40 light:text-slate-400">🤖</span>}
+                {botSeats.has(seat) && <span className="text-[10px] text-white/55 light:text-slate-400">🤖</span>}
                 {fz && <span title="얼음">❄️</span>}
                 {pend && <span title="맞힘 판정 중">✋</span>}
               </span>
@@ -302,7 +302,7 @@ export default function LightningPairBoard({ state, mySeat, names, botSeats, onA
           </div>
         )}
       </div>
-      <p className="text-center text-[11px] text-white/40 light:text-slate-400">
+      <p className="text-center text-[11px] text-white/55 light:text-slate-400">
         {state.mode === "grab"
           ? `어느 카드의 그림을 눌러도 돼요 · 틀리면 ❄️ ${FREEZE_MS / 1000}초 얼음 · ${GOLDEN_EVERY}장마다 ⚡ 번개 카드(2점)`
           : `어느 카드의 그림을 눌러도 돼요 · 틀리면 ❄️ ${FREEZE_MS / 1000}초 얼음 · 먼저 다 버리면 우승`}

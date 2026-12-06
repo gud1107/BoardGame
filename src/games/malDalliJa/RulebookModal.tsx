@@ -15,7 +15,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             <span className="text-sky-300">🔵 오아시스</span> 칸에 자신의 말 1개를 먼저
             정확히 착지시키면 즉시 승리합니다.
           </p>
-          <p className="mt-2 text-xs text-white/40 light:text-slate-500">
+          <p className="mt-2 text-xs text-white/55 light:text-slate-500">
             [하우스 룰] 룰북 원문은 &ldquo;플레이어당 말 1개&rdquo;지만, 이 방은 제공된 보드판 이미지(
             말달리자판.png) 기준으로 4개 모서리에 말 5개씩(모서리당) 배치되는 세팅을
             채택했습니다. 슬라이드 이동은 아래 [하우스 룰]대로 상하좌우 4방향으로 제한되며, 그
@@ -34,7 +34,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
                 상하좌우 4방향 중 하나로, 다른 말(내 말/상대 말 모두)이나 보드판 끝에 부딪혀
                 막힐 때까지 직선으로 끝까지 미끄러집니다. 중간에 멈춰 설 수 없습니다. 오아시스
                 칸에 정확히 멈춰야 승리로 인정되며, 지나쳐 가는 것은 승리가 아닙니다.{" "}
-                <span className="text-white/40 light:text-slate-500">
+                <span className="text-white/55 light:text-slate-500">
                   [하우스 룰] 룰북 원문은 대각선 4방향을 포함한 8방향이지만, 이 방은 대각선
                   슬라이드를 금지하는 하우스 룰을 적용합니다.
                 </span>
@@ -53,7 +53,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
         <section>
           <h3 className="mb-2 text-xs font-semibold tracking-wide text-white/50 light:text-slate-500 uppercase">
             [하우스 룰] 오아시스 구역 L자 이동 제약{" "}
-            <span className="text-white/30 light:text-slate-400 normal-case">(룰북 원문에는 없는 추가 규칙)</span>
+            <span className="text-white/50 light:text-slate-400 normal-case">(룰북 원문에는 없는 추가 규칙)</span>
           </h3>
           <p className="text-white/70 light:text-slate-700">
             보드 정중앙의 <span className="text-sky-300">🔵 오아시스</span> 칸과 그 주변을

@@ -96,11 +96,11 @@ export function UpgradeModal({
         {steps.length} / {maxSteps}회 사용 — 업그레이드할 자원을 순서대로 눌러주세요. 같은 자원을 연속으로 누르면 두 단계 위로도 올릴 수 있어요.
       </p>
       <div className="mb-3 rounded-lg border border-white/10 bg-black/25 p-2">
-        <p className="mb-1 text-[10px] text-white/40 uppercase">결과 미리보기</p>
+        <p className="mb-1 text-[10px] text-white/55 uppercase">결과 미리보기</p>
         <BundleRow bundle={working} size="h-5 w-5" />
       </div>
       <div className="mb-3 flex flex-wrap gap-1.5">
-        {upgradable.length === 0 && <span className="text-xs text-white/40">업그레이드할 자원이 없습니다.</span>}
+        {upgradable.length === 0 && <span className="text-xs text-white/55">업그레이드할 자원이 없습니다.</span>}
         {upgradable.map((r) => (
           <button
             key={r}
@@ -222,7 +222,7 @@ export function AcquireModal({
             ))}
           </div>
           <div className="mb-3 rounded-lg border border-white/10 bg-black/25 p-2">
-            <p className="mb-1 text-[10px] text-white/40 uppercase">배치할 자원</p>
+            <p className="mb-1 text-[10px] text-white/55 uppercase">배치할 자원</p>
             <BundleRow bundle={payment.reduce<ResourceBundle>((acc, r) => ({ ...acc, [r]: (acc[r] ?? 0) + 1 }), {})} size="h-5 w-5" />
           </div>
         </>

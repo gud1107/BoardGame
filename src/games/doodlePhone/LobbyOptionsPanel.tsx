@@ -23,7 +23,7 @@ export default function LobbyOptionsPanel({
     <section className="flex w-full flex-col gap-3 text-left">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-bold text-white light:text-slate-900">🎮 게임 모드</h3>
-        {!isHost && <span className="text-[11px] text-white/40 light:text-slate-400">방장이 설정 중이에요</span>}
+        {!isHost && <span className="text-[11px] text-white/55 light:text-slate-400">방장이 설정 중이에요</span>}
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -106,7 +106,7 @@ export default function LobbyOptionsPanel({
             onChange={(e) => onChange({ timeMultiplier: Number(e.target.value) })}
             className="accent-fuchsia-500"
           />
-          <span className="text-[10px] text-white/40 light:text-slate-400">기본 시간: {selected.timeLabel}</span>
+          <span className="text-[10px] text-white/55 light:text-slate-400">기본 시간: {selected.timeLabel}</span>
         </label>
 
         {options.mode === "ANIMATION" && (

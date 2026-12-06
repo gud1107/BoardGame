@@ -563,12 +563,12 @@ export default function EraMarchBoard({ driver, reduceShake, subtitle, onEnd, on
                     <span className="rounded bg-black/40 px-1" title={ROLE_NAME[d.role]}>{ROLE_ICON[d.role]}</span>
                     <span className={`font-black ${afford ? "text-amber-300" : "text-red-400"}`}>{price}</span>
                   </span>
-                  <span className="absolute left-1 top-0.5 hidden text-[9px] text-white/40 sm:block">{i + 1}</span>
+                  <span className="absolute left-1 top-0.5 hidden text-[9px] text-white/55 sm:block">{i + 1}</span>
                 </button>
               );
             })}
             {Array.from({ length: Math.max(0, 6 - roster.length) }, (_, i) => (
-              <div key={`e${i}`} className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 text-[9px] text-white/30">교리 유닛</div>
+              <div key={`e${i}`} className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 text-[9px] text-white/50">교리 유닛</div>
             ))}
             <button onClick={() => { setTurretOpen((v) => !v); playCue("click"); }} className={`flex flex-col items-center justify-center rounded-xl border px-1 py-1.5 ${turretOpen ? "border-amber-300 bg-amber-500/20" : "border-white/20 bg-white/10"}`} title="포탑 [Q]">
               <span className="text-xl sm:text-2xl">🏰</span>
@@ -739,7 +739,7 @@ function AugmentPanel({ s, side, online, onPick, onReroll, onBook }: { s: EraMar
                 {answersOf(a, foeAugs).map((t) => (
                   <span key={t.id} className="rounded-full bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-black text-rose-100 ring-1 ring-rose-300/60">🎯 상대 {t.emoji} {t.name} 견제</span>
                 ))}
-                {!online && <span className="mt-auto text-[10px] text-white/40">[{i + 1}]</span>}
+                {!online && <span className="mt-auto text-[10px] text-white/55">[{i + 1}]</span>}
               </button>
             );
           })}
@@ -749,7 +749,7 @@ function AugmentPanel({ s, side, online, onPick, onReroll, onBook }: { s: EraMar
             <button key={label} type="button" onClick={onBook} className={`flex min-w-0 items-center gap-1 rounded-lg px-2 py-1 text-left ${i ? "bg-rose-500/10" : "bg-sky-500/10"}`}>
               <span className="shrink-0 font-bold text-white/60">{label}</span>
               <span className="min-w-0 truncate">{list.length ? list.map((id) => AUGMENTS[id]?.emoji).join(" ") : "없음"}</span>
-              <span className="ml-auto shrink-0 text-white/40">자세히</span>
+              <span className="ml-auto shrink-0 text-white/55">자세히</span>
             </button>
           ))}
         </div>
@@ -840,7 +840,7 @@ function AugmentBook({ s, me, names, onClose }: { s: EraMarchState; me: Side; na
                       <b className="text-sm">{a.name}</b>
                       <span className="font-bold" style={{ color: AUG_TIER_COLOR[a.tier] }}>{AUG_TIER_NAME[a.tier]}</span>
                       <span className="text-white/55">{AUG_TAG_ICON[a.tag]} {AUG_TAG_NAME[a.tag]}</span>
-                      <span className="ml-auto text-[10px] text-white/35">{i + 1}번째</span>
+                      <span className="ml-auto text-[10px] text-white/50">{i + 1}번째</span>
                     </div>
                     <div className="text-[11px] leading-snug text-white/75">{a.desc}</div>
                     {hits.length > 0 && <div className="mt-0.5 text-[10px] font-bold text-rose-200">🎯 {hits.map((h) => `${h.emoji} ${h.name}`).join(", ")} 견제 중</div>}
@@ -903,7 +903,7 @@ function DoctrineModal({ era, cost, online, onPick, onCancel }: { era: Era; cost
                 <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-xs font-bold text-emerald-200">{doc.passive}</span>
                 <span className="mt-1 text-xs text-white/80">+ {u.emoji} <b>{u.name}</b> ({ROLE_ICON[u.role]} {u.cost}G)</span>
                 <span className="text-[11px] text-white/55">{u.desc}</span>
-                <span className="mt-1 text-[10px] text-white/40">[{i + 1}]</span>
+                <span className="mt-1 text-[10px] text-white/55">[{i + 1}]</span>
               </button>
             );
           })}

@@ -669,7 +669,7 @@ export default function CloudSquadronBoard({ snap, buf, fresh, mySeat, names, on
                 >
                   {me?.ready ? "준비 완료 — 다른 사람을 기다려요" : me?.pilot ? `${PILOTS[me.pilot].name}(으)로 출격 준비` : "조종사를 골라 주세요"}
                 </button>
-                <p className="text-center text-[10px] text-white/40">{Math.round(PICK_MS / 1000)}초 안에 못 고르면 남은 조종사 중 무작위 · 같은 조종사는 한 명만</p>
+                <p className="text-center text-[10px] text-white/55">{Math.round(PICK_MS / 1000)}초 안에 못 고르면 남은 조종사 중 무작위 · 같은 조종사는 한 명만</p>
               </div>
             )}
 
@@ -710,7 +710,7 @@ export default function CloudSquadronBoard({ snap, buf, fresh, mySeat, names, on
                     나가기
                   </button>
                 </div>
-                {!isHost && <p className="text-[11px] text-white/40">방장이 다시 시작하면 같이 출격해요</p>}
+                {!isHost && <p className="text-[11px] text-white/55">방장이 다시 시작하면 같이 출격해요</p>}
               </div>
             )}
           </div>
@@ -736,7 +736,7 @@ export default function CloudSquadronBoard({ snap, buf, fresh, mySeat, names, on
         </div>
       </div>
 
-      {touch && snap.phase === "play" && <p className="text-center text-[11px] text-white/40">화면 아무 데나 대고 끌면 기체가 따라와요 · 두 손가락 = 정밀 비행</p>}
+      {touch && snap.phase === "play" && <p className="text-center text-[11px] text-white/55">화면 아무 데나 대고 끌면 기체가 따라와요 · 두 손가락 = 정밀 비행</p>}
       {rulebook && <RulebookModal onClose={() => setRulebook(false)} />}
     </div>
   );

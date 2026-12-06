@@ -786,7 +786,7 @@ export default function ThinIceBoard({ snap, buf, fresh, mySeat, names, onInput,
               {SEAT_SYMBOLS[p.seat % 6]}
             </span>
             <span className="max-w-[6.5rem] truncate font-semibold text-white light:text-slate-900">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
-            {p.bot && <span className="text-[10px] text-white/40 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
+            {p.bot && <span className="text-[10px] text-white/55 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
             <b className="tabular-nums text-sky-200 light:text-sky-700">{p.score}점</b>
             {snap.phase !== "gameOver" && !p.alive && <span className="text-[11px]">{p.ghost ? (p.vote >= 0 ? `👻${p.vote + 1}` : "👻") : "🌊"}</span>}
             {p.alive && snap.t < p.spikesUntil && <span aria-label="아이젠">🥾</span>}
@@ -954,7 +954,7 @@ export default function ThinIceBoard({ snap, buf, fresh, mySeat, names, onInput,
           ) : (
             <span>다음 라운드를 기다리는 중…</span>
           )}
-          {!touch && <span className="text-white/40 light:text-slate-400">WASD/방향키 이동 · Space/K 점프 · Shift/J/E 내려찍기 · 1~6 유령 투표</span>}
+          {!touch && <span className="text-white/55 light:text-slate-400">WASD/방향키 이동 · Space/K 점프 · Shift/J/E 내려찍기 · 1~6 유령 투표</span>}
         </div>
       )}
 

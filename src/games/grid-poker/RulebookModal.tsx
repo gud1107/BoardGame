@@ -84,7 +84,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
                 key={h.name}
                 className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-2.5 light:border-slate-200 light:bg-slate-50"
               >
-                <span className="w-5 shrink-0 text-center text-xs text-white/40 light:text-slate-400">{i + 1}</span>
+                <span className="w-5 shrink-0 text-center text-xs text-white/55 light:text-slate-400">{i + 1}</span>
                 <div className="flex shrink-0 gap-1">
                   {h.cards.map((c) => (
                     <CardChip key={c.id} card={c} size="sm" />

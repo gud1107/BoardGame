@@ -98,7 +98,7 @@ export default function HoursTab({
                 <div className="grid grid-cols-[28px_repeat(24,minmax(0,1fr))] gap-[2px]">
                   <span />
                   {HOURS.map((h) => (
-                    <span key={h} className="text-center text-[10px] text-white/40 light:text-slate-400">
+                    <span key={h} className="text-center text-[10px] text-white/55 light:text-slate-400">
                       {h % 3 === 0 ? h : ""}
                     </span>
                   ))}
@@ -130,7 +130,7 @@ export default function HoursTab({
                 return (
                   <div key={h} className="flex flex-1 flex-col items-center justify-end" title={`${h}시: ${fmt(n)}`}>
                     <div className="w-full rounded-t-[4px]" style={{ height: `${(n / top) * 100}%`, minHeight: n ? 2 : 0, backgroundColor: "#3987e5" }} />
-                    <span className="mt-1 text-[9px] text-white/40 light:text-slate-400">{h % 3 === 0 ? h : ""}</span>
+                    <span className="mt-1 text-[9px] text-white/55 light:text-slate-400">{h % 3 === 0 ? h : ""}</span>
                   </div>
                 );
               })}

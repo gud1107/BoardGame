@@ -121,7 +121,7 @@ export function MerchantMarket({
                       : "cursor-pointer border-white/10 bg-black/20 opacity-90 hover:opacity-100 light:border-slate-200 light:bg-slate-100"
                   }`}
                 >
-                  {!compact && <span className="text-[9px] text-white/40 light:text-slate-500">{i === 0 ? "무료" : `자원 ${i}개`}</span>}
+                  {!compact && <span className="text-[9px] text-white/55 light:text-slate-500">{i === 0 ? "무료" : `자원 ${i}개`}</span>}
                   <MerchantCardFace card={card} compact={compact} art={compact ? undefined : "strip"} />
                 </button>
               </div>

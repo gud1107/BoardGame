@@ -1343,7 +1343,7 @@ export default function GridPokerGame({ onComplete }: PlayableGameProps) {
                     <span className="flex items-center gap-1.5">
                       {occ && <Avatar size={20} />}
                       {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30">대기 중...</span>}
+                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50">대기 중...</span>}
                     </span>
                     {isHost && !occ && (
                       <span>
@@ -1358,7 +1358,7 @@ export default function GridPokerGame({ onComplete }: PlayableGameProps) {
                 );
               })}
             </div>
-            <p className="text-xs text-white/40">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
+            <p className="text-xs text-white/55">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
             {isHost && occupants.length + botSeats.length >= 2 && occupants.length + botSeats.length < knownTargetPlayerCount && (
               <button
                 onClick={sendGameStart}

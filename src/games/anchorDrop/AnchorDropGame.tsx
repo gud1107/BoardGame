@@ -1102,7 +1102,7 @@ export default function AnchorDropGame({ onComplete }: PlayableGameProps) {
               🔗 초대 링크 복사
             </button>
             {isHost && (
-              <p className="break-keep text-xs text-white/40 light:text-slate-400">
+              <p className="break-keep text-xs text-white/55 light:text-slate-400">
                 ⚓ {options.laps === 1 ? "한 바퀴" : "두 바퀴"} · ⏱ 추정 {options.estimateSeconds}초
               </p>
             )}
@@ -1119,14 +1119,14 @@ export default function AnchorDropGame({ onComplete }: PlayableGameProps) {
                   <p key={seat} className="flex items-center justify-between gap-2 text-sm text-white/70 light:text-slate-600">
                     <span className="break-keep">
                       <b style={{ color: SEAT_COLORS[seat] }}>{SEAT_GLYPHS[seat]}</b> {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && !occ && <span>{isBot ? <RemoveBotButton onClick={() => removeBotAtSeat(seat)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtSeat(seat, level)} />}</span>}
                   </p>
                 );
               })}
             </div>
-            <p className="break-keep text-xs text-white/40 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
+            <p className="break-keep text-xs text-white/55 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
             <button type="button" onClick={() => setShowRulebook(true)} className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-white/50 hover:border-white/25 light:border-slate-200 light:text-slate-500">
               📖 룰북
             </button>
@@ -1187,7 +1187,7 @@ export default function AnchorDropGame({ onComplete }: PlayableGameProps) {
             ))}
           </div>
         )}
-        {secureMatchId && <p className="mb-1.5 text-right text-[10px] text-white/35 light:text-slate-400">🔒 서버 판정 — 비밀 미션·남의 추정·다음 문제는 내 기기에 오지 않아요</p>}
+        {secureMatchId && <p className="mb-1.5 text-right text-[10px] text-white/50 light:text-slate-400">🔒 서버 판정 — 비밀 미션·남의 추정·다음 문제는 내 기기에 오지 않아요</p>}
         <AnchorDropBoard state={myView} viewerSeat={mySeat} names={names} deadlineMs={deadlineMs} nowMs={nowMs} onAction={handleAction} onGameEnd={handleGameEnd} onRulebook={() => setShowRulebook(true)} />
         <ChatDrawer messages={chatMessages} onSend={sendChatMessage} myDeviceId={deviceId} cooldownUntil={chatCooldownUntil} title="게임 채팅" />
       </>,

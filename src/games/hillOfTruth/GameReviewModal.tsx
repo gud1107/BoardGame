@@ -135,7 +135,7 @@ export default function GameReviewModal({
         <div className="flex-1 overflow-y-auto pr-1">
           {tab === "yellow" ? (
             yellowItems.length === 0 ? (
-              <p className="break-keep py-6 text-center text-sm text-white/40 light:text-slate-400">이번 판에는 노란불 판정이 없었습니다.</p>
+              <p className="break-keep py-6 text-center text-sm text-white/55 light:text-slate-400">이번 판에는 노란불 판정이 없었습니다.</p>
             ) : (
               <ol className="flex flex-col gap-3">
                 {yellowItems.map(({ entry, askerName }, i) => (
@@ -156,7 +156,7 @@ export default function GameReviewModal({
               </ol>
             )
           ) : answerItems.length === 0 ? (
-            <p className="break-keep py-6 text-center text-sm text-white/40 light:text-slate-400">이번 판에는 정답 선언 시도가 없었습니다.</p>
+            <p className="break-keep py-6 text-center text-sm text-white/55 light:text-slate-400">이번 판에는 정답 선언 시도가 없었습니다.</p>
           ) : (
             <ol className="flex flex-col gap-3">
               {answerItems.map(({ entry, name, avatar }, i) => (
@@ -176,7 +176,7 @@ export default function GameReviewModal({
                     >
                       {entry.correct ? "👑 정답 적중 / 최종 승리" : "❌ 오답"}
                     </span>
-                    <span className="break-keep text-[11px] text-white/40 light:text-slate-400">
+                    <span className="break-keep text-[11px] text-white/55 light:text-slate-400">
                       #{i + 1} · {entry.turnNumber}턴째
                     </span>
                   </div>

@@ -109,9 +109,9 @@ export default function BugReportsPage() {
       </div>
 
       {!hydrated ? (
-        <p className="py-16 text-center text-sm text-white/40 light:text-slate-400">불러오는 중...</p>
+        <p className="py-16 text-center text-sm text-white/55 light:text-slate-400">불러오는 중...</p>
       ) : filtered.length === 0 ? (
-        <p className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-white/40 light:border-slate-200 light:bg-slate-50 light:text-slate-400">
+        <p className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-white/55 light:border-slate-200 light:bg-slate-50 light:text-slate-400">
           {merged.length === 0 ? "아직 제출된 버그 리포트가 없습니다." : "검색/필터 조건에 맞는 리포트가 없습니다."}
         </p>
       ) : (
@@ -134,19 +134,19 @@ export default function BugReportsPage() {
                   onClick={() => setSelected(r)}
                   className="cursor-pointer border-t border-white/10 text-white/80 transition hover:bg-white/[0.04] light:border-slate-100 light:text-slate-700 light:hover:bg-slate-50"
                 >
-                  <td className="px-3 py-2.5 text-white/40 light:text-slate-400">{filtered.length - idx}</td>
+                  <td className="px-3 py-2.5 text-white/55 light:text-slate-400">{filtered.length - idx}</td>
                   <td className="px-3 py-2.5 whitespace-nowrap">{r.gameName ?? "허브"}</td>
                   <td className="px-3 py-2.5">
                     <span className="line-clamp-1">{r.title}</span>
-                    {r.attachment && <span className="ml-1 text-white/40 light:text-slate-400">📎</span>}
+                    {r.attachment && <span className="ml-1 text-white/55 light:text-slate-400">📎</span>}
                     {r.updatedAt && r.updatedAt !== r.createdAt && (
-                      <span className="ml-1 text-xs text-white/30 light:text-slate-400">(수정됨)</span>
+                      <span className="ml-1 text-xs text-white/50 light:text-slate-400">(수정됨)</span>
                     )}
                   </td>
                   <td className="px-3 py-2.5 whitespace-nowrap">
                     {r.author}
                     {r.source === "cloud" && r.isGuest && (
-                      <span className="ml-1 text-white/30 light:text-slate-400" title="비로그인(게스트) 작성">
+                      <span className="ml-1 text-white/50 light:text-slate-400" title="비로그인(게스트) 작성">
                         👤
                       </span>
                     )}

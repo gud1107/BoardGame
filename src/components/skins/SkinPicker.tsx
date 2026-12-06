@@ -99,7 +99,7 @@ function Tile({
           </span>
         </span>
       ) : (
-        <span className={`text-[10px] leading-tight break-keep ${selected ? "text-amber-200 light:text-amber-700" : "text-white/40 light:text-slate-400"}`}>{selected ? "✓ 선택됨" : kind}</span>
+        <span className={`text-[10px] leading-tight break-keep ${selected ? "text-amber-200 light:text-amber-700" : "text-white/55 light:text-slate-400"}`}>{selected ? "✓ 선택됨" : kind}</span>
       )}
     </button>
   );

@@ -277,7 +277,7 @@ export default function CardMarket({
           {state.royals.map((r) => (
             <RoyalCardView key={r.id} royal={r} compact />
           ))}
-          {state.royals.length === 0 && <p className="col-span-4 py-2 text-center text-[10px] text-white/40">왕실 카드가 모두 주인을 찾았습니다</p>}
+          {state.royals.length === 0 && <p className="col-span-4 py-2 text-center text-[10px] text-white/55">왕실 카드가 모두 주인을 찾았습니다</p>}
           <div className="col-span-6 md:col-span-4">
             <CrownTrack viewer={viewer} toRoyal={crownsToRoyal} oppToRoyal={oppCrownsToRoyal} />
           </div>

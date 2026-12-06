@@ -101,7 +101,7 @@ function LineScore({ v, nameOf }: { v: GameState; nameOf: (s: Seat) => string })
                 const val = v.line[t][i];
                 const now = v.phase !== "ended" && i + 1 === v.inning && v.half === t;
                 return (
-                  <td key={i} className={`px-0.5 py-1 ${now ? "rounded bg-amber-300/25 font-bold text-amber-100" : val ? "font-bold text-white" : "text-white/40"}`}>
+                  <td key={i} className={`px-0.5 py-1 ${now ? "rounded bg-amber-300/25 font-bold text-amber-100" : val ? "font-bold text-white" : "text-white/55"}`}>
                     {val === undefined ? (i + 1 < v.inning || (i + 1 === v.inning && v.half > t) ? "x" : "") : val}
                   </td>
                 );
@@ -723,7 +723,7 @@ function PlayLog({ v, nameOf }: { v: GameState; nameOf: (s: Seat) => string }) {
       <div className="rounded-xl border border-white/10 bg-white/[0.03] p-2">
         <p className="mb-0.5 font-bold text-white/60">이번 타석</p>
         {pitches.length === 0 ? (
-          <p className="text-white/40">초구 대기</p>
+          <p className="text-white/55">초구 대기</p>
         ) : (
           <ol className="flex flex-col gap-0.5">
             {pitches.map((r, i) => (
@@ -737,12 +737,12 @@ function PlayLog({ v, nameOf }: { v: GameState; nameOf: (s: Seat) => string }) {
       <div className="rounded-xl border border-white/10 bg-white/[0.03] p-2">
         <p className="mb-0.5 font-bold text-white/60">최근 타석 결과</p>
         {plays.length === 0 ? (
-          <p className="text-white/40">플레이 볼!</p>
+          <p className="text-white/55">플레이 볼!</p>
         ) : (
           <ul className="flex flex-col gap-0.5">
             {plays.map((p, i) => (
               <li key={i} className="flex items-center gap-1 text-white/75">
-                <span className="tabular-nums text-white/40">{halfLabel(p.inning, p.half)}</span> {nameOf(p.batter)} — {PLAY_INFO[p.play].icon} {PLAY_INFO[p.play].label}
+                <span className="tabular-nums text-white/55">{halfLabel(p.inning, p.half)}</span> {nameOf(p.batter)} — {PLAY_INFO[p.play].icon} {PLAY_INFO[p.play].label}
                 {p.runs > 0 && <b className="text-amber-200"> +{p.runs}점</b>}
               </li>
             ))}

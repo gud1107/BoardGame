@@ -589,7 +589,7 @@ export default function LotrDuelBoard({ state, viewerSeat, names, opponentConnec
               preview={preview?.regions ? { regions: preview.regions, tone: preview.regionTone ?? "red" } : null}
             />
           </div>
-          <p className="text-[11px] text-white/40 light:text-slate-500">
+          <p className="text-[11px] text-white/55 light:text-slate-500">
             <b className="text-amber-300">💍 원정대 xN</b> · <b className="text-red-300">👁️ 사우론 xN</b> 유닛 · 🏰 원정대 / 🌋 사우론 요새 (전투로 파괴되지 않음). 같은 지역에 양측 유닛이 모이면 1:1로 동시에 사라집니다.
           </p>
         </div>
@@ -693,7 +693,7 @@ export default function LotrDuelBoard({ state, viewerSeat, names, opponentConnec
           <div className={panel}>
             <p className={h3}>랜드마크 (공개 {state.revealedLandmarks.length}장 · 더미 {state.landmarkDeck.length})</p>
             <div className="flex flex-col gap-1.5">
-              {state.revealedLandmarks.length === 0 && <p className="text-xs text-white/40">이번 챕터엔 남은 랜드마크가 없습니다. 챕터가 끝나면 3장으로 채워집니다.</p>}
+              {state.revealedLandmarks.length === 0 && <p className="text-xs text-white/55">이번 챕터엔 남은 랜드마크가 없습니다. 챕터가 끝나면 3장으로 채워집니다.</p>}
               {state.revealedLandmarks.map((tile) => {
                 const cost = calculateLandmarkCost(state, myFaction, tile);
                 return (
@@ -838,7 +838,7 @@ function PlayerDock({ state, faction, label, highlight }: { state: LotrDuelState
             </span>
           ))}
           {wild > 0 && <span className="rounded bg-slate-500/25 px-1.5 py-0.5">⛏️아무거나</span>}
-          {TECHS.every((s) => fixed[s] === 0) && choices.length === 0 && wild === 0 && <span className="text-white/30">없음 (부족분 1개당 1주화)</span>}
+          {TECHS.every((s) => fixed[s] === 0) && choices.length === 0 && wild === 0 && <span className="text-white/50">없음 (부족분 1개당 1주화)</span>}
         </div>
         <div className="flex flex-wrap items-center gap-1">
           <span className="w-14 shrink-0 text-white/45 light:text-slate-500">종족 {races.size}/6</span>
@@ -883,7 +883,7 @@ function PlayerDock({ state, faction, label, highlight }: { state: LotrDuelState
             ))}
           </div>
         )}
-        <p className="text-[11px] text-white/40 light:text-slate-500">
+        <p className="text-[11px] text-white/55 light:text-slate-500">
           주둔 지역 {controlledCount(state, faction)}/7 · 보드 유닛 {REGIONS.reduce((n, r) => n + unitsOf(state.boardRegions[r], faction), 0)}
         </p>
       </div>

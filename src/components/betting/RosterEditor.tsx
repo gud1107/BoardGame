@@ -132,7 +132,7 @@ export default function RosterEditor({ participants, onChange, maxParticipants =
           </span>
         ))}
         {participants.length === 0 && (
-          <p className="text-xs text-white/40 light:text-slate-400">참가자를 2명 이상 추가하세요.</p>
+          <p className="text-xs text-white/55 light:text-slate-400">참가자를 2명 이상 추가하세요.</p>
         )}
       </div>
     </div>

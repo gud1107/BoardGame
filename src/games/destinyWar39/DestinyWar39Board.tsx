@@ -294,7 +294,7 @@ export default function DestinyWar39Board({ state, viewerSeat, names, connectedS
                       {Array.from({ length: TOTAL_ROUNDS }, (_, i) => (
                         <td key={i} className="px-1.5 py-1.5 text-center text-white/70">
                           {player.hidden[i] ? <HiddenRevealCell>{player.predictions[i]}</HiddenRevealCell> : player.predictions[i]}→{player.actualWins[i]}
-                          <span className="ml-1 text-white/40">({(player.scores[i] ?? 0) >= 0 ? "+" : ""}{player.scores[i]})</span>
+                          <span className="ml-1 text-white/55">({(player.scores[i] ?? 0) >= 0 ? "+" : ""}{player.scores[i]})</span>
                         </td>
                       ))}
                       <td className="px-2 py-1.5 text-right font-bold text-fuchsia-200">{state.finalScores![seat]}</td>
@@ -371,7 +371,7 @@ export default function DestinyWar39Board({ state, viewerSeat, names, connectedS
             </tbody>
           </table>
         </div>
-        <p className="text-center text-[11px] text-white/40 light:text-slate-500">누적 순위는 좌측 랭킹판에서 실시간으로 확인할 수 있어요.</p>
+        <p className="text-center text-[11px] text-white/55 light:text-slate-500">누적 순위는 좌측 랭킹판에서 실시간으로 확인할 수 있어요.</p>
         <button
           onClick={() => onAction({ type: "nextRound", seed: randomSeed() })}
           className="w-full rounded-xl bg-fuchsia-600 py-3 text-sm font-semibold text-white transition hover:bg-fuchsia-500"
@@ -512,7 +512,7 @@ export default function DestinyWar39Board({ state, viewerSeat, names, connectedS
             </div>
           </div>
         ) : (
-          <p className="text-xs text-white/40 light:text-slate-400">{myPlayed ? "카드를 공개했습니다. 다른 플레이어를 기다리는 중…" : `${seatLabel(actingSeat!)}님의 차례를 기다리는 중…`}</p>
+          <p className="text-xs text-white/55 light:text-slate-400">{myPlayed ? "카드를 공개했습니다. 다른 플레이어를 기다리는 중…" : `${seatLabel(actingSeat!)}님의 차례를 기다리는 중…`}</p>
         )}
 
         {round.turnRecords.length > 0 && (

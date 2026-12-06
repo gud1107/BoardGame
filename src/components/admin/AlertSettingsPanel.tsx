@@ -133,12 +133,12 @@ export default function AlertSettingsPanel() {
                       void save({ ...settings, ntfy_topic: makeTopic() }, "새 주제를 만들었어요. 휴대폰에서 다시 구독해 주세요.");
                     }
                   }}
-                  className="text-xs text-white/40 underline"
+                  className="text-xs text-white/55 underline"
                 >
                   새로 만들기
                 </button>
               </div>
-              <span className="text-white/40">주제 이름을 아는 사람은 알림을 볼 수 있으니 다른 사람과 공유하지 마세요. 알림에는 IP가 아니라 붙여둔 이름만 들어갑니다.</span>
+              <span className="text-white/55">주제 이름을 아는 사람은 알림을 볼 수 있으니 다른 사람과 공유하지 마세요. 알림에는 IP가 아니라 붙여둔 이름만 들어갑니다.</span>
             </div>
           ) : (
             <button
@@ -183,7 +183,7 @@ export default function AlertSettingsPanel() {
           >
             📨 테스트 알림 보내기
           </button>
-          {(!topic || !settings.enabled) && <span className="ml-2 text-white/40">주제를 만들고 알림을 켜면 보낼 수 있어요</span>}
+          {(!topic || !settings.enabled) && <span className="ml-2 text-white/55">주제를 만들고 알림을 켜면 보낼 수 있어요</span>}
         </li>
       </ol>
       {message && (message.ok ? <p className="mt-3 text-xs text-emerald-300">{message.text}</p> : <ErrorNote message={message.text} />)}

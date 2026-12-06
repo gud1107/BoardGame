@@ -163,7 +163,7 @@ function TapButton({ label, sub, onTap, size = 60, disabled, ariaLabel, glow }: 
         onTap();
       }}
       onContextMenu={(e) => e.preventDefault()}
-      className={`flex touch-none select-none flex-col items-center justify-center rounded-full border-2 font-bold shadow-lg ${disabled ? "border-white/25 bg-black/30 text-white/40" : glow ? "animate-pulse border-amber-200 bg-amber-500/60 text-white" : "border-white/70 bg-black/45 text-white"}`}
+      className={`flex touch-none select-none flex-col items-center justify-center rounded-full border-2 font-bold shadow-lg ${disabled ? "border-white/25 bg-black/30 text-white/55" : glow ? "animate-pulse border-amber-200 bg-amber-500/60 text-white" : "border-white/70 bg-black/45 text-white"}`}
       style={{ width: size, height: size }}
     >
       <span className="text-2xl leading-none">{label}</span>
@@ -860,7 +860,7 @@ export default function ToyRaceBoard({ snap, buf, fresh, mySeat, names, onReport
           >
             <b className="tabular-nums text-white light:text-slate-900">{p.rank}</b>
             <SeatTag seat={p.seat} names={names} me={mySeat} />
-            {p.bot && <span className="text-[10px] text-white/40 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
+            {p.bot && <span className="text-[10px] text-white/55 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
             {p.finishedAt > 0 && <span aria-label="들어옴">🏁</span>}
             {p.toy > 0 && <span aria-label="꼴찌의 장난감">🧸</span>}
             {snap.races > 1 && <span className="tabular-nums text-amber-200 light:text-amber-700">{p.points}점</span>}

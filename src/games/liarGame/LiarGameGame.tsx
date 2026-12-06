@@ -51,6 +51,7 @@ import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { PHASE_DURATION_MS } from "./secure";
 import { seatToken, startSecureMatch, storeMatchId, storedMatchId, useSecureMatch } from "@/lib/secureMatch/client";
 import { distinctSeatsFilled, reseatBots } from "@/games/shared/room/reseatBots";
+import { secondTick } from "@/games/shared/room/secondTick";
 
 /**
  * 라이어를 찾아라 온라인 대전 진입점 — 진실의 고개와 같은 락스텝 패턴(docs/cloud-sync.md).
@@ -700,6 +701,8 @@ export default function LiarGameGame({ onComplete }: PlayableGameProps) {
   // 단계 타이머 — 이 기기가 stage 변화를 본 시각 기준. 방장만 TIMEOUT을 보낸다.
   // 같은 인터벌에서 무응답(연속 시간 초과) 봇 대체 투표도 시작한다.
   const [nowMs, setNowMs] = useState(() => Date.now());
+  // the countdown's anchor (deadline / phase start): the room re-renders only when the shown second changes
+  const clockAnchorRef = useRef<number | null>(null);
   const [stageSeen, setStageSeen] = useState<{ stage: number; round: number; at: number } | null>(null);
   const stageSeenRef = useRef<{ stage: number; round: number; at: number } | null>(null);
   const timeoutSentRef = useRef<number | null>(null);
@@ -707,7 +710,7 @@ export default function LiarGameGame({ onComplete }: PlayableGameProps) {
     if (phase !== "playing") return;
     const interval = window.setInterval(() => {
       const now = Date.now();
-      setNowMs(now);
+      setNowMs((prev) => secondTick(prev, now, clockAnchorRef.current));
       const state = gameStateRef.current;
       if (!state) return;
       const seen = stageSeenRef.current;
@@ -752,6 +755,9 @@ export default function LiarGameGame({ onComplete }: PlayableGameProps) {
     : gameState && stageSeen && stageSeen.stage === gameState.stage && PHASE_DURATION_MS[gameState.phase] > 0
       ? stageSeen.at + PHASE_DURATION_MS[gameState.phase]
       : null;
+  useEffect(() => {
+    clockAnchorRef.current = deadlineMs;
+  }, [deadlineMs]);
 
   const ids: Record<Seat, string> = useMemo(() => {
     const map: Record<Seat, string> = {};
@@ -1074,7 +1080,7 @@ export default function LiarGameGame({ onComplete }: PlayableGameProps) {
               ) : null;
             })()}
             {isHost && (
-              <p className="break-keep text-xs text-white/40 light:text-slate-400">
+              <p className="break-keep text-xs text-white/55 light:text-slate-400">
                 {options.rounds}라운드 · {options.laps}바퀴 · {options.guessMode === "choice" ? "6지선다" : "직접 입력"} ·{" "}
                 {options.category === RANDOM_CATEGORY ? "랜덤 카테고리" : CATEGORIES.find((c) => c.id === options.category)?.name}
               </p>
@@ -1092,14 +1098,14 @@ export default function LiarGameGame({ onComplete }: PlayableGameProps) {
                   <p key={seat} className="flex items-center justify-between gap-2 text-sm text-white/70 light:text-slate-600">
                     <span className="break-keep">
                       {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && !occ && <span>{isBot ? <RemoveBotButton onClick={() => removeBotAtSeat(seat)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtSeat(seat, level)} />}</span>}
                   </p>
                 );
               })}
             </div>
-            <p className="break-keep text-xs text-white/40 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
+            <p className="break-keep text-xs text-white/55 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
             {isHost && filled >= MIN_PLAYERS && filled < knownTargetPlayerCount && (
               <button onClick={sendGameStart} className="rounded-full bg-fuchsia-600 px-4 py-2 text-xs font-semibold text-white hover:bg-fuchsia-500">
                 지금 시작 ({filled}명)

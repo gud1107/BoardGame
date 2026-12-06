@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.254.1",
+    releaseDate: "2026-12-06",
+    title: "⚡ 3D 턴제 게임 렉 줄이기 + 🔎 흐린 글씨를 더 밝게",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "⚡ 3D 테이블 게임 17종 렉 감소 — 남은 시간 숫자가 1초에 4번씩 테이블 전체를 다시 그리던 것을 1초에 한 번으로 (마피아·라이어·알까기·당구 등)" },
+      { game: "common", type: "IMPROVE", desc: "🔎 어두운 화면의 흐린 안내·보조 글씨 약 940곳을 더 밝게 해서 작은 글씨도 읽기 쉬워졌어요 (라이트 모드는 그대로)" },
+    ],
+  },
+  {
     version: "v1.254.0",
     releaseDate: "2026-12-06",
     title: "🎨 그 색 그대로: 몇 점 만점인지, 모두의 색 공개, 한눈에 보는 순위",

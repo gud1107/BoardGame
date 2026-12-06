@@ -436,7 +436,7 @@ export default function StarRummyBoard({ state, viewerSeat, names, connectedSeat
           {myTurn && selected.length > 0 && <span className="text-sky-300 light:text-sky-700">놓을 조합을 누르세요</span>}
         </div>
         <div className="flex min-h-[64px] flex-wrap gap-1.5">
-          {table.length === 0 && !myTurn && <p className="m-auto text-xs text-white/35 light:text-slate-400">아직 테이블이 비어 있어요</p>}
+          {table.length === 0 && !myTurn && <p className="m-auto text-xs text-white/50 light:text-slate-400">아직 테이블이 비어 있어요</p>}
           {table.map((meld, i) => (
             <div
               key={`${i}:${meld[0]}`}
@@ -482,7 +482,7 @@ export default function StarRummyBoard({ state, viewerSeat, names, connectedSeat
                   ? "border-sky-300 bg-sky-400/20 text-sky-100 light:text-sky-800"
                   : selected.length > 0 || drag
                     ? "border-sky-400/70 text-sky-200 hover:bg-sky-400/10 light:text-sky-700"
-                    : "border-white/15 text-white/35 light:border-slate-300 light:text-slate-400"
+                    : "border-white/15 text-white/50 light:border-slate-300 light:text-slate-400"
               }`}
             >
               {selected.length > 0 || drag ? "＋ 새 조합 (여기에 놓기)" : "＋ 새 조합 — 타일을 끌어다 놓으세요"}
@@ -595,7 +595,7 @@ export default function StarRummyBoard({ state, viewerSeat, names, connectedSeat
               onClick={myTurn ? tap(() => toggle(id)) : undefined}
             />
           ))}
-          {rack.length === 0 && <p className="text-xs text-white/40">모두 내려놓았어요!</p>}
+          {rack.length === 0 && <p className="text-xs text-white/55">모두 내려놓았어요!</p>}
         </div>
       </section>
 

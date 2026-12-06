@@ -60,7 +60,7 @@ export default function NoticeTab() {
             </Chip>
           ))}
         </div>
-        <p className="text-xs text-white/40">{LEVELS.find((l) => l.key === level)?.hint}</p>
+        <p className="text-xs text-white/55">{LEVELS.find((l) => l.key === level)?.hint}</p>
         <textarea
           value={message}
           onChange={(e) => setMessage(e.target.value.slice(0, 300))}
@@ -68,7 +68,7 @@ export default function NoticeTab() {
           placeholder="예) 10월 5일 새벽 2시~4시 서버 점검이 있습니다."
           className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-amber-400 light:border-slate-300 light:bg-white light:text-slate-900"
         />
-        <p className="text-right text-[11px] text-white/40">{message.length}/300</p>
+        <p className="text-right text-[11px] text-white/55">{message.length}/300</p>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"

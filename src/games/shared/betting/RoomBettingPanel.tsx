@@ -66,7 +66,7 @@ export default function RoomBettingPanel({
         <div className="fixed right-4 bottom-[9.5rem] z-40 w-72 rounded-2xl border border-white/10 bg-[#12101c] p-3 shadow-2xl">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-sm font-bold text-white">🎲 이 방 내기</p>
-            <button onClick={() => setOpen(false)} className="text-white/40 hover:text-white" aria-label="닫기">
+            <button onClick={() => setOpen(false)} className="text-white/55 hover:text-white" aria-label="닫기">
               ×
             </button>
           </div>
@@ -101,7 +101,7 @@ export default function RoomBettingPanel({
                     </div>
                   );
                 })}
-                {seatOrder.length === 0 && <p className="text-xs text-white/40">아직 정산된 라운드가 없어요.</p>}
+                {seatOrder.length === 0 && <p className="text-xs text-white/55">아직 정산된 라운드가 없어요.</p>}
               </div>
               <button
                 onClick={() => setSettlementOpen(true)}

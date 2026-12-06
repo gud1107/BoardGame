@@ -160,7 +160,7 @@ export default function CoupChainHud({
       <span className="text-[10px] font-semibold tracking-wide text-amber-200/80">{settled ? "지난 턴 수순" : "이번 턴 수순"}</span>
       {steps.map((e, i) => (
         <div key={`${chain.id}-${i}`} className="flex flex-wrap items-center gap-1.5" style={{ animation: i === steps.length - 1 && !settled ? "coup-fx-pop 0.5s ease-out both" : undefined }}>
-          <span className="w-3 shrink-0 text-[10px] text-white/40">{i + 1}</span>
+          <span className="w-3 shrink-0 text-[10px] text-white/55">{i + 1}</span>
           <Step e={e} names={names} />
         </div>
       ))}

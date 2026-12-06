@@ -29,7 +29,7 @@ export function CharacterPicker({ value, onChange, takenBy = {} }: { value: numb
           >
             <CharacterAvatar char={c} size={40} />
             <span className="text-[10px] leading-tight font-semibold text-white/80 light:text-slate-700">{art.name}</span>
-            {owner && !selected && <span className="max-w-full truncate text-[9px] text-white/40 light:text-slate-400">{owner}</span>}
+            {owner && !selected && <span className="max-w-full truncate text-[9px] text-white/55 light:text-slate-400">{owner}</span>}
           </button>
         );
       })}
@@ -241,7 +241,7 @@ export function MyPresetsBar({
     <div className="flex flex-col gap-1.5 rounded-xl border border-violet-400/30 bg-violet-400/5 p-2 light:bg-violet-50/60">
       <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-semibold text-white/70 light:text-slate-600">
         ⭐ 내 프리셋
-        <span className="font-normal text-white/40 light:text-slate-400">{synced ? "☁️ 계정에 저장돼 다른 기기에서도 보여요" : "이 기기에 저장 · 로그인하면 다른 기기에서도"}</span>
+        <span className="font-normal text-white/55 light:text-slate-400">{synced ? "☁️ 계정에 저장돼 다른 기기에서도 보여요" : "이 기기에 저장 · 로그인하면 다른 기기에서도"}</span>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {presets.map((p) => (
@@ -262,12 +262,12 @@ export function MyPresetsBar({
             <button
               type="button"
               onClick={async () => flash((await onShare(p)) ? `🔗 '${p.name}' 공유 링크를 복사했어요` : "복사하지 못했어요 — 브라우저가 클립보드를 막았어요")}
-              className="px-1 py-1 text-white/40 hover:text-violet-300 light:text-slate-400"
+              className="px-1 py-1 text-white/55 hover:text-violet-300 light:text-slate-400"
               title="친구에게 보낼 링크 복사"
             >
               🔗
             </button>
-            <button type="button" onClick={() => onDelete(p.id)} className="px-1.5 py-1 text-white/40 hover:text-rose-400 light:text-slate-400" title="삭제">
+            <button type="button" onClick={() => onDelete(p.id)} className="px-1.5 py-1 text-white/55 hover:text-rose-400 light:text-slate-400" title="삭제">
               ×
             </button>
           </span>
@@ -299,7 +299,7 @@ export function MyPresetsBar({
               + 지금 설정 저장
             </button>
           ))}
-        {presets.length >= MAX_PRESETS && <span className="text-[10px] text-white/40 light:text-slate-400">최대 {MAX_PRESETS}개 — 하나를 지우면 새로 저장할 수 있어요</span>}
+        {presets.length >= MAX_PRESETS && <span className="text-[10px] text-white/55 light:text-slate-400">최대 {MAX_PRESETS}개 — 하나를 지우면 새로 저장할 수 있어요</span>}
         {importing ? (
           <span className="flex items-center gap-1">
             <input

@@ -744,7 +744,7 @@ export default function SnowballGame({ onComplete }: PlayableGameProps) {
             <button onClick={() => navigator.clipboard?.writeText(shareUrl)} className="rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 light:border-slate-300 light:text-slate-600">
               🔗 초대 링크 복사
             </button>
-            <p className="text-xs text-white/40 light:text-slate-400">
+            <p className="text-xs text-white/55 light:text-slate-400">
               {hostOpts.rounds}라운드 · 아이템 {hostOpts.items ? "켜짐" : "꺼짐"} · 눈보라 {hostOpts.blizzard ? "켜짐" : "꺼짐"} · {Math.ceil(knownTarget / 2)} 대 {Math.floor(knownTarget / 2)}
             </p>
             <p className="text-xs text-white/50 light:text-slate-500">
@@ -759,7 +759,7 @@ export default function SnowballGame({ onComplete }: PlayableGameProps) {
                   <p key={seat} className="flex min-h-9 items-center justify-between gap-2 text-sm text-white/70 light:text-slate-600">
                     <span className="flex flex-col items-start">
                       <span>
-                        {seat === mySeat ? "나" : `${seat + 1}번`}: {occ ? occ.name : bi >= 0 ? <BotSeatBadge label={botLabel(bi, botLevels[bi])} /> : <span className="text-white/30">대기 중...</span>}
+                        {seat === mySeat ? "나" : `${seat + 1}번`}: {occ ? occ.name : bi >= 0 ? <BotSeatBadge label={botLabel(bi, botLevels[bi])} /> : <span className="text-white/50">대기 중...</span>}
                       </span>
                       <TeamHint seat={seat} />
                     </span>
@@ -773,8 +773,8 @@ export default function SnowballGame({ onComplete }: PlayableGameProps) {
                 지금 시작 ({filled}명)
               </button>
             )}
-            {amHost && filled < MIN_PLAYERS && <p className="text-xs text-white/40">최소 {MIN_PLAYERS}명이 필요해요 — 봇을 넣어도 돼요.</p>}
-            {!amHost && <p className="text-xs text-white/40">방장이 시작하면 바로 들어가요.</p>}
+            {amHost && filled < MIN_PLAYERS && <p className="text-xs text-white/55">최소 {MIN_PLAYERS}명이 필요해요 — 봇을 넣어도 돼요.</p>}
+            {!amHost && <p className="text-xs text-white/55">방장이 시작하면 바로 들어가요.</p>}
           </>
         )}
       </div>,

@@ -58,8 +58,8 @@ export function monthOverMonth(current: number, previous: number): { text: strin
 
 function Delta({ current, previous }: { current: number; previous: number }) {
   const d = monthOverMonth(current, previous);
-  if (!d) return <span className="text-white/30">—</span>;
-  const tone = d.up === null ? "text-white/40" : d.up ? "text-emerald-300" : "text-rose-300";
+  if (!d) return <span className="text-white/50">—</span>;
+  const tone = d.up === null ? "text-white/55" : d.up ? "text-emerald-300" : "text-rose-300";
   return <span className={tone}>{d.text}</span>;
 }
 
@@ -261,11 +261,11 @@ export default function MonthlyTab({ exclude, reloadKey }: { exclude: ExcludeMe 
               <tbody className="divide-y divide-white/5 text-white/80 tabular-nums light:divide-slate-100 light:text-slate-700">
                 {gameRanking.map((g, i) => (
                   <tr key={g.id}>
-                    <td className="py-1.5 pr-2 text-white/40">{i + 1}</td>
+                    <td className="py-1.5 pr-2 text-white/55">{i + 1}</td>
                     <td className="py-1.5 pr-2 font-semibold text-white light:text-slate-900">{getGameMeta(g.id)?.name ?? g.id}</td>
                     <td className="py-1.5 pr-2 text-right font-bold text-amber-300 light:text-amber-700">{fmt(g.starts)}</td>
                     <td className="py-1.5 pr-2 text-right">
-                      {prevMonth ? <Delta current={g.starts} previous={g.prevStarts} /> : <span className="text-white/30">—</span>}
+                      {prevMonth ? <Delta current={g.starts} previous={g.prevStarts} /> : <span className="text-white/50">—</span>}
                     </td>
                     <td className="py-1.5 pr-2 text-right">{fmt(g.players)}</td>
                     <td className="py-1.5 pr-2 text-right">

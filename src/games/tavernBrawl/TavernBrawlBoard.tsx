@@ -240,7 +240,7 @@ function InspectModal({
           {board.map((u, i) => (
             <UnitCard key={i} unit={u} />
           ))}
-          {board.length === 0 && <p className="self-center text-xs text-white/40">보여 줄 유닛이 없어요</p>}
+          {board.length === 0 && <p className="self-center text-xs text-white/55">보여 줄 유닛이 없어요</p>}
         </div>
         <FinalTraits board={board} />
         {s.alive && (
@@ -256,7 +256,7 @@ function InspectModal({
                 ))}
               </div>
             ) : (
-              <p className="mt-1 text-center text-[11px] text-white/40 light:text-slate-400">손패가 비어 있어요</p>
+              <p className="mt-1 text-center text-[11px] text-white/55 light:text-slate-400">손패가 비어 있어요</p>
             )}
           </div>
         )}
@@ -1288,7 +1288,7 @@ function ShopView({
               <div key={slot} className="h-[5.4rem] w-[3.9rem] rounded-xl border border-dashed border-white/10 sm:h-[6.8rem] sm:w-20 light:border-amber-300" />
             ),
           )}
-          {me.shop.length === 0 && <span className="text-xs text-white/40">상점이 비었어요 — 새로고침!</span>}
+          {me.shop.length === 0 && <span className="text-xs text-white/55">상점이 비었어요 — 새로고침!</span>}
         </div>
       </div>
 
@@ -1373,7 +1373,7 @@ function ShopView({
             </div>
           ))}
           {canPlace && <InsertMark onClick={() => place(back ? me.board.length : frontCount, back)} />}
-          {list.length === 0 && !insertMode && <span className="text-xs text-white/40 light:text-amber-800/50">{back ? "비어 있음" : me.board.length ? "비어 있음 — 상대 근접 공격이 바로 뒷줄로 와요" : "손패의 유닛을 골라 보드에 내세요."}</span>}
+          {list.length === 0 && !insertMode && <span className="text-xs text-white/55 light:text-amber-800/50">{back ? "비어 있음" : me.board.length ? "비어 있음 — 상대 근접 공격이 바로 뒷줄로 와요" : "손패의 유닛을 골라 보드에 내세요."}</span>}
         </div>
           );
         })}
@@ -1399,7 +1399,7 @@ function ShopView({
               dim={dragging?.data.from === "hand" && dragging.data.uid === u.uid}
             />
           ))}
-          {me.hand.length === 0 && <span className="text-xs text-white/40 light:text-amber-800/50">상점에서 산 유닛이 여기로 와요.</span>}
+          {me.hand.length === 0 && <span className="text-xs text-white/55 light:text-amber-800/50">상점에서 산 유닛이 여기로 와요.</span>}
         </div>
       </div>
 
@@ -1751,7 +1751,7 @@ function FinalTraits({ board }: { board: readonly CardUnit[] }) {
 
 function RpDelta({ v }: { v: number }) {
   return (
-    <span className={`w-14 shrink-0 text-right text-xs font-black tabular-nums ${v > 0 ? "text-emerald-300 light:text-emerald-600" : v < 0 ? "text-rose-300 light:text-rose-600" : "text-white/40"}`}>
+    <span className={`w-14 shrink-0 text-right text-xs font-black tabular-nums ${v > 0 ? "text-emerald-300 light:text-emerald-600" : v < 0 ? "text-rose-300 light:text-rose-600" : "text-white/55"}`}>
       {v > 0 ? `+${v}` : v} RP
     </span>
   );
@@ -1767,7 +1767,7 @@ function TierBadge({ tier, big }: { tier: RankTier; big?: boolean }) {
 
 /** 내 누적 랭크 점수: 이전 → 이번 판 반영 후, 승급/강등 표시. 게임이 끝나면 자동으로 기록된다. */
 function MyRankCard({ result }: { result: RankResult | null }) {
-  if (!result) return <p className="text-center text-[11px] text-white/40">🏆 랭크 점수 반영 중…</p>;
+  if (!result) return <p className="text-center text-[11px] text-white/55">🏆 랭크 점수 반영 중…</p>;
   const { prev, next, delta } = result;
   const before = tierOf(prev);
   const after = tierOf(next);
@@ -1801,7 +1801,7 @@ function MyRankCard({ result }: { result: RankResult | null }) {
           </a>
         </span>
       </p>
-      <p className="text-[10px] text-white/35">{result.counted ? "✓ 자동으로 반영됐어요." : "봇이 대신 끝낸 판이라 랭크에 반영되지 않았어요."}</p>
+      <p className="text-[10px] text-white/50">{result.counted ? "✓ 자동으로 반영됐어요." : "봇이 대신 끝낸 판이라 랭크에 반영되지 않았어요."}</p>
     </div>
   );
 }

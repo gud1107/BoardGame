@@ -269,7 +269,7 @@ export default function CctvAlibiBoard(props: CctvAlibiBoardProps) {
         <CctvScene3D actors={actors} stepKey={stepKey} names={names} viewerSeat={me} pickable={stepOptions} onPickRoom={stepTo} errands={night && !iAmCulprit ? myErrands : []} ghost={ghost} scan={scan} lowDetail={lowDetail} />
         <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,0.035)_0px,rgba(255,255,255,0.035)_1px,transparent_1px,transparent_3px)]" aria-hidden />
         <span className="pointer-events-none absolute top-2 left-2 rounded bg-black/55 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
-          <span className={night ? "text-white/40" : "animate-pulse text-rose-400"}>●</span> {night ? "STANDBY" : "REC"} CAM-01 {timeLabel(night ? route.length : t)}
+          <span className={night ? "text-white/55" : "animate-pulse text-rose-400"}>●</span> {night ? "STANDBY" : "REC"} CAM-01 {timeLabel(night ? route.length : t)}
         </span>
       </Frame3D>
     ) : (
@@ -747,9 +747,9 @@ function MansionMap2D({
     <div className="relative rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_top,#152033,#07090f)] p-2">
       <div className="mb-1 flex items-center gap-2 font-mono text-[10px] text-emerald-300/90">
         <span>
-          <span className={live ? "animate-pulse text-rose-400" : "text-white/40"}>●</span> {live ? "REC" : "STANDBY"} CAM-01 {clock}
+          <span className={live ? "animate-pulse text-rose-400" : "text-white/55"}>●</span> {live ? "REC" : "STANDBY"} CAM-01 {clock}
         </span>
-        <span className="ml-auto text-white/35">🪜 = 금고실 계단</span>
+        <span className="ml-auto text-white/50">🪜 = 금고실 계단</span>
       </div>
       <div className="grid grid-cols-3 gap-1.5">{Array.from({ length: ROOM_COUNT }, (_, r) => cell(r))}</div>
       {(showVault || pickable.includes(VAULT) || ghost?.room === VAULT) && <div className="mt-1.5 grid grid-cols-3 gap-1.5"><div />{cell(VAULT)}<div /></div>}
@@ -821,7 +821,7 @@ function FootageTable({
           </div>
         ))}
       </div>
-      <p className="mt-1.5 text-[9px] break-keep text-white/40">노란 밑줄 = 🪜 계단 방 · ✔️ 센서와 일치 · 🚨 그 칸에 가짜가 섞임 · ❗ 내 기억과 다름{open ? " · 빨간 테두리 = 조작된 장면(작은 그림이 실제 위치)" : ""}</p>
+      <p className="mt-1.5 text-[9px] break-keep text-white/55">노란 밑줄 = 🪜 계단 방 · ✔️ 센서와 일치 · 🚨 그 칸에 가짜가 섞임 · ❗ 내 기억과 다름{open ? " · 빨간 테두리 = 조작된 장면(작은 그림이 실제 위치)" : ""}</p>
     </div>
   );
 }
@@ -882,7 +882,7 @@ function RoomGrid({
           </div>
         ))}
       </div>
-      <p className="mt-1.5 text-[9px] break-keep text-white/40">칸 = 그 시각 그 방에 영상으로 찍힌 사람. 모서리 숫자 = 센서가 센 실제 인원(초록 일치 · 주황 불일치). {canPick ? "내 차례 — 대조할 칸을 누르세요." : ""}</p>
+      <p className="mt-1.5 text-[9px] break-keep text-white/55">칸 = 그 시각 그 방에 영상으로 찍힌 사람. 모서리 숫자 = 센서가 센 실제 인원(초록 일치 · 주황 불일치). {canPick ? "내 차례 — 대조할 칸을 누르세요." : ""}</p>
     </div>
   );
 }
@@ -963,7 +963,7 @@ function LogList({ view, me, names }: { view: GameState; me: number; names: Reco
   const lines = view.log.map((e, i) => ({ i, ...logLine(e, me, names) })).reverse();
   return (
     <div className="flex max-h-[26rem] flex-col gap-1 overflow-y-auto rounded-xl border border-white/10 bg-black/20 p-2">
-      {lines.length === 0 && <p className="text-xs text-white/40">아직 기록이 없어요.</p>}
+      {lines.length === 0 && <p className="text-xs text-white/55">아직 기록이 없어요.</p>}
       {lines.map((l) => (
         <p key={l.i} className={`text-[11px] break-keep ${l.tone === "good" ? "text-emerald-200" : l.tone === "bad" ? "text-rose-200" : l.tone === "info" ? "text-amber-100/90" : "text-white/65"}`}>
           {l.icon} {l.text}
@@ -1065,11 +1065,11 @@ function Verdict({ view, me, names }: { view: GameState; me: number; names: Reco
             </span>
             <span className="text-white/55">→ {v === null ? "기권" : seatTag(v, me, names)}</span>
             {s !== c.culprit && <span>{v === c.culprit ? "⭕" : "❌"}</span>}
-            <b className={c.gains[s] > 0 ? "text-amber-200" : "text-white/35"}>+{c.gains[s]}</b>
+            <b className={c.gains[s] > 0 ? "text-amber-200" : "text-white/50"}>+{c.gains[s]}</b>
           </p>
         ))}
       </div>
-      <p className="text-[10px] break-keep text-white/40">
+      <p className="text-[10px] break-keep text-white/55">
         검거하면 손님 모두 +{SCORE_GUEST_CATCH} · 범인을 찍은 표 +{SCORE_VOTE_BONUS} · 달아난 범인 +{SCORE_ESCAPE}
       </p>
     </div>

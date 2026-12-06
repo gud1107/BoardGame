@@ -19,7 +19,7 @@ export default function Timeline({ log, names, showHands = true }: { log: LevelL
     <div className="flex w-full flex-col gap-2">
       <div className="relative h-16 w-full rounded-xl border border-white/10 bg-black/20 light:border-slate-200 light:bg-slate-50">
         <div className="absolute inset-x-3 top-1/2 h-px bg-white/15 light:bg-slate-300" />
-        {entries.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-xs text-white/40 light:text-slate-400">기록 없음</p>}
+        {entries.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-xs text-white/55 light:text-slate-400">기록 없음</p>}
         {entries.map((e, i) => {
           const left = `calc(${(e.t / maxT) * 100}% * 0.94 + 3%)`;
           const color = SEAT_COLORS[e.seat % SEAT_COLORS.length];
@@ -49,7 +49,7 @@ export default function Timeline({ log, names, showHands = true }: { log: LevelL
           );
         })}
       </div>
-      <div className="flex flex-wrap justify-between gap-1 text-[10px] text-white/40 light:text-slate-500">
+      <div className="flex flex-wrap justify-between gap-1 text-[10px] text-white/55 light:text-slate-500">
         <span>0초</span>
         <span className="flex flex-wrap gap-2">
           <span className="text-rose-300 light:text-rose-600">● 실수로 버림</span>

@@ -98,7 +98,7 @@ export default function SettlementModal({
 
         <div className="min-h-0 flex-1 overflow-auto px-4 py-4">
           {view.rows.length === 0 ? (
-            <p className="text-sm text-white/40 light:text-slate-400">아직 기록된 라운드가 없습니다.</p>
+            <p className="text-sm text-white/55 light:text-slate-400">아직 기록된 라운드가 없습니다.</p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-white/10 light:border-slate-200">
               <table className="w-full min-w-[28rem] border-collapse text-sm">
@@ -131,14 +131,14 @@ export default function SettlementModal({
                       <td className="sticky left-0 bg-[#12101c] px-3 py-2 whitespace-nowrap text-white/85 light:bg-white light:text-slate-800">
                         {row.displayName}
                         {row.memberIds.length > 1 && (
-                          <span className="ml-1 text-[10px] text-white/40 light:text-slate-400">({row.memberIds.length}개 별명 합침)</span>
+                          <span className="ml-1 text-[10px] text-white/55 light:text-slate-400">({row.memberIds.length}개 별명 합침)</span>
                         )}
                       </td>
                       {row.perRound.map((v, i) => (
                         <td
                           key={i}
                           className={`px-3 py-2 text-right tabular-nums ${
-                            v === null ? "text-white/25 light:text-slate-300" : v >= 0 ? "text-emerald-300" : "text-rose-300"
+                            v === null ? "text-white/40 light:text-slate-300" : v >= 0 ? "text-emerald-300" : "text-rose-300"
                           }`}
                         >
                           {v === null ? "-" : `${v >= 0 ? "+" : ""}${v.toLocaleString()}`}

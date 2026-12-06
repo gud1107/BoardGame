@@ -101,7 +101,7 @@ export default function CollectionSynergyPanel({
 
       {groups.map((group) => (
         <div key={group.title} className="flex flex-col gap-1">
-          <p className="text-[10px] text-white/40 light:text-slate-500">{group.title}</p>
+          <p className="text-[10px] text-white/55 light:text-slate-500">{group.title}</p>
           {group.rows.map((c) => {
             const done = isDone(assets, c);
             // The 3 slots of this collection: sectors of a market, or markets of a sector.
@@ -153,7 +153,7 @@ export default function CollectionSynergyPanel({
                 </span>
                 <span
                   key={done ? "done" : "open"}
-                  className={`w-9 shrink-0 text-right font-serif font-bold ${done ? "gl-synergy-pop text-[#f2c94c] light:text-amber-700" : "text-white/40 light:text-slate-400"}`}
+                  className={`w-9 shrink-0 text-right font-serif font-bold ${done ? "gl-synergy-pop text-[#f2c94c] light:text-amber-700" : "text-white/55 light:text-slate-400"}`}
                 >
                   {done ? `+${COLLECTION_BONUS}` : `${owned}/3`}
                 </span>
@@ -242,7 +242,7 @@ export default function CollectionSynergyPanel({
                 <span className="shrink-0 font-serif font-bold text-[#f2c94c] light:text-amber-700">+{r.bonus}</span>
               </div>
               {r.done.length + r.reach.length === 0 ? (
-                <span className="text-white/35 light:text-slate-400">완성 직전 시너지 없음</span>
+                <span className="text-white/50 light:text-slate-400">완성 직전 시너지 없음</span>
               ) : (
                 <div className="flex flex-wrap gap-1">
                   {r.done.map((c) => (

@@ -858,7 +858,7 @@ export default function MemoryFeastGame({ onComplete }: PlayableGameProps) {
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-white/40">
+            <p className="text-[11px] text-white/55">
               {tokenMode === "single" ? "매 라운드 토큰 1개" : "라운드 N마다 토큰 N개"} · 접시{" "}
               {configFor(difficulty, tokenMode).plateCount}개 · {configFor(difficulty, tokenMode).totalRounds}라운드 ·
               제한시간 {Math.round(configFor(difficulty, tokenMode).timeLimitMs / 1000)}초
@@ -901,7 +901,7 @@ export default function MemoryFeastGame({ onComplete }: PlayableGameProps) {
               🔗 초대 링크 복사
             </button>
             {isHost && (
-              <p className="text-xs text-white/40">
+              <p className="text-xs text-white/55">
                 난이도: <span className="font-semibold text-rose-300">{DIFFICULTY_LABEL[difficulty]}</span> · 토큰:{" "}
                 <span className="font-semibold text-rose-300">{TOKEN_MODE_LABEL[tokenMode]}</span>
               </p>
@@ -925,7 +925,7 @@ export default function MemoryFeastGame({ onComplete }: PlayableGameProps) {
                   <div key={role} className="flex items-center justify-between gap-3 text-sm text-white/70">
                     <span>
                       {role === myRole ? "나" : role === "p1" ? "1번" : "2번"}:{" "}
-                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30">대기 중...</span>}
+                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50">대기 중...</span>}
                     </span>
                     {isHost && role !== myRole && !occ && (
                       isBot ? <RemoveBotButton onClick={() => removeBot(role)} /> : <AddBotButton onAddWithLevel={addBot} />
@@ -934,7 +934,7 @@ export default function MemoryFeastGame({ onComplete }: PlayableGameProps) {
                 );
               })}
             </div>
-            <p className="text-xs text-white/40">2명이 모이면 자동으로 게임이 시작됩니다. AI 봇으로도 채울 수 있어요.</p>
+            <p className="text-xs text-white/55">2명이 모이면 자동으로 게임이 시작됩니다. AI 봇으로도 채울 수 있어요.</p>
           </>
         )}
       </div>

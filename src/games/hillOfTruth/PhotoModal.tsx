@@ -36,7 +36,7 @@ export default function PhotoModal({
           <PhotoWithFallback photo={photo} />
         </div>
         <div className="border-t border-white/10 px-4 py-2.5 light:border-slate-200">
-          <p className="break-keep text-[11px] text-white/40 light:text-slate-400">출처: {photo.credit}</p>
+          <p className="break-keep text-[11px] text-white/55 light:text-slate-400">출처: {photo.credit}</p>
         </div>
       </div>
     </div>

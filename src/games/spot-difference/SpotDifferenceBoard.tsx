@@ -232,7 +232,7 @@ export default function SpotDifferenceBoard({ state, viewerSeat, names, connecte
             <p className="text-xs font-semibold text-fuchsia-200 light:text-fuchsia-700">찾은 곳</p>
             <p className="mt-1 text-3xl font-bold text-white light:text-slate-900">
               {found}
-              <span className="text-base text-white/40 light:text-slate-400"> / {total}</span>
+              <span className="text-base text-white/55 light:text-slate-400"> / {total}</span>
             </p>
           </div>
           <div className="rounded-2xl border border-white/15 bg-white/[0.04] p-4 light:border-slate-200 light:bg-slate-50">
@@ -273,7 +273,7 @@ export default function SpotDifferenceBoard({ state, viewerSeat, names, connecte
             >
               <p className={`text-xs font-semibold ${TEAM_STYLE[team].accent}`}>{TEAM_STYLE[team].label}</p>
               <p className="mt-1 text-3xl font-bold text-white light:text-slate-900">{scores[team]}</p>
-              <p className="mt-1 text-[11px] text-white/40 light:text-slate-500">
+              <p className="mt-1 text-[11px] text-white/55 light:text-slate-500">
                 {Object.entries(state.teamOf)
                   .filter(([, t]) => t === team)
                   .map(([seat]) => names[Number(seat)] ?? `${Number(seat) + 1}번`)
@@ -315,11 +315,11 @@ export default function SpotDifferenceBoard({ state, viewerSeat, names, connecte
           ))}
         </div>
         <div className="text-center">
-          <p className="text-[10px] text-white/40 light:text-slate-500">남은 차이</p>
+          <p className="text-[10px] text-white/55 light:text-slate-500">남은 차이</p>
           <p className="text-lg font-bold text-white light:text-slate-900">{remaining}</p>
         </div>
         <div className="text-center">
-          <p className="text-[10px] text-white/40 light:text-slate-500">남은 시간</p>
+          <p className="text-[10px] text-white/55 light:text-slate-500">남은 시간</p>
           <p className={`text-lg font-bold tabular-nums ${timeLeft <= 10 ? "text-rose-400" : "text-white light:text-slate-900"}`}>
             {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, "0")}
           </p>
@@ -335,7 +335,7 @@ export default function SpotDifferenceBoard({ state, viewerSeat, names, connecte
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-white/40 light:text-slate-500">
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-white/55 light:text-slate-500">
         {state.stages.length > 1 && (
           <span>
             스테이지 {state.currentStageIndex + 1} / {state.stages.length}
@@ -406,13 +406,13 @@ export default function SpotDifferenceBoard({ state, viewerSeat, names, connecte
       />
 
       {galleryScene && (
-        <p className="text-center text-[10px] text-white/25 light:text-slate-400">
+        <p className="text-center text-[10px] text-white/40 light:text-slate-400">
           {galleryScene.emoji} {galleryScene.name} · 사진: {galleryScene.credit}
         </p>
       )}
 
       {!solo && (
-      <p className="text-center text-[11px] text-white/30 light:text-slate-400">
+      <p className="text-center text-[11px] text-white/50 light:text-slate-400">
         {Array.from({ length: state.playerCount }, (_, seat) => seat)
           .map((seat) => `${names[seat] ?? `${seat + 1}번`}${connectedSeats.has(seat) ? "" : "(연결끊김)"}`)
           .join(" · ")}

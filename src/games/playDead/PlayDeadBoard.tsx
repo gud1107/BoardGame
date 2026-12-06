@@ -277,7 +277,7 @@ export default function PlayDeadBoard(props: PlayDeadBoardProps) {
           {surge > 0 ? (
             <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-xs font-semibold text-rose-200 light:bg-rose-100 light:text-rose-700">🔥 총공세 · 모든 피해 +{surge}</span>
           ) : (
-            <span className="text-xs text-white/40 light:text-slate-400">{SURGE_ROUND}라운드부터 🔥 총공세</span>
+            <span className="text-xs text-white/55 light:text-slate-400">{SURGE_ROUND}라운드부터 🔥 총공세</span>
           )}
           {nextAug !== null && state.phase !== "augment" && <span className="text-xs text-fuchsia-200/70 light:text-fuchsia-700">🧬 {nextAug}라운드 전 증강</span>}
           {medkitLeft !== null && state.phase !== "ended" && (
@@ -366,7 +366,7 @@ export default function PlayDeadBoard(props: PlayDeadBoardProps) {
         </span>
         <span>
           내 탄약 <span className="font-mono font-bold text-amber-300 light:text-amber-600">{"●".repeat(mine.ammo)}</span>
-          <span className="font-mono text-white/25 light:text-slate-300">{"○".repeat(Math.max(0, maxAmmoOf(mine) - mine.ammo))}</span>
+          <span className="font-mono text-white/40 light:text-slate-300">{"○".repeat(Math.max(0, maxAmmoOf(mine) - mine.ammo))}</span>
         </span>
         {mine.shield > 0 && <span className="text-xs text-sky-200 light:text-sky-700">🦺 방탄 {mine.shield}회</span>}
         <AugChips seat={mine} />
@@ -423,7 +423,7 @@ export default function PlayDeadBoard(props: PlayDeadBoardProps) {
                       {nm(t)}
                     </button>
                   ))}
-                  <span className="text-xs text-white/40 light:text-slate-400">(3D 무대에서 금색 고리가 생긴 사람을 눌러도 돼요)</span>
+                  <span className="text-xs text-white/55 light:text-slate-400">(3D 무대에서 금색 고리가 생긴 사람을 눌러도 돼요)</span>
                 </div>
               )}
               <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 light:border-slate-200 light:bg-white">

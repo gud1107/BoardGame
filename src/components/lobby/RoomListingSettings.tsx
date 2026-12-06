@@ -57,7 +57,7 @@ export default function RoomListingSettings({
           </button>
         ))}
       </div>
-      <span className="text-center text-[11px] break-keep text-white/40 light:text-slate-500">{current.hint}</span>
+      <span className="text-center text-[11px] break-keep text-white/55 light:text-slate-500">{current.hint}</span>
       {visibility === "public" && (
         <label className="flex flex-col gap-1">
           <span className="sr-only">방 제목</span>

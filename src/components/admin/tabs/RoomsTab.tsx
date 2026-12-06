@@ -31,7 +31,7 @@ export function roomStatus(r: Pick<RoomRow, "starts" | "ends">): Status {
 
 const STATUS_STYLE: Record<Status, string> = {
   완료: "text-emerald-300",
-  "시작 안 함": "text-white/40",
+  "시작 안 함": "text-white/55",
   "진행 중/중단": "text-amber-300",
 };
 
@@ -130,16 +130,16 @@ export default function RoomsTab({
                   >
                     <td className="px-3 py-2">
                       <span className="font-semibold text-white light:text-slate-900">{getGameMeta(r.game_id)?.name ?? r.game_id}</span>
-                      <span className="ml-1.5 font-mono text-white/40">#{r.room_code}</span>
+                      <span className="ml-1.5 font-mono text-white/55">#{r.room_code}</span>
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap tabular-nums">{DATE_TIME.format(new Date(r.opened_at))}</td>
                     <td className={`px-3 py-2 ${r.host_nickname === CLAUDE_NICKNAME ? "font-semibold text-violet-300 light:text-violet-700" : ""}`}>
-                      {r.host_nickname ?? <span className="text-white/40">—</span>}
+                      {r.host_nickname ?? <span className="text-white/55">—</span>}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{fmt(r.players)}명</td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {fmt(r.starts)}
-                      {Number(r.ends) > 0 && <span className="text-white/40"> (완료 {fmt(r.ends)})</span>}
+                      {Number(r.ends) > 0 && <span className="text-white/55"> (완료 {fmt(r.ends)})</span>}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{r.minutes !== null ? `${Number(r.minutes).toFixed(1)}분` : "—"}</td>
                     <td className={`px-3 py-2 font-medium ${STATUS_STYLE[status]}`}>{status}</td>

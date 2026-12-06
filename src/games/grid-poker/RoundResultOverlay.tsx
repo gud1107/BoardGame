@@ -321,7 +321,7 @@ export default function RoundResultOverlay({
               {SUIT_SYMBOL[dominantSuit(winnerSubmission.hand.cards)]}
             </span>
             <span className="text-amber-100">{formatHandLabel(winnerSubmission.hand)}</span>
-            <span className="text-xs font-normal text-white/40">({LINE_LABELS[winnerSubmission.lineIndex]})</span>
+            <span className="text-xs font-normal text-white/55">({LINE_LABELS[winnerSubmission.lineIndex]})</span>
           </div>
 
           <WinningLineGrid winner={winner} lineIndex={winnerSubmission.lineIndex} />

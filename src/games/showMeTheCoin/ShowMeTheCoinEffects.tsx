@@ -505,7 +505,7 @@ export function CoinCountRevealOverlay({
             </div>
           ))}
         </div>
-        <p className="text-xs text-white/40" style={{ wordBreak: "keep-all" }}>
+        <p className="text-xs text-white/55" style={{ wordBreak: "keep-all" }}>
           권종(금액)은 쇼다운까지 비공개 — 개수만 확정 공개됩니다.
         </p>
 
@@ -638,7 +638,7 @@ export default function ShowdownOverlay({
                     {seat === viewerSeat && <span className="text-emerald-300"> (나)</span>}
                   </span>
                   <span className="text-lg font-bold text-amber-100">🪙 {coinSumOf(hand)}</span>
-                  <span className="text-[10px] text-white/40">
+                  <span className="text-[10px] text-white/55">
                     {groupByValue(hand)
                       .map((g) => `${g.value}×${g.count}`)
                       .join(" + ")}
@@ -660,7 +660,7 @@ export default function ShowdownOverlay({
         <SkipButton onSkip={triggerSkip} />
 
         {isGameOver ? (
-          <p className="mt-1 text-xs text-white/40">화면을 눌러 결과를 확인하세요</p>
+          <p className="mt-1 text-xs text-white/55">화면을 눌러 결과를 확인하세요</p>
         ) : (
           <NextRoundCountdown timeLeft={timeLeft} secondsTotal={secondsTotal} />
         )}

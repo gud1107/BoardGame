@@ -78,10 +78,10 @@ export default function Notebook({ view, me, names }: { view: GameState; me: num
           </tbody>
         </table>
       </div>
-      <p className="text-[10px] break-keep text-white/40 light:text-slate-500">밑줄 칸은 확실한 사실(자동). 나머지 칸을 눌러 ✗ → ✓ → ? 로 직접 적으세요. 공개 심문 장수는 직접 추리!</p>
+      <p className="text-[10px] break-keep text-white/55 light:text-slate-500">밑줄 칸은 확실한 사실(자동). 나머지 칸을 눌러 ✗ → ✓ → ? 로 직접 적으세요. 공개 심문 장수는 직접 추리!</p>
       <div className="flex flex-col gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-2 light:border-slate-300">
         <p className="text-[11px] font-semibold text-white/60 light:text-slate-600">🔎 내가 찾은 단서 {view.clues[me]?.length ?? 0}장</p>
-        {(view.clues[me] ?? []).length === 0 && <p className="text-[11px] text-white/35">아직 없어요 — 방에서 🔍 수색해 보세요.</p>}
+        {(view.clues[me] ?? []).length === 0 && <p className="text-[11px] text-white/50">아직 없어요 — 방에서 🔍 수색해 보세요.</p>}
         {(view.clues[me] ?? []).map((c) => (
           <p key={c.id} className="text-[11px] break-keep text-white/75 light:text-slate-700">
             {c.bell ? "🔔" : c.kind === "trait" ? "🔎" : "🧾"} {clueText(c)}
@@ -123,7 +123,7 @@ function NotebookGroup({
         const ruledOut = facts.get(`${card}:${n}`)?.mark === "x" || marks[`${card}:${n}`] === "x";
         return (
           <tr key={card} className="border-t border-white/5">
-            <td className={`sticky left-0 z-10 bg-[#120f14] px-1.5 py-0.5 whitespace-nowrap ${ruledOut ? "text-white/35 line-through" : ""}`}>
+            <td className={`sticky left-0 z-10 bg-[#120f14] px-1.5 py-0.5 whitespace-nowrap ${ruledOut ? "text-white/50 line-through" : ""}`}>
               {t.icon} {t.name}
               {publicCards.includes(card) && <span className="ml-1 rounded bg-white/10 px-1 text-[9px] text-white/60">공개</span>}
             </td>

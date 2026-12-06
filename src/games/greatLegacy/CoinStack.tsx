@@ -136,7 +136,7 @@ export default function CoinStack({ purse }: { purse: Purse }) {
           </div>
         ))}
       </div>
-      <span className="text-[9px] font-mono text-white/40 light:text-slate-500">{breakdown}</span>
+      <span className="text-[9px] font-mono text-white/55 light:text-slate-500">{breakdown}</span>
     </div>
   );
 }

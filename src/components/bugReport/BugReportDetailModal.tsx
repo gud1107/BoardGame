@@ -143,7 +143,7 @@ export default function BugReportDetailModal({
           {report.source === "local" && (
             <span
               title="계정 연동 이전에 이 브라우저에 저장된 기록 — 작성자 식별이 불가해 관리자만 수정/삭제할 수 있습니다."
-              className="rounded-full border border-white/10 px-2.5 py-1 text-white/40"
+              className="rounded-full border border-white/10 px-2.5 py-1 text-white/55"
             >
               🗂 로컬 기록
             </span>

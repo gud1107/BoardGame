@@ -20,7 +20,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             라운드 승패를 가르는 &ldquo;패&rdquo;이고, 베팅칩은 실제로 오가는 판돈입니다 — 서로 다른 두 자원이라는
             점이 이 게임의 핵심입니다.
           </p>
-          <p className="mt-2 text-xs text-white/40 light:text-slate-400" style={{ wordBreak: "keep-all" }}>
+          <p className="mt-2 text-xs text-white/55 light:text-slate-400" style={{ wordBreak: "keep-all" }}>
             [확인된 하우스 결정] 룰북 원문은 인원수와 §1 코인 제출 개수 상한을 명시하지 않아 세션 시작 전 사용자와
             직접 확인했습니다: 2인 전용(다른 데스게임 컬렉션 타이틀과 동일), 선공의 코인 제출 개수는{" "}
             {MIN_COMMIT}~{MAX_COMMIT}개, 정해진 라운드 상한 없이 최후의 1인이 남을 때까지 진행, 레이즈 금액은
@@ -85,7 +85,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
               </p>
             </div>
           </div>
-          <p className="mt-2 text-xs text-white/40 light:text-slate-400" style={{ wordBreak: "keep-all" }}>
+          <p className="mt-2 text-xs text-white/55 light:text-slate-400" style={{ wordBreak: "keep-all" }}>
             둘 다 체크(또는 콜)하면 베팅이 종료되고 4단계 공개로 넘어갑니다. 남은 칩보다 많이 걸 수는 없으며(자연스러운
             올인 한도), 콜할 칩이 모자라면 가진 만큼만 내는 &ldquo;콜 for less&rdquo;가 허용됩니다.
           </p>

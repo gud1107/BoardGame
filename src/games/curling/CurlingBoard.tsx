@@ -212,7 +212,7 @@ function AimPanel({
         </button>
         <div className="min-w-0 flex-1 text-center text-xs text-white/60 light:text-slate-500">
           브룸 <b className="text-white light:text-slate-900">{aimX === 0 ? "가운데" : `${aimX < 0 ? "왼쪽" : "오른쪽"} ${Math.abs(aimX).toFixed(2)} m`}</b>
-          <span className="block text-[10px] text-white/40 light:text-slate-400">시트를 좌우로 끌어도 돼요</span>
+          <span className="block text-[10px] text-white/55 light:text-slate-400">시트를 좌우로 끌어도 돼요</span>
         </div>
         <button type="button" onClick={() => onAim(Math.min(AIM_LIMIT, Math.round((aimX + 0.05) * 100) / 100))} className="h-10 w-10 shrink-0 rounded-xl border border-white/15 text-lg text-white/80 light:border-slate-300 light:text-slate-700" aria-label="브룸 오른쪽으로">
           ▶

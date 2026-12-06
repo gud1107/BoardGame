@@ -881,7 +881,7 @@ export default function DoodlePhoneGame({ onComplete }: PlayableGameProps) {
                     <span className="flex items-center gap-1.5">
                       {occ && <Avatar size={20} />}
                       {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                      {occ ? occ.name : botIdx >= 0 ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {occ ? occ.name : botIdx >= 0 ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && seat !== mySeat && !occ && (botIdx >= 0 ? <RemoveBotButton onClick={() => removeBotAtSeat(seat)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtSeat(seat, level)} />)}
                   </div>

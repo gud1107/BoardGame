@@ -288,7 +288,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
                     <b>
                       {a.emoji} {a.name}
                     </b>{" "}
-                    <span className="text-white/40 light:text-slate-400">{a.tag}</span>
+                    <span className="text-white/55 light:text-slate-400">{a.tag}</span>
                     <div className="text-white/60 light:text-slate-600">{a.desc}</div>
                   </div>
                 ))}

@@ -186,7 +186,7 @@ export default function BestiaryPanel({
           </div>
         ))}
       </div>
-      <p className="text-[11px] text-white/40 light:text-slate-400">
+      <p className="text-[11px] text-white/55 light:text-slate-400">
         상위 티어는 하위 티어의 먹이를 모두 먹을 수 있습니다. 골드 러시 중엔 사냥 가능한 먹이가 전부 황금색이 되고, 메가 골드 러시
         중엔 위 목록의 <b>모든 것</b>을 먹을 수 있습니다. ❤️ 회복량은 현재 물어뜯기 업그레이드가 반영된 값이고, 🪙 코인은 기본값입니다(연속 포식 FRENZY ×2~×5 · 상어 골드 보너스 · 골드 러시 ×2가 추가로 곱해집니다).
       </p>

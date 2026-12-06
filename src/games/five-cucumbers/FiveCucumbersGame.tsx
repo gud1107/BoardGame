@@ -1077,7 +1077,7 @@ export default function FiveCucumbersGame({ onComplete }: PlayableGameProps) {
                 onFill={fillEmptySeatsWithBots}
               />
             )}
-            <p className="text-xs text-white/40 light:text-slate-400">🥒 탈락 기준: 오이 {knownEliminationThreshold}개</p>
+            <p className="text-xs text-white/55 light:text-slate-400">🥒 탈락 기준: 오이 {knownEliminationThreshold}개</p>
             <div className="mt-2 flex flex-col gap-1.5">
               {Array.from({ length: knownTargetPlayerCount }, (_, seat) => {
                 const occ = occupants.find((o) => o.seat === seat);
@@ -1088,7 +1088,7 @@ export default function FiveCucumbersGame({ onComplete }: PlayableGameProps) {
                     <span className="flex items-center gap-1.5">
                       {occ && <Avatar size={20} />}
                       {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && !occ && (
                       <span>
@@ -1103,7 +1103,7 @@ export default function FiveCucumbersGame({ onComplete }: PlayableGameProps) {
                 );
               })}
             </div>
-            <p className="text-xs text-white/40 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
+            <p className="text-xs text-white/55 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
             {isHost && occupants.length + botSeats.length >= MIN_PLAYERS && occupants.length + botSeats.length < knownTargetPlayerCount && (
               <button onClick={sendGameStart} className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500">
                 지금 시작 ({occupants.length + botSeats.length}명)

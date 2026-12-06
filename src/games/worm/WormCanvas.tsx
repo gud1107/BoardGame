@@ -532,7 +532,7 @@ export default function WormCanvas({ state, viewerSeat, names, connectedSeats, o
             {leaderboard.map((entry, i) => (
               <span
                 key={entry.seat}
-                className={`flex items-center justify-between gap-1 ${entry.seat === viewerSeat ? "text-lime-300 light:text-lime-700" : entry.alive ? "text-white/80 light:text-slate-700" : "text-white/30 light:text-slate-400"}`}
+                className={`flex items-center justify-between gap-1 ${entry.seat === viewerSeat ? "text-lime-300 light:text-lime-700" : entry.alive ? "text-white/80 light:text-slate-700" : "text-white/50 light:text-slate-400"}`}
               >
                 <span className="truncate">
                   {i + 1}. {names[entry.seat] ?? `#${entry.seat}`}
@@ -649,7 +649,7 @@ export default function WormCanvas({ state, viewerSeat, names, connectedSeats, o
         )}
       </div>
 
-      <p className="text-center text-[11px] text-white/40 light:text-slate-500">
+      <p className="text-center text-[11px] text-white/55 light:text-slate-500">
         {connectedSeats.size}/{state.playerCount}명 접속 중 · 마우스/드래그로 방향, 스페이스바·클릭·부스트 버튼으로 대시
       </p>
 

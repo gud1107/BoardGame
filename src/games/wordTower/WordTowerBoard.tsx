@@ -54,7 +54,7 @@ interface Props {
 }
 
 function statusChip(e: Entry, mine: boolean): string {
-  if (e.status === "late") return "border-white/10 bg-white/[0.03] text-white/40 light:text-slate-400";
+  if (e.status === "late") return "border-white/10 bg-white/[0.03] text-white/55 light:text-slate-400";
   if (e.bonus) return "border-yellow-300/80 bg-yellow-400/20 text-yellow-100 light:bg-yellow-50 light:text-yellow-800";
   switch (e.status) {
     case "pending":
@@ -182,7 +182,7 @@ function WordInput({ state, viewerSeat, onAction }: { state: GameState; viewerSe
       </form>
       <div className="flex min-h-5 items-center justify-between gap-2 text-xs">
         <span className={`break-keep ${feedback?.ok === false ? "text-rose-300 light:text-rose-600" : "text-white/60 light:text-slate-500"}`}>{feedback?.text ?? (closedTopicOf(state.topics[state.roundIndex]) ? "정답은 먼저 낸 사람이 차지(2층) · 오답 −1층 · 혼자 전부 차지하면 +3" : "띄어쓰기는 무시돼요 · 사전에 없는 단어는 심사를 받아요")}</span>
-        <span className="shrink-0 text-white/40 light:text-slate-400">
+        <span className="shrink-0 text-white/55 light:text-slate-400">
           {mineCount}/{MAX_WORDS_PER_ROUND}
         </span>
       </div>
@@ -273,7 +273,7 @@ function AnswerSlots({ state, viewerSeat, names }: { state: GameState; viewerSea
         <span
           key={c.word}
           title={c.by === null ? "아직 아무도 못 찾음" : `${c.by === viewerSeat ? "나" : names[c.by]}님이 차지`}
-          className={`flex min-w-8 items-center justify-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-bold ${c.by === null ? "border-dashed border-white/20 text-white/30 light:border-slate-300 light:text-slate-400" : c.by === viewerSeat ? "border-amber-300/80 bg-amber-400/20 text-amber-50 light:bg-amber-50 light:text-amber-800" : "border-white/15 bg-white/5 text-white/80 light:border-slate-200 light:bg-slate-50 light:text-slate-700"}`}
+          className={`flex min-w-8 items-center justify-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-bold ${c.by === null ? "border-dashed border-white/20 text-white/50 light:border-slate-300 light:text-slate-400" : c.by === viewerSeat ? "border-amber-300/80 bg-amber-400/20 text-amber-50 light:bg-amber-50 light:text-amber-800" : "border-white/15 bg-white/5 text-white/80 light:border-slate-200 light:bg-slate-50 light:text-slate-700"}`}
         >
           {c.by !== null && <span className="h-2 w-2 rounded-full" style={{ background: SEAT_COLORS[c.by % SEAT_COLORS.length] }} />}
           {c.by === null ? i + 1 : c.word}
@@ -291,15 +291,15 @@ function LiveFeed({ state, viewerSeat, names }: { state: GameState; viewerSeat: 
     <div className={`${PANEL} flex flex-col gap-1.5`}>
       <h3 className="text-xs font-bold tracking-wide text-white/60 light:text-slate-500">📢 실시간 기록 — 모두에게 보여요</h3>
       {items.length === 0 ? (
-        <p className="text-xs text-white/40 light:text-slate-400">아직 아무도 답하지 않았어요. 먼저 말하는 사람이 정답을 차지해요!</p>
+        <p className="text-xs text-white/55 light:text-slate-400">아직 아무도 답하지 않았어요. 먼저 말하는 사람이 정답을 차지해요!</p>
       ) : (
         <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto pr-1">
           {items.map((e) => (
             <li key={e.id} className={`flex items-center gap-2 rounded-lg px-2 py-1 text-sm ${e.seat === viewerSeat ? "bg-amber-400/10" : "bg-white/[0.03] light:bg-slate-50"}`}>
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SEAT_COLORS[e.seat % SEAT_COLORS.length] }} />
               <span className="w-20 shrink-0 truncate text-xs text-white/60 light:text-slate-500">{e.seat === viewerSeat ? "나" : names[e.seat]}</span>
-              <span className={`min-w-0 flex-1 truncate font-bold ${e.status === "rejected" ? "text-rose-300 line-through light:text-rose-600" : e.status === "late" ? "text-white/40 light:text-slate-400" : "text-white light:text-slate-900"}`}>{e.word}</span>
-              <span className={`shrink-0 text-xs font-bold ${e.status === "ok" ? "text-emerald-300 light:text-emerald-700" : e.status === "late" ? "text-white/40 light:text-slate-400" : "text-rose-300 light:text-rose-600"}`}>
+              <span className={`min-w-0 flex-1 truncate font-bold ${e.status === "rejected" ? "text-rose-300 line-through light:text-rose-600" : e.status === "late" ? "text-white/55 light:text-slate-400" : "text-white light:text-slate-900"}`}>{e.word}</span>
+              <span className={`shrink-0 text-xs font-bold ${e.status === "ok" ? "text-emerald-300 light:text-emerald-700" : e.status === "late" ? "text-white/55 light:text-slate-400" : "text-rose-300 light:text-rose-600"}`}>
                 {e.status === "ok" ? `✅ 차지 +${e.blocks}` : e.status === "late" ? "⏱ 한발 늦음" : "❌ 오답 −1"}
               </span>
             </li>
@@ -323,7 +323,7 @@ function AnswerReveal({ state, viewerSeat, names, entries, topicId }: { state: G
           <span
             key={a.word}
             title={who.map((s) => (s === viewerSeat ? "나" : names[s])).join(", ") || "아무도 못 찾음"}
-            className={`flex items-center gap-1 rounded-xl border px-2.5 py-1 text-sm font-bold ${who.length === 0 ? "border-dashed border-white/20 text-white/40 light:border-slate-300 light:text-slate-400" : who.includes(viewerSeat) ? "border-amber-300/70 bg-amber-400/15 text-amber-100 light:bg-amber-50 light:text-amber-800" : "border-white/15 bg-white/5 text-white light:border-slate-200 light:bg-slate-50 light:text-slate-800"}`}
+            className={`flex items-center gap-1 rounded-xl border px-2.5 py-1 text-sm font-bold ${who.length === 0 ? "border-dashed border-white/20 text-white/55 light:border-slate-300 light:text-slate-400" : who.includes(viewerSeat) ? "border-amber-300/70 bg-amber-400/15 text-amber-100 light:bg-amber-50 light:text-amber-800" : "border-white/15 bg-white/5 text-white light:border-slate-200 light:bg-slate-50 light:text-slate-800"}`}
           >
             {a.word}
             <span className="flex gap-0.5">
@@ -375,7 +375,7 @@ function ResultPanel({ state, viewerSeat, names, isHost, onAction }: { state: Ga
                 .map((e) => (
                   <WordChip key={e.id} e={e} mine={e.seat === viewerSeat} />
                 ))}
-              {record.entries.every((e) => e.seat !== r.seat) && <span className="text-xs text-white/40 light:text-slate-400">단어 없음</span>}
+              {record.entries.every((e) => e.seat !== r.seat) && <span className="text-xs text-white/55 light:text-slate-400">단어 없음</span>}
             </div>
           </li>
         ))}

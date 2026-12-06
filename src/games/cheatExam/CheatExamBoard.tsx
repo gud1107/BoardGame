@@ -316,7 +316,7 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
                   {s === proctor ? "👮 " : ""}
                   {nameOf(s)}
                 </span>
-                <span className="text-[10px] text-white/40">{ranks.find((r) => r.seat === s)?.rank}위</span>
+                <span className="text-[10px] text-white/55">{ranks.find((r) => r.seat === s)?.rank}위</span>
                 <b className="tabular-nums">{v.scores[s]}</b>
                 {v.phase === "beat" && (s === proctor || activeStudents(v).includes(s)) && (
                   <span className="text-[10px]" title={v.submitted[s] ? "골랐어요" : "고르는 중"}>
@@ -364,7 +364,7 @@ function Classroom({ v, me, nameOf, rustles, lastRecord }: { v: GameState; me: S
               const seat = v.desks[c * 2 + r];
               if (seat === null || seat === undefined)
                 return (
-                  <div key={r} className="flex h-[74px] flex-col items-center justify-center rounded-lg bg-[#c9a36a]/15 text-[10px] text-white/35">
+                  <div key={r} className="flex h-[74px] flex-col items-center justify-center rounded-lg bg-[#c9a36a]/15 text-[10px] text-white/50">
                     <span className="text-lg">😐</span>모범생
                   </div>
                 );
@@ -806,7 +806,7 @@ function ReviewPanel({ result, me, nameOf, ready, onReady }: { result: PeriodRes
           </div>
         ))}
       </div>
-      <p className="text-center text-[10px] text-white/40">✅정답 ❌오답 · 👀곁눈질 🦒목 빼기 🧴지우개 🤧헛기침 뒤에 답 · 📝쪽지(→받은 사람) 📨쪽지 받음 🚻화장실 🚫퇴실</p>
+      <p className="text-center text-[10px] text-white/55">✅정답 ❌오답 · 👀곁눈질 🦒목 빼기 🧴지우개 🤧헛기침 뒤에 답 · 📝쪽지(→받은 사람) 📨쪽지 받음 🚻화장실 🚫퇴실</p>
       <button type="button" disabled={ready} onClick={onReady} className="mx-auto min-h-[44px] rounded-xl bg-amber-400 px-5 py-2 text-sm font-bold text-slate-900 disabled:opacity-50">
         {ready ? "다른 사람 기다리는 중…" : "다음 교시로 →"}
       </button>

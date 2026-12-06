@@ -147,7 +147,7 @@ export default function BettingSidebar() {
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
           {!hydrated ? (
-            <p className="text-sm text-white/40 light:text-slate-400">불러오는 중...</p>
+            <p className="text-sm text-white/55 light:text-slate-400">불러오는 중...</p>
           ) : (
             <div className="flex flex-col gap-5">
               <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 light:border-slate-200 light:bg-slate-50">
@@ -176,7 +176,7 @@ export default function BettingSidebar() {
                       onChange={setDraftPayout}
                     />
                   )}
-                  <p className="text-[11px] text-white/40 light:text-slate-400">
+                  <p className="text-[11px] text-white/55 light:text-slate-400">
                     참가자를 추가하고 순위별 상금/벌금을 정한 뒤 위 스위치를 켜면 내기가 시작돼요.
                   </p>
                 </>
@@ -218,7 +218,7 @@ export default function BettingSidebar() {
                         );
                       })}
                     </div>
-                    <p className="mt-1.5 text-[11px] text-white/40 light:text-slate-400">
+                    <p className="mt-1.5 text-[11px] text-white/55 light:text-slate-400">
                       닉네임을 바꾸면 현재 진행 중인 게임에도 바로 반영돼요. 참가자 추가/삭제는 이번
                       내기를 끝낸 뒤 새로 시작해야 순위표와 어긋나지 않아요.
                     </p>

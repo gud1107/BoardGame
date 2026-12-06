@@ -1274,7 +1274,7 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
                     </button>
                   ))}
                 </div>
-                <span className="text-[11px] text-white/40 light:text-slate-500">
+                <span className="text-[11px] text-white/55 light:text-slate-500">
                   🪞 대칭 거울 · 🧠 기억력 · 🌫️ 흐려지는 그림{mode === "builtin" ? " · 🔍 같은 그림 찾기" : ""} 중 무작위 (서로 다른 종류). 스테이지 사이사이에 끼고, 점수 2~3배 · 판마다 제한 시간 +{BONUS_EXTRA_SECONDS}초
                 </span>
               </label>
@@ -1289,7 +1289,7 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
                   onChange={(e) => handlePhotoSelected(e.target.files?.[0])}
                   className="text-xs text-white/60 file:mr-3 file:rounded-full file:border-0 file:bg-fuchsia-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-fuchsia-500 light:text-slate-500"
                 />
-                {photoBusy && <p className="text-xs text-white/40 light:text-slate-500">사진 처리 중...</p>}
+                {photoBusy && <p className="text-xs text-white/55 light:text-slate-500">사진 처리 중...</p>}
                 {photoError && <p className="text-xs text-rose-300 light:text-rose-600">{photoError}</p>}
                 {photoDataUrl && (
                   // eslint-disable-next-line @next/next/no-img-element -- client-only object/data URL preview, next/image would gain nothing here
@@ -1394,7 +1394,7 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
                     <span>
                       <span className={team === "A" ? "text-sky-300 light:text-sky-600" : "text-rose-300 light:text-rose-600"}>[{team}팀]</span>{" "}
                       {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && !occ && (
                       <span>
@@ -1409,7 +1409,7 @@ export default function SpotDifferenceGame({ onComplete }: PlayableGameProps) {
                 );
               })}
             </div>
-            <p className="text-xs text-white/40 light:text-slate-500">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
+            <p className="text-xs text-white/55 light:text-slate-500">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
             {isHost && occupants.length + botSeats.length >= 2 && occupants.length + botSeats.length < knownTargetPlayerCount && (
               <button
                 onClick={sendGameStart}

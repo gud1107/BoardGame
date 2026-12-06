@@ -63,7 +63,7 @@ export default function ExpeditionLane({ color, cards, highlight, dim, onClick, 
       {/* Real-time score HUD */}
       <div className="flex min-h-[1.6rem] w-full flex-col items-center justify-center leading-none">
         {!started ? (
-          <span className="text-[9px] text-white/25 light:text-slate-400">미시작</span>
+          <span className="text-[9px] text-white/40 light:text-slate-400">미시작</span>
         ) : (
           <>
             <span
@@ -89,7 +89,7 @@ export default function ExpeditionLane({ color, cards, highlight, dim, onClick, 
         className="flex min-h-[3.5rem] w-full flex-1 items-center gap-[-6px] overflow-x-auto rounded-md border border-dashed border-white/15 bg-black/20 p-1 light:border-slate-300 light:bg-white/50 sm:min-h-[4.5rem]"
       >
         {cards.length === 0 ? (
-          <span className="mx-auto text-[10px] text-white/25 light:text-slate-400">비어있음</span>
+          <span className="mx-auto text-[10px] text-white/40 light:text-slate-400">비어있음</span>
         ) : (
           <span className="flex -space-x-3">
             {cards.map((c) => (

@@ -54,7 +54,7 @@ function DayCard({ day }: { day: PatchNoteDay }) {
         <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-xs font-bold text-rose-200 light:bg-rose-100 light:text-rose-800">
           {day.entries.length > 1 ? `${oldest.version} ~ ${newest.version}` : newest.version}
         </span>
-        <span className="text-xs text-white/40 light:text-slate-400">{day.releaseDate}</span>
+        <span className="text-xs text-white/55 light:text-slate-400">{day.releaseDate}</span>
         <span className="text-sm font-semibold text-white light:text-slate-900">
           {day.entries.map((e) => e.title).join(" · ")}
         </span>

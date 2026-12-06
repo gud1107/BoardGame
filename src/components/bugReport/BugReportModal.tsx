@@ -233,7 +233,7 @@ export default function BugReportModal({
         <div className="flex flex-col items-center gap-3 py-4 text-center">
           <span className="text-4xl">✅</span>
           <p className="text-sm text-white/80">제보해주셔서 감사합니다! 접수되었습니다.</p>
-          <p className="text-xs text-white/40">
+          <p className="text-xs text-white/55">
             게시판에서 처리 상태를 확인하실 수 있어요 (접수됨 → 확인 중 → 수정 완료).
           </p>
           <div className="mt-2 flex gap-2">
@@ -262,7 +262,7 @@ export default function BugReportModal({
           <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/60">
             <span>🎮</span>
             <span>
-              <span className="text-white/40">관련 게임: </span>
+              <span className="text-white/55">관련 게임: </span>
               {gameName ?? gameId}
             </span>
           </div>

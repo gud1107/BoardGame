@@ -873,7 +873,7 @@ ${names[lastPlay3D.seat]}`
               <span className="shrink-0 text-purple-200/90">🃏 {me.hand.length}장</span>
             </div>
             {me.hand.length === 0 ? (
-              <p className="py-6 text-center text-xs text-white/40">손패가 없습니다.</p>
+              <p className="py-6 text-center text-xs text-white/55">손패가 없습니다.</p>
             ) : (
               // Squeeze row: each slot shrinks (down to a sliver) before the row
               // overflows, and the card inside spills right under its neighbour —
@@ -1019,7 +1019,7 @@ ${names[lastPlay3D.seat]}`
           {boardView === "2d" && (
           <section className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-black/25 p-3 light:border-slate-200 light:bg-slate-50">
             {state.trick.plays.length === 0 ? (
-              <p className="py-6 text-xs text-white/30 light:text-slate-400">아직 아무도 카드를 내지 않았어요. 이 트릭의 선입니다.</p>
+              <p className="py-6 text-xs text-white/50 light:text-slate-400">아직 아무도 카드를 내지 않았어요. 이 트릭의 선입니다.</p>
             ) : (
               (() => {
                 // The play on top (the one to beat) sits big in the middle; earlier
@@ -1134,7 +1134,7 @@ ${names[lastPlay3D.seat]}`
       >
         <h3 className="mb-2 text-[11px] font-semibold tracking-wide text-purple-200/90 uppercase">🃏 내 손패 ({me.hand.length}장)</h3>
         {me.hand.length === 0 ? (
-          <p className="text-xs text-white/30">손패가 없습니다.</p>
+          <p className="text-xs text-white/50">손패가 없습니다.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {[...me.hand]

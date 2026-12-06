@@ -188,7 +188,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
                     {ITEM_INFO[k].emoji} {ITEM_INFO[k].name}
                   </b>{" "}
                   — {ITEM_INFO[k].desc}
-                  <span className="ml-1 text-[11px] text-white/40 light:text-slate-400">
+                  <span className="ml-1 text-[11px] text-white/55 light:text-slate-400">
                     (선두 {front[k]}% · 꼴찌 {back[k]}%)
                   </span>
                 </li>

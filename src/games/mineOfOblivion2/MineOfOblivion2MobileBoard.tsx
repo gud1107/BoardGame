@@ -186,8 +186,8 @@ export default function MineOfOblivion2MobileBoard({
         </button>
       )}
 
-      {!showSetupControls && state.phase !== "SETUP_MINE" && <p className="text-center text-[10px] text-white/30 light:text-slate-400">보물 {state.treasureClaimCount}/3 획득됨</p>}
-      {state.phase === "SETUP_MINE" && iAmReady && !opponentReady && <p className="text-center text-[10px] text-white/30 light:text-slate-400">상대({names[opponentSeat]}) 매설 대기 중...</p>}
+      {!showSetupControls && state.phase !== "SETUP_MINE" && <p className="text-center text-[10px] text-white/50 light:text-slate-400">보물 {state.treasureClaimCount}/3 획득됨</p>}
+      {state.phase === "SETUP_MINE" && iAmReady && !opponentReady && <p className="text-center text-[10px] text-white/50 light:text-slate-400">상대({names[opponentSeat]}) 매설 대기 중...</p>}
     </div>
   );
 }

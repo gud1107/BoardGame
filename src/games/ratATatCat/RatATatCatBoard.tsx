@@ -457,7 +457,7 @@ export default function RatATatCatBoard({ state, viewerSeat, names, connectedSea
           >
             👁️ 카드 확인하기 (준비 완료)
           </button>
-          <p className="break-keep text-[11px] text-white/35 light:text-slate-400">
+          <p className="break-keep text-[11px] text-white/50 light:text-slate-400">
             {ackedCount}/{state.playerCount}명 확인 완료
           </p>
         </div>
@@ -494,7 +494,7 @@ export default function RatATatCatBoard({ state, viewerSeat, names, connectedSea
           })}
         </div>
         {iAcked ? (
-          <p className="break-keep text-xs text-white/40 light:text-slate-400">
+          <p className="break-keep text-xs text-white/55 light:text-slate-400">
             {ackedCount}/{state.playerCount}명 확인 완료 — 상대를 기다리는 중...
           </p>
         ) : (
@@ -626,7 +626,7 @@ export default function RatATatCatBoard({ state, viewerSeat, names, connectedSea
               <div className="flex items-center gap-1.5">
                 <Avatar size={22} />
                 <span className="max-w-[6rem] truncate text-xs font-semibold text-white/80 light:text-slate-700">{names[seat]}</span>
-                {!connectedSeats.has(seat) && <span className="text-[10px] text-white/30 light:text-slate-400">💤</span>}
+                {!connectedSeats.has(seat) && <span className="text-[10px] text-white/50 light:text-slate-400">💤</span>}
                 {isCaller && <span className="text-[10px]">🐱</span>}
               </div>
               <div className="flex gap-1">
@@ -715,7 +715,7 @@ export default function RatATatCatBoard({ state, viewerSeat, names, connectedSea
                 </button>
               )}
             </div>
-            {!canCall && <p className="text-[11px] text-white/35 light:text-slate-400">이미 다른 플레이어가 콜을 외쳤어요 — 턴 종료만 가능해요.</p>}
+            {!canCall && <p className="text-[11px] text-white/50 light:text-slate-400">이미 다른 플레이어가 콜을 외쳤어요 — 턴 종료만 가능해요.</p>}
           </div>
         )}
 
@@ -759,7 +759,7 @@ export default function RatATatCatBoard({ state, viewerSeat, names, connectedSea
         )}
 
         {!isMyTurn && state.phase === "playing" && (
-          <p className="text-xs text-white/40 light:text-slate-400">{names[state.currentTurn]}님의 차례입니다...</p>
+          <p className="text-xs text-white/55 light:text-slate-400">{names[state.currentTurn]}님의 차례입니다...</p>
         )}
       </div>
 

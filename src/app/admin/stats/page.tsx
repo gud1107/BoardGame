@@ -27,11 +27,11 @@ function formatNumber(n: number): string {
 }
 
 function MomBadge({ pct }: { pct: number | null }) {
-  if (pct === null) return <span className="text-xs text-white/40">— (비교 데이터 없음)</span>;
+  if (pct === null) return <span className="text-xs text-white/55">— (비교 데이터 없음)</span>;
   const up = pct > 0;
   const flat = pct === 0;
   return (
-    <span className={`text-xs font-medium ${flat ? "text-white/40" : up ? "text-emerald-400" : "text-rose-400"}`}>
+    <span className={`text-xs font-medium ${flat ? "text-white/55" : up ? "text-emerald-400" : "text-rose-400"}`}>
       {flat ? "±0%" : `${up ? "▲" : "▼"} ${Math.abs(pct).toFixed(1)}%`} 전월 대비
     </span>
   );
@@ -82,7 +82,7 @@ export default function AdminStatsPage() {
         </Link>
       </div>
 
-      {loading && <p className="text-center text-sm text-white/40">불러오는 중…</p>}
+      {loading && <p className="text-center text-sm text-white/55">불러오는 중…</p>}
       {error && <p className="text-center text-sm text-rose-300">{error}</p>}
 
       {!loading && !error && summary && (
@@ -161,11 +161,11 @@ export default function AdminStatsPage() {
           <div className="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
             <h2 className="mb-4 text-sm font-semibold text-white/80">일별 추이 (최근 14일)</h2>
             {daily.length === 0 ? (
-              <p className="text-xs text-white/40">아직 기록된 방문/플레이가 없습니다.</p>
+              <p className="text-xs text-white/55">아직 기록된 방문/플레이가 없습니다.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[420px] text-left text-xs">
-                  <thead className="text-white/40">
+                  <thead className="text-white/55">
                     <tr>
                       <th className="pb-2 pr-3">날짜</th>
                       <th className="pb-2 pr-3">방문수</th>
@@ -191,11 +191,11 @@ export default function AdminStatsPage() {
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
             <h2 className="mb-4 text-sm font-semibold text-white/80">게임별 플레이 랭킹</h2>
             {games.length === 0 ? (
-              <p className="text-xs text-white/40">아직 기록된 플레이가 없습니다.</p>
+              <p className="text-xs text-white/55">아직 기록된 플레이가 없습니다.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px] text-left text-xs">
-                  <thead className="text-white/40">
+                  <thead className="text-white/55">
                     <tr>
                       <th className="pb-2 pr-3">순위</th>
                       <th className="pb-2 pr-3">게임명</th>

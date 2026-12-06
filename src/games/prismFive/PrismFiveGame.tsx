@@ -298,7 +298,7 @@ export default function PrismFiveGame({ participants, onComplete }: PlayableGame
             </div>
           </details>
 
-          <button type="button" onClick={finish} className="self-start text-xs text-white/40 underline light:text-slate-400">
+          <button type="button" onClick={finish} className="self-start text-xs text-white/55 underline light:text-slate-400">
             기록 저장하고 나가기
           </button>
         </>

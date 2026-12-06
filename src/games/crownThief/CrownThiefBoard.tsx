@@ -708,7 +708,7 @@ export default function CrownThiefBoard({ snap, buf, fresh, mySeat, names, onInp
             >
               {c && <span aria-label={curse ? "저주" : "왕관"}>{curse ? "💀" : "👑"}</span>}
               <SeatTag seat={p.seat} names={names} me={mySeat} team={team} />
-              {p.bot && <span className="text-[10px] text-white/40 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
+              {p.bot && <span className="text-[10px] text-white/55 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
               <b className={`tabular-nums ${curse ? "text-violet-200 light:text-violet-700" : "text-amber-200 light:text-amber-700"}`}>{fmtScore(p.score)}</b>
               {p.respawnAt > 0 && <span aria-label="떨어짐">☁️</span>}
             </div>
@@ -857,7 +857,7 @@ export default function CrownThiefBoard({ snap, buf, fresh, mySeat, names, onInp
             <span>{curse ? "💀 저주받은 왕을 피해 도망쳐요" : team && kingP && kingP.team === me.team ? "🛡 우리 팀이 왕! 몸으로 막아 줘요" : "👑 왕을 쫓아 만지세요"}</span>
           )}
           {underdog && <span>🐢 꼴찌 보정 +5% 속도</span>}
-          {!touch && <span className="text-white/40 light:text-slate-400">WASD/방향키 이동 · Space/K 돌진 · Shift/J/E {curse ? "저주의 손길" : "호령"}(왕만)</span>}
+          {!touch && <span className="text-white/55 light:text-slate-400">WASD/방향키 이동 · Space/K 돌진 · Shift/J/E {curse ? "저주의 손길" : "호령"}(왕만)</span>}
         </div>
       )}
 

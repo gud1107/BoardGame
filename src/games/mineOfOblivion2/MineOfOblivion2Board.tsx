@@ -380,7 +380,7 @@ export default function MineOfOblivion2Board({ state, viewerSeat, names, opponen
 
           <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 light:border-slate-200 bg-white/[0.03] px-3 py-2">
             <span className={`text-xs break-keep ${isMyTurn ? "text-orange-300" : "text-white/50 light:text-slate-500"}`}>{statusText}</span>
-            {state.phase !== "SETUP_MINE" && <span className="text-[10px] text-white/30 light:text-slate-400">보물 {state.treasureClaimCount}/3 획득됨</span>}
+            {state.phase !== "SETUP_MINE" && <span className="text-[10px] text-white/50 light:text-slate-400">보물 {state.treasureClaimCount}/3 획득됨</span>}
           </div>
 
           {showBombGuide && <p className="rounded-xl border border-amber-400/15 bg-amber-400/5 px-3 py-1.5 text-[11px] text-amber-200/80 break-keep">{bombGuideText}</p>}

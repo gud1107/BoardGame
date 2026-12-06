@@ -109,7 +109,7 @@ export default function ThemeTab({
                 <span className="leading-tight">
                   <span className="font-medium text-white/85 light:text-slate-800">{o.label}</span>
                   <span className="ml-1 text-white/45 light:text-slate-500">{fmt(s.devices)}</span>
-                  {o.note && <span className="block text-[11px] text-white/40 light:text-slate-400">{o.note}</span>}
+                  {o.note && <span className="block text-[11px] text-white/55 light:text-slate-400">{o.note}</span>}
                 </span>
                 <div>
                   <div className="flex h-3.5 overflow-hidden rounded-[4px] bg-white/5 light:bg-slate-100">
@@ -127,7 +127,7 @@ export default function ThemeTab({
                   <div className="mt-1 flex flex-wrap gap-x-3 text-white/60 tabular-nums light:text-slate-600">
                     {PREFS.map((p) => (
                       <span key={p.key}>
-                        {p.label} {fmt(s.now[p.key])} <span className="text-white/40 light:text-slate-400">{rate(s.now[p.key], s.devices)}</span>
+                        {p.label} {fmt(s.now[p.key])} <span className="text-white/55 light:text-slate-400">{rate(s.now[p.key], s.devices)}</span>
                       </span>
                     ))}
                   </div>

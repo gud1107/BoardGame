@@ -182,7 +182,7 @@ export function CardBack({ tier, className = "" }: { tier: AuraTier; className?:
       style={{ background: "linear-gradient(160deg,#241a3a 0%,#160f26 55%,#0a0714 100%)", boxShadow: `0 0 14px -2px ${style.glow}` }}
     >
       <span className="text-lg leading-none">{style.icon}</span>
-      <span className="text-xl leading-none font-black text-white/40">?</span>
+      <span className="text-xl leading-none font-black text-white/55">?</span>
     </div>
   );
 }

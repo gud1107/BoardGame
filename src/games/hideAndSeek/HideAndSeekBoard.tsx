@@ -569,7 +569,7 @@ export default function HideAndSeekBoard(props: HideAndSeekBoardProps) {
           <div className="mt-1.5 flex max-h-52 flex-col gap-1.5 overflow-y-auto">
             {history.map((t) => (
               <div key={t.turn} className="flex gap-2">
-                <span className="w-9 shrink-0 font-mono text-xs text-white/40 light:text-slate-400">T{t.turn}</span>
+                <span className="w-9 shrink-0 font-mono text-xs text-white/55 light:text-slate-400">T{t.turn}</span>
                 <div className="flex flex-col">
                   {describeEvents(
                     t.events.filter((e) => e.t !== "move"),
@@ -869,7 +869,7 @@ function FloorPlan({ state, viewer, pickSpots, pickRooms, target, onSpot, onRoom
     <div className="flex h-full flex-col gap-1.5 overflow-y-auto p-2">
       {floors.map((f) => (
         <div key={f.label} className="flex gap-1.5">
-          <span className="w-8 shrink-0 pt-1 text-[11px] text-white/40">{f.label}</span>
+          <span className="w-8 shrink-0 pt-1 text-[11px] text-white/55">{f.label}</span>
           <div className="grid flex-1 grid-cols-2 gap-1.5 sm:grid-cols-5">
             {f.rooms.map((r) => (
               <div
@@ -891,7 +891,7 @@ function FloorPlan({ state, viewer, pickSpots, pickRooms, target, onSpot, onRoom
                         e.stopPropagation();
                         onSpot(s.id);
                       }}
-                      className={`rounded px-1 ${target?.spot === s.id ? "bg-cyan-400 text-slate-900" : ps.has(s.id) ? "bg-amber-400/20 text-amber-100" : "text-white/40"}`}
+                      className={`rounded px-1 ${target?.spot === s.id ? "bg-cyan-400 text-slate-900" : ps.has(s.id) ? "bg-amber-400/20 text-amber-100" : "text-white/55"}`}
                     >
                       {s.icon}
                     </span>

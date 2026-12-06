@@ -207,7 +207,7 @@ export function AutoPassSettingsPanel({
             ✕
           </button>
         </div>
-        <p className="mb-2 break-keep text-white/40 light:text-slate-500">체크한 조건 중 하나라도 맞으면 자동으로 패스해요. 여러 개를 동시에 켤 수 있어요.</p>
+        <p className="mb-2 break-keep text-white/55 light:text-slate-500">체크한 조건 중 하나라도 맞으면 자동으로 패스해요. 여러 개를 동시에 켤 수 있어요.</p>
         <label className="mb-1.5 flex items-start gap-2">
           <input
             type="checkbox"

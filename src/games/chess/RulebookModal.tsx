@@ -41,7 +41,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
                 </div>
                 <div>
                   <p className="font-medium text-white light:text-slate-900">
-                    {p.name} <span className="text-xs text-white/40 light:text-slate-400">가치 {p.value}</span>
+                    {p.name} <span className="text-xs text-white/55 light:text-slate-400">가치 {p.value}</span>
                   </p>
                   <p className="text-xs text-white/60 light:text-slate-600">{p.move}</p>
                 </div>

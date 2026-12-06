@@ -136,7 +136,7 @@ function RewardTrack({ state, scoreShown, bestScore, compact = false }: { state:
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="shrink-0 whitespace-nowrap font-semibold text-white/60 light:text-slate-500">레벨 · 보상</span>
         {state.practice ? (
-          <span className="text-white/40 light:text-slate-400">연습 모드 — 점수 없음</span>
+          <span className="text-white/55 light:text-slate-400">연습 모드 — 점수 없음</span>
         ) : (
           <span className="flex flex-wrap items-center justify-end gap-1">
             <span
@@ -170,7 +170,7 @@ function RewardTrack({ state, scoreShown, bestScore, compact = false }: { state:
                       ? "bg-emerald-500/25 text-emerald-200 light:text-emerald-700"
                       : r
                         ? "border border-amber-300/50 text-white/80 light:text-slate-700"
-                        : "border border-white/10 text-white/40 light:border-slate-200 light:text-slate-400"
+                        : "border border-white/10 text-white/55 light:border-slate-200 light:text-slate-400"
                 }`}
               >
                 {done ? "✓" : lv}
@@ -236,7 +236,7 @@ function MistakeExplainer({
           <span className="text-[10px] font-semibold text-white/50 light:text-slate-500">그 전 더미 맨 위</span>
           <span className="text-2xl font-black tabular-nums text-white/70 light:text-slate-500">{prevTop > 0 ? prevTop : "—"}</span>
         </div>
-        <span className="self-center text-lg text-white/40 light:text-slate-400">→</span>
+        <span className="self-center text-lg text-white/55 light:text-slate-400">→</span>
         <div className="flex flex-[1.4] flex-col items-center gap-1 rounded-xl border-2 border-white/70 bg-white/10 p-2 light:border-slate-400 light:bg-white">
           <span className="text-[10px] font-semibold text-white/70 light:text-slate-600">방금 낸 카드</span>
           <span className="text-3xl font-black tabular-nums text-white light:text-slate-900">{trigger.card}</span>
@@ -264,8 +264,8 @@ function MistakeExplainer({
 
       <div className="relative mt-3 h-6 w-full" aria-hidden>
         <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/15 light:bg-slate-200" />
-        <span className="absolute -bottom-3 left-0 text-[9px] text-white/40 light:text-slate-400">1</span>
-        <span className="absolute -bottom-3 right-0 text-[9px] text-white/40 light:text-slate-400">100</span>
+        <span className="absolute -bottom-3 left-0 text-[9px] text-white/55 light:text-slate-400">1</span>
+        <span className="absolute -bottom-3 right-0 text-[9px] text-white/55 light:text-slate-400">100</span>
         {prevTop > 0 && <span className="absolute top-1/2 h-3 w-1 -translate-x-1/2 -translate-y-1/2 rounded bg-white/50" style={{ left: pos(prevTop) }} />}
         {revealed.map((r) => (
           <span key={r.card} className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-rose-200 bg-rose-500" style={{ left: pos(r.card) }} />
@@ -726,7 +726,7 @@ export default function TelepathyBoard({ state, mySeat, names, botSeats, hostOff
         >
           {state.readies[mySeat] ? "다른 사람 기다리는 중…" : `다음 레벨 준비 (${state.level + 1}레벨 · ${state.level + 1}장)`}
         </button>
-        {breakLeft !== null && <p className="text-[11px] text-white/40 light:text-slate-400">{breakLeft}초 뒤 자동으로 시작</p>}
+        {breakLeft !== null && <p className="text-[11px] text-white/55 light:text-slate-400">{breakLeft}초 뒤 자동으로 시작</p>}
       </div>
     )}
     </>
@@ -752,7 +752,7 @@ export default function TelepathyBoard({ state, mySeat, names, botSeats, hostOff
             {vote.yes.map((v, seat) => (
               <span key={seat} className="flex items-center justify-between gap-2 text-white/70 light:text-slate-600">
                 <span className="truncate">{names[seat]}</span>
-                <span className={v === true ? "shrink-0 text-emerald-300 light:text-emerald-600" : "shrink-0 text-white/40 light:text-slate-400"}>{v === true ? "✅ 찬성" : "⏳ 고민 중"}</span>
+                <span className={v === true ? "shrink-0 text-emerald-300 light:text-emerald-600" : "shrink-0 text-white/55 light:text-slate-400"}>{v === true ? "✅ 찬성" : "⏳ 고민 중"}</span>
               </span>
             ))}
           </div>
@@ -848,11 +848,11 @@ export default function TelepathyBoard({ state, mySeat, names, botSeats, hostOff
       <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${autoSafe ? "bg-emerald-500" : "bg-white/20 light:bg-slate-300"}`}>
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${autoSafe ? "left-[22px]" : "left-0.5"}`} />
       </span>
-      <span className={`w-7 shrink-0 text-right text-[11px] font-black ${autoSafe ? "text-emerald-300 light:text-emerald-700" : "text-white/40 light:text-slate-400"}`}>{autoSafe ? "ON" : "OFF"}</span>
+      <span className={`w-7 shrink-0 text-right text-[11px] font-black ${autoSafe ? "text-emerald-300 light:text-emerald-700" : "text-white/55 light:text-slate-400"}`}>{autoSafe ? "ON" : "OFF"}</span>
     </button>
   );
   const holdHint = (
-    <p className="text-[11px] text-white/40 light:text-slate-400">
+    <p className="text-[11px] text-white/55 light:text-slate-400">
       0.6초 누르면 나가요 · 누르는 동안 다른 사람에게 ✋가 보여요 · 스페이스바도 돼요
       {cancels.count > 0 && ` · 취소 ${Math.min(cancels.count, FREE_CANCELS)}/${FREE_CANCELS}`}
     </p>
@@ -951,7 +951,7 @@ export default function TelepathyBoard({ state, mySeat, names, botSeats, hostOff
           <span className="text-xs text-indigo-200/70 light:text-indigo-500">레벨</span>
           <span className="text-xl font-black text-white light:text-slate-900">
             {state.level}
-            <span className="text-sm font-semibold text-white/40 light:text-slate-400"> / {state.maxLevel}</span>
+            <span className="text-sm font-semibold text-white/55 light:text-slate-400"> / {state.maxLevel}</span>
           </span>
           {state.practice && <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200 light:text-emerald-700">연습</span>}
         </div>
@@ -1175,7 +1175,7 @@ export default function TelepathyBoard({ state, mySeat, names, botSeats, hostOff
               <div className="flex shrink-0 flex-col items-center leading-none" aria-label={`남은 카드 ${hand.length}장`}>
                 <span className="relative flex h-9 w-7 items-center justify-center rounded-md border border-indigo-200/50 bg-gradient-to-br from-indigo-500 to-violet-700 shadow-md">
                   {hand.length > 1 && <span className="absolute -right-1 -top-1 -z-10 h-9 w-7 rounded-md border border-indigo-200/30 bg-violet-800" />}
-                  <span className={`text-lg font-black tabular-nums ${hand.length === 0 ? "text-white/40" : "text-white"}`}>{hand.length}</span>
+                  <span className={`text-lg font-black tabular-nums ${hand.length === 0 ? "text-white/55" : "text-white"}`}>{hand.length}</span>
                 </span>
                 <span className="mt-0.5 text-[9px] text-white/50 light:text-slate-500">남음</span>
               </div>

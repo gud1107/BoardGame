@@ -73,7 +73,7 @@ export default function ActionPanel({
 
   if (!isMyTurn) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-white/[0.02] light:border-slate-200 light:bg-slate-50 p-4 text-center text-sm text-white/40 light:text-slate-500">
+      <div className="rounded-2xl border border-white/10 bg-white/[0.02] light:border-slate-200 light:bg-slate-50 p-4 text-center text-sm text-white/55 light:text-slate-500">
         {auction.passed.includes(viewerSeat) ? "이번 경매에서 포기했습니다 — 다음 매물을 기다려주세요." : "다른 플레이어의 차례입니다..."}
       </div>
     );
@@ -116,7 +116,7 @@ export default function ActionPanel({
               {staged[denom] > 0 && <span className="text-amber-300 light:text-amber-700"> (+{staged[denom]})</span>}
             </span>
             {staged[denom] > 0 && (
-              <button type="button" onClick={() => removeCoin(denom)} className="text-[10px] text-white/40 underline hover:text-white/70 light:text-slate-400 light:hover:text-slate-600">
+              <button type="button" onClick={() => removeCoin(denom)} className="text-[10px] text-white/55 underline hover:text-white/70 light:text-slate-400 light:hover:text-slate-600">
                 되돌리기
               </button>
             )}

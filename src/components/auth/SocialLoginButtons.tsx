@@ -119,7 +119,7 @@ export default function SocialLoginButtons({ next }: { next?: string | null }) {
           {pending === p.id ? "이동 중…" : p.label}
         </button>
       ))}
-      <div className="my-2 flex items-center gap-3 text-xs text-white/40 light:text-slate-400">
+      <div className="my-2 flex items-center gap-3 text-xs text-white/55 light:text-slate-400">
         <span className="h-px flex-1 bg-white/10 light:bg-slate-200" />
         또는 이메일로
         <span className="h-px flex-1 bg-white/10 light:bg-slate-200" />

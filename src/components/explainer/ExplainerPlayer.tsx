@@ -789,7 +789,7 @@ export default function ExplainerPlayer({ script, onFinish, finishLabel = "방 �
                           </span>
                         </button>
                       ))}
-                      <div className="px-4 pt-1 pb-1 text-[10px] leading-snug text-white/40">
+                      <div className="px-4 pt-1 pb-1 text-[10px] leading-snug text-white/55">
                         영상 파일이 아니라 화면에서 직접 그려서, 어떤 크기에서도 글자가 선명해요.
                       </div>
                     </>
@@ -830,7 +830,7 @@ export default function ExplainerPlayer({ script, onFinish, finishLabel = "방 �
             </button>
           </li>
         ))}
-        <li className="hidden px-2 pt-2 text-[11px] leading-relaxed break-keep text-white/40 md:list-item light:text-slate-400">
+        <li className="hidden px-2 pt-2 text-[11px] leading-relaxed break-keep text-white/55 md:list-item light:text-slate-400">
           단축키: Space 재생 · ←/→ 5초 · J/L 10초 · Shift+&gt;/&lt; 배속 · 0~9 구간 이동 · F 전체화면 · C 자막 · M 내레이션 · 화면 길게 누르기 2배속
         </li>
       </ol>

@@ -54,7 +54,7 @@ export function CardBack({ size = "md", className = "", owner }: { size?: keyof 
     <div
       className={`flex ${DIMS[size]} shrink-0 items-center justify-center rounded-lg border border-white/15 bg-[repeating-linear-gradient(135deg,#1a0d2e_0px,#1a0d2e_6px,#120822_6px,#120822_12px)] light:border-slate-300 light:shadow-sm ${className}`}
     >
-      <span className="text-white/30">🂠</span>
+      <span className="text-white/50">🂠</span>
     </div>
   );
 }

@@ -197,7 +197,7 @@ export default function HeroPreview({ hero }: { hero: HeroId }) {
       <style>{`@keyframes tb-hp-pop{0%{transform:scale(.6)}60%{transform:scale(1.35)}100%{transform:scale(1)}}.tb-hp-pop{animation:tb-hp-pop .35s ease-out}`}</style>
       <span className="self-start rounded-full bg-amber-500/20 px-2 py-0.5 font-bold text-amber-200">⏱ {d.when}</span>
       <div className="flex flex-col items-center gap-1 rounded-xl bg-black/40 px-2 py-3">
-        <span className={`text-[10px] font-black tracking-widest ${after ? "text-yellow-300" : "text-white/40"}`}>{after ? "능력 적용" : "능력 없을 때"}</span>
+        <span className={`text-[10px] font-black tracking-widest ${after ? "text-yellow-300" : "text-white/55"}`}>{after ? "능력 적용" : "능력 없을 때"}</span>
         <div key={after ? "a" : "b"} className="tb-pop flex min-h-14 items-center justify-center">
           {after ? d.after : d.before}
         </div>

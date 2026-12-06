@@ -120,7 +120,7 @@ function MyDiceStatsPanel({ state, myDice }: { state: PerudoState; myDice: numbe
             className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${
               count > 0
                 ? "border-amber-300/40 bg-amber-400/10 text-amber-100 light:border-amber-400 light:bg-amber-50 light:text-amber-700"
-                : "border-white/10 text-white/30 light:border-slate-200 light:text-slate-400"
+                : "border-white/10 text-white/50 light:border-slate-200 light:text-slate-400"
             }`}
           >
             {face === 1 ? <PerudoFaceIcon className="h-3 w-3" /> : <span className="font-bold">{face}</span>}
@@ -1229,7 +1229,7 @@ export default function PerudoBoard({
                 </span>
                 <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-1">
                   {eliminated ? (
-                    <span className="text-[11px] text-white/30 light:text-slate-400">탈락</span>
+                    <span className="text-[11px] text-white/50 light:text-slate-400">탈락</span>
                   ) : (
                     Array.from({ length: player.diceCount }, (_, i) => (
                       <DieBack key={i} colorway={seatColorway} />
@@ -1273,7 +1273,7 @@ function RevealPanel({
             </span>
             <div className="flex flex-wrap gap-1">
               {dice.length === 0 ? (
-                <span className="text-[11px] text-white/25 light:text-slate-400">주사위 없음</span>
+                <span className="text-[11px] text-white/40 light:text-slate-400">주사위 없음</span>
               ) : (
                 dice.map((d, i) => {
                   const matches = d === res.bid.face;

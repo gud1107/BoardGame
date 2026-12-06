@@ -65,7 +65,7 @@ export function ResourceChip({ resource, count, size = "h-4 w-4" }: { resource: 
 
 export function BundleRow({ bundle, size = "h-4 w-4" }: { bundle: ResourceBundle; size?: string }) {
   const entries = RESOURCE_ORDER.filter((r) => (bundle[r] ?? 0) > 0);
-  if (entries.length === 0) return <span className="text-[11px] text-white/30 light:text-slate-400">없음</span>;
+  if (entries.length === 0) return <span className="text-[11px] text-white/50 light:text-slate-400">없음</span>;
   return (
     <div className="flex flex-wrap items-center gap-1">
       {entries.map((r) => (
@@ -282,10 +282,10 @@ export function DeckStack({ label, count, accent }: { label: string; count: numb
   if (count === 0) {
     return (
       <div className="flex flex-col items-center gap-1">
-        <div className="flex h-[58px] w-11 items-center justify-center rounded-md border border-dashed border-white/15 text-[8px] text-white/30 sm:h-[64px] sm:w-12 light:border-slate-300 light:text-slate-400">
+        <div className="flex h-[58px] w-11 items-center justify-center rounded-md border border-dashed border-white/15 text-[8px] text-white/50 sm:h-[64px] sm:w-12 light:border-slate-300 light:text-slate-400">
           소진
         </div>
-        <span className="text-[9px] font-semibold text-white/40 light:text-slate-500">{label}</span>
+        <span className="text-[9px] font-semibold text-white/55 light:text-slate-500">{label}</span>
       </div>
     );
   }

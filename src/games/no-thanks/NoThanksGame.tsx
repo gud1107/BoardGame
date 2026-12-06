@@ -1215,7 +1215,7 @@ export default function NoThanksGame({ onComplete }: PlayableGameProps) {
                 onFill={fillEmptySeatsWithBots}
               />
             )}
-            <p className="text-xs text-white/40 light:text-slate-500">
+            <p className="text-xs text-white/55 light:text-slate-500">
               {knownChipVisibility === "public" ? "👁️ 공개 모드 (모두의 칩이 보임)" : "🔒 비밀 모드 (내 칩만 나에게 보임)"}
             </p>
             <div className="mt-2 flex flex-col gap-1.5">
@@ -1228,7 +1228,7 @@ export default function NoThanksGame({ onComplete }: PlayableGameProps) {
                     <span className="flex items-center gap-1.5">
                       {occ && <Avatar size={20} />}
                       {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && seat !== mySeat && !occ && (
                       isBot ? (
@@ -1241,7 +1241,7 @@ export default function NoThanksGame({ onComplete }: PlayableGameProps) {
                 );
               })}
             </div>
-            <p className="text-xs text-white/40 light:text-slate-500">
+            <p className="text-xs text-white/55 light:text-slate-500">
               {knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다. AI 봇으로도 채울 수 있어요.
             </p>
             {isHost && occupants.length + botSeats.length >= MIN_PLAYERS && occupants.length + botSeats.length < knownTargetPlayerCount && (

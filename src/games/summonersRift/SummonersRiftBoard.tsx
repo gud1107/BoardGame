@@ -245,14 +245,14 @@ function HpBanner({
         ) : (
           <div key={flashKey} className="flex items-center gap-2 text-3xl font-black text-white light:text-slate-900" style={{ animation: `rift-hp-damage-flash ${HIT_FLASH_MS}ms ease-out` }}>
             <span>{flash.hpBefore}</span>
-            <span className="text-xl text-white/40 light:text-slate-400">➔</span>
+            <span className="text-xl text-white/55 light:text-slate-400">➔</span>
             <span className="text-rose-300 light:text-rose-600">{flash.entry.hpAfter}</span>
             <span className="text-base font-semibold text-rose-300/80 light:text-rose-600">(-{flash.entry.damageTaken})</span>
           </div>
         )
       ) : (
         <span className="text-3xl font-black text-white light:text-slate-900">
-          {state.currentHp} <span className="text-lg font-semibold text-white/40 light:text-slate-400">/ {state.totalHp}</span>
+          {state.currentHp} <span className="text-lg font-semibold text-white/55 light:text-slate-400">/ {state.totalHp}</span>
         </span>
       )}
 
@@ -350,7 +350,7 @@ function MonsterHistoryPanel({ state, entries }: { state: SummonersRiftState; en
         📜 등장 몬스터 기록
       </h3>
       {entries.length === 0 ? (
-        <p className="px-1 py-4 text-center text-[10px] leading-relaxed text-white/35 light:text-slate-400">
+        <p className="px-1 py-4 text-center text-[10px] leading-relaxed text-white/50 light:text-slate-400">
           {state.phase === "declaringSpatula" ? "황금 뒤집개 지정 후 몬스터가 공개되면 여기 기록됩니다." : "아직 공개된 몬스터가 없습니다."}
         </p>
       ) : (
@@ -360,7 +360,7 @@ function MonsterHistoryPanel({ state, entries }: { state: SummonersRiftState; en
               key={entry.monster.id}
               className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 p-1.5 light:border-slate-200 light:bg-slate-50"
             >
-              <span className="w-4 shrink-0 text-center text-[9px] font-bold text-white/30 light:text-slate-400">{i + 1}</span>
+              <span className="w-4 shrink-0 text-center text-[9px] font-bold text-white/50 light:text-slate-400">{i + 1}</span>
               <MonsterFace threat={entry.monster.threat} size="sm" />
               <div className="flex flex-1 flex-col items-start gap-1">
                 {combatBadge(entry)}
@@ -875,7 +875,7 @@ export default function SummonersRiftBoard({ state, viewerSeat, names, connected
               <h3 className="text-[11px] font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">🗡️ 협곡 더미</h3>
               {state.riftPile.length === 0 && state.phase === "bidding" ? (
                 <div className="flex h-16 w-12 items-center justify-center">
-                  <p className="text-center text-[9px] leading-tight text-white/30 light:text-slate-400">아직 없음</p>
+                  <p className="text-center text-[9px] leading-tight text-white/50 light:text-slate-400">아직 없음</p>
                 </div>
               ) : (
                 <CardPileStack count={state.riftPile.length} />
@@ -1093,7 +1093,7 @@ function TurnPanel({
               🗡️ 협곡에 집어넣기
             </button>
           </div>
-          <p className="text-[10px] text-white/40 light:text-slate-500">또는 아래 아이템 중 하나를 눌러 해제하고 이 카드를 숨기세요:</p>
+          <p className="text-[10px] text-white/55 light:text-slate-500">또는 아래 아이템 중 하나를 눌러 해제하고 이 카드를 숨기세요:</p>
           <div className="flex flex-wrap justify-center gap-2">
             {ITEM_CATALOG.filter((i) => state.equippedItemIds.includes(i.id)).map((item) => (
               <button key={item.id} onClick={() => onAction({ type: "removeItem", seat: viewerSeat, itemId: item.id as ItemId })}>
@@ -1184,7 +1184,7 @@ function TurnPanel({
         🛡️ 당신이 협곡 최종 도전자입니다! 남은 몬스터 {state.riftPile.length}마리
       </p>
       {state.spatulaDeclaredThreat !== null && (
-        <p className="text-[10px] text-white/40 light:text-slate-500">🥄 지정한 몬스터: 위협도 {state.spatulaDeclaredThreat}</p>
+        <p className="text-[10px] text-white/55 light:text-slate-500">🥄 지정한 몬스터: 위협도 {state.spatulaDeclaredThreat}</p>
       )}
       {/*
         듀얼 오픈 컨트롤러 바 — "🃏 1장씩 오픈"은 기존 "다음 몬스터 공개"와

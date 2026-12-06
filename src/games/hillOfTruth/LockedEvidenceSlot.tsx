@@ -17,10 +17,10 @@ export default function LockedEvidenceSlot({ item, unlocked }: { item: LockedEvi
   if (!unlocked) {
     return (
       <li className="rounded-xl border border-dashed border-fuchsia-400/25 bg-fuchsia-500/[0.03] p-3 light:border-fuchsia-300 light:bg-fuchsia-50">
-        <p className="flex items-center gap-1.5 break-keep text-sm font-bold text-white/40 light:text-slate-400">
+        <p className="flex items-center gap-1.5 break-keep text-sm font-bold text-white/55 light:text-slate-400">
           🔒 {item.name}
         </p>
-        <p className="mt-1 break-keep text-xs leading-relaxed text-white/35 light:text-slate-400">{item.unlockHint}</p>
+        <p className="mt-1 break-keep text-xs leading-relaxed text-white/50 light:text-slate-400">{item.unlockHint}</p>
       </li>
     );
   }

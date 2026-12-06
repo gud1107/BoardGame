@@ -21,7 +21,7 @@ export function StatCard({ label, value, sub }: { label: string; value: string; 
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 light:border-slate-200 light:bg-white">
       <p className="text-xs text-white/50 light:text-slate-500">{label}</p>
       <p className="mt-1.5 text-2xl font-bold text-white tabular-nums light:text-slate-900">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-white/40 light:text-slate-400">{sub}</p>}
+      {sub && <p className="mt-0.5 text-xs text-white/55 light:text-slate-400">{sub}</p>}
     </div>
   );
 }
@@ -30,7 +30,7 @@ export function Panel({ title, note, children }: { title: string; note?: string;
   return (
     <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5 light:border-slate-200 light:bg-white">
       <h3 className="text-sm font-semibold text-white/85 light:text-slate-800">{title}</h3>
-      {note && <p className="mt-0.5 text-xs text-white/40 light:text-slate-500">{note}</p>}
+      {note && <p className="mt-0.5 text-xs text-white/55 light:text-slate-500">{note}</p>}
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -42,9 +42,9 @@ export function ErrorNote({ message }: { message: string | null }) {
 }
 
 export function Loading() {
-  return <p className="py-8 text-center text-sm text-white/40">불러오는 중…</p>;
+  return <p className="py-8 text-center text-sm text-white/55">불러오는 중…</p>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-8 text-center text-sm text-white/40 light:text-slate-400">{children}</p>;
+  return <p className="py-8 text-center text-sm text-white/55 light:text-slate-400">{children}</p>;
 }

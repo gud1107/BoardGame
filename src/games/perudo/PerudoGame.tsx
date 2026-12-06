@@ -1311,7 +1311,7 @@ export default function PerudoGame({ onComplete }: PlayableGameProps) {
                       )}
                       <span className="[overflow-wrap:normal] break-keep">
                         {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                        {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                        {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                       </span>
                     </span>
                     {isHost && seat !== mySeat && !occ && (
@@ -1360,7 +1360,7 @@ export default function PerudoGame({ onComplete }: PlayableGameProps) {
                 </div>
               </div>
             )}
-            <p className="text-xs text-white/40 break-keep light:text-slate-500">
+            <p className="text-xs text-white/55 break-keep light:text-slate-500">
               {knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다. AI 봇으로도 채울 수 있어요.
             </p>
             {isHost && occupants.length + botSeats.length >= MIN_PLAYERS && occupants.length + botSeats.length < knownTargetPlayerCount && (

@@ -958,7 +958,7 @@ export default function DoodleCanvas({ ref, disabled = false, blind = false, bas
                   도형 속 채우기
                 </label>
               )}
-              {SHAPE_OF[tool] && tool !== "line" && <span className="text-white/40 light:text-slate-400">Shift = 정사각형·정원</span>}
+              {SHAPE_OF[tool] && tool !== "line" && <span className="text-white/55 light:text-slate-400">Shift = 정사각형·정원</span>}
             </div>
           )}
 
@@ -1087,7 +1087,7 @@ export default function DoodleCanvas({ ref, disabled = false, blind = false, bas
             </div>
             {outOfInk && <span className="font-semibold text-rose-300 light:text-rose-600">잉크가 다 떨어졌어요 — 되돌리기로 공간을 만들 수 있어요</span>}
           </div>
-          <p className="text-[10px] text-white/35 light:text-slate-400">
+          <p className="text-[10px] text-white/50 light:text-slate-400">
             📱 두 손가락으로 확대·이동 · 🖱️ Ctrl+휠로 확대
             {clipboard.length > 0 && !blind && ` · 📋 복사해 둔 그림 ${clipboard.length}개 — 👆 선택 도구에서 붙여넣기`}
           </p>

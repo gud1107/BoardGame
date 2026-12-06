@@ -74,7 +74,7 @@ import { getMalDalliJaBgm } from "./malDalliJaBgm";
 // three.js only loads when the 3D board is actually shown (🖼️ 2D otherwise / without WebGL).
 const MalDalliJaBoard3D = dynamic(() => import("./three/Board3D"), {
   ssr: false,
-  loading: () => <div className="flex h-full items-center justify-center text-xs text-white/40">3D 경기장 준비 중…</div>,
+  loading: () => <div className="flex h-full items-center justify-center text-xs text-white/55">3D 경기장 준비 중…</div>,
 });
 
 export interface MalDalliJaBoardProps {
@@ -456,7 +456,7 @@ export default function MalDalliJaBoard({
           <span className="text-2xl">🐎</span>
           <div>
             <p className="break-keep text-sm font-bold text-white light:text-slate-900">말달리자</p>
-            <p className="break-keep text-[11px] text-white/40 light:text-slate-500">단판 승부 · 데스게임 하우스 룰</p>
+            <p className="break-keep text-[11px] text-white/55 light:text-slate-500">단판 승부 · 데스게임 하우스 룰</p>
           </div>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -466,7 +466,7 @@ export default function MalDalliJaBoard({
               className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                 state.phase === "playing" && state.activeSeat === seat
                   ? `${SEAT_THEME[seat].ring} bg-white/10 ${SEAT_THEME[seat].text}`
-                  : "border-white/10 light:border-slate-200 text-white/40 light:text-slate-500"
+                  : "border-white/10 light:border-slate-200 text-white/55 light:text-slate-500"
               }`}
             >
               <Avatar size={18} />
@@ -479,7 +479,7 @@ export default function MalDalliJaBoard({
                 {SEAT_THEME[seat].name}
               </span>
               <span className="break-keep">{names[seat]}</span>
-              {seat === viewerSeat && <span className="break-keep text-white/30 light:text-slate-400">(나)</span>}
+              {seat === viewerSeat && <span className="break-keep text-white/50 light:text-slate-400">(나)</span>}
               {state.phase === "playing" && state.activeSeat === seat && (
                 <span className="ml-1 h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
               )}
@@ -570,7 +570,7 @@ export default function MalDalliJaBoard({
       </div>
       )}
 
-      <p className="break-keep text-center text-xs text-white/40 light:text-slate-500">
+      <p className="break-keep text-center text-xs text-white/55 light:text-slate-500">
         {isMyTurn
           ? selectedHorseIndex === null
             ? "내 차례입니다 — 이동 가능한 말을 선택하세요 (🔵 = 오아시스, 도착하면 즉시 승리 · 초록 오아시스 구역으로는 나이트 이동 착지 불가)"

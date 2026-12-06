@@ -62,7 +62,7 @@ export function CardPreviewModal({
       </p>
 
       {target.kind === "merchant" && (
-        <p className="mb-3 text-center text-[11px] text-white/40 light:text-slate-500">{target.index === 0 ? "가장 왼쪽 카드 — 무료로 가져올 수 있습니다." : `가져오려면 앞의 ${target.index}장 위에 자원을 1개씩 올려야 합니다.`}</p>
+        <p className="mb-3 text-center text-[11px] text-white/55 light:text-slate-500">{target.index === 0 ? "가장 왼쪽 카드 — 무료로 가져올 수 있습니다." : `가져오려면 앞의 ${target.index}장 위에 자원을 1개씩 올려야 합니다.`}</p>
       )}
 
       {!isMyTurn && <p className="mb-3 text-center text-[11px] text-amber-300/80 light:text-amber-700">내 차례가 아니라 지금은 가져올 수 없어요 — 카드만 미리 볼 수 있습니다.</p>}

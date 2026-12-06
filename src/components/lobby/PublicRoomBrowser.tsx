@@ -126,7 +126,7 @@ export default function PublicRoomBrowser({
           ))}
         </ul>
       ) : (
-        <p className="py-1 text-xs text-white/40 light:text-slate-500">
+        <p className="py-1 text-xs text-white/55 light:text-slate-500">
           {gameId ? "아직 열린 공개방이 없어요. 공개방으로 만들면 여기에 바로 보여요." : "지금 열린 공개방이 없어요. 게임을 골라 공개방을 만들어 보세요."}
         </p>
       )}
@@ -156,12 +156,12 @@ function RoomCard({ room, showGame }: { room: ActiveRoomRecord; showGame: boolea
       <span className="truncate text-sm font-bold text-white light:text-slate-900" title={room.title ?? undefined}>
         {room.title ?? (room.hostName ? `${room.hostName}님의 방` : "공개방")}
       </span>
-      {room.title && room.hostName && <span className="-mt-1 truncate text-[11px] text-white/40 light:text-slate-500">방장 {room.hostName}</span>}
+      {room.title && room.hostName && <span className="-mt-1 truncate text-[11px] text-white/55 light:text-slate-500">방장 {room.hostName}</span>}
       <span className="flex items-center justify-between text-[11px]">
         <span className="text-white/50 light:text-slate-500">
           인원 <strong className={full ? "text-rose-400" : "text-emerald-400 light:text-emerald-600"}>{room.playerCount}</strong>/{room.maxPlayers}
           {/* Bots hold seats too — without this "1/4" read as three open seats. */}
-          {!!room.botCount && <span className="ml-1 text-white/40 light:text-slate-400">· 🤖{room.botCount}</span>}
+          {!!room.botCount && <span className="ml-1 text-white/55 light:text-slate-400">· 🤖{room.botCount}</span>}
         </span>
         <span className={`rounded-md px-2 py-0.5 font-bold ${full ? "bg-white/10 text-white/60 light:bg-slate-200 light:text-slate-500" : "bg-emerald-500 text-neutral-950"}`}>
           {full ? "만원" : "즉시입장 ➔"}

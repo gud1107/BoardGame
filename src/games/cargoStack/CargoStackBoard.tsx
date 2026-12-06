@@ -86,7 +86,7 @@ export function SeatChip({ seat, size = 18 }: { seat: Seat; size?: number }) {
 /** A dock crate drawn as its cells. */
 function CrateCard({ crate, selected, disabled, onClick, label, small }: { crate: Crate | null; selected: boolean; disabled: boolean; onClick?: () => void; label: string; small?: boolean }) {
   if (!crate) {
-    return <div className={`flex min-h-[74px] flex-1 items-center justify-center rounded-xl border border-dashed border-white/15 text-xs text-white/30 light:border-slate-300 light:text-slate-400 ${small ? "max-w-[92px]" : ""}`}>빈 자리</div>;
+    return <div className={`flex min-h-[74px] flex-1 items-center justify-center rounded-xl border border-dashed border-white/15 text-xs text-white/50 light:border-slate-300 light:text-slate-400 ${small ? "max-w-[92px]" : ""}`}>빈 자리</div>;
   }
   const kindCls = crate.kind === "steel" ? "bg-[repeating-linear-gradient(45deg,#64748b_0_6px,#475569_6px_12px)]" : crate.kind === "gold" ? "bg-gradient-to-b from-amber-300 to-amber-500" : crate.kind === "fragile" ? "border-2 border-dashed border-white bg-sky-200/40" : "bg-slate-400";
   return (
@@ -463,7 +463,7 @@ export default function CargoStackBoard({ state, viewerSeat, names, connectedSea
           <ol className="mt-2 flex max-h-56 flex-col gap-1 overflow-y-auto text-[11px] text-white/70 light:text-slate-600">
             {[...state.log].reverse().map((e) => (
               <li key={e.turn} className="break-keep">
-                <span className="text-white/35 light:text-slate-400">항해{e.voyage + 1}</span> {eventText(e, (s) => (s === viewerSeat ? "나" : name(s)))}
+                <span className="text-white/50 light:text-slate-400">항해{e.voyage + 1}</span> {eventText(e, (s) => (s === viewerSeat ? "나" : name(s)))}
               </li>
             ))}
           </ol>

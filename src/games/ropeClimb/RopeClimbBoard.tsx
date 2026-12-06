@@ -543,7 +543,7 @@ export default function RopeClimbBoard({ snap, buf, fresh, mySeat, names, onInpu
           📍 <b className="text-white light:text-slate-900">{Math.min(H, snap.alt)}</b>/{H}m
         </span>
         <span aria-label={`남은 헬멧 ${snap.lives}개`}>
-          {"⛑".repeat(snap.lives) || "⛑✕"} <span className="text-white/40 light:text-slate-400">추락 {snap.falls}</span>
+          {"⛑".repeat(snap.lives) || "⛑✕"} <span className="text-white/55 light:text-slate-400">추락 {snap.falls}</span>
         </span>
         <span>
           ⭐ {snap.stars.filter(Boolean).length}/{snap.stars.length}
@@ -603,7 +603,7 @@ export default function RopeClimbBoard({ snap, buf, fresh, mySeat, names, onInpu
           return (
             <div key={p.seat} className="flex items-center gap-1">
               {i > 0 && (
-                <span className={`text-[10px] font-bold ${snap.taut[i - 1] ? "text-orange-400" : "text-white/30 light:text-slate-300"}`} title={snap.taut[i - 1] ? "줄이 팽팽함" : "줄이 느슨함"} aria-label={snap.taut[i - 1] ? "줄 팽팽" : "줄 느슨"}>
+                <span className={`text-[10px] font-bold ${snap.taut[i - 1] ? "text-orange-400" : "text-white/50 light:text-slate-300"}`} title={snap.taut[i - 1] ? "줄이 팽팽함" : "줄이 느슨함"} aria-label={snap.taut[i - 1] ? "줄 팽팽" : "줄 느슨"}>
                   {snap.taut[i - 1] ? "━🪢━" : "╌╌"}
                 </span>
               )}
@@ -616,7 +616,7 @@ export default function RopeClimbBoard({ snap, buf, fresh, mySeat, names, onInpu
                     {SEAT_SYMBOLS[p.seat % 4]}
                   </span>
                   <span className="max-w-[5rem] truncate font-semibold text-white light:text-slate-900">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
-                  {p.bot && <span className="text-[10px] text-white/40 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
+                  {p.bot && <span className="text-[10px] text-white/55 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
                   <span className="ml-auto" aria-label={st.label}>
                     {st.icon}
                   </span>

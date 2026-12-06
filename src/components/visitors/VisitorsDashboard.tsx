@@ -79,7 +79,7 @@ function StatCard({ label, value, sub }: { label: string; value: string; sub?: s
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 light:border-slate-200 light:bg-white">
       <p className="text-xs text-white/50 light:text-slate-500">{label}</p>
       <p className="mt-1.5 text-2xl font-bold text-white tabular-nums light:text-slate-900">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-white/40 light:text-slate-400">{sub}</p>}
+      {sub && <p className="mt-0.5 text-xs text-white/55 light:text-slate-400">{sub}</p>}
     </div>
   );
 }
@@ -88,14 +88,14 @@ function VisitorName({ row }: { row: VisitorRow }) {
   return (
     <div className="min-w-0">
       <p className="truncate font-semibold text-white light:text-slate-900">
-        {row.nickname ?? <span className="font-normal text-white/40 light:text-slate-400">익명</span>}
+        {row.nickname ?? <span className="font-normal text-white/55 light:text-slate-400">익명</span>}
         {isReturning(row) && (
           <span className="ml-1.5 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 light:bg-emerald-100 light:text-emerald-700">
             재방문
           </span>
         )}
       </p>
-      <p className="font-mono text-[10px] text-white/30 light:text-slate-400">{row.device_id.slice(0, 8)}</p>
+      <p className="font-mono text-[10px] text-white/50 light:text-slate-400">{row.device_id.slice(0, 8)}</p>
     </div>
   );
 }
@@ -106,7 +106,7 @@ function deviceLabel(row: VisitorRow): string {
 
 function GamesList({ row }: { row: VisitorRow }) {
   const top = topGames(row.games);
-  if (top.length === 0) return <span className="text-white/30 light:text-slate-400">—</span>;
+  if (top.length === 0) return <span className="text-white/50 light:text-slate-400">—</span>;
   return (
     <span className="text-white/70 light:text-slate-600">
       {top.map(([id, n]) => `${gameName(id)} ${n}`).join(", ")}
@@ -225,7 +225,7 @@ export default function VisitorsDashboard() {
           </button>
           {error && <p className="text-sm text-rose-400">{error}</p>}
         </form>
-        <Link href="/" className="mt-8 text-center text-xs text-white/40 hover:text-white/70 light:text-slate-400">
+        <Link href="/" className="mt-8 text-center text-xs text-white/55 hover:text-white/70 light:text-slate-400">
           ← 보드게임 허브로
         </Link>
       </div>
@@ -237,7 +237,7 @@ export default function VisitorsDashboard() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-white light:text-slate-900">👥 방문자</h1>
-          <p className="mt-1 text-xs text-white/40 light:text-slate-500">
+          <p className="mt-1 text-xs text-white/55 light:text-slate-500">
             기기(브라우저) 1대 = 방문자 1명 · 운영 사이트 방문만 · 자동화 브라우저 제외 · {formatWhen(new Date(loadedAt).toISOString())} 기준
           </p>
         </div>
@@ -288,10 +288,10 @@ export default function VisitorsDashboard() {
         />
       </div>
 
-      <p className="mt-3 text-xs text-white/40 light:text-slate-500">{formatNumber(visible.length)}명 · 최근 방문순</p>
+      <p className="mt-3 text-xs text-white/55 light:text-slate-500">{formatNumber(visible.length)}명 · 최근 방문순</p>
 
       {visible.length === 0 ? (
-        <p className="py-16 text-center text-sm text-white/40 light:text-slate-400">
+        <p className="py-16 text-center text-sm text-white/55 light:text-slate-400">
           {rows.length === 0 ? "아직 기록된 방문자가 없습니다." : "조건에 맞는 방문자가 없습니다."}
         </p>
       ) : (

@@ -179,7 +179,7 @@ function AdminHub() {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-white light:text-slate-900">🛠 관리자</h1>
-          <p className="mt-1 text-xs text-white/40 light:text-slate-500">
+          <p className="mt-1 text-xs text-white/55 light:text-slate-500">
             운영 사이트 기록 · 클로드 테스트는 「🤖 클로드」로 따로 기록(기본 제외) · 다른 사람 IP는 눌러야 보임
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -197,7 +197,7 @@ function AdminHub() {
                 className="accent-amber-500"
               />
               내 기록 제외하고 보기
-              <span className="text-white/40" title="이 브라우저의 기기 ID와 지금 IP에서 나온 기록을 통계에서 뺍니다">
+              <span className="text-white/55" title="이 브라우저의 기기 ID와 지금 IP에서 나온 기록을 통계에서 뺍니다">
                 (이 기기·내 IP)
               </span>
             </label>
@@ -213,7 +213,7 @@ function AdminHub() {
                 className="accent-amber-500"
               />
               이름 붙인 IP 제외
-              <span className="text-white/40" title="🏷️ IP 관리에서 이름을 붙인 IP(가족·지인 등)의 기록을 통계에서 뺍니다">
+              <span className="text-white/55" title="🏷️ IP 관리에서 이름을 붙인 IP(가족·지인 등)의 기록을 통계에서 뺍니다">
                 ({ipLabels.size}개)
               </span>
             </label>

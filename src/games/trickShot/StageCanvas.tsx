@@ -587,7 +587,7 @@ function ResultCard({ b, clear }: { b: Breakdown; clear: boolean }) {
         {rows.map(([label, v]) => (
           <li key={label} className="flex justify-between border-b border-white/10 py-0.5">
             <span className="text-white/70">{label}</span>
-            <b className={`tabular-nums ${v < 0 ? "text-rose-300" : v > 0 ? "text-white" : "text-white/40"}`}>{v > 0 ? `+${v}` : v}</b>
+            <b className={`tabular-nums ${v < 0 ? "text-rose-300" : v > 0 ? "text-white" : "text-white/55"}`}>{v > 0 ? `+${v}` : v}</b>
           </li>
         ))}
       </ul>

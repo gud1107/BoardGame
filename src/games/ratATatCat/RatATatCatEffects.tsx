@@ -182,7 +182,7 @@ export default function GameOverReveal({ state, names, viewerSeat, onDone }: Gam
       <h2 className="text-lg font-bold text-white light:text-slate-900">
         {winnerSeats.length > 1 ? `${winnerSeats.map((s) => names[s]).join(", ")}님 공동 우승!` : `${names[winnerSeats[0]]}님 승리!`}
       </h2>
-      <p className="text-xs text-white/40 light:text-slate-400">카드 합이 가장 낮은 플레이어가 승리 (점수는 낮을수록 좋아요)</p>
+      <p className="text-xs text-white/55 light:text-slate-400">카드 합이 가장 낮은 플레이어가 승리 (점수는 낮을수록 좋아요)</p>
 
       <div className="flex w-full flex-wrap justify-center gap-3">
         {order.map((seat) => {

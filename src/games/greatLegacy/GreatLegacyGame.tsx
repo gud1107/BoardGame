@@ -756,7 +756,7 @@ export default function GreatLegacyGame({ onComplete }: PlayableGameProps) {
             {isHost && occupants.length + botSeats.length < knownTargetPlayerCount && (
               <FillEmptySeatsButton emptyCount={knownTargetPlayerCount - occupants.length - botSeats.length} onFill={fillEmptySeatsWithBots} />
             )}
-            <p className="text-xs text-white/40 light:text-slate-400">
+            <p className="text-xs text-white/55 light:text-slate-400">
               {knownTimeLimitMode === "none" ? "⏱️ 제한시간 없음" : `⏱️ 턴당 ${TIME_LIMIT_SECONDS[knownTimeLimitMode]}초 제한`} ·{" "}
               {knownCoinVisibility === "public" ? "👁️ 공개 모드" : "🔒 비밀 모드"}
             </p>
@@ -770,14 +770,14 @@ export default function GreatLegacyGame({ onComplete }: PlayableGameProps) {
                     <span className="flex items-center gap-1.5">
                       {occ && <Avatar size={20} />}
                       {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && seat !== mySeat && !occ && (isBot ? <RemoveBotButton onClick={() => removeBotAtSeat(seat)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtSeat(seat, level)} />)}
                   </div>
                 );
               })}
             </div>
-            <p className="text-xs text-white/40 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다. AI 봇으로도 채울 수 있어요.</p>
+            <p className="text-xs text-white/55 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다. AI 봇으로도 채울 수 있어요.</p>
           </>
         )}
       </div>,

@@ -51,7 +51,7 @@ function SideList({ title, list, max, mine }: { title: string; list: UnitCombatS
           </div>
         );
       })}
-      {list.length === 0 && <p className="text-[10px] text-white/40">유닛 없음</p>}
+      {list.length === 0 && <p className="text-[10px] text-white/55">유닛 없음</p>}
     </div>
   );
 }
@@ -105,7 +105,7 @@ export default function CombatStats({
           <SideList title={names[0]} list={mine} max={max} mine />
           <SideList title={names[1]} list={theirs} max={max} mine={false} />
         </div>
-        <p className="mt-1.5 text-[9px] text-white/35">⚔ 넣은 피해 · 🛡 받은 피해 · 🫧 보호막으로 막음 · 👑 최다 딜 · 💀 쓰러짐</p>
+        <p className="mt-1.5 text-[9px] text-white/50">⚔ 넣은 피해 · 🛡 받은 피해 · 🫧 보호막으로 막음 · 👑 최다 딜 · 💀 쓰러짐</p>
         {autoClose && !pinned && <span className="tb-statbar absolute bottom-0 left-0 h-0.5 bg-amber-400" style={{ animationDuration: `${STATS_AUTO_CLOSE_MS}ms` }} />}
         <style>{`@keyframes tb-statbar{from{width:100%}to{width:0}}.tb-statbar{animation:tb-statbar linear forwards}`}</style>
       </div>

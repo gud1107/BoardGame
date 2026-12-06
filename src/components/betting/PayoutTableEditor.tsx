@@ -64,7 +64,7 @@ export default function PayoutTableEditor({ participantCount, payoutTable, onCha
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-white/80 light:text-slate-700">순위별 상금 / 벌금 (원)</p>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-white/40 light:text-slate-400">단위</span>
+          <span className="text-[11px] text-white/55 light:text-slate-400">단위</span>
           {UNITS.map((u) => (
             <button
               key={u}

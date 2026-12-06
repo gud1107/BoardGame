@@ -56,7 +56,7 @@ export default function BettingArena({
                 <CoinStack purse={committed!} />
               ) : (
                 <div className="flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-amber-400/25 light:border-slate-300">
-                  <span className="text-[9px] text-white/30 light:text-slate-400">대기</span>
+                  <span className="text-[9px] text-white/50 light:text-slate-400">대기</span>
                 </div>
               )}
               <span className="max-w-[72px] truncate rounded bg-black/50 px-1.5 py-0.5 text-[10px] font-semibold text-white/80 light:bg-slate-100 light:text-slate-700">

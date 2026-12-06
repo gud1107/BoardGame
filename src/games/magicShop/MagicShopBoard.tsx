@@ -223,7 +223,7 @@ export default function MagicShopBoard({ state, viewerSeat, names, connectedSeat
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           {state.orders.map((id, slot) => {
-            if (id === null) return <div key={slot} className="flex h-44 items-center justify-center rounded-xl border border-dashed border-white/15 text-xs text-white/40">빈 자리</div>;
+            if (id === null) return <div key={slot} className="flex h-44 items-center justify-center rounded-xl border border-dashed border-white/15 text-xs text-white/55">빈 자리</div>;
             const payable = myTurn && !state.pending && canPay(pool, orderDef(id).need);
             const canReroll = myTurn && !state.pending && !state.rerolled && pool.gold >= REROLL_COST && state.orderDeck.length > 0;
             return (
@@ -410,7 +410,7 @@ export default function MagicShopBoard({ state, viewerSeat, names, connectedSeat
       <section className="rounded-2xl border border-white/10 bg-black/30 p-2 text-[11px] text-white/70">
         <div className="mb-1 font-bold text-white/60">📒 장부</div>
         <ul className="flex flex-col gap-0.5">
-          {recentLog.length === 0 && <li className="text-white/40">첫 손님을 기다리는 중…</li>}
+          {recentLog.length === 0 && <li className="text-white/55">첫 손님을 기다리는 중…</li>}
           {recentLog.map((e) => (
             <li key={e.seq} className={e.kind === "fulfil" ? "font-semibold text-emerald-200" : e.kind === "curse" ? "text-rose-200" : ""}>
               {logText(e, nameOf)}
@@ -425,7 +425,7 @@ export default function MagicShopBoard({ state, viewerSeat, names, connectedSeat
 }
 
 function ShopSlot({ id, gold, enabled, counter, onBuy }: { id: number | null; gold: number; enabled: boolean; counter?: boolean; onBuy: () => void }) {
-  if (id === null) return <div className="flex h-[124px] items-center justify-center rounded-xl border border-dashed border-white/15 text-[11px] text-white/35">품절</div>;
+  if (id === null) return <div className="flex h-[124px] items-center justify-center rounded-xl border border-dashed border-white/15 text-[11px] text-white/50">품절</div>;
   const d = CARDS[id];
   const affordable = enabled && gold >= d.cost;
   return (
@@ -440,7 +440,7 @@ function ShopSlot({ id, gold, enabled, counter, onBuy }: { id: number | null; go
           {affordable ? `🛒 사기` : `🪙${d.cost} 필요`}
         </button>
       ) : (
-        <span className="text-center text-[10px] text-white/40">{counter ? "계산대 · 늘 있음" : "진열대"}</span>
+        <span className="text-center text-[10px] text-white/55">{counter ? "계산대 · 늘 있음" : "진열대"}</span>
       )}
     </div>
   );

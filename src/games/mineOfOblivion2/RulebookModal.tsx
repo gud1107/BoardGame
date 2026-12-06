@@ -14,7 +14,7 @@ export default function MineOfOblivion2RulebookModal({ onClose }: { onClose: () 
             시한폭탄 {TIME_BOMBS_PER_PLAYER}개를 추가로 비밀 매설하고, 카운트다운이 0이 되는 순간 설치 칸
             중심 3×3(9칸) 범위가 대폭발합니다.
           </p>
-          <p className="mt-2 text-xs text-white/40 light:text-slate-500">
+          <p className="mt-2 text-xs text-white/55 light:text-slate-500">
             나머지 규칙(안전구역, 보물 순차 점수, 지뢰 명중 −5, 인접 지뢰 수 공개)은 1편과 완전히 동일합니다.
           </p>
         </section>
@@ -26,7 +26,7 @@ export default function MineOfOblivion2RulebookModal({ onClose }: { onClose: () 
             <span className="font-mono text-fuchsia-300">{START_TILE.p2}</span>(후공). 보물 3개는{" "}
             <span className="font-mono text-amber-300">{TREASURE_TILES.join(", ")}</span> 칸에 고정 배치됩니다.
           </p>
-          <p className="mt-1.5 text-xs text-white/40 light:text-slate-500">
+          <p className="mt-1.5 text-xs text-white/55 light:text-slate-500">
             각자 가림판 뒤에서 일반 지뢰 {MINES_PER_PLAYER}개와 시한폭탄 {TIME_BOMBS_PER_PLAYER}개, 총{" "}
             {MINES_PER_PLAYER + TIME_BOMBS_PER_PLAYER}개를 서로 겹치지 않는 칸에 비밀리에 매설합니다. 보물 칸과
             양쪽 안전구역에는 매설할 수 없습니다. 시한폭탄은 하나씩 설치할 때마다{" "}

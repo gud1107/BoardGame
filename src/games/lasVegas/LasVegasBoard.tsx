@@ -171,7 +171,7 @@ function RollViewerPanel({
           )}
         </div>
       ) : (
-        <p className="text-[11px] text-white/25">🎲 다음 굴림을 기다리는 중...</p>
+        <p className="text-[11px] text-white/40">🎲 다음 굴림을 기다리는 중...</p>
       )}
     </section>
   );
@@ -371,7 +371,7 @@ export default function LasVegasBoard({ state, viewerSeat, names, connectedSeats
                   </p>
                 )}
                 {s.awards.length === 0 ? (
-                  <p className="text-white/40 light:text-slate-400">획득자 없음</p>
+                  <p className="text-white/55 light:text-slate-400">획득자 없음</p>
                 ) : (
                   s.awards.map((a, i) => (
                     <p key={i} className="text-white/70 light:text-slate-600">
@@ -627,11 +627,11 @@ export default function LasVegasBoard({ state, viewerSeat, names, connectedSeats
         </h3>
 
         {state.currentRoll ? (
-          <p className="text-xs text-white/30">
+          <p className="text-xs text-white/50">
             {isMyTurn ? "☝️ 위 롤 뷰어에서 배치할 눈금을 선택하세요." : "☝️ 위 롤 뷰어에서 결과를 확인할 수 있습니다."}
           </p>
         ) : myDiceInHand === 0 ? (
-          <p className="text-xs text-white/30">배치할 주사위가 남지 않았습니다 — 자동 패스됩니다.</p>
+          <p className="text-xs text-white/50">배치할 주사위가 남지 않았습니다 — 자동 패스됩니다.</p>
         ) : isMyTurn ? (
           <button
             onClick={roll}
@@ -640,7 +640,7 @@ export default function LasVegasBoard({ state, viewerSeat, names, connectedSeats
             🎲 주사위 굴리기 ({myDiceInHand}개)
           </button>
         ) : (
-          <p className="text-xs text-white/30">차례를 기다리는 중...</p>
+          <p className="text-xs text-white/50">차례를 기다리는 중...</p>
         )}
       </section>
 

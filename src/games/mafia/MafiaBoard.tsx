@@ -22,6 +22,7 @@ import {
   type SeatIndex,
   type Team,
 } from "./engine";
+import { secondTick } from "@/games/shared/room/secondTick";
 
 // three.js only loads when the 3D village hall is actually shown (🖼️ 2D otherwise / without WebGL).
 const MafiaTable3D = dynamic(() => import("./three/MafiaTable3D"), {
@@ -81,9 +82,10 @@ const PANEL = "relative overflow-hidden rounded-3xl border border-black/60 bg-gr
 function useCountdown(phaseStartedAt: number, phaseDurationMs: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 250);
+    // re-render only when the shown second changes (the room tree below is heavy)
+    const id = window.setInterval(() => setNow((prev) => secondTick(prev, Date.now(), phaseStartedAt + phaseDurationMs)), 250);
     return () => window.clearInterval(id);
-  }, []);
+  }, [phaseStartedAt, phaseDurationMs]);
   return Math.max(0, Math.ceil((phaseStartedAt + phaseDurationMs - now) / 1000));
 }
 
@@ -465,7 +467,7 @@ function SeatGrid({
                 {m.icon} {m.label}
               </span>
             ) : (
-              !p.alive && <span className="text-[10px] text-white/30 light:text-slate-400">❓ 정체 불명</span>
+              !p.alive && <span className="text-[10px] text-white/50 light:text-slate-400">❓ 정체 불명</span>
             )}
           </div>
         );
@@ -488,7 +490,7 @@ function RoleModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-amber-400/30 bg-[#160f0f] p-6 text-center shadow-2xl light:bg-white light:border-amber-300">
-        <p className="mb-1 text-xs text-white/40 light:text-slate-500">{names[viewerSeat]}님의 비밀 정보</p>
+        <p className="mb-1 text-xs text-white/55 light:text-slate-500">{names[viewerSeat]}님의 비밀 정보</p>
         <div className="mb-3 text-5xl">{meta.icon}</div>
         <h2 className={`mb-1 text-xl font-bold ${meta.team === "citizen" ? "text-sky-300 light:text-sky-600" : "text-rose-300 light:text-rose-600"}`}>{meta.label}</h2>
         <p className="mb-3 text-sm text-white/60 light:text-slate-600">당신은 {meta.team === "citizen" ? "시민 진영" : "마피아 진영"}입니다.</p>
@@ -522,7 +524,7 @@ function PhasePanel({
       return <p className="text-xs text-indigo-100/70 light:text-slate-600">🕯️ 첫날 밤, 서로의 얼굴을 확인하는 상견례가 진행 중입니다...</p>;
     }
     if (!viewer.alive) {
-      return <p className="text-xs text-white/40 light:text-slate-400">👻 깊은 밤, 도시가 잠들어 있습니다...</p>;
+      return <p className="text-xs text-white/55 light:text-slate-400">👻 깊은 밤, 도시가 잠들어 있습니다...</p>;
     }
     const na = state.nightActions;
 
@@ -595,7 +597,7 @@ function PhasePanel({
         );
       }
       const deadSeats = state.players.filter((p) => !p.alive);
-      if (deadSeats.length === 0) return <p className="text-xs text-white/40 light:text-slate-400">🔮 아직 사망한 사람이 없어 조사할 대상이 없습니다.</p>;
+      if (deadSeats.length === 0) return <p className="text-xs text-white/55 light:text-slate-400">🔮 아직 사망한 사람이 없어 조사할 대상이 없습니다.</p>;
       return (
         <div className="flex flex-col gap-2">
           <p className="text-xs text-violet-100/80 light:text-slate-700">🔮 사망한 사람 중 1명의 직업을 확인하세요.</p>
@@ -603,7 +605,7 @@ function PhasePanel({
         </div>
       );
     }
-    return <p className="text-xs text-white/40 light:text-slate-400">🌙 깊은 밤, 도시가 잠들어 있습니다... 다른 사람들의 능력 발동을 기다리는 중입니다.</p>;
+    return <p className="text-xs text-white/55 light:text-slate-400">🌙 깊은 밤, 도시가 잠들어 있습니다... 다른 사람들의 능력 발동을 기다리는 중입니다.</p>;
   }
 
   if (state.phase === "dayAnnounce") {
@@ -669,7 +671,7 @@ function PhasePanel({
   }
 
   if (state.phase === "nomination") {
-    if (!viewer.alive) return <p className="text-xs text-white/40 light:text-slate-400">👻 생존자들의 지목투표를 지켜보는 중...</p>;
+    if (!viewer.alive) return <p className="text-xs text-white/55 light:text-slate-400">👻 생존자들의 지목투표를 지켜보는 중...</p>;
     const nominated = state.nominations[viewerSeat];
     const count = Object.keys(state.nominations).length;
     if (nominated !== undefined) {
@@ -700,7 +702,7 @@ function PhasePanel({
   if (state.phase === "finalVote") {
     const suspect = state.suspect!;
     if (viewerSeat === suspect) return <p className="text-xs text-amber-100/70 light:text-slate-600">🗳️ 다른 생존자들이 당신의 처형 여부를 투표하는 중입니다...</p>;
-    if (!viewer.alive) return <p className="text-xs text-white/40 light:text-slate-400">👻 찬반 투표를 지켜보는 중...</p>;
+    if (!viewer.alive) return <p className="text-xs text-white/55 light:text-slate-400">👻 찬반 투표를 지켜보는 중...</p>;
     const myVote = state.finalVotes[viewerSeat];
     if (myVote !== undefined) return <p className="text-xs text-amber-100/70 light:text-slate-600">투표를 완료했습니다 ({myVote === "yes" ? "찬성" : "반대"}) — 결과를 기다리는 중...</p>;
     return (
@@ -780,7 +782,7 @@ function TargetGrid({
   selected: SeatIndex | undefined;
   onPick: (target: SeatIndex) => void;
 }) {
-  if (candidates.length === 0) return <p className="text-xs text-white/40 light:text-slate-400">지목할 수 있는 대상이 없습니다.</p>;
+  if (candidates.length === 0) return <p className="text-xs text-white/55 light:text-slate-400">지목할 수 있는 대상이 없습니다.</p>;
   return (
     <div className="flex flex-wrap justify-center gap-1.5">
       {candidates.map((c) => (

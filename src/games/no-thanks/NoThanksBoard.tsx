@@ -75,7 +75,7 @@ function CardGroupBadge({ group, size = "sm" }: { group: ScoreGroup; size?: "sm"
           className={`flex items-center justify-center font-bold ${cell} ${
             i === 0
               ? "bg-emerald-500/30 text-emerald-100 light:text-emerald-800"
-              : "bg-white/5 text-white/30 line-through decoration-white/25 light:bg-slate-100 light:text-slate-400 light:decoration-slate-300"
+              : "bg-white/5 text-white/50 line-through decoration-white/25 light:bg-slate-100 light:text-slate-400 light:decoration-slate-300"
           } ${i > 0 ? "border-l border-dashed border-white/10 light:border-slate-200" : ""}`}
           title={i === 0 ? `${card}점 벌점` : `${card} — 연속이라 상쇄됨`}
         >
@@ -102,7 +102,7 @@ const MAX_CARDS_IN_PLAY = CARD_MAX - CARD_MIN + 1 - REMOVE_COUNT;
 function DeckStack({ count }: { count: number }) {
   if (count <= 0) {
     return (
-      <div className="flex h-28 w-16 items-center justify-center rounded-2xl border-2 border-dashed border-white/15 text-[10px] text-white/25 sm:h-36 sm:w-20 light:border-slate-300 light:text-slate-400">
+      <div className="flex h-28 w-16 items-center justify-center rounded-2xl border-2 border-dashed border-white/15 text-[10px] text-white/40 sm:h-36 sm:w-20 light:border-slate-300 light:text-slate-400">
         빈 덱
       </div>
     );
@@ -316,7 +316,7 @@ export default function NoThanksBoard({ state, viewerSeat, names, connectedSeats
                   </td>
                   <td className="border-b border-white/5 px-2 py-2 text-left light:border-slate-100">
                     {score.groups.length === 0 ? (
-                      <span className="text-white/30 light:text-slate-400">없음</span>
+                      <span className="text-white/50 light:text-slate-400">없음</span>
                     ) : (
                       <div className="flex flex-wrap gap-1">
                         {score.groups.map((g) => (
@@ -365,7 +365,7 @@ export default function NoThanksBoard({ state, viewerSeat, names, connectedSeats
             className={`rounded-full border px-1.5 py-0.5 text-[10px] ${
               publicMode
                 ? "border-amber-300/40 text-amber-200 light:border-amber-400 light:text-amber-700"
-                : "border-white/15 text-white/40 light:border-slate-300 light:text-slate-400"
+                : "border-white/15 text-white/55 light:border-slate-300 light:text-slate-400"
             }`}
           >
             {publicMode ? "👁️ 공개 모드" : "🔒 비밀 모드"}
@@ -424,7 +424,7 @@ export default function NoThanksBoard({ state, viewerSeat, names, connectedSeats
             </div>
             <div className="flex min-h-8 gap-1 overflow-x-auto">
               {me.cards.length === 0 ? (
-                <span className="text-[11px] text-white/40">아직 가져온 카드 없음</span>
+                <span className="text-[11px] text-white/55">아직 가져온 카드 없음</span>
               ) : (
                 computeGroups(me.cards).map((g) => <CardGroupBadge key={g.cards[0]} group={g} />)
               )}
@@ -546,13 +546,13 @@ export default function NoThanksBoard({ state, viewerSeat, names, connectedSeats
                   {names[seat]}
                   {isSelf && <span className="text-amber-200 light:text-amber-700">(나)</span>}
                 </span>
-                <span className={`flex items-center gap-1 font-bold ${chipsVisible ? "text-amber-200 light:text-amber-700" : "text-white/30 light:text-slate-400"}`}>
+                <span className={`flex items-center gap-1 font-bold ${chipsVisible ? "text-amber-200 light:text-amber-700" : "text-white/50 light:text-slate-400"}`}>
                   🪙 {chipsVisible ? player.chips : "?"}
                 </span>
               </div>
               <div className="flex flex-wrap gap-1">
                 {groups.length === 0 ? (
-                  <span className="text-[11px] text-white/25 light:text-slate-400">아직 가져온 카드 없음</span>
+                  <span className="text-[11px] text-white/40 light:text-slate-400">아직 가져온 카드 없음</span>
                 ) : (
                   groups.map((g) => <CardGroupBadge key={g.cards[0]} group={g} />)
                 )}

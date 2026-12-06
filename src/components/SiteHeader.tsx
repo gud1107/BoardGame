@@ -207,7 +207,7 @@ export default function SiteHeader() {
               ))}
               {configured && (
                 <Link href={userId ? "/account" : "/login"} className={MOBILE_LINK_CLASS} title={tierTitle}>
-                  내 계정 <span className="text-white/40 light:text-slate-500">· {tierLabel}</span>
+                  내 계정 <span className="text-white/55 light:text-slate-500">· {tierLabel}</span>
                 </Link>
               )}
               {isSiteAdmin && (

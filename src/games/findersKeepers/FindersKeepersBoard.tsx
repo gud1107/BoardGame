@@ -832,7 +832,7 @@ export default function FindersKeepersBoard({ snap, buf, fresh, mySeat, names, o
               title={`${SEAT_COLOR_NAMES[p.seat % 8]} ${SEAT_SYMBOLS[p.seat % 8]}`}
             >
               <SeatTag seat={p.seat} names={names} me={mySeat} team={team} />
-              {p.bot && <span className="text-[10px] text-white/40 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
+              {p.bot && <span className="text-[10px] text-white/55 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
               <b className="tabular-nums text-amber-200 light:text-amber-700">{p.score}</b>
               {p.chain.length > 0 && (
                 <span className="tabular-nums text-white/55 light:text-slate-500" aria-label={`줄 ${p.chain.length}개 값 ${cv}`}>
@@ -1010,7 +1010,7 @@ export default function FindersKeepersBoard({ snap, buf, fresh, mySeat, names, o
           {snatchCdLeft > 0 && <span>🤲 다시 가로채기 {Math.ceil(snatchCdLeft / 1000)}초</span>}
           {underdog && <span>🐣 꼴찌 보호: 앞 3개 안전 · 바구니 안 털림 · +5% 속도</span>}
           {snap.sale && me && <span className="text-orange-300 light:text-orange-600">🔥 바구니 {basketValue(snap.baskets[me.basket])}점 — 안에 서면 지켜요</span>}
-          {!touch && <span className="text-white/40 light:text-slate-400">WASD/방향키 이동 · Space/K 돌진 · Shift/J/E {team ? "줄 끊기 (팀원에게 닿으면 넘겨주기)" : "줄 끊기"}</span>}
+          {!touch && <span className="text-white/55 light:text-slate-400">WASD/방향키 이동 · Space/K 돌진 · Shift/J/E {team ? "줄 끊기 (팀원에게 닿으면 넘겨주기)" : "줄 끊기"}</span>}
         </div>
       )}
 
@@ -1100,7 +1100,7 @@ function FinalPanel({ snap, names, mySeat }: { snap: Snap; names: Record<number,
             <span className="text-right text-[11px] text-white/70 tabular-nums">
               {team ? `넣음 ${p.stats.depositValue}` : `🧺${basketValue(snap.baskets[p.basket])}`}
               {p.bonus !== 0 && ` + 보너스 ${p.bonus}`}
-              {p.stats.wastedValue > 0 && <span className="text-white/40"> · 😭{p.stats.wastedValue}</span>} · <b className="text-sm text-amber-200">{p.score}점</b>
+              {p.stats.wastedValue > 0 && <span className="text-white/55"> · 😭{p.stats.wastedValue}</span>} · <b className="text-sm text-amber-200">{p.score}점</b>
             </span>
           </li>
         ))}
@@ -1112,7 +1112,7 @@ function FinalPanel({ snap, names, mySeat }: { snap: Snap; names: Record<number,
               <b>
                 🎖 {GOAL_INFO[g].emoji} {GOAL_INFO[g].name} +{GOAL_BONUS}
               </b>
-              {(snap.goalWinners[i] ?? []).length ? (snap.goalWinners[i] ?? []).map((s) => <SeatTag key={s} seat={s} names={names} me={mySeat} team={team} />) : <span className="text-white/40">달성한 사람 없음</span>}
+              {(snap.goalWinners[i] ?? []).length ? (snap.goalWinners[i] ?? []).map((s) => <SeatTag key={s} seat={s} names={names} me={mySeat} team={team} />) : <span className="text-white/55">달성한 사람 없음</span>}
             </div>
           ))}
         </div>

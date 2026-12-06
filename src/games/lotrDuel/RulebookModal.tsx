@@ -109,7 +109,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             </li>
           </ul>
         </div>
-        <p className="text-[11px] text-white/40 light:text-slate-500">
+        <p className="text-[11px] text-white/55 light:text-slate-500">
           챕터가 끝나면 마지막 카드를 가져간 플레이어의 상대가 다음 챕터를 시작하고, 랜드마크를 3장으로 채웁니다. 카드별 세부 비용·지역 배치·트랙 길이는 이 사이트에서 정한 값입니다.
         </p>
       </div>

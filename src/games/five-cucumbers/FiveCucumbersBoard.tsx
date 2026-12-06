@@ -511,7 +511,7 @@ export default function FiveCucumbersBoard({ state, viewerSeat, names, connected
 
   const handFan =
     me.hand.length === 0 ? (
-      <p className="text-xs text-white/30 light:text-slate-400">손패가 없습니다.</p>
+      <p className="text-xs text-white/50 light:text-slate-400">손패가 없습니다.</p>
     ) : (
       // Fanned overlap (task brief §2) instead of a wrapping grid — up to
       // 7 cards at round start still fit a phone-width hand at the
@@ -699,7 +699,7 @@ export default function FiveCucumbersBoard({ state, viewerSeat, names, connected
       {!is3D && (
       <section ref={trickAreaRef} className="flex flex-wrap items-start justify-center gap-2.5 rounded-2xl border border-white/10 light:border-slate-200 bg-black/25 light:bg-white/80 p-3">
         {displayedTrickPlays.length === 0 ? (
-          <p className="py-6 text-xs text-white/30 light:text-slate-400">아직 아무도 카드를 내지 않았어요.</p>
+          <p className="py-6 text-xs text-white/50 light:text-slate-400">아직 아무도 카드를 내지 않았어요.</p>
         ) : (
           displayedTrickPlays.map((play, i) => (
             <TrickSlot

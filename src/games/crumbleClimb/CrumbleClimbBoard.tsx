@@ -808,7 +808,7 @@ export default function CrumbleClimbBoard({ snap, buf, fresh, mySeat, names, onI
               {SEAT_SYMBOLS[p.seat % 6]}
             </span>
             <span className="max-w-[6.5rem] truncate font-semibold text-white light:text-slate-900">{nameOf(names, p.seat, mySeat)}</span>
-            {p.bot && <span className="text-[10px] text-white/40 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
+            {p.bot && <span className="text-[10px] text-white/55 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
             <b className="tabular-nums text-amber-200 light:text-amber-700">{p.score}점</b>
             {snap.phase !== "gameOver" && (
               <span className="text-[11px] tabular-nums text-white/60 light:text-slate-500">
@@ -973,7 +973,7 @@ export default function CrumbleClimbBoard({ snap, buf, fresh, mySeat, names, onI
           ) : (
             <span>💨 휩쓸렸어요 — 카메라가 선두를 따라가요</span>
           )}
-          {!touch && <span className="text-white/40 light:text-slate-400">WASD/방향키 이동 (←→ 탑 둘레 · ↑↓ 기둥 쪽/바깥) · Space/K 점프 · Shift/J/E 밀치기 · 1~3 방해 카드</span>}
+          {!touch && <span className="text-white/55 light:text-slate-400">WASD/방향키 이동 (←→ 탑 둘레 · ↑↓ 기둥 쪽/바깥) · Space/K 점프 · Shift/J/E 밀치기 · 1~3 방해 카드</span>}
         </div>
       )}
 

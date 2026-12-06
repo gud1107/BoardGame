@@ -32,7 +32,7 @@ export default function KeyHelpTable({ compact = false, binds = DEFAULT_BINDS }:
                   <td className="px-2 py-1 font-mono whitespace-nowrap">
                     {(k.bind ? k.bind.map((a) => binds[a].map(keyLabel).join(" ") || "—").concat(k.bind.includes("pause") ? ["Esc"] : []) : k.pc.split(" · ")).map((key, i) => (
                       <span key={`${key}-${i}`}>
-                        {i > 0 && <span className="text-white/40"> / </span>}
+                        {i > 0 && <span className="text-white/55"> / </span>}
                         <kbd className="rounded border border-white/20 bg-white/10 px-1 py-0.5 text-[11px] light:border-slate-300 light:bg-slate-100">{key}</kbd>
                       </span>
                     ))}

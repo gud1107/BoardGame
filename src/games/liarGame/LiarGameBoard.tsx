@@ -31,7 +31,7 @@ import RulebookModal from "./RulebookModal";
 // three.js only loads when the 3D room is actually shown (🖼️ 2D otherwise / without WebGL).
 const LiarTable3D = dynamic(() => import("./three/LiarTable3D"), {
   ssr: false,
-  loading: () => <div className="flex h-full items-center justify-center text-xs text-white/40">3D 방 준비 중…</div>,
+  loading: () => <div className="flex h-full items-center justify-center text-xs text-white/55">3D 방 준비 중…</div>,
 });
 
 interface Props {
@@ -299,7 +299,7 @@ export default function LiarGameBoard({ state, viewerSeat, names, connectedSeats
         >
           <p className="text-[11px] font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">내 카드 · 눌러서 {hideCard ? "보기" : "가리기"}</p>
           {hideCard ? (
-            <p className="mt-3 text-2xl font-bold text-white/40 light:text-slate-400">🂠 가려짐</p>
+            <p className="mt-3 text-2xl font-bold text-white/55 light:text-slate-400">🂠 가려짐</p>
           ) : isLiarView ? (
             <div className="mt-2 flex flex-col items-center gap-2">
               <p className="text-4xl font-black text-rose-100 drop-shadow sm:text-5xl light:text-rose-700">🎭 당신은 라이어!</p>
@@ -392,16 +392,16 @@ export default function LiarGameBoard({ state, viewerSeat, names, connectedSeats
                     <li
                       key={i}
                       className={`break-keep rounded-lg px-2 py-1 text-sm leading-snug ${
-                        d.auto ? "bg-white/5 text-white/35 italic light:bg-slate-50 light:text-slate-400" : "bg-white/10 text-white/90 light:bg-slate-100 light:text-slate-800"
+                        d.auto ? "bg-white/5 text-white/50 italic light:bg-slate-50 light:text-slate-400" : "bg-white/10 text-white/90 light:bg-slate-100 light:text-slate-800"
                       }`}
                     >
-                      {state.options.laps > 1 && <span className="mr-1 text-[9px] text-white/40 light:text-slate-400">{d.lap}</span>}
+                      {state.options.laps > 1 && <span className="mr-1 text-[9px] text-white/55 light:text-slate-400">{d.lap}</span>}
                       {d.text}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-[11px] text-white/25 light:text-slate-400">{state.phase === "describe" ? "🔒 아직 비공개" : "설명 없음"}</p>
+                <p className="text-[11px] text-white/40 light:text-slate-400">{state.phase === "describe" ? "🔒 아직 비공개" : "설명 없음"}</p>
               )}
             </div>
           );
@@ -456,7 +456,7 @@ export default function LiarGameBoard({ state, viewerSeat, names, connectedSeats
           <>
             <p className="break-keep text-sm text-white/70 light:text-slate-600">
               {state.voteRound === 2 ? "⚖️ 동점! 동점자 중 한 명을 다시 골라주세요." : "라이어라고 생각하는 사람을 지목하세요."}{" "}
-              <span className="text-white/40 light:text-slate-400">
+              <span className="text-white/55 light:text-slate-400">
                 ({votedCount}/{state.voters.length} 투표)
               </span>
             </p>
@@ -566,7 +566,7 @@ export default function LiarGameBoard({ state, viewerSeat, names, connectedSeats
           <p className="text-xs font-semibold text-white/50 light:text-slate-500">💬 채팅</p>
           <div ref={chatBoxRef} className="flex max-h-48 min-h-16 flex-col gap-1 overflow-y-auto">
             {roundChat.length === 0 ? (
-              <p className="text-xs text-white/30 light:text-slate-400">아직 아무도 말하지 않았어요.</p>
+              <p className="text-xs text-white/50 light:text-slate-400">아직 아무도 말하지 않았어요.</p>
             ) : (
               roundChat.map((m, i) => (
                 <p key={i} className="break-keep text-sm text-white/85 light:text-slate-700">

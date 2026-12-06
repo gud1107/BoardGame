@@ -273,7 +273,7 @@ export function VoteRevealOverlay({
                     >
                       {vote === "approve" ? "👍" : "👎"}
                     </div>
-                    <span className={`text-[10px] ${onTeam ? "text-sky-300 light:text-sky-600" : "text-white/40 light:text-slate-400"}`}>{names[seat]}</span>
+                    <span className={`text-[10px] ${onTeam ? "text-sky-300 light:text-sky-600" : "text-white/55 light:text-slate-400"}`}>{names[seat]}</span>
                   </div>
                 );
               })}

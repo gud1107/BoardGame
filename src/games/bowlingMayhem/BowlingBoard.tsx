@@ -216,7 +216,7 @@ function ScoreSheet({ state, viewerSeat, names, botSeats, connectedSeats, busy, 
     <div className={`${PANEL} overflow-x-auto`}>
       <table className="w-full min-w-[520px] border-collapse text-center text-xs tabular-nums">
         <thead>
-          <tr className="text-[10px] text-white/40 light:text-slate-400">
+          <tr className="text-[10px] text-white/55 light:text-slate-400">
             <th className="w-28 text-left font-semibold">플레이어</th>
             {Array.from({ length: F }, (_, f) => (
               <th key={f} className={`font-semibold ${f === state.frame && state.phase === "aim" ? "text-fuchsia-300 light:text-fuchsia-700" : ""}`}>
@@ -773,7 +773,7 @@ export default function BowlingBoard({ state, viewerSeat, names, connectedSeats,
             </p>
           )}
           {state.phase === "aim" && state.options.frames > 1 && (
-            <p className="text-center text-[11px] text-white/40 light:text-slate-400">
+            <p className="text-center text-[11px] text-white/55 light:text-slate-400">
               내 점수 {myTotal}점 · 남은 공을 모두 스트라이크로 치면 최대 {maxPossible(shownRolls[viewerSeat] ?? [])}점
             </p>
           )}

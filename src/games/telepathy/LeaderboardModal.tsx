@@ -79,14 +79,14 @@ export default function LeaderboardModal({ onClose, initialCount = 3 }: { onClos
                   {r.nickname}
                   {r.isMe && <span className="ml-1 text-xs text-indigo-200 light:text-indigo-600">(나)</span>}
                 </span>
-                <span className="text-xs text-white/40 light:text-slate-400">{r.played}판</span>
+                <span className="text-xs text-white/55 light:text-slate-400">{r.played}판</span>
                 <span className="w-20 text-right font-black tabular-nums text-yellow-100 light:text-amber-700">{r.value.toLocaleString()}점</span>
               </li>
             ))}
           </ol>
         )}
 
-        <p className="text-[11px] text-white/40 light:text-slate-400">
+        <p className="text-[11px] text-white/55 light:text-slate-400">
           로그인한 사람의 기록만 올라가요 (연습 모드 제외). 인원이 다르면 난이도가 달라서 인원별로 따로 겨뤄요. 전체 전적 순위는 /stats 에서도 볼 수 있어요.
         </p>
       </div>

@@ -501,7 +501,7 @@ function RecordView({ state, viewerSeat, names, deadlineMs, nowMs, onSubmit, def
               ✅ 녹화 완료
             </button>
           </div>
-          <p className="hidden text-[11px] text-white/35 sm:block light:text-slate-400">{KEY_HELP}</p>
+          <p className="hidden text-[11px] text-white/50 sm:block light:text-slate-400">{KEY_HELP}</p>
         </div>
       ) : (
         <p className="rounded-lg bg-white/5 px-3 py-2 text-center text-xs text-white/60 light:bg-slate-100 light:text-slate-600">녹화를 냈어요. 동료들이 녹화를 마치면 모든 루프를 합쳐 재생해요.</p>

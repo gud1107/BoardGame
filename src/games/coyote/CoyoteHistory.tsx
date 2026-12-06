@@ -52,7 +52,7 @@ function HistoryRow({ result, names, viewerSeat, finale }: { result: RoundResult
         {finale && <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-bold text-amber-200 light:bg-amber-100 light:text-amber-800">🏁 마지막 승부</span>}
         <span className="break-keep text-white/80 light:text-slate-700">
           <span className="font-bold text-rose-200 light:text-rose-700">🐺 {who(res.callerSeat)}</span>
-          <span className="mx-1 text-white/40 light:text-slate-400">→</span>
+          <span className="mx-1 text-white/55 light:text-slate-400">→</span>
           <span className="font-bold text-amber-200 light:text-amber-700">📢 {who(res.bid.seat)}</span> 선언 {res.bid.number}
         </span>
       </div>

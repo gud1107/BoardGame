@@ -647,7 +647,7 @@ export default function SplendorDuelBoard({
           </span>
           <span
             ref={bagRef}
-            className="font-mono whitespace-nowrap text-white/40 light:text-slate-400"
+            className="font-mono whitespace-nowrap text-white/55 light:text-slate-400"
             title="주머니 · 공용 스크롤"
           >
             👝{state.bag.length} · 📜{state.tableScrolls}
@@ -770,7 +770,7 @@ export default function SplendorDuelBoard({
         }
       />
       {canMain && (
-        <p className="mt-1.5 hidden text-center text-[10px] text-white/40 md:block light:text-slate-400">
+        <p className="mt-1.5 hidden text-center text-[10px] text-white/55 md:block light:text-slate-400">
           카드를 눌러 구매/예약 · 덱을 누르면 맨 위 카드를 비공개 예약
         </p>
       )}

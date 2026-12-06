@@ -78,7 +78,7 @@ export function VictoryPanel({ state, viewerSeat, names }: { state: SplendorDuel
                 <p className="flex justify-between text-[10px] text-white/70 light:text-slate-600">
                   <span className="truncate">
                     {i === 0 ? "나" : who}
-                    {r.key === "color" && <span className="ml-1 text-white/40">({TOKEN_LABEL[bestColor(p)]})</span>}
+                    {r.key === "color" && <span className="ml-1 text-white/55">({TOKEN_LABEL[bestColor(p)]})</span>}
                   </span>
                   <span className="ml-1 shrink-0 font-mono">
                     {r.of(p)}/{r.goal}
@@ -94,7 +94,7 @@ export function VictoryPanel({ state, viewerSeat, names }: { state: SplendorDuel
                 <div key={c} className="flex flex-col items-center">
                   <DuelToken color={c} className="h-4 w-4" />
                   <span className="text-amber-200 light:text-amber-700">{myPts[c]}</span>
-                  <span className="text-white/40 light:text-slate-400">{oppPts[c]}</span>
+                  <span className="text-white/55 light:text-slate-400">{oppPts[c]}</span>
                 </div>
               ))}
             </div>

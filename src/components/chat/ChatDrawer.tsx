@@ -80,7 +80,7 @@ export default function ChatDrawer({ messages, onSend, myDeviceId, cooldownUntil
           <div className="flex items-center justify-between border-b border-white/10 pb-3 light:border-slate-200">
             <h2 className="text-sm font-bold text-white light:text-slate-900">
               💬 {title}
-              {readOnly && <span className="ml-1 text-white/40 light:text-slate-400">(관전 중)</span>}
+              {readOnly && <span className="ml-1 text-white/55 light:text-slate-400">(관전 중)</span>}
             </h2>
             <button
               onClick={close}

@@ -608,7 +608,7 @@ export default function BeatMayhemBoard({ snap, buf, fresh, mySeat, names, onInp
                 {SEAT_SYMBOLS[p.seat % 8]}
               </span>
               <span className="max-w-[6rem] truncate font-semibold text-white light:text-slate-900">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
-              {p.bot && <span className="text-[10px] text-white/40 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
+              {p.bot && <span className="text-[10px] text-white/55 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
               <b className="tabular-nums text-fuchsia-200 light:text-fuchsia-700">{p.total.toLocaleString()}</b>
               {p.combo >= 10 && <span className="tabular-nums text-amber-300 light:text-amber-600">🔥{p.combo}</span>}
               {snap.options.mayhem && (
@@ -779,7 +779,7 @@ export default function BeatMayhemBoard({ snap, buf, fresh, mySeat, names, onInp
                   e.preventDefault();
                   pressPrank();
                 }}
-                className={`absolute right-2 z-30 flex h-14 w-14 touch-none flex-col items-center justify-center rounded-full border-2 text-white shadow-lg select-none ${touch ? "bottom-[27%]" : "bottom-16"} ${gaugeFull ? "animate-pulse border-amber-200 bg-amber-500" : "border-white/25 bg-black/40 text-white/40"}`}
+                className={`absolute right-2 z-30 flex h-14 w-14 touch-none flex-col items-center justify-center rounded-full border-2 text-white shadow-lg select-none ${touch ? "bottom-[27%]" : "bottom-16"} ${gaugeFull ? "animate-pulse border-amber-200 bg-amber-500" : "border-white/25 bg-black/40 text-white/55"}`}
               >
                 <span className="text-xl leading-none">⚡</span>
                 <span className="max-w-[3.2rem] truncate text-[9px] leading-none">{touch ? "장난" : prankKey}</span>

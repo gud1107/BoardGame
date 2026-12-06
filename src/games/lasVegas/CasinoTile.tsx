@@ -141,7 +141,7 @@ export function MoneyStack({
 }) {
   if (bills.length === 0) {
     return (
-      <div className="flex h-14 w-full items-center justify-center rounded-lg border border-dashed border-white/20 bg-black/20 text-[9px] text-white/40 light:border-slate-300 light:bg-white/70 light:text-slate-500 light:shadow-sm">
+      <div className="flex h-14 w-full items-center justify-center rounded-lg border border-dashed border-white/20 bg-black/20 text-[9px] text-white/55 light:border-slate-300 light:bg-white/70 light:text-slate-500 light:shadow-sm">
         지폐 없음
       </div>
     );

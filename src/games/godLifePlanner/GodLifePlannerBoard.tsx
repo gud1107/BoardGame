@@ -358,7 +358,7 @@ function DayChangePanel({ state, seat, rec }: { state: GameState; seat: Seat; re
   if (s.emergencyHp) tomorrow.push(`🚑 체력이 최소 ${TUNING.emergencyFloor}까지 응급 회복돼요`);
   if (s.emergencyMp) tomorrow.push(`🚑 멘탈이 최소 ${TUNING.emergencyFloor}까지 응급 회복돼요`);
   const delta = (a: number, b: number) => (
-    <span className={`font-bold tabular-nums ${b > a ? "text-emerald-200 light:text-emerald-700" : b < a ? "text-rose-200 light:text-rose-700" : "text-white/40 light:text-slate-400"}`}>{signed(b - a)}</span>
+    <span className={`font-bold tabular-nums ${b > a ? "text-emerald-200 light:text-emerald-700" : b < a ? "text-rose-200 light:text-rose-700" : "text-white/55 light:text-slate-400"}`}>{signed(b - a)}</span>
   );
   return (
     <div className={`${CARD} flex flex-col gap-3 p-3 sm:p-4`}>
@@ -621,7 +621,7 @@ export default function GodLifePlannerBoard({ state, viewerSeat, names, connecte
           return (
             <div key={seat} className="flex flex-col gap-1 border-t border-white/5 pt-2 first:border-t-0 first:pt-0 light:border-slate-100">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className={`truncate font-semibold ${connectedSeats.has(seat) ? "text-white light:text-slate-900" : "text-white/40 light:text-slate-400"}`}>
+                <span className={`truncate font-semibold ${connectedSeats.has(seat) ? "text-white light:text-slate-900" : "text-white/55 light:text-slate-400"}`}>
                   {names[seat]}
                 </span>
                 <span className="shrink-0 text-white/50 light:text-slate-500">
@@ -1044,7 +1044,7 @@ export default function GodLifePlannerBoard({ state, viewerSeat, names, connecte
               </div>
             );
           })}
-          <p className="text-[11px] text-white/40 light:text-slate-400">🤝 분홍 테두리 = 약속 성사 · 🍀 연두 테두리 = 기회 카드 획득 · 🙇 펑크(약속 못 나감) · ❌ 실패(비용 부족 → 게이지 0) · 🫥 무효(붕괴 뒤) · 💤 쓰러짐</p>
+          <p className="text-[11px] text-white/55 light:text-slate-400">🤝 분홍 테두리 = 약속 성사 · 🍀 연두 테두리 = 기회 카드 획득 · 🙇 펑크(약속 못 나감) · ❌ 실패(비용 부족 → 게이지 0) · 🫥 무효(붕괴 뒤) · 💤 쓰러짐</p>
         </div>
         <button disabled={ready} onClick={() => onAction({ type: "READY", seat: viewerSeat })} className={`${PRIMARY} py-3 text-base`}>
           {ready ? `다른 사람 기다리는 중 (${state.seatCount - pending.length}/${state.seatCount})` : state.day + 1 >= days ? "🏁 최종 점수 보기" : `☀️ ${DAY_NAMES[state.day + 1]}요일로`}
@@ -1089,7 +1089,7 @@ export default function GodLifePlannerBoard({ state, viewerSeat, names, connecte
                 </span>
                 <span className="break-keep text-white/60 light:text-slate-500">
                   {g ? `${g.emoji} ${g.name} ` : ""}
-                  <b className={b.goalMet ? "text-emerald-200 light:text-emerald-700" : "text-white/40 light:text-slate-400"}>{b.goalMet ? `+${b.goal}` : "실패"}</b>
+                  <b className={b.goalMet ? "text-emerald-200 light:text-emerald-700" : "text-white/55 light:text-slate-400"}>{b.goalMet ? `+${b.goal}` : "실패"}</b>
                 </span>
               </li>
             );
@@ -1125,7 +1125,7 @@ export default function GodLifePlannerBoard({ state, viewerSeat, names, connecte
                     <td className="py-1.5 pr-2 tabular-nums">{b.habits}</td>
                     <td className="py-1.5 pr-2">
                       {g ? `${g.emoji} ${g.name} ` : ""}
-                      <b className={b.goalMet ? "text-emerald-200 light:text-emerald-700" : "text-white/40 light:text-slate-400"}>{b.goalMet ? `+${b.goal}` : "실패"}</b>
+                      <b className={b.goalMet ? "text-emerald-200 light:text-emerald-700" : "text-white/55 light:text-slate-400"}>{b.goalMet ? `+${b.goal}` : "실패"}</b>
                     </td>
                     <td className="py-1.5 pr-2 tabular-nums">{b.challenges}</td>
                     <td className="py-1.5 pr-2 tabular-nums">{b.condition}</td>
@@ -1187,7 +1187,7 @@ export default function GodLifePlannerBoard({ state, viewerSeat, names, connecte
               </tbody>
             </table>
           </div>
-          <p className="text-[11px] text-white/40 light:text-slate-400">각 칸 = 그날 마감 때 점수(아래는 하루 변화) · 💥 = 그날 붕괴</p>
+          <p className="text-[11px] text-white/55 light:text-slate-400">각 칸 = 그날 마감 때 점수(아래는 하루 변화) · 💥 = 그날 붕괴</p>
         </div>
       )}
       {myPanel}

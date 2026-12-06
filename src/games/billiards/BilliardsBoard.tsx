@@ -859,7 +859,7 @@ function FinalPanel({ state, viewerSeat, names, onGameEnd }: { state: BilliardsS
             </span>
             <span className="tabular-nums text-white/80 light:text-slate-700">{state.scores[r.seat]}점</span>
             {pocket && <span className="text-xs text-white/50 light:text-slate-500">🎱{state.potted[r.seat]}</span>}
-            <span className="text-xs text-white/40 light:text-slate-400">반칙 {state.fouls[r.seat]}</span>
+            <span className="text-xs text-white/55 light:text-slate-400">반칙 {state.fouls[r.seat]}</span>
           </li>
         ))}
       </ol>

@@ -571,7 +571,7 @@ export default function DominoBoard({ state, viewerSeat, names, connectedSeats, 
               <b className="shrink-0 text-sm text-amber-200 tabular-nums light:text-amber-700">{shownScores[s]}점</b>
             </div>
           ))}
-          {building && preview && <p className="col-span-full text-[11px] text-white/40 light:text-slate-400">🔮 = 지금 모두 쓰러지면 이번 라운드에 얻을 점수 (테두리가 다른 색인 도미노는 그 색 사슬이 먼저 닿아 빼앗겨요)</p>}
+          {building && preview && <p className="col-span-full text-[11px] text-white/55 light:text-slate-400">🔮 = 지금 모두 쓰러지면 이번 라운드에 얻을 점수 (테두리가 다른 색인 도미노는 그 색 사슬이 먼저 닿아 빼앗겨요)</p>}
         </div>
       )}
 

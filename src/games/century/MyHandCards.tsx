@@ -35,7 +35,7 @@ export function MyHandCards({
 
       {compact ? (
         <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {hand.length === 0 && <span className="px-1 py-2 text-[11px] whitespace-nowrap text-white/30 light:text-slate-400">손패 없음</span>}
+          {hand.length === 0 && <span className="px-1 py-2 text-[11px] whitespace-nowrap text-white/50 light:text-slate-400">손패 없음</span>}
           {hand.map((card) => (
             <button
               key={card.id}
@@ -54,7 +54,7 @@ export function MyHandCards({
         </div>
       ) : (
         <div className="flex flex-wrap items-end justify-center gap-y-2 py-1.5">
-          {hand.length === 0 && <span className="text-[11px] text-white/30 light:text-slate-400">손패 없음</span>}
+          {hand.length === 0 && <span className="text-[11px] text-white/50 light:text-slate-400">손패 없음</span>}
           {hand.map((card, i) => {
             const mid = (hand.length - 1) / 2;
             const offset = i - mid;
@@ -85,7 +85,7 @@ export function MyHandCards({
 
       {!compact && playedCards.length > 0 && (
         <>
-          <h4 className="mt-2 mb-1 text-[10px] font-semibold tracking-wide text-white/40 uppercase light:text-slate-500">버린 카드 더미 (Discarded — 휴식 시 회수)</h4>
+          <h4 className="mt-2 mb-1 text-[10px] font-semibold tracking-wide text-white/55 uppercase light:text-slate-500">버린 카드 더미 (Discarded — 휴식 시 회수)</h4>
           <div className="flex flex-wrap items-center py-1 pl-3">
             {playedCards.map((card, i) => (
               <div

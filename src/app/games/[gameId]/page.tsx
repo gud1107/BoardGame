@@ -245,7 +245,7 @@ export default function GamePlayPage() {
           <button
             disabled
             title="준비 중인 기능입니다"
-            className="cursor-not-allowed rounded-xl border border-white/15 px-4 py-2.5 text-sm text-white/40 light:border-slate-200 light:text-slate-400"
+            className="cursor-not-allowed rounded-xl border border-white/15 px-4 py-2.5 text-sm text-white/55 light:border-slate-200 light:text-slate-400"
           >
             코인 충전 (준비중)
           </button>
@@ -423,7 +423,7 @@ export default function GamePlayPage() {
                   );
                 })}
               </div>
-              <p className="mt-2 text-xs text-white/40 light:text-slate-400">
+              <p className="mt-2 text-xs text-white/55 light:text-slate-400">
                 {selectedIds.length}/{max} 선택됨 · 선택되지 않은 참가자는 이번 판 상금/벌금에 영향을
                 주지 않도록 다음 화면에서 조정할 수 있어요.
               </p>

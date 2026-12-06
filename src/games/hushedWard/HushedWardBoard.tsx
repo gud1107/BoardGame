@@ -883,12 +883,12 @@ export default function HushedWardBoard({ snap, buf, fresh, mySeat, names, onRep
           <div className="flex flex-col gap-1">
             {snap.players.map((p) =>
               p.seat === mySeat ? null : (
-                <p key={p.seat} className={`flex w-fit items-center gap-1.5 rounded bg-black/55 px-2 py-0.5 text-[11px] ${p.st === "dead" ? "text-white/35 line-through" : "text-white/85"}`}>
+                <p key={p.seat} className={`flex w-fit items-center gap-1.5 rounded bg-black/55 px-2 py-0.5 text-[11px] ${p.st === "dead" ? "text-white/50 line-through" : "text-white/85"}`}>
                   <span aria-hidden style={{ color: SEAT_COLORS[p.seat % 4] }}>
                     {SEAT_SYMBOLS[p.seat % 4]}
                   </span>
                   <span className="max-w-[7rem] truncate">{names[p.seat] ?? `${p.seat + 1}번`}</span>
-                  {(p.bot || p.away) && <span className="text-[9px] text-white/40">🤖</span>}
+                  {(p.bot || p.away) && <span className="text-[9px] text-white/55">🤖</span>}
                   <span>
                     {p.st === "down" ? `✚ 쓰러짐 ${Math.max(0, Math.ceil((BLEED_MS - (snap.t - p.downAt)) / 1000))}초` : p.st === "escaped" ? "🚪 탈출" : p.st === "dead" ? "" : `${p.tal > 0 ? `🧧${p.tal} ` : ""}${p.fear >= FEAR_BEAT_1 ? "💓" : ""}`}
                   </span>
@@ -1108,7 +1108,7 @@ export default function HushedWardBoard({ snap, buf, fresh, mySeat, names, onRep
               /* 저장 안 돼도 됨 */
             }
           }}
-          className="self-end text-[11px] text-white/40 underline light:text-slate-400"
+          className="self-end text-[11px] text-white/55 underline light:text-slate-400"
         >
           도움말 다시 보지 않기
         </button>

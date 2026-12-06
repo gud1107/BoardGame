@@ -33,7 +33,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             {MONSTER_CATALOG.map((m) => (
               <div key={m.threat} className="flex flex-col items-center gap-1">
                 <MonsterFace threat={m.threat} size="sm" />
-                <span className="text-[9px] text-white/40 light:text-slate-500">{m.copies}장</span>
+                <span className="text-[9px] text-white/55 light:text-slate-500">{m.copies}장</span>
               </div>
             ))}
           </div>

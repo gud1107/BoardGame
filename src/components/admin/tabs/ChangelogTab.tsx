@@ -97,7 +97,7 @@ export default function ChangelogTab() {
             {s.label}
           </Chip>
         ))}
-        <span className="text-xs text-white/40 light:text-slate-500">{rows.length}건</span>
+        <span className="text-xs text-white/55 light:text-slate-500">{rows.length}건</span>
       </div>
       {rows.length === 0 ? (
         <Empty>조건에 맞는 기록이 없습니다.</Empty>
@@ -110,7 +110,7 @@ export default function ChangelogTab() {
               <span className={r.auto ? "text-white/70 light:text-slate-600" : undefined} title={r.original}>
                 {r.desc}
                 {r.auto && (
-                  <span className="ml-1.5 text-xs text-white/35 light:text-slate-400">
+                  <span className="ml-1.5 text-xs text-white/50 light:text-slate-400">
                     🤖 {r.scope} · {r.key}
                   </span>
                 )}

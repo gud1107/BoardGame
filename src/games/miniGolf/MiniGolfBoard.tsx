@@ -257,7 +257,7 @@ function ScoreCard({ state, viewerSeat, names, botSeats, connectedSeats, hide }:
     <div className={`${PANEL} overflow-x-auto`}>
       <table className="w-full min-w-[420px] border-collapse text-center text-xs tabular-nums">
         <thead>
-          <tr className="text-[10px] text-white/40 light:text-slate-400">
+          <tr className="text-[10px] text-white/55 light:text-slate-400">
             <th className="w-28 text-left font-semibold">홀</th>
             {state.holes.map((id, i) => (
               <th key={i} className={`font-semibold ${i === state.holeIdx && state.phase === "play" ? "text-emerald-300 light:text-emerald-700" : ""}`} title={HOLES[id].name}>
@@ -268,7 +268,7 @@ function ScoreCard({ state, viewerSeat, names, botSeats, connectedSeats, hide }:
             <th className="w-10 font-semibold">합계</th>
             <th className="w-10 font-semibold">파 대비</th>
           </tr>
-          <tr className="text-[10px] text-white/35 light:text-slate-400">
+          <tr className="text-[10px] text-white/50 light:text-slate-400">
             <td className="text-left">파</td>
             {state.holes.map((id, i) => (
               <td key={i}>{HOLES[id].par}</td>
@@ -312,7 +312,7 @@ function ScoreCard({ state, viewerSeat, names, botSeats, connectedSeats, hide }:
                           {sc === 1 ? "⛳" : ""}
                         </span>
                       ) : live ? (
-                        <span className="text-white/35 light:text-slate-400">{live}…</span>
+                        <span className="text-white/50 light:text-slate-400">{live}…</span>
                       ) : (
                         ""
                       )}
@@ -708,7 +708,7 @@ export default function MiniGolfBoard({ state, viewerSeat, names, connectedSeats
               {busy ? "공이 굴러가요… ⛳" : myTurn ? "쳤어요!" : `${activeIsBot ? "🤖 " : ""}${activeName}님이 ${state.strokes[state.activeSeat] + 1}타째를 준비하고 있어요`}
             </p>
           )}
-          <p className="text-center text-[11px] text-white/40 light:text-slate-400">
+          <p className="text-center text-[11px] text-white/55 light:text-slate-400">
             이 홀 내 타수 {state.strokes[viewerSeat] ?? 0} · {cap}타까지 못 넣으면 공을 줍고 {cap + 1}타 · 누적 {liveTotal(state, viewerSeat)}타
           </p>
         </div>

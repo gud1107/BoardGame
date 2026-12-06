@@ -275,7 +275,7 @@ export default function HungrySharkGame({ participants, onComplete }: PlayableGa
             {listedSharks.length === 0 ? (
               <div className="py-6 text-center text-sm font-bold text-white/70 light:text-slate-600">
                 {emptyPickerMessage(save)}
-                <div className="mt-1 text-[11px] font-normal text-white/40 light:text-slate-400">
+                <div className="mt-1 text-[11px] font-normal text-white/55 light:text-slate-400">
                   필터를 끄면 전체 목록을 볼 수 있어요.
                 </div>
               </div>
@@ -335,7 +335,7 @@ export default function HungrySharkGame({ participants, onComplete }: PlayableGa
               </div>
               <div className="text-center">
                 <div className="text-lg font-black text-white light:text-slate-900">
-                  {viewDef.name} <span className="text-xs font-semibold text-white/40 light:text-slate-400">{viewDef.nameEn} · 티어 {viewDef.tier}</span>
+                  {viewDef.name} <span className="text-xs font-semibold text-white/55 light:text-slate-400">{viewDef.nameEn} · 티어 {viewDef.tier}</span>
                 </div>
                 <div className="mt-1 flex justify-center">
                   <BranchBadge branch={viewDef.branch} />
@@ -415,7 +415,7 @@ export default function HungrySharkGame({ participants, onComplete }: PlayableGa
                     🔓 {viewDef.cost.toLocaleString()}🪙에 잠금 해제
                   </button>
                   {parentOwned && save.coins < viewDef.cost && (
-                    <p className="text-[11px] text-white/40 light:text-slate-400">{(viewDef.cost - save.coins).toLocaleString()}🪙 더 필요합니다</p>
+                    <p className="text-[11px] text-white/55 light:text-slate-400">{(viewDef.cost - save.coins).toLocaleString()}🪙 더 필요합니다</p>
                   )}
                 </div>
               )}
@@ -519,7 +519,7 @@ export default function HungrySharkGame({ participants, onComplete }: PlayableGa
               🏁 기록 저장하고 나가기
             </button>
           </div>
-          <p className="text-center text-[11px] text-white/35 light:text-slate-400">
+          <p className="text-center text-[11px] text-white/50 light:text-slate-400">
             PC: 마우스로 방향 · 클릭/Shift 부스트 · <b>Space(E) 스킬</b> · V 잠수 중 진화 · WASD/방향키 · Esc 일시정지 &nbsp;|&nbsp; 모바일: 화면 드래그 조이스틱 + 🚀 부스트 · ⚡ 스킬
           </p>
         </>
@@ -780,7 +780,7 @@ function BranchColumn({
           <div className={`text-center text-[9px] font-black ${f.label}`}>
             T{r.tier} · {r.tier}티어{r.tier === 3 ? ` (${t3s.length}갈래)` : ""}
           </div>
-          {r.cards.length === 0 && <div className="py-2 text-center text-[10px] text-white/30 light:text-slate-400">—</div>}
+          {r.cards.length === 0 && <div className="py-2 text-center text-[10px] text-white/50 light:text-slate-400">—</div>}
           {r.cards.map((c) => (
             <SharkCard
               key={c.sh.id}
@@ -1160,7 +1160,7 @@ function ResultsPanel({
     <div className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-slate-900 to-slate-950 p-5 light:border-slate-200 light:from-white light:to-slate-50">
       {celebrate && <RecordCelebration big={record && newMapBest} missions={allMissions} muted={save.muted} />}
       <div className="text-center">
-        <div className="text-xs font-bold tracking-[0.3em] text-white/40 light:text-slate-400">DIVE RESULT</div>
+        <div className="text-xs font-bold tracking-[0.3em] text-white/55 light:text-slate-400">DIVE RESULT</div>
         <div className="mt-1 text-4xl font-black text-white tabular-nums light:text-slate-900">{s.score.toLocaleString()}</div>
         <div className="flex flex-wrap justify-center gap-1.5">
           {record && (
@@ -1297,7 +1297,7 @@ function MapRecords({ save, currentMap, currentShark }: { save: SharkSave; curre
               className={`flex w-full items-center justify-between rounded px-1.5 py-0.5 text-left text-[11px] ${m.id === currentMap ? "bg-black/25 font-bold text-white light:bg-white light:text-slate-900" : "text-white/60 hover:bg-black/15 light:text-slate-600 light:hover:bg-white/70"}`}
             >
               <span>
-                <span className="inline-block w-3 text-white/40 light:text-slate-400">{isOpen ? "▾" : "▸"}</span>
+                <span className="inline-block w-3 text-white/55 light:text-slate-400">{isOpen ? "▾" : "▸"}</span>
                 {m.emoji} {m.name}
               </span>
               <span className="tabular-nums">{r ? `${r.score.toLocaleString()} · ${sharkById(r.sharkId).name} · ${clock(r.seconds)}` : "기록 없음"}</span>
@@ -1305,7 +1305,7 @@ function MapRecords({ save, currentMap, currentShark }: { save: SharkSave; curre
             {isOpen && (
               <div className="mt-0.5 mb-1 ml-4 flex flex-col gap-0.5 border-l border-white/10 pl-2 light:border-slate-300">
                 {per.length === 0 ? (
-                  <div className="text-[10px] text-white/40 light:text-slate-400">아직 이 지역 기록이 없어요.</div>
+                  <div className="text-[10px] text-white/55 light:text-slate-400">아직 이 지역 기록이 없어요.</div>
                 ) : (
                   per.map((rec, i) => {
                     const sh = sharkById(rec.sharkId);
@@ -1338,7 +1338,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
     <div className="rounded-lg bg-white/5 px-2 py-2 light:bg-slate-100">
       <div className="text-[10px] text-white/45 light:text-slate-500">{label}</div>
       <div className="text-base font-black text-white light:text-slate-900">{value}</div>
-      {sub && <div className="text-[10px] text-white/40 light:text-slate-400">{sub}</div>}
+      {sub && <div className="text-[10px] text-white/55 light:text-slate-400">{sub}</div>}
     </div>
   );
 }

@@ -131,7 +131,7 @@ function LeaderboardList({ state, viewerSeat, names, connectedSeats }: RankedLea
             } ${!connectedSeats.has(seat) ? "opacity-40" : ""}`}
           >
             <span className="w-6 shrink-0 text-center text-sm" title={`${rank}위`}>
-              {RANK_BADGE[rank] ?? <span className="text-[10px] text-white/40 light:text-slate-400">{rank}위</span>}
+              {RANK_BADGE[rank] ?? <span className="text-[10px] text-white/55 light:text-slate-400">{rank}위</span>}
             </span>
             <Avatar size={20} className="shrink-0" />
             <span className={`min-w-0 flex-1 truncate font-semibold ${isMe ? "text-fuchsia-200 light:text-fuchsia-700" : "text-white/85 light:text-slate-800"}`}>

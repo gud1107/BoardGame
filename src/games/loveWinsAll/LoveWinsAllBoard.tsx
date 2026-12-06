@@ -360,7 +360,7 @@ export default function LoveWinsAllBoard({ state, viewerSeat, names, opponentCon
   const myCards = (
     <div className="flex flex-col items-center gap-1.5">
       <CombinationBadge hand={state.hands[viewerSeat]} community={state.community} variant={state.variant} />
-      <span className="text-[10px] tracking-wide text-white/40 light:text-slate-500 uppercase">내 카드</span>
+      <span className="text-[10px] tracking-wide text-white/55 light:text-slate-500 uppercase">내 카드</span>
       <div className="flex gap-2">
         {state.hands[viewerSeat].map((suit, i) => (
           <Card key={i} suit={suit} size="lg" dim={state.revealedIndex[viewerSeat] !== undefined && state.revealedIndex[viewerSeat] !== i} />
@@ -391,7 +391,7 @@ export default function LoveWinsAllBoard({ state, viewerSeat, names, opponentCon
       className="flex flex-col gap-4 rounded-2xl border border-pink-500/20 p-4 sm:p-6"
       style={{ background: "radial-gradient(ellipse at top, #1a0510 0%, #05030a 60%, #000 100%)" }}
     >
-      <div className="flex items-center justify-between text-xs text-white/40 light:text-slate-500">
+      <div className="flex items-center justify-between text-xs text-white/55 light:text-slate-500">
         <span>ROUND {state.round}</span>
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-pink-400/30 px-2 py-0.5 text-pink-200">
@@ -430,7 +430,7 @@ export default function LoveWinsAllBoard({ state, viewerSeat, names, opponentCon
           <ChipPot pot={state.pot} />
           {state.community && (
             <div className="flex flex-col items-center gap-0.5">
-              <span className="text-[10px] text-white/40 light:text-slate-500">공용 카드</span>
+              <span className="text-[10px] text-white/55 light:text-slate-500">공용 카드</span>
               <Card suit={state.community} size="sm" />
             </div>
           )}
@@ -503,7 +503,7 @@ export default function LoveWinsAllBoard({ state, viewerSeat, names, opponentCon
       {/* Opponent's hand — face-down until their §4 reveal, then that one slot flips to its true suit. Never shows the other two slots' true suits before showdown, matching the online trust model's UI-side info hiding. */}
       {!is3D && (isBetting || state.phase === "declare") ? (
         <div className="flex flex-col items-center gap-1.5">
-          <span className="text-[10px] tracking-wide text-white/40 light:text-slate-500 uppercase">{names[opponentSeat]}의 카드</span>
+          <span className="text-[10px] tracking-wide text-white/55 light:text-slate-500 uppercase">{names[opponentSeat]}의 카드</span>
           <div className="flex items-center gap-2">
             {state.hands[opponentSeat].map((suit, i) =>
               opponentRevealedIdx === i ? <Card key={i} suit={suit} size="sm" /> : <HiddenCard key={i} size="sm" />,

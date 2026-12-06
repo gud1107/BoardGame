@@ -65,6 +65,7 @@ import { stripControlChars } from "@/lib/chat/sanitize";
 import { loadRecentMessages, mergeHistoryIntoMessages, persistMessage } from "@/lib/chat/history";
 import { formatBotTakeoverLog } from "@/lib/chat/systemLog";
 import ChatDrawer from "@/components/chat/ChatDrawer";
+import { secondTick } from "@/games/shared/room/secondTick";
 
 /**
  * 야구 수싸움 온라인 방 (닻 내리기 방 코드에서 갈라져 나옴 — 같은 서버 판정·락스텝·봇 대체·채팅 구조).
@@ -770,6 +771,8 @@ export default function DiamondDuelGame({ onComplete }: PlayableGameProps) {
   // 라운드 타이머 — 락스텝: 이 기기가 stage 변화를 본 시각 기준, 방장만 TIMEOUT. 서버 판정: 서버 마감.
   // 같은 인터벌에서 무응답(연속 시간 초과) 봇 대체 투표도 시작한다.
   const [nowMs, setNowMs] = useState(() => Date.now());
+  // the countdown's anchor (deadline / phase start): the room re-renders only when the shown second changes
+  const clockAnchorRef = useRef<number | null>(null);
   const [stageSeen, setStageSeen] = useState<{ stage: number; at: number } | null>(null);
   const stageSeenRef = useRef<{ stage: number; at: number } | null>(null);
   const timeoutSentRef = useRef<number | null>(null);
@@ -777,7 +780,7 @@ export default function DiamondDuelGame({ onComplete }: PlayableGameProps) {
     if (phase !== "playing") return;
     const interval = window.setInterval(() => {
       const now = Date.now();
-      setNowMs(now);
+      setNowMs((prev) => secondTick(prev, now, clockAnchorRef.current));
       const state = gameStateRef.current;
       if (!state) return;
       const seen = stageSeenRef.current;
@@ -822,6 +825,9 @@ export default function DiamondDuelGame({ onComplete }: PlayableGameProps) {
     : gameState && stageSeen && stageSeen.stage === gameState.stage && roundDurationMs(gameState) > 0
       ? stageSeen.at + roundDurationMs(gameState)
       : null;
+  useEffect(() => {
+    clockAnchorRef.current = deadlineMs;
+  }, [deadlineMs]);
 
   const ids: Record<Seat, string> = useMemo(() => {
     const map: Record<Seat, string> = {};
@@ -1103,7 +1109,7 @@ export default function DiamondDuelGame({ onComplete }: PlayableGameProps) {
               🔗 초대 링크 복사
             </button>
             {isHost && (
-              <p className="break-keep text-xs text-white/40 light:text-slate-400">
+              <p className="break-keep text-xs text-white/55 light:text-slate-400">
                 ⚾ {options.innings}이닝 · ⏱ 한 공 {options.pitchSeconds}초
               </p>
             )}
@@ -1120,14 +1126,14 @@ export default function DiamondDuelGame({ onComplete }: PlayableGameProps) {
                   <p key={seat} className="flex items-center justify-between gap-2 text-sm text-white/70 light:text-slate-600">
                     <span className="break-keep">
                       <b style={{ color: TEAM_INFO[(seat % 2) as Team].color }}>{TEAM_INFO[(seat % 2) as Team].icon}</b> {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && !occ && <span>{isBot ? <RemoveBotButton onClick={() => removeBotAtSeat(seat)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtSeat(seat, level)} />}</span>}
                   </p>
                 );
               })}
             </div>
-            <p className="break-keep text-xs text-white/40 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
+            <p className="break-keep text-xs text-white/55 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
             <button type="button" onClick={() => setShowRulebook(true)} className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-white/50 hover:border-white/25 light:border-slate-200 light:text-slate-500">
               📖 룰북
             </button>
@@ -1188,7 +1194,7 @@ export default function DiamondDuelGame({ onComplete }: PlayableGameProps) {
             ))}
           </div>
         )}
-        {secureMatchId && <p className="mb-1.5 text-right text-[10px] text-white/35 light:text-slate-400">🔒 서버 판정 — 상대가 고른 구종·코스·스윙은 공개 전까지 내 기기에 오지 않아요</p>}
+        {secureMatchId && <p className="mb-1.5 text-right text-[10px] text-white/50 light:text-slate-400">🔒 서버 판정 — 상대가 고른 구종·코스·스윙은 공개 전까지 내 기기에 오지 않아요</p>}
         <DiamondDuelBoard state={myView} viewerSeat={mySeat} names={names} deadlineMs={deadlineMs} nowMs={nowMs} onAction={handleAction} onGameEnd={handleGameEnd} onRulebook={() => setShowRulebook(true)} />
         <ChatDrawer messages={chatMessages} onSend={sendChatMessage} myDeviceId={deviceId} cooldownUntil={chatCooldownUntil} title="게임 채팅" />
       </>,

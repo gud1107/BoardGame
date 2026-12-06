@@ -1690,7 +1690,7 @@ export default function MergeDefenseBoard({ state, mySeat, names, onAction, auto
               <div className="flex items-center gap-1 text-[11px] text-white/70 light:text-slate-600">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: SEAT_COLORS[seat] }} />
                 <span className="truncate">{names[seat]}</span>
-                {seat === mySeat && <span className="text-white/40">(나)</span>}
+                {seat === mySeat && <span className="text-white/55">(나)</span>}
                 {versus && seat === target && <span className="ml-auto text-[10px] font-bold text-rose-300">🎯</span>}
               </div>
               <canvas
@@ -1986,7 +1986,7 @@ export default function MergeDefenseBoard({ state, mySeat, names, onAction, auto
                       <span
                         key={id}
                         title={sk.mythic ? `${sk.desc} · 신화: ${sk.mythic}` : sk.desc}
-                        className={`rounded-full px-2 py-0.5 ${on ? "bg-fuchsia-500/25 text-fuchsia-100 light:bg-fuchsia-100 light:text-fuchsia-800" : "bg-white/5 text-white/40 light:bg-slate-50 light:text-slate-400"}`}
+                        className={`rounded-full px-2 py-0.5 ${on ? "bg-fuchsia-500/25 text-fuchsia-100 light:bg-fuchsia-100 light:text-fuchsia-800" : "bg-white/5 text-white/55 light:bg-slate-50 light:text-slate-400"}`}
                       >
                         {sk.emoji} {sk.name}
                         {on ? (selectedUnit.grade >= MAX_GRADE && sk.mythic ? " ✦" : "") : ` 🔒${GRADE_NAMES[sk.grade]}`}

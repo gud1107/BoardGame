@@ -128,7 +128,7 @@ export default function DiffRevealPanel({ state }: { state: SpotDifferenceState 
           );
         })}
       </ol>
-      {photo && <p className="mt-1 text-[10px] text-white/30 light:text-slate-400">사진: {photo.credit}</p>}
+      {photo && <p className="mt-1 text-[10px] text-white/50 light:text-slate-400">사진: {photo.credit}</p>}
       </>
       )}
     </section>

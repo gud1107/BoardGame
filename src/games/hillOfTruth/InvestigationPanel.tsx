@@ -140,7 +140,7 @@ export default function InvestigationPanel({
                 <ul className="flex flex-col gap-2.5">
                   {scenario.messages.map((m) => (
                     <li key={m.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-3 light:border-slate-200 light:bg-white light:shadow-sm">
-                      <p className="flex items-center justify-between text-xs text-white/40 light:text-slate-400">
+                      <p className="flex items-center justify-between text-xs text-white/55 light:text-slate-400">
                         <span className="break-keep font-semibold text-cyan-300 light:text-cyan-700">
                           {m.from} → {m.to}
                         </span>

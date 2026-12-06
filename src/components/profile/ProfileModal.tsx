@@ -44,7 +44,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
         )}
         <div className="w-full border-t border-white/10 light:border-slate-200" />
         <Avatar src={photo} size={112} className="border-2" />
-        <p className="text-center text-[11px] leading-relaxed text-white/40 light:text-slate-400">
+        <p className="text-center text-[11px] leading-relaxed text-white/55 light:text-slate-400">
           {hasCharacter ? "고른 3D 캐릭터의 얼굴이 프로필 사진이에요." : "아래에서 3D 캐릭터를 고르면 그 캐릭터 얼굴이 프로필 사진이 돼요."}
         </p>
 
@@ -105,7 +105,7 @@ function GameNicknameEditor({ signedIn }: { signedIn: boolean }) {
       }}
     >
       <label htmlFor="game-nickname" className="text-xs font-semibold text-white/70 light:text-slate-600">
-        게임 닉네임 <span className="font-normal text-white/40 light:text-slate-400">· 게임 방에 들어갈 때 자동으로 입력돼요</span>
+        게임 닉네임 <span className="font-normal text-white/55 light:text-slate-400">· 게임 방에 들어갈 때 자동으로 입력돼요</span>
       </label>
       <div className="flex gap-2">
         <input
@@ -190,7 +190,7 @@ function PublicNameEditor() {
       ) : saved ? (
         <p className="text-xs text-emerald-300 light:text-emerald-600">저장했어요. 공개 랭킹에 바로 반영됩니다.</p>
       ) : (
-        <p className="text-[11px] leading-relaxed text-white/40 light:text-slate-400">
+        <p className="text-[11px] leading-relaxed text-white/55 light:text-slate-400">
           {PUBLIC_NAME_RULE}. 다른 사람과 겹칠 수 없어요. 비워두면 랭킹에 &lsquo;게이머_xxxxxx&rsquo;로 표시되고, 소셜 로그인
           계정의 실명은 랭킹에 나오지 않아요.
         </p>

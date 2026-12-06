@@ -44,6 +44,7 @@ import { getLifeSkitSound } from "./lifeSkitSound";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
 import { reseatBots } from "@/games/shared/room/reseatBots";
+import { secondTick } from "@/games/shared/room/secondTick";
 
 /**
  * 인생 상황극 온라인 방 — hushNight/HushNightGame.tsx 의 락스텝 방 구조(공유 시드 + Supabase
@@ -548,6 +549,8 @@ export default function LifeSkitGame({ onComplete }: PlayableGameProps) {
 
   // 시계 하나로: 이 기기가 단계 시작을 본 시각, 봇의 행동, 시간 초과(TIMEOUT).
   const [nowMs, setNowMs] = useState(() => Date.now());
+  // the countdown's anchor (deadline / phase start): the room re-renders only when the shown second changes
+  const clockAnchorRef = useRef<number | null>(null);
   const [phaseSeen, setPhaseSeen] = useState<{ key: string; at: number } | null>(null);
   const phaseSeenRef = useRef<{ key: string; at: number } | null>(null);
   const timeoutSentRef = useRef<string | null>(null);
@@ -556,7 +559,7 @@ export default function LifeSkitGame({ onComplete }: PlayableGameProps) {
     if (phase !== "playing") return;
     const interval = window.setInterval(() => {
       const now = Date.now();
-      setNowMs(now);
+      setNowMs((prev) => secondTick(prev, now, clockAnchorRef.current));
       const state = gameStateRef.current;
       if (!state) return;
       const key = `${state.seed}:${state.stage}`;
@@ -597,6 +600,9 @@ export default function LifeSkitGame({ onComplete }: PlayableGameProps) {
     return () => window.clearInterval(interval);
   }, [phase, handleAction]);
   const phaseStart = gameState && phaseSeen && phaseSeen.key === `${gameState.seed}:${gameState.stage}` ? phaseSeen.at : nowMs;
+  useEffect(() => {
+    clockAnchorRef.current = phaseStart;
+  }, [phaseStart]);
 
   function castTakeoverVote(seatKey: string) {
     channelRef.current?.send({ type: "broadcast", event: "bot-takeover-event", payload: { event: { type: "vote-cast", seatKey, voterDeviceId: deviceId } } });
@@ -846,7 +852,7 @@ export default function LifeSkitGame({ onComplete }: PlayableGameProps) {
                   </button>
                 ))}
               </div>
-              <span className="text-xs text-white/40 light:text-slate-400">7장면 · 한 판 약 {chooseSeconds === 0 ? "10~15" : chooseSeconds === 20 ? "6" : chooseSeconds === 30 ? "8" : "10"}분</span>
+              <span className="text-xs text-white/55 light:text-slate-400">7장면 · 한 판 약 {chooseSeconds === 0 ? "10~15" : chooseSeconds === 20 ? "6" : chooseSeconds === 30 ? "8" : "10"}분</span>
             </div>
           </>
         )}
@@ -891,14 +897,14 @@ export default function LifeSkitGame({ onComplete }: PlayableGameProps) {
                     <p key={seat} className="flex items-center justify-between gap-2 text-sm text-white/70 light:text-slate-600">
                       <span>
                         {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                        {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                        {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                       </span>
                       {isHost && !occ && <span>{isBot ? <RemoveBotButton onClick={() => removeBotAtSeat(seat)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtSeat(seat, level)} />}</span>}
                     </p>
                   );
                 })}
               </div>
-              <p className="text-xs text-white/40 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
+              <p className="text-xs text-white/55 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
               {isHost && occupants.length + botSeats.length >= MIN_PLAYERS && occupants.length + botSeats.length < knownTargetPlayerCount && seatsContiguous([...occupants.map((o) => o.seat), ...botSeats]) && (
                 <button onClick={sendGameStart} className="rounded-full bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-600">
                   지금 시작 ({occupants.length + botSeats.length}명)

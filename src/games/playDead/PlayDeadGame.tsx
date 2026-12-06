@@ -1006,7 +1006,7 @@ export default function PlayDeadGame({ onComplete }: PlayableGameProps) {
               🔗 초대 링크 복사
             </button>
             {isHost && (
-              <p className="break-keep text-xs text-white/40 light:text-slate-400">
+              <p className="break-keep text-xs text-white/55 light:text-slate-400">
                 행동 고르기 {options.chooseSeconds === 0 ? "무제한" : `${options.chooseSeconds}초`} · 🧬 증강 {options.augments ? "켬" : "끔"}
               </p>
             )}
@@ -1023,14 +1023,14 @@ export default function PlayDeadGame({ onComplete }: PlayableGameProps) {
                   <p key={seat} className="flex items-center justify-between gap-2 text-sm text-white/70 light:text-slate-600">
                     <span className="break-keep">
                       {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && !occ && <span>{isBot ? <RemoveBotButton onClick={() => removeBotAtSeat(seat)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtSeat(seat, level)} />}</span>}
                   </p>
                 );
               })}
             </div>
-            <p className="break-keep text-xs text-white/40 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
+            <p className="break-keep text-xs text-white/55 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
             {isHost && filled >= MIN_PLAYERS && filled < knownTargetPlayerCount && (
               <button onClick={sendGameStart} className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500">
                 지금 시작 ({filled}명)

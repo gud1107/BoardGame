@@ -269,7 +269,7 @@ export const noThanksScript: ExplainerScript = {
                   <Panel accent="#86efac">
                     <div className="text-[44px] font-black">
                       벌점 = <span className="text-emerald-300">21</span>
-                      <span className="text-white/40"> (+0 +0)</span>
+                      <span className="text-white/55"> (+0 +0)</span>
                     </div>
                   </Panel>
                 </At>

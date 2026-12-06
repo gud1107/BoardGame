@@ -63,6 +63,7 @@ import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
 import { IDLE_VOTE_MS } from "@/games/shared/bot/idleThresholds";
 import { reseatBots } from "@/games/shared/room/reseatBots";
+import { secondTick } from "@/games/shared/room/secondTick";
 
 /** Idle-vote trigger for this game's tier — see idleThresholds.ts. */
 const IDLE_VOTE_THRESHOLD_MS = IDLE_VOTE_MS.quick;
@@ -647,14 +648,18 @@ export default function BilliardsGame({ onComplete }: PlayableGameProps) {
 
   // Turn timer (§10) + idle takeover trigger, one interval.
   const [nowMs, setNowMs] = useState(() => Date.now());
+  // the countdown's anchor (deadline / phase start): the room re-renders only when the shown second changes
+  const clockAnchorRef = useRef<number | null>(null);
   const [turnSeen, setTurnSeen] = useState<{ turn: number; at: number } | null>(null);
   const turnSeenRef = useRef<{ turn: number; at: number } | null>(null);
+  const turnSeenFlushRef = useRef(0);
+  const turnSeenDirtyRef = useRef(false);
   const timeoutSentRef = useRef<number | null>(null);
   useEffect(() => {
     if (phase !== "playing") return;
     const interval = window.setInterval(() => {
       const now = Date.now();
-      setNowMs(now);
+      setNowMs((prev) => secondTick(prev, now, clockAnchorRef.current));
       const state = gameStateRef.current;
       if (!state) return;
       const seen = turnSeenRef.current;
@@ -662,7 +667,15 @@ export default function BilliardsGame({ onComplete }: PlayableGameProps) {
       if (!seen || seen.turn !== state.turn || replayBusyRef.current) {
         const next = { turn: state.turn, at: now };
         turnSeenRef.current = next;
-        setTurnSeen(next);
+        // while the shot plays, hold the clock at most once a second instead of every tick
+        if (!seen || seen.turn !== state.turn || now - turnSeenFlushRef.current >= 1000) {
+          turnSeenFlushRef.current = now;
+          turnSeenDirtyRef.current = false;
+          setTurnSeen(next);
+        } else turnSeenDirtyRef.current = true;
+      } else if (turnSeenDirtyRef.current) {
+        turnSeenDirtyRef.current = false;
+        setTurnSeen(seen);
       } else if (canDriveRef.current && state.phase === "aim" && !allBotSeatsRef.current.has(state.activeSeat)) {
         if (now - seen.at >= AIM_TIMEOUT_MS + 800 && timeoutSentRef.current !== state.turn) {
           timeoutSentRef.current = state.turn;
@@ -699,6 +712,9 @@ export default function BilliardsGame({ onComplete }: PlayableGameProps) {
   }, [phase, roomCode, handleAction]);
 
   const deadlineMs = gameState && turnSeen && turnSeen.turn === gameState.turn && gameState.phase === "aim" && !allBotSeatSet.has(gameState.activeSeat) ? turnSeen.at + AIM_TIMEOUT_MS : null;
+  useEffect(() => {
+    clockAnchorRef.current = deadlineMs;
+  }, [deadlineMs]);
 
   function castTakeoverVote(seatKey: string) {
     channelRef.current?.send({ type: "broadcast", event: "bot-takeover-event", payload: { event: { type: "vote-cast", seatKey, voterDeviceId: deviceId } } });
@@ -1038,14 +1054,14 @@ export default function BilliardsGame({ onComplete }: PlayableGameProps) {
                     <p key={seat} className="flex items-center justify-between gap-2 text-sm text-white/70 light:text-slate-600">
                       <span>
                         {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                        {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                        {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                       </span>
                       {isHost && !occ && <span>{isBot ? <RemoveBotButton onClick={() => removeBotAtSeat(seat)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtSeat(seat, level)} />}</span>}
                     </p>
                   );
                 })}
               </div>
-              <p className="text-xs text-white/40 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
+              <p className="text-xs text-white/55 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
               {isHost && occupants.length + botSeats.length >= MIN_PLAYERS && occupants.length + botSeats.length < knownTargetPlayerCount && (
                 <button onClick={sendGameStart} className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500">
                   지금 시작 ({occupants.length + botSeats.length}명)

@@ -59,8 +59,8 @@ function Pips({ t }: { t: Trait }) {
     <span className="flex items-center gap-0.5 text-[10px] font-bold">
       {t.levels.map(([n], i) => (
         <span key={n} className="flex items-center gap-0.5">
-          {i > 0 && <span className="text-white/25">›</span>}
-          <span className={t.count >= n ? "text-yellow-300" : "text-white/35"}>{n}</span>
+          {i > 0 && <span className="text-white/40">›</span>}
+          <span className={t.count >= n ? "text-yellow-300" : "text-white/50"}>{n}</span>
         </span>
       ))}
     </span>
@@ -75,7 +75,7 @@ function LevelTable({ t }: { t: Trait }) {
       {t.levels.map(([n, text]) => {
         const on = lv === n;
         return (
-          <li key={n} className={`flex gap-1 ${on ? "font-semibold text-yellow-100 light:text-amber-800" : t.count >= n ? "text-white/60 light:text-slate-600" : "text-white/40 light:text-slate-400"}`}>
+          <li key={n} className={`flex gap-1 ${on ? "font-semibold text-yellow-100 light:text-amber-800" : t.count >= n ? "text-white/60 light:text-slate-600" : "text-white/55 light:text-slate-400"}`}>
             <span className={`shrink-0 rounded px-1 font-black ${on ? "bg-yellow-400 text-black" : "bg-white/10 light:bg-black/10"}`}>{n}</span>
             <span className="min-w-0">
               <AbilityText text={text} />
@@ -190,7 +190,7 @@ export default function SynergyTracker({
         <div className="flex items-center gap-2 px-1">
           <span className="text-[11px] font-black text-amber-200">⚡ 시너지</span>
           {tabs}
-          {traits.length === 0 && <span className="text-[10px] text-white/40">같은 종족·직업을 2명 모으면 켜져요</span>}
+          {traits.length === 0 && <span className="text-[10px] text-white/55">같은 종족·직업을 2명 모으면 켜져요</span>}
         </div>
         {traits.length > 0 && (
           <div className="flex gap-1.5 overflow-x-auto pb-0.5">
@@ -250,7 +250,7 @@ export default function SynergyTracker({
                   <span className="text-xs font-bold text-white light:text-slate-900">{t.name}</span>
                   <span className="text-xs font-black text-yellow-300 light:text-amber-600">
                     {t.count}
-                    {next ? <span className="font-normal text-white/40">/{next}</span> : ""}
+                    {next ? <span className="font-normal text-white/55">/{next}</span> : ""}
                   </span>
                   <span className="ml-auto">
                     <Pips t={t} />

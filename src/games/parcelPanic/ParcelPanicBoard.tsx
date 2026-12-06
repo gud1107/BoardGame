@@ -753,7 +753,7 @@ export default function ParcelPanicBoard({ snap, buf, fresh, mySeat, names, onIn
               🤝 팀 점수 <b className="text-base tabular-nums text-amber-200 light:text-amber-700">{snap.teamScore}</b>
               <span className="ml-2 text-amber-300" aria-label={`별 ${stars}개`}>
                 {"★".repeat(stars)}
-                <span className="text-white/25 light:text-slate-300">{"★".repeat(3 - stars)}</span>
+                <span className="text-white/40 light:text-slate-300">{"★".repeat(3 - stars)}</span>
               </span>
               {stars < 3 && <span className="ml-1.5 font-normal text-white/55 light:text-slate-500">다음 ★ {nextTarget}</span>}
             </span>
@@ -779,7 +779,7 @@ export default function ParcelPanicBoard({ snap, buf, fresh, mySeat, names, onIn
               title={`${SEAT_COLOR_NAMES[p.seat % 6]} ${SEAT_SYMBOLS[p.seat % 6]}`}
             >
               <SeatTag seat={p.seat} names={names} me={mySeat} />
-              {p.bot && <span className="text-[10px] text-white/40 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
+              {p.bot && <span className="text-[10px] text-white/55 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
               <b className="tabular-nums text-amber-200 light:text-amber-700">{p.score}</b>
               {p.hold >= 0 && <span aria-label="상자 듦">{kindEmoji(snap.boxes.find((b) => b.id === p.hold)?.kind ?? "normal")}</span>}
             </div>
@@ -942,7 +942,7 @@ export default function ParcelPanicBoard({ snap, buf, fresh, mySeat, names, onIn
           {hint ?? <span className="text-white/50 light:text-slate-400">상자 가까이 가서 {touch ? "🤲" : "Space"}로 집어요</span>}
           <Meter label="💨 돌진" frac={cdFrac(me.dashCdAt, me.role === "runner" ? RUNNER_DASH_CD_MS : DASH_CD_MS)} />
           {!coop && <span>내 실적 {me.score}점</span>}
-          {!touch && <span className="text-white/40 light:text-slate-400">WASD/방향키 이동 · Space/J/E 잡기·놓기 · K/F 던지기 · Shift/L 돌진 · 트럭 칸에 들고 들어가면 자동으로 실려요</span>}
+          {!touch && <span className="text-white/55 light:text-slate-400">WASD/방향키 이동 · Space/J/E 잡기·놓기 · K/F 던지기 · Shift/L 돌진 · 트럭 칸에 들고 들어가면 자동으로 실려요</span>}
         </div>
       )}
 
@@ -1038,7 +1038,7 @@ function FinalPanel({ snap, names, mySeat }: { snap: Snap; names: Record<number,
             </span>
             <span className="text-right text-[11px] text-white/70 tabular-nums">
               📦 {p.stats.loads}개{p.stats.shots > 0 && ` · 🎯${p.stats.shots}`}
-              {p.stats.breaks > 0 && <span className="text-white/40"> · 🥚{p.stats.breaks}</span>} · <b className="text-sm text-amber-200">{coop ? p.stats.loadValue : p.score}점</b>
+              {p.stats.breaks > 0 && <span className="text-white/55"> · 🥚{p.stats.breaks}</span>} · <b className="text-sm text-amber-200">{coop ? p.stats.loadValue : p.score}점</b>
             </span>
           </li>
         ))}

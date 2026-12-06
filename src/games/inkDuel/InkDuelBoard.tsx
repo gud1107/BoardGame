@@ -570,7 +570,7 @@ export default function InkDuelBoard({ state, viewerSeat, names, connectedSeats,
                   onChange={mode === "shield" ? setShield : setWeapon}
                   onScribble={playScribbleTick}
                 />
-                <p className="mt-1 hidden text-center text-[10px] text-white/40 sm:block light:text-slate-400">
+                <p className="mt-1 hidden text-center text-[10px] text-white/55 sm:block light:text-slate-400">
                   {mode === "shield" ? "그린 모양이 그대로 방패가 돼요" : "모양마다 다른 무기 — 아래 📖 그림 사전 참고"}
                 </p>
               </div>
@@ -600,7 +600,7 @@ export default function InkDuelBoard({ state, viewerSeat, names, connectedSeats,
                     <input type="range" min={0} max={180} value={shieldAngle} onChange={(e) => setShieldAngle(Number(e.target.value))} className="min-w-0 flex-1 accent-sky-500" style={{ direction: "rtl" }} />
                     <span className="w-10 text-right font-mono">{shieldAngle}°</span>
                   </label>
-                  <p className="hidden text-[10px] text-white/40 sm:block light:text-slate-400">경기장을 드래그해서 방패 방향을 정할 수도 있어요</p>
+                  <p className="hidden text-[10px] text-white/55 sm:block light:text-slate-400">경기장을 드래그해서 방패 방향을 정할 수도 있어요</p>
                   <div className="mr-14 flex gap-2 sm:mr-0">
                     <button
                       onClick={() => onAction(withWalk({ type: "pass", seat: viewerSeat }))}
@@ -650,7 +650,7 @@ export default function InkDuelBoard({ state, viewerSeat, names, connectedSeats,
                   <input type="range" min={10} max={100} value={power} onChange={(e) => setPower(Number(e.target.value))} className="min-w-0 flex-1 accent-amber-500" />
                   <span className="w-10 text-right font-mono">{power}</span>
                 </label>
-                <p className="hidden text-[10px] text-white/40 sm:block light:text-slate-400">경기장을 드래그해서 조준할 수도 있어요 (점선은 궤적의 앞부분만 보여줘요)</p>
+                <p className="hidden text-[10px] text-white/55 sm:block light:text-slate-400">경기장을 드래그해서 조준할 수도 있어요 (점선은 궤적의 앞부분만 보여줘요)</p>
                 <div className="mr-14 flex gap-2 sm:mr-0">
                   <button
                     onClick={() => onAction(withWalk({ type: "pass", seat: viewerSeat }))}

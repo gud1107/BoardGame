@@ -889,12 +889,12 @@ export default function TaggerBoard({ snap, buf, fresh, mySeat, names, onReport,
               // 변장 중인 술래는 다른 아이와 똑같이 적는다. 정체가 드러난 동안(소금)·판이 끝난 뒤에만 표시
               const known = p.role === "tagger" && (exposed || !!o);
               return (
-                <p key={p.seat} className={`flex w-fit items-center gap-1.5 rounded bg-black/55 px-2 py-0.5 text-[11px] ${p.st === "out" ? "text-white/35 line-through" : known ? "text-rose-200" : "text-white/85"}`}>
+                <p key={p.seat} className={`flex w-fit items-center gap-1.5 rounded bg-black/55 px-2 py-0.5 text-[11px] ${p.st === "out" ? "text-white/50 line-through" : known ? "text-rose-200" : "text-white/85"}`}>
                   <span aria-hidden style={{ color: SEAT_COLORS[p.seat % 5] }}>
                     {SEAT_SYMBOLS[p.seat % 5]}
                   </span>
                   <span className="max-w-[7rem] truncate">{names[p.seat] ?? `${p.seat + 1}번`}</span>
-                  {(p.bot || p.away) && <span className="text-[9px] text-white/40">🤖</span>}
+                  {(p.bot || p.away) && <span className="text-[9px] text-white/55">🤖</span>}
                   <span>{known ? "👹 술래!" : p.st === "frozen" ? `❄ ${Math.max(0, Math.ceil(p.melt / 1000))}초 (${p.freezes}/${MAX_FREEZES})` : p.st === "escaped" ? "🚪 탈출" : p.st === "out" ? "" : p.freezes > 0 && p.role === "runner" ? `❄×${p.freezes}` : ""}</span>
                 </p>
               );
@@ -1118,7 +1118,7 @@ export default function TaggerBoard({ snap, buf, fresh, mySeat, names, onReport,
               /* 저장 안 돼도 됨 */
             }
           }}
-          className="self-end text-[11px] text-white/40 underline light:text-slate-400"
+          className="self-end text-[11px] text-white/55 underline light:text-slate-400"
         >
           도움말 다시 보지 않기
         </button>

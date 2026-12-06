@@ -318,7 +318,7 @@ export default function LoveLetterBoard({ state, viewerSeat, names, connectedSea
                 {isActive && <span title="차례">👉</span>}
                 {names[p.seat] ?? "상대"}
                 {isSelf && <span className="text-rose-200">(나)</span>}
-                {!p.alive && <span className="text-white/40 light:text-slate-500">💔 탈락</span>}
+                {!p.alive && <span className="text-white/55 light:text-slate-500">💔 탈락</span>}
                 {p.protectedUntilNextTurn && <span title="하녀 보호 중">🛡️</span>}
               </span>
               <span className="flex items-center gap-1.5">
@@ -348,9 +348,9 @@ export default function LoveLetterBoard({ state, viewerSeat, names, connectedSea
       >
         <h3 className="mb-2 text-[11px] font-semibold tracking-wide text-rose-200/90 uppercase">💌 내 손패 ({me.hand.length}장)</h3>
         {!me.alive ? (
-          <p className="text-xs text-white/30 light:text-slate-400">탈락하여 더 이상 카드를 낼 수 없습니다.</p>
+          <p className="text-xs text-white/50 light:text-slate-400">탈락하여 더 이상 카드를 낼 수 없습니다.</p>
         ) : me.hand.length === 0 ? (
-          <p className="text-xs text-white/30 light:text-slate-400">{names[state.activeSeat] ?? "상대"}님의 차례를 기다리는 중...</p>
+          <p className="text-xs text-white/50 light:text-slate-400">{names[state.activeSeat] ?? "상대"}님의 차례를 기다리는 중...</p>
         ) : (
           <div className="flex flex-wrap items-end gap-2">
             {me.hand.map((c) => {
@@ -375,7 +375,7 @@ export default function LoveLetterBoard({ state, viewerSeat, names, connectedSea
           </p>
         )}
         {!isMyTurn && me.alive && state.phase === "playing" && (
-          <p className="mt-2 text-center text-[11px] text-white/40 light:text-slate-500">{names[state.activeSeat] ?? "상대"}님의 차례를 기다리는 중...</p>
+          <p className="mt-2 text-center text-[11px] text-white/55 light:text-slate-500">{names[state.activeSeat] ?? "상대"}님의 차례를 기다리는 중...</p>
         )}
       </section>
 

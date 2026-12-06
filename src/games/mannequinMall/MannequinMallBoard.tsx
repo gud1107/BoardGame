@@ -879,8 +879,8 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
                   const now = n === step;
                   return (
                     <span key={label} className="flex items-center gap-1">
-                      {i > 0 && <span className="text-white/30">›</span>}
-                      <span className={`rounded-full px-1.5 py-0.5 ${now ? "bg-amber-400 text-slate-900" : done ? "text-emerald-300 line-through decoration-emerald-300/60" : "text-white/40"}`}>
+                      {i > 0 && <span className="text-white/50">›</span>}
+                      <span className={`rounded-full px-1.5 py-0.5 ${now ? "bg-amber-400 text-slate-900" : done ? "text-emerald-300 line-through decoration-emerald-300/60" : "text-white/55"}`}>
                         {done ? "✓ " : `${n}. `}
                         {label}
                       </span>
@@ -894,7 +894,7 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
                   {Array.from({ length: snap.need }, (_, i) => (
                     <span
                       key={i}
-                      className={`grid h-3.5 w-3.5 place-items-center rounded-sm border text-[9px] leading-none ${i < snap.placed ? "border-amber-300 bg-amber-400 text-slate-900" : i < snap.placed + carried ? "border-dashed border-amber-300/80 text-amber-200" : "border-white/25 text-white/25"}`}
+                      className={`grid h-3.5 w-3.5 place-items-center rounded-sm border text-[9px] leading-none ${i < snap.placed ? "border-amber-300 bg-amber-400 text-slate-900" : i < snap.placed + carried ? "border-dashed border-amber-300/80 text-amber-200" : "border-white/25 text-white/40"}`}
                     >
                       {i < snap.placed + carried ? "⚡" : ""}
                     </span>
@@ -923,12 +923,12 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
           <div className="flex flex-col gap-1">
             {snap.players.map((p) =>
               p.seat === mySeat ? null : (
-                <p key={p.seat} className={`flex w-fit items-center gap-1.5 rounded bg-black/55 px-2 py-0.5 text-[11px] ${p.st === "dead" ? "text-white/35 line-through" : "text-white/85"}`}>
+                <p key={p.seat} className={`flex w-fit items-center gap-1.5 rounded bg-black/55 px-2 py-0.5 text-[11px] ${p.st === "dead" ? "text-white/50 line-through" : "text-white/85"}`}>
                   <span aria-hidden style={{ color: SEAT_COLORS[p.seat % 4] }}>
                     {SEAT_SYMBOLS[p.seat % 4]}
                   </span>
                   <span className="max-w-[7rem] truncate">{names[p.seat] ?? `${p.seat + 1}번`}</span>
-                  {(p.bot || p.away) && <span className="text-[9px] text-white/40">🤖</span>}
+                  {(p.bot || p.away) && <span className="text-[9px] text-white/55">🤖</span>}
                   <span>{p.st === "down" ? `✚ 굳음 ${Math.max(0, Math.ceil((BLEED_MS - (snap.t - p.downAt)) / 1000))}초` : p.st === "escaped" ? "🚪 탈출" : p.st === "dead" ? "" : `${p.fuses > 0 ? `⚡${p.fuses} ` : ""}${p.light && p.battery > 0 ? "🔦" : "🌑"}`}</span>
                 </p>
               ),
@@ -968,9 +968,9 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
                 <span className="rounded-lg bg-white/10 px-2 py-1">
                   ⚡ 퓨즈 {snap.need}개 찾기
                 </span>
-                <span className="text-white/40">→</span>
+                <span className="text-white/55">→</span>
                 <span className="rounded-lg bg-white/10 px-2 py-1">🔌 배전반에 꽂기</span>
-                <span className="text-white/40">→</span>
+                <span className="text-white/55">→</span>
                 <span className="rounded-lg bg-emerald-500/25 px-2 py-1">🚪 정문으로 탈출</span>
               </div>
               <p className="mt-2 text-[10px] break-keep text-white/60 sm:text-[11px]">한 명이라도 나가면 성공 · 모두 나가면 최고 등급 · 붙잡힌 동료는 다가가서 풀어 줄 수 있다</p>
@@ -1138,7 +1138,7 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
               /* 저장 안 돼도 됨 */
             }
           }}
-          className="self-end text-[11px] text-white/40 underline light:text-slate-400"
+          className="self-end text-[11px] text-white/55 underline light:text-slate-400"
         >
           도움말 다시 보지 않기
         </button>

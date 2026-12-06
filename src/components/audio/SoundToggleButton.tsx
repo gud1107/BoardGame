@@ -63,7 +63,7 @@ export default function SoundToggleButton() {
           playUiSound("tap");
           setSettingsOpen(true);
         }}
-        className="grid h-6 w-6 place-items-center rounded-full text-[11px] text-white/40 transition hover:text-white/70 light:text-slate-400 light:hover:text-slate-600"
+        className="grid h-6 w-6 place-items-center rounded-full text-[11px] text-white/55 transition hover:text-white/70 light:text-slate-400 light:hover:text-slate-600"
         aria-label="사운드 설정 열기"
         title="사운드 설정"
       >

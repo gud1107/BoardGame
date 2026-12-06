@@ -47,12 +47,12 @@ export default function HistoryModal({ state, names, onClose, initialIndex }: { 
         <section>
           <h3 className="mb-2 text-xs font-semibold text-white/50 light:text-slate-500">더미에 쌓인 순서</h3>
           {plays.length === 0 ? (
-            <p className="text-xs text-white/40 light:text-slate-400">아직 낸 카드가 없어요</p>
+            <p className="text-xs text-white/55 light:text-slate-400">아직 낸 카드가 없어요</p>
           ) : (
             <div className="flex flex-wrap items-center gap-1">
               {plays.map((e, i) => (
                 <span key={`${e.card}-${i}`} className="flex items-center gap-1">
-                  {i > 0 && <span className="text-white/30 light:text-slate-300">→</span>}
+                  {i > 0 && <span className="text-white/50 light:text-slate-300">→</span>}
                   <span className="flex flex-col items-center rounded-lg border px-2 py-0.5" style={{ borderColor: color(e.seat) }}>
                     <span className="text-sm font-black tabular-nums text-white light:text-slate-900">{e.card}</span>
                     <span className="max-w-[4.5rem] truncate text-[9px]" style={{ color: color(e.seat) }}>
@@ -87,7 +87,7 @@ export default function HistoryModal({ state, names, onClose, initialIndex }: { 
         <section>
           <h3 className="mb-2 text-xs font-semibold text-white/50 light:text-slate-500">시간 흐름</h3>
           <Timeline log={log} names={names} showHands={!inProgress} />
-          {inProgress && <p className="mt-1 text-[11px] text-white/40 light:text-slate-400">진행 중인 레벨이라 각자 처음 받은 카드는 레벨이 끝난 뒤에 보여요.</p>}
+          {inProgress && <p className="mt-1 text-[11px] text-white/55 light:text-slate-400">진행 중인 레벨이라 각자 처음 받은 카드는 레벨이 끝난 뒤에 보여요.</p>}
         </section>
       </div>
     </Overlay>

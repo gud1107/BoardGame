@@ -46,7 +46,7 @@ function ScoreTable({ name, isViewer, breakdown, total, isWinner }: { name: stri
       <div className="overflow-x-auto">
         <table className="w-full min-w-[280px] text-xs text-white/70 light:text-slate-600">
           <thead>
-            <tr className="text-white/40 light:text-slate-500">
+            <tr className="text-white/55 light:text-slate-500">
               <th className="py-1 text-left font-medium">원정로</th>
               <th className="text-right font-medium">카드</th>
               <th className="text-right font-medium">투자</th>
@@ -105,7 +105,7 @@ export default function ScoreBreakdownModal({ names, breakdowns, totals, winner,
       <h2 className="text-lg font-bold text-white">
         {isDraw ? "무승부!" : `${winner ? names[winner] : ""}님 승리!`}
       </h2>
-      <p className="text-xs text-white/40">색상별 원정로 점수 상세</p>
+      <p className="text-xs text-white/55">색상별 원정로 점수 상세</p>
 
       <div className="flex w-full flex-col gap-3 sm:flex-row">
         <ScoreTable name={names.p1} isViewer={viewerSeat === "p1"} breakdown={visibleBreakdown("p1")} total={revealing ? 0 : totals.p1} isWinner={winner === "p1"} />

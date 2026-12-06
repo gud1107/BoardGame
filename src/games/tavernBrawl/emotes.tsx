@@ -118,7 +118,7 @@ export function EmoteWheel({ onEmote, mine }: { onEmote: (k: EmoteKind) => void;
             >
               <span className="text-3xl leading-none">{e.emoji}</span>
               <span className="mt-1 text-[11px] font-bold">{e.text}</span>
-              <span className="hidden text-[9px] text-white/35 sm:block">{i + 1}</span>
+              <span className="hidden text-[9px] text-white/50 sm:block">{i + 1}</span>
             </button>
           ))}
         </div>

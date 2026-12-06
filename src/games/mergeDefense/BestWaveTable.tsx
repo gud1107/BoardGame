@@ -42,7 +42,7 @@ export default function BestWaveTable({
       </div>
       <table className="w-full table-fixed text-[11px] text-white/70 light:text-slate-600">
         <thead>
-          <tr className="text-white/40 light:text-slate-400">
+          <tr className="text-white/55 light:text-slate-400">
             <th className="w-[40%] pb-1 text-left font-normal">맵</th>
             {DIFFICULTIES.map((d) => (
               <th key={d} className="pb-1 text-center font-normal whitespace-nowrap" title={DIFFICULTY_LABEL[d].name}>
@@ -80,7 +80,7 @@ export default function BestWaveTable({
           ))}
         </tbody>
       </table>
-      <p className="mt-1 text-center text-[10px] text-white/40 light:text-slate-400">
+      <p className="mt-1 text-center text-[10px] text-white/55 light:text-slate-400">
         {any ? "" : "아직 기록이 없어요 — "}칸을 누르면 그 맵·난이도로 {quickName ? `‘${quickName}’(으)로 바로 ` : ""}AI와 대결해요
       </p>
     </div>

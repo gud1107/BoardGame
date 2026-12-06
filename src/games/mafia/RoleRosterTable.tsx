@@ -93,11 +93,11 @@ function RoleDetail({ role, publicLog }: { role: Role; publicLog: readonly Publi
     <div className="flex flex-col gap-1.5 px-1 pt-1 pb-2 text-[10px]">
       <p className="text-white/70 light:text-slate-600">{ROLE_ABILITY[role]}</p>
       <div className="flex flex-col gap-1">
-        <p className="font-semibold text-white/40 uppercase tracking-wide light:text-slate-400">공개된 행동 기록</p>
+        <p className="font-semibold text-white/55 uppercase tracking-wide light:text-slate-400">공개된 행동 기록</p>
         {hasNoPublicRecord ? (
-          <p className="text-white/40 light:text-slate-400">이 능력의 결과는 항상 비공개라 공개 기록이 없어요.</p>
+          <p className="text-white/55 light:text-slate-400">이 능력의 결과는 항상 비공개라 공개 기록이 없어요.</p>
         ) : lines.length === 0 ? (
-          <p className="text-white/40 light:text-slate-400">아직 공개된 행동 기록이 없어요.</p>
+          <p className="text-white/55 light:text-slate-400">아직 공개된 행동 기록이 없어요.</p>
         ) : (
           <ul className="flex flex-col gap-0.5">
             {lines.map((line, i) => (

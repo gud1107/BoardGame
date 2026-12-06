@@ -12,14 +12,14 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             최대한 낮추는 기억력·블러핑 카드 게임. 카드 위치와 값을 기억하고, 특수 능력 카드로
             엿보거나 바꿔치기하며 가장 낮은 점수를 노려보세요.
           </p>
-          <p className="mt-2 text-xs text-white/40 light:text-slate-400">
+          <p className="mt-2 text-xs text-white/55 light:text-slate-400">
             [하우스 룰] 룰북 §6은 다회 라운드 누적 승점제도 언급하지만, 이 방은 이 저장소의 다른
             온라인 카드 게임들과 동일하게 <span className="text-emerald-300 light:text-emerald-700">단판 승부</span>{" "}
             (1회 플레이 후 즉시 결과) 방식으로 진행됩니다. &ldquo;랫어탯캣!&rdquo;을 외친 사람이 결과적으로
             최저점이 아니어도 <span className="text-emerald-300 light:text-emerald-700">별도 페널티는 없습니다</span> —
             그냥 카드 합이 가장 낮은 사람이 승리합니다.
           </p>
-          <p className="mt-1.5 text-xs text-white/40 light:text-slate-400">
+          <p className="mt-1.5 text-xs text-white/55 light:text-slate-400">
             [하우스 룰] 원래 룰북은 &ldquo;랫어탯캣!&rdquo;을 카드 뽑기 <span className="text-emerald-300 light:text-emerald-700">대신</span>{" "}
             턴 시작 시에만 외칠 수 있게 하지만, 이 방에서는 매 턴 카드를 뽑고 처리(교체/버리기/능력
             사용)까지 <span className="text-emerald-300 light:text-emerald-700">마친 뒤</span>에만 외칠 수 있습니다 — 아래
@@ -47,7 +47,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
               <div className="text-white/60 light:text-slate-500">3장</div>
             </div>
           </div>
-          <p className="mt-1.5 text-xs text-white/40 light:text-slate-400">2️⃣ 두 번 뽑기 3장 포함, 특수 카드 총 9장.</p>
+          <p className="mt-1.5 text-xs text-white/55 light:text-slate-400">2️⃣ 두 번 뽑기 3장 포함, 특수 카드 총 9장.</p>
         </section>
 
         <section>
@@ -111,7 +111,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             <span className="text-emerald-300 light:text-emerald-700">가장 낮은</span> 사람이 승리! 덱이 바닥나면 그 즉시
             게임이 끝납니다.
           </p>
-          <p className="mt-1.5 text-xs text-white/40 light:text-slate-400">
+          <p className="mt-1.5 text-xs text-white/55 light:text-slate-400">
             게임이 끝날 때까지 특수 카드가 손에 남아있으면, 덱에서 숫자 카드가 나올 때까지 뽑아 그
             값으로 대체해 채점합니다.
           </p>

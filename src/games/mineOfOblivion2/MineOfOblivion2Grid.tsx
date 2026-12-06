@@ -31,7 +31,7 @@ const ZOOM_MAX = 1.5;
 const ZOOM_STEP = 0.15;
 
 function countColor(n: number): string {
-  if (n <= 0) return "text-white/25";
+  if (n <= 0) return "text-white/40";
   if (n === 1) return "text-cyan-300";
   if (n === 2) return "text-emerald-300";
   if (n === 3) return "text-amber-300";
@@ -171,7 +171,7 @@ export default function MineOfOblivion2Grid({
         <div className="grid" style={{ gridTemplateColumns: `${gutterPx}px repeat(${BOARD_COLS.length}, ${gridColPx}px)`, width: "max-content" }}>
           <div className="sticky left-0 top-0 z-[2] bg-black/40 light:bg-white/85 light:shadow-sm" />
           {BOARD_COLS.map((col) => (
-            <div key={`h-${col}`} className="sticky top-0 z-[1] flex items-center justify-center bg-black/60 light:bg-white/90 light:shadow-md text-[10px] font-semibold text-white/40 light:text-slate-500" style={{ height: gutterPx }}>
+            <div key={`h-${col}`} className="sticky top-0 z-[1] flex items-center justify-center bg-black/60 light:bg-white/90 light:shadow-md text-[10px] font-semibold text-white/55 light:text-slate-500" style={{ height: gutterPx }}>
               {col}
             </div>
           ))}
@@ -240,7 +240,7 @@ function RowCells({
 }) {
   return (
     <>
-      <div className="sticky left-0 z-[1] flex items-center justify-center bg-black/60 light:bg-white/90 light:shadow-md text-[10px] font-semibold text-white/40 light:text-slate-500" style={{ height: gridColPx }}>
+      <div className="sticky left-0 z-[1] flex items-center justify-center bg-black/60 light:bg-white/90 light:shadow-md text-[10px] font-semibold text-white/55 light:text-slate-500" style={{ height: gridColPx }}>
         {row}
       </div>
       {BOARD_COLS.map((col) => {

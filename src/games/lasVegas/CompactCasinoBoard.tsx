@@ -144,7 +144,7 @@ function CompactCasinoTile({
 
       <div className="flex min-h-[18px] flex-wrap items-center gap-1">
         {groups.length === 0 ? (
-          <span className="text-[9px] text-white/30 light:text-slate-500">주사위 없음</span>
+          <span className="text-[9px] text-white/50 light:text-slate-500">주사위 없음</span>
         ) : (
           groups.map((g) => (
             <span
@@ -283,13 +283,13 @@ function CompactDiceTray({
           </div>
         </div>
       ) : myDiceInHand === 0 ? (
-        <p className="text-xs text-white/30">{isMyTurn ? "배치할 주사위가 없어 자동 패스됩니다." : `${names[activeSeat]}님 차례를 기다리는 중...`}</p>
+        <p className="text-xs text-white/50">{isMyTurn ? "배치할 주사위가 없어 자동 패스됩니다." : `${names[activeSeat]}님 차례를 기다리는 중...`}</p>
       ) : isMyTurn ? (
         <button onClick={onRoll} className="rounded-full bg-amber-500 px-6 py-2.5 text-sm font-semibold text-black transition active:scale-95">
           🎲 주사위 굴리기 ({myDiceInHand}개)
         </button>
       ) : (
-        <p className="text-xs text-white/30">{names[activeSeat]}님 차례를 기다리는 중...</p>
+        <p className="text-xs text-white/50">{names[activeSeat]}님 차례를 기다리는 중...</p>
       )}
     </section>
   );

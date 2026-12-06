@@ -91,7 +91,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
                   {MAPS[id].emoji} {MAPS[id].name}
                 </b>
                 <span className="text-white/60 light:text-slate-500">{MAPS[id].desc}</span>
-                {MAPS[id].hp !== 1 && <span className="text-white/40 light:text-slate-400">몬스터 체력 ×{MAPS[id].hp}</span>}
+                {MAPS[id].hp !== 1 && <span className="text-white/55 light:text-slate-400">몬스터 체력 ×{MAPS[id].hp}</span>}
               </div>
             ))}
           </div>
@@ -161,7 +161,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
           </p>
           <table className="w-full text-xs text-white/70 light:text-slate-600">
             <thead>
-              <tr className="text-white/40 light:text-slate-400">
+              <tr className="text-white/55 light:text-slate-400">
                 <th className="text-left font-normal">몬스터</th>
                 <th className="font-normal">🛡️ 방어력</th>
                 <th className="font-normal">✨ 마법 저항</th>

@@ -225,7 +225,7 @@ export default function MergeDefenseResults({
         // This match's combo-bonus coverage (waves from W10 that paid the gold milestone).
         <p className="-mt-2 text-xs text-white/60">
           ⚡ {COMBO.goldAt}콤보 보너스 <b className="text-amber-200">{me.comboBonusWaves}</b>/{me.lateWaves} 웨이브 ({Math.round((me.comboBonusWaves / me.lateWaves) * 100)}%)
-          <span className="ml-1 text-[10px] text-white/40">· 10웨이브 이후</span>
+          <span className="ml-1 text-[10px] text-white/55">· 10웨이브 이후</span>
         </p>
       )}
       <div className="w-full overflow-x-auto">
@@ -287,7 +287,7 @@ export default function MergeDefenseResults({
           </tbody>
         </table>
         {versus && (
-          <p className="mt-1 text-right text-[10px] text-white/40">
+          <p className="mt-1 text-right text-[10px] text-white/55">
             견제 = <span className="text-emerald-300">건</span>/<span className="text-rose-300">당함</span>/<span className="text-sky-300">막음</span>/
             <span className="text-violet-300">반격당함</span>
           </p>
@@ -302,7 +302,7 @@ export default function MergeDefenseResults({
       )}
       {isHost && (
         <div className="w-full max-w-sm text-left">
-          <p className="mb-1 text-[11px] text-white/40">⚙️ 다음 판 설정</p>
+          <p className="mb-1 text-[11px] text-white/55">⚙️ 다음 판 설정</p>
           <RoomSettings {...settings} compact />
         </div>
       )}

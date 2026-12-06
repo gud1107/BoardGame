@@ -1295,7 +1295,7 @@ export default function InkDuelGame({ onComplete }: PlayableGameProps) {
           </label>
         )}
         <div className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
-          내 캐릭터 <span className="text-[11px] text-white/40 light:text-slate-400">(대기실에서도 바꿀 수 있어요 · 겹치면 먼저 고른 사람 우선)</span>
+          내 캐릭터 <span className="text-[11px] text-white/55 light:text-slate-400">(대기실에서도 바꿀 수 있어요 · 겹치면 먼저 고른 사람 우선)</span>
           <CharacterPicker
             value={myChar}
             onChange={(c) => {
@@ -1389,7 +1389,7 @@ export default function InkDuelGame({ onComplete }: PlayableGameProps) {
                   <div key={seat} className="flex items-center justify-between gap-3 text-sm text-white/70 light:text-slate-600">
                     <span className="flex items-center gap-1.5">
                       {occ && (occ.character !== undefined && occ.character !== null ? <CharacterAvatar char={occ.character} size={24} /> : <Avatar size={20} />)}
-                      {seat === mySeat ? "나" : `${seat + 1}번`}: {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {seat === mySeat ? "나" : `${seat + 1}번`}: {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && seat !== mySeat && !occ && (isBot ? <RemoveBotButton onClick={() => removeBotAtSeat(seat)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtSeat(seat, level)} />)}
                   </div>
@@ -1432,7 +1432,7 @@ export default function InkDuelGame({ onComplete }: PlayableGameProps) {
                 </p>
               )
             )}
-            <p className="text-xs text-white/40 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다. AI 봇으로도 채울 수 있어요.</p>
+            <p className="text-xs text-white/55 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다. AI 봇으로도 채울 수 있어요.</p>
             {isHost && occupants.length + botSeats.length >= MIN_PLAYERS && occupants.length + botSeats.length < knownTargetPlayerCount && (
               <button onClick={sendGameStart} className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500">
                 지금 시작 ({occupants.length + botSeats.length}명)

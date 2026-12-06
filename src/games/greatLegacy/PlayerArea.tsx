@@ -58,9 +58,9 @@ export default function PlayerArea({
           {name}
           {isMe && " (나)"}
         </span>
-        {!isConnected && <span className="text-xs text-white/30 light:text-slate-400">⏳</span>}
+        {!isConnected && <span className="text-xs text-white/50 light:text-slate-400">⏳</span>}
         {isActive && <span className="ml-auto rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200 light:bg-amber-100 light:text-amber-700">차례</span>}
-        {hasPassed && <span className="ml-auto text-[10px] text-white/40 light:text-slate-400">포기함</span>}
+        {hasPassed && <span className="ml-auto text-[10px] text-white/55 light:text-slate-400">포기함</span>}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/70 light:text-slate-600">

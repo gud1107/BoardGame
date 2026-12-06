@@ -93,7 +93,7 @@ function IpCell({
   labels: IpLabelMap;
 }) {
   const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
-  if (hashes.length === 0) return <span className="text-white/30">—</span>;
+  if (hashes.length === 0) return <span className="text-white/50">—</span>;
   return (
     <div className="flex flex-col items-start gap-1">
       {hashes.map((h) => {
@@ -108,7 +108,7 @@ function IpCell({
         }
         if (!raw) {
           return (
-            <span key={h} className="font-mono text-[10px] text-white/40" title="이전 기록이라 암호화 값만 있고 IP 원문은 없습니다">
+            <span key={h} className="font-mono text-[10px] text-white/55" title="이전 기록이라 암호화 값만 있고 IP 원문은 없습니다">
               {h} <span className="font-sans">(원문 없음)</span>
             </span>
           );
@@ -189,7 +189,7 @@ function Participants({
         </Chip>
       </div>
       {visible.length === 0 ? (
-        <p className="py-4 text-sm text-white/40">해당하는 기기가 없습니다.</p>
+        <p className="py-4 text-sm text-white/55">해당하는 기기가 없습니다.</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-white/10 light:border-slate-200">
           <table className="w-full min-w-[720px] text-left text-xs">
@@ -220,14 +220,14 @@ function Participants({
                   >
                     <td className="px-3 py-2">
                       <p className="font-semibold text-white light:text-slate-900">
-                        {r.nicknames?.length ? r.nicknames.join(", ") : <span className="font-normal text-white/40">익명</span>}
+                        {r.nicknames?.length ? r.nicknames.join(", ") : <span className="font-normal text-white/55">익명</span>}
                         {isMe && (
                           <span className="ml-1.5 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
                             👤 나
                           </span>
                         )}
                       </p>
-                      <p className="font-mono text-[10px] text-white/30">{(r.device_id ?? "—").slice(0, 8)}</p>
+                      <p className="font-mono text-[10px] text-white/50">{(r.device_id ?? "—").slice(0, 8)}</p>
                     </td>
                     <td className="px-3 py-2">
                       <IpCell hashes={r.ip_hashes ?? []} ipMap={ipMap} myIp={myIp} labels={ipLabels} />
@@ -237,7 +237,7 @@ function Participants({
                         {f && f.sameIpDevices > 0 && <span className="text-amber-300">같은 IP 기기 {f.sameIpDevices}대</span>}
                         {f && f.sameNicknameDevices > 0 && <span className="text-amber-300">같은 닉네임 기기 {f.sameNicknameDevices}대</span>}
                         {f?.multipleNicknames && <span className="text-sky-300">닉네임 여러 개</span>}
-                        {!isSuspectedDuplicate(f) && !f?.multipleNicknames && <span className="text-white/30">—</span>}
+                        {!isSuspectedDuplicate(f) && !f?.multipleNicknames && <span className="text-white/50">—</span>}
                       </div>
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{fmt(r.hub_clicks)}</td>
@@ -300,7 +300,7 @@ export default function GamesTab({
         ))}
       </div>
 
-      <p className="text-xs text-white/40 light:text-slate-500">
+      <p className="text-xs text-white/55 light:text-slate-500">
         게임을 누르면 기기별 기록과 중복 사용자(같은 IP·같은 닉네임) 검토가 열립니다. 전환율 = 방 만들기 ÷ 허브 클릭, 참여 ÷ 초대코드 클릭.
       </p>
 
@@ -331,11 +331,11 @@ export default function GamesTab({
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums text-white/80">{fmt(r.hub_clicks)}</td>
                     <td className="px-3 py-2 text-right tabular-nums text-white/80">
-                      {fmt(r.room_creates)} <span className="text-white/30">{rate(r.room_creates, r.hub_clicks)}</span>
+                      {fmt(r.room_creates)} <span className="text-white/50">{rate(r.room_creates, r.hub_clicks)}</span>
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums text-white/80">{fmt(r.invite_clicks)}</td>
                     <td className="px-3 py-2 text-right tabular-nums text-white/80">
-                      {fmt(r.joins)} <span className="text-white/30">{rate(r.joins, r.invite_clicks)}</span>
+                      {fmt(r.joins)} <span className="text-white/50">{rate(r.joins, r.invite_clicks)}</span>
                     </td>
                     <td className="px-3 py-2 text-right font-bold tabular-nums text-amber-300">{fmt(r.game_starts)}</td>
                     <td className="px-3 py-2 text-right tabular-nums text-white/60">

@@ -62,7 +62,7 @@ export function CardPileStack({
   if (count === 0) {
     return (
       <div className={`flex items-center justify-center ${dims} rounded-lg border border-dashed border-white/15 light:border-slate-300`}>
-        {emptyHint && <span className="px-1 text-center text-[9px] leading-tight text-white/30 light:text-slate-400">{emptyHint}</span>}
+        {emptyHint && <span className="px-1 text-center text-[9px] leading-tight text-white/50 light:text-slate-400">{emptyHint}</span>}
       </div>
     );
   }
@@ -157,7 +157,7 @@ export function ItemSlot({
         )}
       </div>
       {/* Name label only — the card art itself already carries the effect text (see assets.ts's doc), so no redundant caption here. */}
-      <span className={`text-center text-[10px] leading-tight font-semibold ${equipped ? "text-amber-100/90 light:text-amber-700" : "text-white/40 light:text-slate-500"}`}>{item.name}</span>
+      <span className={`text-center text-[10px] leading-tight font-semibold ${equipped ? "text-amber-100/90 light:text-amber-700" : "text-white/55 light:text-slate-500"}`}>{item.name}</span>
     </div>
   );
 }
@@ -210,7 +210,7 @@ export function RemovedItemsRow({ removedItemIds }: { removedItemIds: ItemId[] }
       className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed p-1.5"
       style={{ borderColor: "rgba(200,170,110,0.2)" }}
     >
-      <span className="shrink-0 text-[9px] font-semibold tracking-wide text-white/35 uppercase light:text-slate-500">해제한 장비</span>
+      <span className="shrink-0 text-[9px] font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">해제한 장비</span>
       {removedItemIds.map((id, i) => {
         const item = getItemDef(id);
         return (
@@ -219,7 +219,7 @@ export function RemovedItemsRow({ removedItemIds }: { removedItemIds: ItemId[] }
             className="flex shrink-0 items-center gap-1.5 rounded-lg border px-1.5 py-1"
             style={{ borderColor: "rgba(200,170,110,0.35)", background: "rgba(0,0,0,0.25)" }}
           >
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-black/40 text-[9px] font-bold text-white/40 light:text-slate-300">
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-black/40 text-[9px] font-bold text-white/55 light:text-slate-300">
               {i + 1}
             </span>
             <div className="relative h-8 w-6 shrink-0 overflow-hidden rounded border" style={{ borderColor: "rgba(200,170,110,0.5)" }}>

@@ -741,7 +741,7 @@ function Palette({ state, seat, label, mine }: { state: ColorState; seat: Seat; 
               <span className="flex h-8 items-center justify-center text-[10px]" style={m ? { background: hsbToHex(m) } : undefined}>
                 {!m && "🤐"}
               </span>
-              <b className={`py-0.5 text-[10px] tabular-nums ${m ? TIER_TEXT[tierOf(p)] : "text-white/40 light:text-slate-400"}`}>{`${m ? p.toFixed(0) : "0"}${state.history.length <= 5 ? "/100" : ""}`}</b>
+              <b className={`py-0.5 text-[10px] tabular-nums ${m ? TIER_TEXT[tierOf(p)] : "text-white/55 light:text-slate-400"}`}>{`${m ? p.toFixed(0) : "0"}${state.history.length <= 5 ? "/100" : ""}`}</b>
             </div>
           );
         })}

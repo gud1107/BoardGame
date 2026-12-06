@@ -34,7 +34,7 @@ export default function AdminPage() {
 
   if (loading || !settings) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-16 text-center text-sm text-white/40">
+      <div className="mx-auto max-w-5xl px-4 py-16 text-center text-sm text-white/55">
         불러오는 중…
         <Link href="/admin/games" className="mt-4 block text-amber-300 underline">
           🎲 게임 통계로 이동
@@ -66,7 +66,7 @@ export default function AdminPage() {
         <div className="flex flex-col gap-4">
           <label
             className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm ${
-              isSuperAdmin ? "border-rose-400/30 bg-rose-500/[0.06] text-white" : "border-white/10 text-white/40"
+              isSuperAdmin ? "border-rose-400/30 bg-rose-500/[0.06] text-white" : "border-white/10 text-white/55"
             }`}
             title={isSuperAdmin ? undefined : `${SUPER_ADMIN_EMAIL} 계정으로 로그인해야 변경할 수 있습니다.`}
           >
@@ -83,7 +83,7 @@ export default function AdminPage() {
             />
           </label>
           {!isSuperAdmin && (
-            <p className="-mt-2 text-xs text-white/40">
+            <p className="-mt-2 text-xs text-white/55">
               위 스위치는 개발자 계정({SUPER_ADMIN_EMAIL})으로 로그인했을 때만 켜고 끌 수 있습니다.
             </p>
           )}
@@ -194,7 +194,7 @@ export default function AdminPage() {
         {usersError && <p className="text-xs text-rose-300">{usersError}</p>}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-xs">
-            <thead className="text-white/40">
+            <thead className="text-white/55">
               <tr>
                 <th className="pb-2 pr-3">이메일</th>
                 <th className="pb-2 pr-3">역할</th>
@@ -243,7 +243,7 @@ export default function AdminPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-5 text-sm text-white/40">
+      <section className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-5 text-sm text-white/55">
         📊 방문자 통계 / 게임별 플레이 통계는 위의 <Link href="/admin/stats" className="underline">방문/플레이 통계</Link>{" "}
         페이지로 옮겨졌습니다. IP 지오로케이션 등 추가 세부 지표는 다음 단계에서 검토합니다.
       </section>

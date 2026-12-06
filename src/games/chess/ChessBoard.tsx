@@ -927,12 +927,12 @@ export default function ChessBoard({ state, viewerSeat, names, opponentConnected
             </div>
             <div ref={listRef} className="max-h-40 overflow-y-auto lg:max-h-[min(22rem,calc(100dvh-26rem))]">
               {rows.length === 0 ? (
-                <p className="py-3 text-center text-xs text-white/35 light:text-slate-400">아직 둔 수가 없어요</p>
+                <p className="py-3 text-center text-xs text-white/50 light:text-slate-400">아직 둔 수가 없어요</p>
               ) : (
                 <div className="grid grid-cols-[2.2rem_1fr_1fr] gap-x-1 gap-y-0.5">
                   {rows.map((r) => (
                     <div key={r.n} className="contents">
-                      <span className="py-0.5 text-right font-mono text-[12px] text-white/35 light:text-slate-400">{r.n}.</span>
+                      <span className="py-0.5 text-right font-mono text-[12px] text-white/50 light:text-slate-400">{r.n}.</span>
                       {moveCell(r.w, r.wi)}
                       {moveCell(r.b, r.bi)}
                     </div>

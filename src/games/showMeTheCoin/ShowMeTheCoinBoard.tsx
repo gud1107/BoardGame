@@ -158,7 +158,7 @@ function ChipStatsPanel({ coins }: { coins: CoinToken[] }) {
 
   return (
     <div className="flex flex-col gap-1 self-end rounded-xl border border-white/10 bg-black/50 light:border-slate-200 light:bg-white/90 light:shadow-sm px-3 py-2 text-right text-[11px] backdrop-blur-md sm:text-xs" style={{ wordBreak: "keep-all" }}>
-      <span className="mb-0.5 text-[9px] font-medium tracking-wide text-white/40 light:text-slate-400 uppercase sm:text-[10px]">나만 보는 칩 환산 통계</span>
+      <span className="mb-0.5 text-[9px] font-medium tracking-wide text-white/55 light:text-slate-400 uppercase sm:text-[10px]">나만 보는 칩 환산 통계</span>
       <span className="text-white/70 light:text-slate-600">
         코인 : <span className="font-bold text-yellow-200 tabular-nums light:text-yellow-700">{totalCoins}</span>개
       </span>
@@ -224,7 +224,7 @@ function CommitControls({
           return (
             <div key={g.value} className={`flex flex-col items-center gap-1.5 rounded-xl border ${style.ring} bg-white/5 light:bg-slate-50 p-2 ${style.glow}`}>
               <span className="text-base font-black text-amber-100 tabular-nums light:text-amber-700">{g.value}</span>
-              <span className="text-[10px] text-white/40 light:text-slate-400">보유 {g.tokens.length}개</span>
+              <span className="text-[10px] text-white/55 light:text-slate-400">보유 {g.tokens.length}개</span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -252,7 +252,7 @@ function CommitControls({
         <span className={`font-bold tabular-nums ${valid ? "text-emerald-300 light:text-emerald-700" : "text-white/50 light:text-slate-500"}`}>
           {total}/{max}개 선택
         </span>
-        <span className="text-white/40 light:text-slate-400">·</span>
+        <span className="text-white/55 light:text-slate-400">·</span>
         <span className="font-bold text-amber-200 tabular-nums light:text-amber-700">합계 {sum}</span>
       </div>
       <button
@@ -498,7 +498,7 @@ export default function ShowMeTheCoinBoard({
         } as CSSProperties
       }
     >
-      <div className="flex items-center justify-between text-xs text-white/40 light:text-slate-400">
+      <div className="flex items-center justify-between text-xs text-white/55 light:text-slate-400">
         <span>ROUND {state.round}</span>
         <div className="flex items-center gap-2">
           <span className="rounded-full border border-pink-400/30 px-2 py-0.5 text-pink-200 light:border-pink-300 light:text-pink-700">쇼 미 더 코인</span>

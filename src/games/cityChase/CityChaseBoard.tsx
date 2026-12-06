@@ -29,7 +29,7 @@ import { playCityEventSound } from "./cityChaseAudio";
 // three.js only loads when the 3D city is actually shown (🖼️ 2D otherwise / without WebGL).
 const CityMap3D = dynamic(() => import("./three/CityMap3D"), {
   ssr: false,
-  loading: () => <div className="flex aspect-square w-full items-center justify-center text-xs text-white/40">3D 도시 준비 중…</div>,
+  loading: () => <div className="flex aspect-square w-full items-center justify-center text-xs text-white/55">3D 도시 준비 중…</div>,
 });
 
 export interface CityChaseBoardProps {
@@ -302,12 +302,12 @@ export default function CityChaseBoard({ state, viewerSeat, names, connectedSeat
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-2 light:border-slate-200 light:bg-white">
             <p className="mb-1 text-[11px] font-semibold text-white/50 light:text-slate-500">🔍 수색 기록</p>
             {state.searches.length === 0 ? (
-              <p className="text-[11px] text-white/35 light:text-slate-400">아직 수색한 건물이 없어요.</p>
+              <p className="text-[11px] text-white/50 light:text-slate-400">아직 수색한 건물이 없어요.</p>
             ) : (
               <ul className="flex max-h-40 flex-col-reverse gap-0.5 overflow-y-auto md:max-h-72">
                 {state.searches.map((s, i) => (
                   <li key={i} className="flex items-center gap-1.5 text-[11px] text-white/75 light:text-slate-700">
-                    <span className="w-6 shrink-0 text-white/40 light:text-slate-400">R{s.round}</span>
+                    <span className="w-6 shrink-0 text-white/55 light:text-slate-400">R{s.round}</span>
                     <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${HELI_STYLES[s.heli].bg}`} />
                     <span className="font-semibold">{cellLabel(s.cell)}</span>
                     {s.result === "caught" ? (
@@ -320,7 +320,7 @@ export default function CityChaseBoard({ state, viewerSeat, names, connectedSeat
                         ))}
                       </span>
                     ) : (
-                      <span className="text-white/40 light:text-slate-400">빈 건물</span>
+                      <span className="text-white/55 light:text-slate-400">빈 건물</span>
                     )}
                   </li>
                 ))}

@@ -181,11 +181,11 @@ export default function TaxHighlightModal({ event, viewerSeat, names, titleFor, 
               {givenByMe.length > 0 ? (
                 givenByMe.map((c, i) => <GivenCard key={c.id} card={c} index={i} />)
               ) : (
-                <span className="text-xs text-white/30">없음</span>
+                <span className="text-xs text-white/50">없음</span>
               )}
             </div>
             <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold break-keep text-white/60">💨 전달 완료</span>
-            <span className="break-keep text-[10px] text-white/40">{givenByMe.length > 0 ? cardsSummaryText(givenByMe) : ""}</span>
+            <span className="break-keep text-[10px] text-white/55">{givenByMe.length > 0 ? cardsSummaryText(givenByMe) : ""}</span>
           </div>
 
           <div className="hidden w-px self-stretch bg-white/10 sm:block" />
@@ -201,7 +201,7 @@ export default function TaxHighlightModal({ event, viewerSeat, names, titleFor, 
               {receivedByMe.length > 0 ? (
                 receivedByMe.map((c, i) => <ReceivedCard key={c.id} card={c} tier={event.auraTier} index={i} />)
               ) : (
-                <span className="text-xs text-white/30">없음</span>
+                <span className="text-xs text-white/50">없음</span>
               )}
             </div>
             <span className="rounded-full px-2.5 py-0.5 text-[10px] font-black break-keep text-black" style={{ background: palette.spark }}>

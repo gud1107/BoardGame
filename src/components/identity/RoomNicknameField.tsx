@@ -115,7 +115,7 @@ export default function RoomNicknameField({ value, onChange: onChangeProp, place
             setGuestMode(true);
             onChange({ name: "", playerId: undefined });
           }}
-          className="self-start text-xs text-white/40 underline hover:text-white/70 light:text-slate-400 light:hover:text-slate-600"
+          className="self-start text-xs text-white/55 underline hover:text-white/70 light:text-slate-400 light:hover:text-slate-600"
         >
           다른 이름으로 입장 (내기 참가자 아님)
         </button>
@@ -160,7 +160,7 @@ export default function RoomNicknameField({ value, onChange: onChangeProp, place
         <button
           type="button"
           onClick={() => setGuestMode(false)}
-          className="self-start text-xs text-white/40 underline hover:text-white/70 light:text-slate-400 light:hover:text-slate-600"
+          className="self-start text-xs text-white/55 underline hover:text-white/70 light:text-slate-400 light:hover:text-slate-600"
         >
           내기 참가자 목록에서 선택
         </button>

@@ -436,7 +436,7 @@ export function MafiaRevealOverlay({
             <p className="max-w-xs font-mono text-sm font-bold text-white/90">
               탕! 어젯밤 마피아의 습격으로 <span className="text-lg text-rose-400">{names[event.victimSeat]}</span>님이 싸늘한 주검으로 발견되었습니다.
             </p>
-            <span className="text-xs text-white/40">사망자는 이제 유령(Ghost) 관전 모드로 전환됩니다.</span>
+            <span className="text-xs text-white/55">사망자는 이제 유령(Ghost) 관전 모드로 전환됩니다.</span>
           </div>
         </div>
       );

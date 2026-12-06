@@ -139,7 +139,7 @@ export default function PaintStudio({ dish, brush, disabled, onPickBrush, onDab,
       {/* tools: recipe chips (tap × to scoop one out), undo, clear */}
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[11px] font-bold text-white/55 light:text-slate-500">접시 위</span>
-        {total === 0 && <span className="text-[11px] text-white/40 light:text-slate-400">— 비어 있어요</span>}
+        {total === 0 && <span className="text-[11px] text-white/55 light:text-slate-400">— 비어 있어요</span>}
         {mix.map((v, i) =>
           v > 0 ? (
             <button
@@ -179,7 +179,7 @@ export default function PaintStudio({ dish, brush, disabled, onPickBrush, onDab,
           </button>
         </span>
       </div>
-      <p className="break-keep text-center text-[10px] text-white/40 light:text-slate-400">
+      <p className="break-keep text-center text-[10px] text-white/55 light:text-slate-400">
         키보드: 1~5 물감 한 방울 · Shift+1~5 덜어내기 · S 휘젓기 · Ctrl+Z 되돌리기 · Delete 비우기
       </p>
     </div>

@@ -843,7 +843,7 @@ export default function TelepathyGame({ onComplete }: PlayableGameProps) {
                 +
               </button>
             </div>
-            <p className="text-xs text-white/40 light:text-slate-400">
+            <p className="text-xs text-white/55 light:text-slate-400">
               레벨 1~{setup.levels} · 시작 하트 {setup.lives} · 번뜩임 {setup.stars}
             </p>
           </div>
@@ -886,18 +886,18 @@ export default function TelepathyGame({ onComplete }: PlayableGameProps) {
                   <div key={seat} className="flex items-center justify-between gap-2 text-sm text-white/70 light:text-slate-600">
                     <span>
                       {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                      {occ ? occ.name : botIdx >= 0 ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {occ ? occ.name : botIdx >= 0 ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && seat !== mySeat && !occ && (botIdx >= 0 ? <RemoveBotButton onClick={() => removeBotAtSeat(seat)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtSeat(seat, level)} />)}
                   </div>
                 );
               })}
             </div>
-            <label className={`flex items-center gap-2 text-xs ${isHost ? "text-white/70 light:text-slate-600" : "text-white/40 light:text-slate-400"}`}>
+            <label className={`flex items-center gap-2 text-xs ${isHost ? "text-white/70 light:text-slate-600" : "text-white/55 light:text-slate-400"}`}>
               <input type="checkbox" checked={options.practice} disabled={!isHost} onChange={(e) => updateOptions({ practice: e.target.checked })} />
               🧪 연습 모드 (하트·번뜩임 무한, 기록 안 남음)
             </label>
-            <p className="text-xs text-white/40 light:text-slate-400">자리가 다 차면 자동으로 시작해요.</p>
+            <p className="text-xs text-white/55 light:text-slate-400">자리가 다 차면 자동으로 시작해요.</p>
             <button onClick={() => setLobbyRulebook(true)} className="rounded-full border border-white/15 px-4 py-1.5 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
               📖 룰북 보기 (⚡ 번뜩임 설명 포함)
             </button>
@@ -1010,7 +1010,7 @@ export default function TelepathyGame({ onComplete }: PlayableGameProps) {
               </button>
             )}
           </div>
-          {!isHost && <p className="text-xs text-white/40 light:text-slate-400">방장이 다시하기를 누르면 새 판이 시작돼요</p>}
+          {!isHost && <p className="text-xs text-white/55 light:text-slate-400">방장이 다시하기를 누르면 새 판이 시작돼요</p>}
         </div>,
       );
     }

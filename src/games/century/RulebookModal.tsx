@@ -20,11 +20,11 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
           <h3 className="mb-2 text-xs font-semibold tracking-wide text-white/50 light:text-slate-500 uppercase">자원 가치 순서</h3>
           <div className="flex flex-wrap items-center gap-2">
             <ResourceIcon resource="yellow" className="h-6 w-6" /> <span>노란색(심지)</span>
-            <span className="text-white/40 light:text-slate-400">&lt;</span>
+            <span className="text-white/55 light:text-slate-400">&lt;</span>
             <ResourceIcon resource="red" className="h-6 w-6" /> <span>빨간색(홍화)</span>
-            <span className="text-white/40 light:text-slate-400">&lt;</span>
+            <span className="text-white/55 light:text-slate-400">&lt;</span>
             <ResourceIcon resource="green" className="h-6 w-6" /> <span>초록색(카다멈)</span>
-            <span className="text-white/40 light:text-slate-400">&lt;</span>
+            <span className="text-white/55 light:text-slate-400">&lt;</span>
             <ResourceIcon resource="brown" className="h-6 w-6" /> <span>갈색(시나몬)</span>
           </div>
           <p className="mt-1 text-xs text-white/50 light:text-slate-500">

@@ -292,7 +292,7 @@ export default function CrabSurvivalGame({ participants, onComplete }: PlayableG
               🏁 기록 저장하고 나가기
             </button>
           </div>
-          <p className="text-center text-[11px] text-white/35 light:text-slate-400">
+          <p className="text-center text-[11px] text-white/50 light:text-slate-400">
             PC: 마우스 방향 이동 · 좌클릭/스페이스 공격 · 우클릭/Shift 부스트 · E 특수기 · WASD 이동 가능 · Esc 일시정지 &nbsp;|&nbsp; 모바일: 드래그 조이스틱 + 🦀 공격 · 💨 부스트 · 노란 버튼 특수기
           </p>
         </>
@@ -361,7 +361,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
     <div className="rounded-lg bg-white/5 px-2 py-2 light:bg-slate-100">
       <div className="text-[10px] text-white/45 light:text-slate-500">{label}</div>
       <div className="text-base font-black text-white light:text-slate-900">{value}</div>
-      {sub && <div className="text-[10px] text-white/40 light:text-slate-400">{sub}</div>}
+      {sub && <div className="text-[10px] text-white/55 light:text-slate-400">{sub}</div>}
     </div>
   );
 }
@@ -386,7 +386,7 @@ function ResultsPanel({
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-gradient-to-b from-slate-900 to-slate-950 p-5 light:border-slate-200 light:from-white light:to-slate-50">
       <div className="flex flex-col items-center text-center">
-        <div className="text-xs font-bold tracking-[0.3em] text-white/40 light:text-slate-400">MATCH RESULT</div>
+        <div className="text-xs font-bold tracking-[0.3em] text-white/55 light:text-slate-400">MATCH RESULT</div>
         <CrabPreview color={color} species={species} width={160} height={100} animate crown={s.rank === 1} level={s.stats.maxLevel} />
         <div className="text-lg font-black text-white light:text-slate-900">{title}</div>
         <div className="mt-1 text-4xl font-black text-white tabular-nums light:text-slate-900">
@@ -618,7 +618,7 @@ function MatchTimeline({ s, who }: { s: MatchSummary; who: { name: string; speci
         {log.map((e, i) => marker(rowOfCrown(e), `c${i}`, "-top-6 text-sm", CROWN_ICON[e.kind]))}
         {marks.map((m, i) => marker(rowOf(m), `m${i}`, "top-4 text-xs", MOMENT_ICON[m.kind]))}
       </div>
-      <div className="flex justify-between text-[9px] text-white/40 light:text-slate-400">
+      <div className="flex justify-between text-[9px] text-white/55 light:text-slate-400">
         <span>0:00</span>
         <span>{mmss(end)}</span>
       </div>
@@ -637,7 +637,7 @@ function MatchTimeline({ s, who }: { s: MatchSummary; who: { name: string; speci
           </div>
         </div>
       ) : (
-        <div className="mt-1 text-center text-[10px] text-white/35 light:text-slate-400">아이콘이나 빨간 처치 눈금을 누르면 그 순간을 자세히 볼 수 있어요</div>
+        <div className="mt-1 text-center text-[10px] text-white/50 light:text-slate-400">아이콘이나 빨간 처치 눈금을 누르면 그 순간을 자세히 볼 수 있어요</div>
       )}
       {list.length > 0 && (
         <div className="mt-1.5 flex max-h-24 flex-wrap gap-x-2.5 gap-y-0.5 overflow-y-auto text-[10px] text-white/60 light:text-slate-500">
@@ -683,7 +683,7 @@ function RoadmapChips({ species }: { species: SpeciesId }) {
         <span className="text-[11px] font-bold text-white/80 light:text-slate-700">
           성장 로드맵 · {sp.name}({sp.role})
         </span>
-        <span className="text-white/40 light:text-slate-400">12단계</span>
+        <span className="text-white/55 light:text-slate-400">12단계</span>
       </div>
       <div className="grid grid-cols-4 gap-0.5">
         {road.map((l) => (
@@ -722,7 +722,7 @@ function SpeciesPicker({
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 light:border-slate-200 light:bg-white light:shadow-sm">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-1">
         <div className="text-sm font-black text-white light:text-slate-900">🧬 성장 경로 선택</div>
-        <div className="text-[10px] text-white/40 light:text-slate-400">트로피를 모아 새 경로를 해금하세요 · 보유 🏆 {trophies}</div>
+        <div className="text-[10px] text-white/55 light:text-slate-400">트로피를 모아 새 경로를 해금하세요 · 보유 🏆 {trophies}</div>
       </div>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {SPECIES_LIST.map((sp) => {

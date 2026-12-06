@@ -447,7 +447,7 @@ export default function CoupBoard({ state, viewerSeat, names, connectedSeats, on
                 {isActive && <span title="차례">👉</span>}
                 {names[p.seat] ?? "상대"}
                 {isSelf && <span className="text-amber-200">(나)</span>}
-                {isEliminated && <span className="text-white/40">💀 탈락</span>}
+                {isEliminated && <span className="text-white/55">💀 탈락</span>}
                 {!isEliminated && mustCoup(p.coins) && <span title="쿠데타 필수" className="text-rose-300">⚠️쿠필수</span>}
                 {passFx?.seats.includes(p.seat) && (
                   <span key={passFx.id} className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] text-white" style={{ animation: "coup-fx-pop 1.8s ease-out both" }}>
@@ -512,7 +512,7 @@ export default function CoupBoard({ state, viewerSeat, names, connectedSeats, on
                     title={truthful ? `${CHARACTER_NAMES[claimedCharacterFor(action)!]} 보유 — 의심받아도 안전한 진실 행동` : undefined}
                     className={`relative rounded-xl border px-3 py-2 text-xs font-medium transition ${
                       disabled
-                        ? "cursor-not-allowed border-white/10 text-white/25"
+                        ? "cursor-not-allowed border-white/10 text-white/40"
                         : truthful
                           ? "border-emerald-300/80 bg-emerald-400/15 text-emerald-50 shadow-[0_0_14px_-2px_rgba(52,211,153,0.75)] hover:bg-emerald-400/25"
                           : "border-amber-300/30 text-amber-100 hover:bg-amber-400/10"
@@ -531,9 +531,9 @@ export default function CoupBoard({ state, viewerSeat, names, connectedSeats, on
             </div>
           </div>
         )}
-        {!isMyTurn && state.phase === "action" && <p className="mt-2 text-center text-[11px] text-white/40">{names[state.activeSeat] ?? "상대"}님의 차례를 기다리는 중...</p>}
+        {!isMyTurn && state.phase === "action" && <p className="mt-2 text-center text-[11px] text-white/55">{names[state.activeSeat] ?? "상대"}님의 차례를 기다리는 중...</p>}
         {!isMyTurn && !iAmResponding && state.phase !== "action" && state.phase !== "loseInfluence" && state.phase !== "exchange" && (
-          <p className="mt-2 text-center text-[11px] text-white/40">다른 플레이어의 판단을 기다리는 중...</p>
+          <p className="mt-2 text-center text-[11px] text-white/55">다른 플레이어의 판단을 기다리는 중...</p>
         )}
       </section>
 

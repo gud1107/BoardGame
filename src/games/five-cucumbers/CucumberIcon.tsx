@@ -52,7 +52,7 @@ export function CucumberCountBadge({ count, size = "h-4 w-4" }: { count: number;
 
 /** A row of N cucumber icons — used on card faces where the count itself IS the visual (task brief §2), not a "icon + number" badge. */
 export function CucumberRow({ count, size = "h-3 w-3" }: { count: number; size?: string }) {
-  if (count === 0) return <span className="text-[9px] text-white/25 light:text-slate-400">오이 없음</span>;
+  if (count === 0) return <span className="text-[9px] text-white/40 light:text-slate-400">오이 없음</span>;
   return (
     <span className="flex flex-wrap items-center gap-0.5" title={`오이 ${count}개`}>
       {Array.from({ length: count }, (_, i) => (

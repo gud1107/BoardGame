@@ -97,7 +97,7 @@ export function RemoveBotButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="rounded-full border border-white/10 px-2 py-1 text-[11px] text-white/40 transition hover:border-rose-400/50 hover:text-rose-300"
+      className="rounded-full border border-white/10 px-2 py-1 text-[11px] text-white/55 transition hover:border-rose-400/50 hover:text-rose-300"
     >
       ✕ 제거
     </button>

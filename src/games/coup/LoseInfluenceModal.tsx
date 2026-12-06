@@ -35,7 +35,7 @@ export default function LoseInfluenceModal({
             </button>
           ))}
         </div>
-        {options.length === 1 && <p className="text-[11px] text-white/40 light:text-slate-400">공개할 카드가 1장뿐입니다.</p>}
+        {options.length === 1 && <p className="text-[11px] text-white/55 light:text-slate-400">공개할 카드가 1장뿐입니다.</p>}
       </div>
     </div>
   );

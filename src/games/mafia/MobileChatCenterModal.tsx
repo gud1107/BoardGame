@@ -89,7 +89,7 @@ export default function MobileChatCenterModal({
           <div className="flex shrink-0 items-center justify-between border-b border-white/10 bg-black/30 px-4 py-3 light:border-slate-200 light:bg-slate-50">
             <h2 className="text-sm font-bold text-white light:text-slate-900">
               💬 {title}
-              {readOnly && <span className="ml-1 text-white/40 light:text-slate-400">(관전 중)</span>}
+              {readOnly && <span className="ml-1 text-white/55 light:text-slate-400">(관전 중)</span>}
             </h2>
             <button
               onClick={close}

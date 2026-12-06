@@ -109,7 +109,7 @@ export default function SettingsPanel({
                         key={slot}
                         type="button"
                         onClick={() => setCapture(on ? null : { action: it.id, slot: Math.min(slot, binds[it.id].length) })}
-                        className={`w-16 rounded border px-1 py-0.5 font-mono text-[11px] ${on ? "border-yellow-300 bg-yellow-400/30" : code ? "border-white/25 bg-white/10 hover:bg-white/20" : "border-dashed border-white/20 text-white/30 hover:bg-white/10"}`}
+                        className={`w-16 rounded border px-1 py-0.5 font-mono text-[11px] ${on ? "border-yellow-300 bg-yellow-400/30" : code ? "border-white/25 bg-white/10 hover:bg-white/20" : "border-dashed border-white/20 text-white/50 hover:bg-white/10"}`}
                       >
                         {on ? "…" : code ? keyLabel(code) : "+"}
                       </button>

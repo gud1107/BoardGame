@@ -191,7 +191,7 @@ function GeishaMarker({ p1Count, p2Count, owner }: { p1Count: number; p2Count: n
           ? "border-rose-400/70 bg-rose-500/20 text-rose-200 light:text-rose-700"
           : leader === "p2"
             ? "border-sky-400/70 bg-sky-500/20 text-sky-200 light:text-sky-700"
-            : "border-white/10 bg-white/5 text-white/30 light:border-slate-300 light:bg-slate-100 light:text-slate-400"
+            : "border-white/10 bg-white/5 text-white/50 light:border-slate-300 light:bg-slate-100 light:text-slate-400"
       }`}
     >
       {owner ? "👑" : leader ? `${leader === "p1" ? "P1" : "P2"} ${leader === "p1" ? p1Count : p2Count}` : "–"}
@@ -508,7 +508,7 @@ export default function HanamikojiBoard({
       <p className="mb-2 text-sm text-white/70 light:text-slate-600">{myTurn ? "내 차례예요" : `${names[state.activePlayer]}님의 차례입니다...`}</p>
 
       {!myTurn ? (
-        <p className="text-xs text-white/40 light:text-slate-400">상대방이 카드를 뽑고 행동을 고르는 중이에요.</p>
+        <p className="text-xs text-white/55 light:text-slate-400">상대방이 카드를 뽑고 행동을 고르는 중이에요.</p>
       ) : state.phase === "awaiting-draw" ? (
         <button
           onClick={() => onAction({ type: "draw" })}
@@ -538,7 +538,7 @@ export default function HanamikojiBoard({
           )}
         </p>
       ) : (
-        <p className="text-xs text-white/40 light:text-slate-400">위에서 행동을 선택하세요.</p>
+        <p className="text-xs text-white/55 light:text-slate-400">위에서 행동을 선택하세요.</p>
       )}
     </div>
 
@@ -583,7 +583,7 @@ export default function HanamikojiBoard({
         {selectedAction === "compete" ? "2장씩 나눠 제시하기" : "확정"}
       </button>
       {confirmDisabled && (
-        <p className="mt-1.5 text-center text-[11px] text-white/40 light:text-slate-400">
+        <p className="mt-1.5 text-center text-[11px] text-white/55 light:text-slate-400">
           {selectedAction === "compete"
             ? "카드 4장을 눌러 2장씩 A·B 묶음을 채우면 제출할 수 있어요."
             : `카드를 ${selectedAction ? ACTION_LABEL[selectedAction].count : 0}장 선택하면 제출할 수 있어요.`}

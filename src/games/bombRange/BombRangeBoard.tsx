@@ -469,7 +469,7 @@ export default function BombRangeBoard({ snap, buf, fresh, mySeat, names, onInpu
                     나가기
                   </button>
                 </div>
-                {!isHost && <p className="text-[11px] text-white/40">방장이 다시 시작하면 같이 출동해요</p>}
+                {!isHost && <p className="text-[11px] text-white/55">방장이 다시 시작하면 같이 출동해요</p>}
               </div>
             )}
           </div>
@@ -488,7 +488,7 @@ export default function BombRangeBoard({ snap, buf, fresh, mySeat, names, onInpu
         </div>
       </div>
 
-      {touch && snap.phase === "play" && <p className="text-center text-[11px] text-white/40">쏘고 싶은 곳을 톡 · 🔄 재장전 · 다 쏘면 저절로 재장전</p>}
+      {touch && snap.phase === "play" && <p className="text-center text-[11px] text-white/55">쏘고 싶은 곳을 톡 · 🔄 재장전 · 다 쏘면 저절로 재장전</p>}
       {rulebook && <RulebookModal onClose={() => setRulebook(false)} />}
     </div>
   );

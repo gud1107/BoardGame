@@ -841,18 +841,18 @@ export default function ChessGame({ onComplete }: PlayableGameProps) {
                   <div key={role} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm text-white/70 light:bg-slate-50 light:text-slate-600">
                     <span className="flex min-w-0 items-center gap-1.5">
                       {occ && <Avatar size={20} />}
-                      <span className="shrink-0 text-xs text-white/40 light:text-slate-400">{role === "p1" ? "방장" : "참가자"}</span>
-                      <span className="truncate">{occ ? `${occ.name}${role === myRole ? " (나)" : ""}` : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}</span>
+                      <span className="shrink-0 text-xs text-white/55 light:text-slate-400">{role === "p1" ? "방장" : "참가자"}</span>
+                      <span className="truncate">{occ ? `${occ.name}${role === myRole ? " (나)" : ""}` : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}</span>
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
-                      <span className="text-[11px] text-white/40 light:text-slate-400">{colorLabel(role)}</span>
+                      <span className="text-[11px] text-white/55 light:text-slate-400">{colorLabel(role)}</span>
                       {isHost && !occ && (isBot ? <RemoveBotButton onClick={() => removeBotAtRole(role)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtRole(role, level)} />)}
                     </span>
                   </div>
                 );
               })}
             </div>
-            <p className="text-xs text-white/40 light:text-slate-500">2명이 모이면(또는 봇을 앉히면) 바로 시작합니다. 시간·색은 그 전에 정하세요.</p>
+            <p className="text-xs text-white/55 light:text-slate-500">2명이 모이면(또는 봇을 앉히면) 바로 시작합니다. 시간·색은 그 전에 정하세요.</p>
           </>
         )}
       </div>,

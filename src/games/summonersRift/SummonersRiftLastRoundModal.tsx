@@ -58,7 +58,7 @@ export default function SummonersRiftLastRoundModal({ state, names, onClose }: S
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">🗑️ 제외된 장비</h3>
             {round.removedByPlayer.length === 0 ? (
-              <p className="text-xs text-white/35 light:text-slate-400">이번 라운드엔 아무도 장비를 제외하지 않았습니다.</p>
+              <p className="text-xs text-white/50 light:text-slate-400">이번 라운드엔 아무도 장비를 제외하지 않았습니다.</p>
             ) : (
               <div className="flex flex-col gap-2">
                 {round.removedByPlayer.map(({ seat, itemIds }) => (
@@ -75,12 +75,12 @@ export default function SummonersRiftLastRoundModal({ state, names, onClose }: S
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">📜 등장 몬스터 & 격파 과정</h3>
             {round.combatLog.length === 0 ? (
-              <p className="text-xs text-white/35 light:text-slate-400">협곡 더미가 비어 있어 몬스터 없이 바로 공략에 성공했습니다.</p>
+              <p className="text-xs text-white/50 light:text-slate-400">협곡 더미가 비어 있어 몬스터 없이 바로 공략에 성공했습니다.</p>
             ) : (
               <div className="flex flex-wrap gap-2.5">
                 {round.combatLog.map((entry, i) => (
                   <div key={entry.monster.id} className="flex flex-col items-center gap-1">
-                    <span className="text-[10px] text-white/40 light:text-slate-500">#{i + 1}</span>
+                    <span className="text-[10px] text-white/55 light:text-slate-500">#{i + 1}</span>
                     <MonsterFace threat={entry.monster.threat} size="sm" />
                     {combatBadge(entry)}
                   </div>
@@ -90,7 +90,7 @@ export default function SummonersRiftLastRoundModal({ state, names, onClose }: S
           </div>
 
           {/* 최종 장착 아이템(참고용) */}
-          <p className="text-[10px] text-white/35 light:text-slate-400">
+          <p className="text-[10px] text-white/50 light:text-slate-400">
             라운드 종료 시점 장착 아이템: {round.equippedItemIds.length > 0 ? round.equippedItemIds.map((id) => ITEM_CATALOG.find((i) => i.id === id)!.name).join(", ") : "없음"}
           </p>
         </div>

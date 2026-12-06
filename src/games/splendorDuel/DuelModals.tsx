@@ -139,7 +139,7 @@ export function CardActionSheet({
           </button>
         )}
       </div>
-      {!fromReserved && !canReserve && <p className="mt-1.5 text-center text-[10px] text-white/40">예약은 최대 {RESERVE_LIMIT}장까지</p>}
+      {!fromReserved && !canReserve && <p className="mt-1.5 text-center text-[10px] text-white/55">예약은 최대 {RESERVE_LIMIT}장까지</p>}
       {!fromReserved && canReserve && goldLeft === 0 && (
         <p className="mt-1.5 text-center text-[11px] font-bold text-amber-300 light:text-amber-700">보드에 황금 토큰이 없어 카드만 예약합니다.</p>
       )}

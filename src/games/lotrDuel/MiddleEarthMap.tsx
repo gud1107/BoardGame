@@ -344,7 +344,7 @@ export function FactionBadges({ region, riseKey, className = "", size = "map" }:
           )}
         </span>
       )}
-      {empty && <span className="text-center font-normal text-white/30 light:text-slate-400">주둔 없음</span>}
+      {empty && <span className="text-center font-normal text-white/50 light:text-slate-400">주둔 없음</span>}
     </span>
   );
 }

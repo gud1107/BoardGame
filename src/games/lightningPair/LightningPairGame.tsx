@@ -798,7 +798,7 @@ export default function LightningPairGame({ onComplete }: PlayableGameProps) {
                 </button>
               ))}
             </div>
-            <p className="text-xs text-white/40 light:text-slate-400">{MODE_INFO[options.mode].short}</p>
+            <p className="text-xs text-white/55 light:text-slate-400">{MODE_INFO[options.mode].short}</p>
           </div>
         )}
         {formError && <p className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-300 light:bg-rose-50 light:text-rose-700">{formError}</p>}
@@ -839,7 +839,7 @@ export default function LightningPairGame({ onComplete }: PlayableGameProps) {
                   <div key={seat} className="flex items-center justify-between gap-2 text-sm text-white/70 light:text-slate-600">
                     <span>
                       {seat === mySeat ? "나" : `${seat + 1}번`}:{" "}
-                      {occ ? occ.name : botIdx >= 0 ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30 light:text-slate-400">대기 중...</span>}
+                      {occ ? occ.name : botIdx >= 0 ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50 light:text-slate-400">대기 중...</span>}
                     </span>
                     {isHost && seat !== mySeat && !occ && (botIdx >= 0 ? <RemoveBotButton onClick={() => removeBotAtSeat(seat)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtSeat(seat, level)} />)}
                   </div>
@@ -859,7 +859,7 @@ export default function LightningPairGame({ onComplete }: PlayableGameProps) {
                 </button>
               ))}
             </div>
-            <p className="text-xs text-white/40 light:text-slate-400">자리가 다 차면 자동으로 시작해요.</p>
+            <p className="text-xs text-white/55 light:text-slate-400">자리가 다 차면 자동으로 시작해요.</p>
             <button onClick={() => setLobbyRulebook(true)} className="rounded-full border border-white/15 px-4 py-1.5 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
               📖 룰북 보기
             </button>
@@ -962,7 +962,7 @@ export default function LightningPairGame({ onComplete }: PlayableGameProps) {
               ))}
             </div>
           )}
-          {!isHost && <p className="text-xs text-white/40 light:text-slate-400">방장이 다시하기를 누르면 새 판이 시작돼요</p>}
+          {!isHost && <p className="text-xs text-white/55 light:text-slate-400">방장이 다시하기를 누르면 새 판이 시작돼요</p>}
         </div>,
       );
     }

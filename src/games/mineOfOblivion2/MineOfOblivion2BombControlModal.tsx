@@ -70,7 +70,7 @@ export default function MineOfOblivion2BombControlModal({ bomb, canMoveHere, onC
           닫기
         </button>
 
-        <p className="text-[10px] text-white/35 light:text-slate-400 break-keep">
+        <p className="text-[10px] text-white/50 light:text-slate-400 break-keep">
           💡 시한폭탄은 설치 시 고른 퓨즈가 다 되면 자동 폭발하거나, 언제든 [즉시 격발]을 눌러 {TIME_BOMB_MANUAL_TRIGGER_DELAY}턴 후 강제 폭발시킬 수 있어요. 3×3 범위 내 −5점
           (비어있으면 설치자 +2점).
         </p>

@@ -581,7 +581,7 @@ export default function CombatReplay({
     const lines = top ? [back, front] : [front, back];
     return (
       <div className="flex flex-col">
-        {all.length === 0 && <span className="py-6 text-center text-xs text-white/40">— 비었음 —</span>}
+        {all.length === 0 && <span className="py-6 text-center text-xs text-white/55">— 비었음 —</span>}
         {lines.map((list, li) => list.length > 0 && subRow(list, (top ? li === 0 : li === 1) ? "back" : "front", li))}
       </div>
     );
@@ -589,7 +589,7 @@ export default function CombatReplay({
   const subRow = (list: Snap[], kind: "front" | "back", key: number) => {
     return (
       <div key={key} className={`relative flex min-h-[6.5rem] flex-wrap items-center justify-center gap-x-3 gap-y-3 px-1 py-2 sm:min-h-[7.5rem] ${kind === "back" ? "bg-sky-500/[0.04]" : ""}`}>
-        <span className="pointer-events-none absolute left-1.5 top-1 text-[9px] font-bold text-white/30">{kind === "back" ? "🏹 뒷줄" : "🛡️ 앞줄"}</span>
+        <span className="pointer-events-none absolute left-1.5 top-1 text-[9px] font-bold text-white/50">{kind === "back" ? "🏹 뒷줄" : "🛡️ 앞줄"}</span>
         {list.map((u) => (
           <div key={u.uid} className="relative">
             <div data-uid={u.uid} className="will-change-transform">
@@ -625,7 +625,7 @@ export default function CombatReplay({
           </span>
           <EmoteBubble slot={emotes?.[1]} className="ml-1" />
         </span>
-        <span className="text-white/40 light:text-amber-800/60">
+        <span className="text-white/55 light:text-amber-800/60">
           {Math.min(idx + 1, frames.length)} / {frames.length}
         </span>
       </div>
@@ -878,7 +878,7 @@ export function ManaPips({ u }: { u: Snap }) {
   const full = u.mana >= sk.mana;
   if ((u.casts ?? 0) >= MANA_RULES.maxCasts)
     return (
-      <div className="mt-1 text-center text-[9px] font-bold text-white/40" title={`이번 전투에서 스킬을 ${MANA_RULES.maxCasts}번 다 썼어요`}>
+      <div className="mt-1 text-center text-[9px] font-bold text-white/55" title={`이번 전투에서 스킬을 ${MANA_RULES.maxCasts}번 다 썼어요`}>
         ⚡ 스킬 다 씀
       </div>
     );

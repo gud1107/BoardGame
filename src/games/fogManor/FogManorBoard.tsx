@@ -178,7 +178,7 @@ export default function FogManorBoard(props: FogManorBoardProps) {
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-gradient-to-r from-[#1a1220] to-[#10141c] px-3 py-2 light:border-slate-300">
         <span className="text-sm font-bold text-amber-100">🕯️ 사건 #{view.caseNo}</span>
         <span className="rounded-full bg-black/40 px-2.5 py-0.5 font-mono text-sm text-amber-200" title="새벽 6시에 배가 온다">
-          🕰️ {clockLabel(view)} <span className="text-white/40">/ 06:00</span>
+          🕰️ {clockLabel(view)} <span className="text-white/55">/ 06:00</span>
         </span>
         <span className="text-xs text-white/50">
           {Math.min(view.round, view.maxRounds)}/{view.maxRounds}라운드
@@ -319,7 +319,7 @@ export default function FogManorBoard(props: FogManorBoardProps) {
                   </div>
                 </>
               )}
-              <p className="text-[10px] break-keep text-white/40">내 카드는 정답이 아니에요. 심문받으면 이 중에서 보여 줘요.</p>
+              <p className="text-[10px] break-keep text-white/55">내 카드는 정답이 아니에요. 심문받으면 이 중에서 보여 줘요.</p>
             </div>
           )}
           {tab === "log" && <LogList view={view} me={me} names={names} />}
@@ -403,7 +403,7 @@ export default function FogManorBoard(props: FogManorBoardProps) {
               <CaseCard key={c} card={c} size="lg" onClick={() => act({ type: "SHOW", seat: me, stage: view.stage, card: c })} />
             ))}
           </div>
-          <p className="text-[10px] text-white/40">팁: 그 사람에게 이미 보여 준 카드를 다시 보여 주면 새 정보가 없어요.</p>
+          <p className="text-[10px] text-white/55">팁: 그 사람에게 이미 보여 준 카드를 다시 보여 주면 새 정보가 없어요.</p>
         </Composer>
       )}
 
@@ -470,11 +470,11 @@ function ManorMap2D({
   };
   return (
     <div className="rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_top,#2a2333,#0c0a10)] p-2 light:border-slate-300">
-      <div className="mb-1 flex items-center justify-center gap-1 text-[10px] text-white/40">⛈️ 안개 저택 단면도 · 🕳️ = 비밀 통로</div>
+      <div className="mb-1 flex items-center justify-center gap-1 text-[10px] text-white/55">⛈️ 안개 저택 단면도 · 🕳️ = 비밀 통로</div>
       <div className="grid grid-cols-[1.4rem_repeat(3,minmax(0,1fr))] gap-1.5">
         {[0, 1, 2].map((row) => (
           <div key={row} className="contents">
-            <div className="flex items-center justify-center text-[10px] font-bold text-white/35 [writing-mode:vertical-rl]">{FLOOR_NAMES[row]}</div>
+            <div className="flex items-center justify-center text-[10px] font-bold text-white/50 [writing-mode:vertical-rl]">{FLOOR_NAMES[row]}</div>
             {[0, 1, 2].map((col) => {
               const r = row * 3 + col;
               const room = ROOMS[r];
@@ -617,7 +617,7 @@ function LogList({ view, me, names }: { view: GameState; me: number; names: Reco
   const lines = view.log.map((e, i) => ({ i, ...logLine(e, me, names, view) })).reverse();
   return (
     <div className="flex max-h-[26rem] flex-col gap-1 overflow-y-auto rounded-xl border border-white/10 bg-black/20 p-2">
-      {lines.length === 0 && <p className="text-xs text-white/40">아직 기록이 없어요.</p>}
+      {lines.length === 0 && <p className="text-xs text-white/55">아직 기록이 없어요.</p>}
       {lines.map((l) => (
         <p key={l.i} className={`text-[11px] break-keep ${l.tone === "good" ? "text-emerald-200" : l.tone === "bad" ? "text-rose-200" : l.tone === "info" ? "text-amber-100/90" : "text-white/65"}`}>
           {l.icon} {l.text}
@@ -710,11 +710,11 @@ function ResultPanel({ view, me, names, onGameEnd }: { view: GameState; me: numb
               <span className="flex-1">
                 <b style={{ color: SEAT_COLORS[s % SEAT_COLORS.length] }}>{SEAT_GLYPHS[s % SEAT_GLYPHS.length]}</b> {s === me ? "나" : (names[s] ?? `${s + 1}번`)}
                 <span className="text-white/45"> · 심문 {view.tally[s].asks} · 수색 {view.tally[s].searches}</span>
-                <span className="block text-[10px] text-white/40">손패: {(view.hands[s] ?? []).map(cardLabel).join(", ")}</span>
+                <span className="block text-[10px] text-white/55">손패: {(view.hands[s] ?? []).map(cardLabel).join(", ")}</span>
               </span>
             </div>
           ))}
-          {view.vault.length > 0 && <p className="text-[10px] text-white/40">🗄️ 금고: {view.vault.map(cardLabel).join(", ")}</p>}
+          {view.vault.length > 0 && <p className="text-[10px] text-white/55">🗄️ 금고: {view.vault.map(cardLabel).join(", ")}</p>}
         </div>
         <p className="text-xs text-white/60">내 순위: {medal[myRank]} {myRank}위</p>
         <button type="button" onClick={onGameEnd} className="rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-900">

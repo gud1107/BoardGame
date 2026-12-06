@@ -308,7 +308,7 @@ export default function HundredTalesBoard({ state, viewerSeat, names, connectedS
                 <span className="font-black tabular-nums text-amber-100 light:text-amber-700">{stake}점 걸림</span>
               </div>
               <div className="flex min-h-14 flex-wrap gap-1.5">
-                {state.story.length === 0 ? <span className="self-center text-xs text-white/40 light:text-slate-400">아직 들려준 이야기가 없어요</span> : state.story.map((c) => <TaleChip key={c.id} card={c} />)}
+                {state.story.length === 0 ? <span className="self-center text-xs text-white/55 light:text-slate-400">아직 들려준 이야기가 없어요</span> : state.story.map((c) => <TaleChip key={c.id} card={c} />)}
               </div>
               {/* ghosts still missing for 다섯 귀신 + how many of each are unseen */}
               <div className="flex flex-wrap gap-1 text-[11px]">

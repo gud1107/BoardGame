@@ -13,7 +13,7 @@ export default function RulebookModal({ variant, onClose }: { variant: Variant; 
             베팅을 주고받으며 상대의 칩을 모두 가져오면 승리하는 <span className="text-pink-300">1:1 대결</span>
             게임입니다.
           </p>
-          <p className="mt-2 break-keep text-xs text-white/40 light:text-slate-500">
+          <p className="mt-2 break-keep text-xs text-white/55 light:text-slate-500">
             [확인된 하우스 결정] 룰북 원문(기본판)과 부록(시즌2 개선판 &ldquo;러브 윈즈 올 2&rdquo;)이 함께 실려 있어 세션 시작
             전 사용자와 직접 확인했습니다: <b>기본판을 기본값</b>으로 하고 방장이 방 생성 시 시즌2 변형으로 전환
             가능, 베팅은 <b>노리밋</b>(레이즈 상한 없음, 전 칩 올인까지 허용), 기본판 덱은 매 라운드 종료 시 셔플해

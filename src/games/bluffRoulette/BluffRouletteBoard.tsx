@@ -198,7 +198,7 @@ function PullHud({ res, tl, t, names }: { res: Resolution; tl: ShowdownTimeline;
         {STEP_ORDER.map((s, i) => (
           <li
             key={s.label}
-            className={`rounded-full px-2 py-0.5 transition ${i < stepIdx ? "bg-amber-900/60 text-amber-200/70" : i === stepIdx ? "bg-amber-500 text-black shadow-[0_0_10px_rgba(251,191,36,0.7)]" : "bg-white/5 text-white/35"}`}
+            className={`rounded-full px-2 py-0.5 transition ${i < stepIdx ? "bg-amber-900/60 text-amber-200/70" : i === stepIdx ? "bg-amber-500 text-black shadow-[0_0_10px_rgba(251,191,36,0.7)]" : "bg-white/5 text-white/50"}`}
           >
             {i + 1}. {s.label}
           </li>
@@ -621,7 +621,7 @@ export default function BluffRouletteBoard({ state, viewerSeat, names, connected
             </span>
           </div>
         )}
-        {use3d && !showdown && <span className="pointer-events-none absolute right-2 bottom-2 text-[10px] text-white/30">드래그로 둘러보기</span>}
+        {use3d && !showdown && <span className="pointer-events-none absolute right-2 bottom-2 text-[10px] text-white/50">드래그로 둘러보기</span>}
         {flashMine && <div className="pointer-events-none absolute inset-0 bg-rose-700/75" />}
         {flashOther && <div className="pointer-events-none absolute inset-0 bg-white/40" />}
         {showdownDone && state.phase === "reveal" && (
@@ -709,7 +709,7 @@ export default function BluffRouletteBoard({ state, viewerSeat, names, connected
             </span>
           </div>
           <div className="flex min-h-[5.5rem] items-end justify-center gap-1.5">
-            {me.hand.length === 0 && <span className="self-center text-xs text-white/40">손패를 모두 냈어요</span>}
+            {me.hand.length === 0 && <span className="self-center text-xs text-white/55">손패를 모두 냈어요</span>}
             {me.hand.map((c) => {
               const on = selected.includes(c.id);
               return (

@@ -907,7 +907,7 @@ export default function PossessionNightBoard({ snap, buf, fresh, mySeat, names, 
                     {SEAT_SYMBOLS[p.seat % 6]}
                   </span>
                   <span className="max-w-[7rem] truncate">{names[p.seat] ?? `${p.seat + 1}번`}</span>
-                  {(p.bot || p.away) && <span className="text-[9px] text-white/40">🤖</span>}
+                  {(p.bot || p.away) && <span className="text-[9px] text-white/55">🤖</span>}
                   {p.st === "possessed" ? (
                     <span className="text-cyan-200">👻 빙의 {Math.max(0, Math.ceil((selfWakeMs(snap.seatCount - 1) - (snap.t - p.downAt)) / 1000))}초</span>
                   ) : (
@@ -1157,7 +1157,7 @@ export default function PossessionNightBoard({ snap, buf, fresh, mySeat, names, 
               /* 저장 안 돼도 됨 */
             }
           }}
-          className="self-end text-[11px] text-white/40 underline light:text-slate-400"
+          className="self-end text-[11px] text-white/55 underline light:text-slate-400"
         >
           도움말 다시 보지 않기
         </button>

@@ -49,7 +49,7 @@ function Pips({ n, of }: { n: number; of: number }) {
   return (
     <span className="tracking-tight" aria-label={`${n}/${of}승`}>
       {Array.from({ length: of }, (_, i) => (
-        <span key={i} className={i < n ? "text-amber-300" : "text-white/25"}>
+        <span key={i} className={i < n ? "text-amber-300" : "text-white/40"}>
           {i < n ? "●" : "○"}
         </span>
       ))}
@@ -479,7 +479,7 @@ function Bracket({ state, names, mySeat }: { state: NoonState; names: string[]; 
           {stage.map((m, i) => {
             const row = (seat: number | null, wins: number) =>
               seat === null ? (
-                <div className="text-white/30 light:text-slate-400">부전승</div>
+                <div className="text-white/50 light:text-slate-400">부전승</div>
               ) : (
                 <div className={`flex items-center justify-between gap-1 ${m.winner !== null && m.winner !== seat ? "opacity-40" : ""} ${seat === mySeat ? "font-bold" : ""}`}>
                   <span className="truncate">

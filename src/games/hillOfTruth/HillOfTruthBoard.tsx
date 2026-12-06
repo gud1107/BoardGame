@@ -320,7 +320,7 @@ export default function HillOfTruthBoard({
       {board3d.view === "2d" && <SignalLight verdict={latestEntry?.verdict ?? null} flashKey={state.questionLog.length} />}
 
       <div className="flex max-h-64 flex-col-reverse gap-2 overflow-y-auto rounded-2xl border border-white/10 bg-black/20 p-3 light:border-slate-200 light:bg-slate-50">
-        {state.questionLog.length === 0 && <p className="break-keep text-center text-xs text-white/30 light:text-slate-400">아직 나온 질문이 없습니다.</p>}
+        {state.questionLog.length === 0 && <p className="break-keep text-center text-xs text-white/50 light:text-slate-400">아직 나온 질문이 없습니다.</p>}
         {[...state.questionLog].reverse().map((entry) => {
           const text = visibleQuestionText(entry, viewerSeat, state.phase);
           const masked = entry.mode === "hidden" && !text;
@@ -329,7 +329,7 @@ export default function HillOfTruthBoard({
             <div key={entry.id} className="flex items-start gap-2 rounded-xl bg-white/[0.02] px-3 py-2 light:border light:border-slate-200 light:bg-white light:shadow-sm">
               <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`} />
               <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/40 light:text-slate-400">
+                <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/55 light:text-slate-400">
                   <span className="break-keep font-semibold text-white/60 light:text-slate-600">{names[entry.seat] ?? `${entry.seat + 1}번`}</span>
                   {entry.mode === "hidden" && <span className="rounded bg-white/10 px-1.5 py-0.5 light:bg-slate-200 light:text-slate-700">🔒 히든</span>}
                   <span>{meta.label}</span>
@@ -432,7 +432,7 @@ export default function HillOfTruthBoard({
             {state.winnerSeat !== null ? `${names[state.winnerSeat]}님이 진실을 밝혀냈습니다!` : "게임 종료"}
           </p>
           <div className="w-full rounded-xl bg-black/20 p-3 text-left light:bg-slate-100">
-            <p className="mb-1 text-[11px] font-semibold tracking-wide text-white/40 uppercase light:text-slate-500">사건의 진실</p>
+            <p className="mb-1 text-[11px] font-semibold tracking-wide text-white/55 uppercase light:text-slate-500">사건의 진실</p>
             <p className="break-keep text-sm leading-relaxed text-white/80 light:text-slate-700">{scenario.truth}</p>
           </div>
           <div className="flex gap-2">

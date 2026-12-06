@@ -832,7 +832,7 @@ export default function PossessionNightGame({ onComplete }: PlayableGameProps) {
             <button onClick={() => navigator.clipboard?.writeText(shareUrl)} className="rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 light:border-slate-300 light:text-slate-600">
               🔗 초대 링크 복사
             </button>
-            <p className="text-xs text-white/40 light:text-slate-400">
+            <p className="text-xs text-white/55 light:text-slate-400">
               {DIFFICULTY_INFO[roomOpts.difficulty].emoji} {DIFFICULTY_INFO[roomOpts.difficulty].label} · 저주받은 물건 {cursesFor(knownTarget - 1)}개 · 원귀가 이기려면 혼 {soulsFor(knownTarget - 1)}개 · 👻 원귀: {roomOpts.ghost === "random" ? "🎲 무작위" : `${roomOpts.ghost + 1}번 자리`}
             </p>
             {isOwner && (
@@ -862,7 +862,7 @@ export default function PossessionNightGame({ onComplete }: PlayableGameProps) {
                   <p key={seat} className="flex min-h-9 items-center justify-between gap-2 text-sm text-white/70 light:text-slate-600">
                     <span>
                       {roomOpts.ghost === seat ? "👻 " : ""}
-                      {seat === mySeat ? "나" : `${seat + 1}번`}: {occ ? occ.name : bi >= 0 ? <BotSeatBadge label={botLabel(bi, botLevels[bi])} /> : <span className="text-white/30">대기 중...</span>}
+                      {seat === mySeat ? "나" : `${seat + 1}번`}: {occ ? occ.name : bi >= 0 ? <BotSeatBadge label={botLabel(bi, botLevels[bi])} /> : <span className="text-white/50">대기 중...</span>}
                     </span>
                     {isOwner && !occ && (bi >= 0 ? <RemoveBotButton onClick={() => removeBot(seat)} /> : <AddBotButton onAddWithLevel={(lv) => addBotAtSeat(seat, lv)} />)}
                   </p>
@@ -874,8 +874,8 @@ export default function PossessionNightGame({ onComplete }: PlayableGameProps) {
                 지금 시작 ({filled}명)
               </button>
             )}
-            {isOwner && filled < MIN_PLAYERS && <p className="text-xs text-white/40">최소 {MIN_PLAYERS}명이 필요해요 (빈자리는 봇으로 채울 수 있어요).</p>}
-            {!isOwner && <p className="text-xs text-white/40">방장이 시작하면 바로 들어가요. 원귀는 시작할 때 정해져요.</p>}
+            {isOwner && filled < MIN_PLAYERS && <p className="text-xs text-white/55">최소 {MIN_PLAYERS}명이 필요해요 (빈자리는 봇으로 채울 수 있어요).</p>}
+            {!isOwner && <p className="text-xs text-white/55">방장이 시작하면 바로 들어가요. 원귀는 시작할 때 정해져요.</p>}
           </>
         )}
       </div>,

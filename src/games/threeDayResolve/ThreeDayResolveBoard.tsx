@@ -281,7 +281,7 @@ export default function ThreeDayResolveBoard({ state, viewerSeat, names, connect
             return (
               <div
                 key={d}
-                className={`flex flex-1 flex-col items-center rounded-lg py-1 text-[10px] font-bold ${current ? (d === CRISIS_DAY ? "animate-pulse bg-rose-500/70" : "bg-teal-400/70 text-black") : past ? "bg-white/15 text-white/60" : "bg-white/5 text-white/40"}`}
+                className={`flex flex-1 flex-col items-center rounded-lg py-1 text-[10px] font-bold ${current ? (d === CRISIS_DAY ? "animate-pulse bg-rose-500/70" : "bg-teal-400/70 text-black") : past ? "bg-white/15 text-white/60" : "bg-white/5 text-white/55"}`}
               >
                 <span>{d === CRISIS_DAY ? "🔥" : d === DAYS ? "🏁" : "·"}</span>
                 {d}일
@@ -300,7 +300,7 @@ export default function ThreeDayResolveBoard({ state, viewerSeat, names, connect
       <div className={PANEL}>
         <div className={H}>
           <span>👥 참가자</span>
-          <span className="font-normal text-white/40">{state.phase === "plan" ? "모두 비밀로 결심 중" : state.phase === "day" ? `${state.day}일차` : state.phase === "review" ? "시즌 결과" : "최종"}</span>
+          <span className="font-normal text-white/55">{state.phase === "plan" ? "모두 비밀로 결심 중" : state.phase === "day" ? `${state.day}일차` : state.phase === "review" ? "시즌 결과" : "최종"}</span>
         </div>
         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           {state.players.map((p, seat) => {
@@ -314,7 +314,7 @@ export default function ThreeDayResolveBoard({ state, viewerSeat, names, connect
                       {SEAT_SHAPES[seat]}
                     </span>
                     <span className="truncate">{nameOf(seat)}</span>
-                    {!connectedSeats.has(seat) && <span className="text-[10px] text-white/40">📡</span>}
+                    {!connectedSeats.has(seat) && <span className="text-[10px] text-white/55">📡</span>}
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     {waiting ? <span className="text-[10px] text-white/50">🤔</span> : state.phase !== "gameOver" && <span className="text-[10px] text-teal-200">✔</span>}
@@ -422,7 +422,7 @@ function PlanPanel({
               <span className="text-xs font-black">{d.name}</span>
               <span className="text-[10px] text-white/55">{d.examples[(state.season + seat) % d.examples.length]}</span>
               <span className="text-[11px] font-bold text-amber-200">성공 {d.reward}점</span>
-              <span className="flex flex-wrap justify-center gap-0.5 text-[11px]">{d.extra.length ? d.extra.map((t, i) => <span key={i}>+{TOKENS[t].emoji}</span>) : <span className="text-white/40">추가 유혹 없음</span>}</span>
+              <span className="flex flex-wrap justify-center gap-0.5 text-[11px]">{d.extra.length ? d.extra.map((t, i) => <span key={i}>+{TOKENS[t].emoji}</span>) : <span className="text-white/55">추가 유혹 없음</span>}</span>
             </button>
           );
         })}
@@ -519,7 +519,7 @@ function DayPanel({ state, seat, myPending, onChoose }: { state: ResolveState; s
       <Gauge sum={run.sum} limit={run.limit} busted={run.status === "busted"} />
       <div className="mt-2 flex min-h-10 flex-wrap items-center gap-2">
         <span className="text-[11px] text-white/50">뽑은 것</span>
-        {run.drawn.length === 0 ? <span className="text-[11px] text-white/35">아직 없음</span> : run.drawn.map((t, i) => <Token key={i} id={t} size="sm" />)}
+        {run.drawn.length === 0 ? <span className="text-[11px] text-white/50">아직 없음</span> : run.drawn.map((t, i) => <Token key={i} id={t} size="sm" />)}
         {run.cheatUsed && <span className="rounded-full bg-pink-500/25 px-2 text-[10px]">🍰 치팅데이 씀</span>}
       </div>
       <div className="mt-2 rounded-xl bg-black/30 p-2">

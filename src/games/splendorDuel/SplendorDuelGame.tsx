@@ -707,14 +707,14 @@ export default function SplendorDuelGame({ onComplete }: PlayableGameProps) {
                     <span className="flex items-center gap-1.5">
                       {occ && <Avatar size={20} />}
                       {role === myRole ? "나" : role === "p1" ? "선공" : "후공"}:{" "}
-                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/30">대기 중...</span>}
+                      {occ ? occ.name : isBot ? <BotSeatBadge label={botLabel(botIdx, botLevels[botIdx])} /> : <span className="text-white/50">대기 중...</span>}
                     </span>
                     {isHost && !occ && <span>{isBot ? <RemoveBotButton onClick={() => removeBotAtRole(role)} /> : <AddBotButton onAddWithLevel={(level) => addBotAtRole(role, level)} />}</span>}
                   </p>
                 );
               })}
             </div>
-            <p className="text-xs text-white/40">2명이 모이면 자동으로 게임이 시작됩니다.</p>
+            <p className="text-xs text-white/55">2명이 모이면 자동으로 게임이 시작됩니다.</p>
           </>
         )}
       </div>,

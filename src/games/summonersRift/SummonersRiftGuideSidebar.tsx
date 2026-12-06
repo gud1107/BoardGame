@@ -64,7 +64,7 @@ export default function SummonersRiftGuideSidebar() {
             </tbody>
           </table>
         </div>
-        <p className="text-[9px] leading-relaxed text-white/35">🥄 황금 뒤집개는 협곡 진입 전 지정한 몬스터 1종류를 무엇이든 무력화합니다.</p>
+        <p className="text-[9px] leading-relaxed text-white/50">🥄 황금 뒤집개는 협곡 진입 전 지정한 몬스터 1종류를 무엇이든 무력화합니다.</p>
       </section>
     </aside>
   );

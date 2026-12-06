@@ -217,7 +217,7 @@ export default function GamePosterCard({
           {difficulty && (
             <span className="text-amber-300" title={`체감 난이도 ${difficulty}/5`}>
               {"★".repeat(difficulty)}
-              <span className="text-white/30">{"★".repeat(5 - difficulty)}</span>
+              <span className="text-white/50">{"★".repeat(5 - difficulty)}</span>
             </span>
           )}
         </div>

@@ -121,10 +121,10 @@ function PlateTile({
               ? "border-emerald-400/50 bg-emerald-500/10 text-emerald-100"
               : selfCount > 0
                 ? "border-sky-400/40 bg-sky-500/10 text-sky-100"
-                : "border-white/10 bg-white/5 text-white/40"
+                : "border-white/10 bg-white/5 text-white/55"
         } ${selectable ? "cursor-pointer hover:border-white/40" : "cursor-default"}`}
       >
-        <span className="absolute left-1 top-1 text-[9px] text-white/30">{index + 1}</span>
+        <span className="absolute left-1 top-1 text-[9px] text-white/50">{index + 1}</span>
         {flashing ? (
           <span className="absolute inset-0 flex flex-col items-center justify-center rounded-xl bg-rose-500/90 text-white shadow-[0_0_16px_rgba(244,63,94,0.8)]">
             <span className="text-[9px]">상대가 넣음</span>
@@ -135,10 +135,10 @@ function PlateTile({
         ) : selfCount > 0 ? (
           <span className="text-sm">
             {selfCount}
-            <span className="text-white/30">+?</span>
+            <span className="text-white/50">+?</span>
           </span>
         ) : (
-          <span className="text-lg text-white/25">?</span>
+          <span className="text-lg text-white/40">?</span>
         )}
       </button>
     </Tooltip>

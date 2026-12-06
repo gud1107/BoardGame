@@ -132,7 +132,7 @@ export default function WaveChart({ series, limit, bossEvery }: { series: WaveSe
         <span className="font-semibold text-white/80">
           {meta.title}
           {/* The match ends mid-wave, so the last point only counts that wave's start. */}
-          {tab === "kills" && <span className="ml-1 font-normal text-white/40">(마지막 웨이브는 끝난 순간까지)</span>}
+          {tab === "kills" && <span className="ml-1 font-normal text-white/55">(마지막 웨이브는 끝난 순간까지)</span>}
         </span>
         {series.map((s) => (
           <span key={s.seat} className="inline-flex items-center gap-1">
@@ -238,7 +238,7 @@ export default function WaveChart({ series, limit, bossEvery }: { series: WaveSe
       {/* Readout under the plot (never covers the lines); fixed height so the card doesn't jump. */}
       <div className="mt-1 min-h-[2.6rem] rounded-lg bg-black/25 px-2 py-1 text-[11px]" aria-live="polite">
         {hover === null || rows.length === 0 ? (
-          <p className="pt-2 text-center text-white/40">
+          <p className="pt-2 text-center text-white/55">
             그래프를 누르거나 올리면 웨이브별 수치가 여기 나와요{marks.length > 0 ? " · 🎯 집중 🛡️ 결속 = 내가 올린 시점" : ""}
           </p>
         ) : (

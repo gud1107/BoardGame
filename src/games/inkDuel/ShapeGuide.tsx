@@ -79,7 +79,7 @@ export default function ShapeGuide({ current }: { current: WeaponKind | null }) 
             지금: {WEAPON_LABEL[current].emoji} {WEAPON_LABEL[current].name}
           </span>
         )}
-        <span className="ml-auto text-white/40 light:text-slate-400">{open ? "접기 ▴" : "펼치기 ▾"}</span>
+        <span className="ml-auto text-white/55 light:text-slate-400">{open ? "접기 ▴" : "펼치기 ▾"}</span>
       </button>
       {open && (
         <div className="px-2 pb-2">
@@ -121,7 +121,7 @@ export default function ShapeGuide({ current }: { current: WeaponKind | null }) 
                           {on && <span className="ml-1 text-[9px] font-semibold text-amber-300 light:text-amber-700">← 지금</span>}
                         </span>
                         <span className="block text-[10px] text-white/65 light:text-slate-600">{HOW_TO[k]}</span>
-                        <span className="hidden text-[10px] text-white/40 sm:block light:text-slate-400">{EFFECT[k]}</span>
+                        <span className="hidden text-[10px] text-white/55 sm:block light:text-slate-400">{EFFECT[k]}</span>
                       </span>
                     </li>
                   );

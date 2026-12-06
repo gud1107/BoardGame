@@ -131,7 +131,7 @@ export default function WordInput({ wordLength, pool, accent, onSubmit }: WordIn
 
         {suggestions.length > 0 && (
           <div className="flex flex-wrap justify-center gap-1.5">
-            <span className="text-[11px] text-white/40 light:text-slate-500">완성 힌트:</span>
+            <span className="text-[11px] text-white/55 light:text-slate-500">완성 힌트:</span>
             {suggestions.map((w) => (
               <button
                 key={w}

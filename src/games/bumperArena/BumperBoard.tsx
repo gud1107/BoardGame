@@ -762,7 +762,7 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
               {SEAT_SYMBOLS[p.seat % 6]}
             </span>
             <span className="max-w-[6.5rem] truncate font-semibold text-white light:text-slate-900">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
-            {p.bot && <span className="text-[10px] text-white/40 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
+            {p.bot && <span className="text-[10px] text-white/55 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
             <b className="tabular-nums text-amber-200 light:text-amber-700">{p.score}점</b>
             {snap.phase !== "gameOver" && (p.alive ? <HeatBadge heat={p.heat} /> : <span className="text-[11px]">{p.ghost ? "👻" : "💀"}</span>)}
             {p.alive && p.shield && <span aria-label="방패">🛡️</span>}
@@ -960,7 +960,7 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
           {me.alive ? (
             <>
               <span>
-                내 열기 <HeatBadge heat={me.heat} /> <span className="text-white/40 light:text-slate-400">(맞을수록 쌓이고, 높을수록 멀리 날아가요)</span>
+                내 열기 <HeatBadge heat={me.heat} /> <span className="text-white/55 light:text-slate-400">(맞을수록 쌓이고, 높을수록 멀리 날아가요)</span>
               </span>
               <Meter label="💨 대시" frac={cdFrac(me.dashCdAt, DASH_CD_MS)} />
               <Meter label="⤴ 점프" frac={cdFrac(me.jumpCdAt, JUMP_CD_MS)} />
@@ -978,7 +978,7 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
             <span>다음 라운드를 기다리는 중…</span>
           )}
           {!touch && (
-            <span className="text-white/40 light:text-slate-400">
+            <span className="text-white/55 light:text-slate-400">
               {fpvLive ? "1인칭: W/S 앞뒤 · A/D 돌기" : "WASD/방향키 이동"} · Space/J 대시 · K/E 점프 · Shift/L 버티기(누르고 있기){use3d && " · V 시점 바꾸기"}
             </span>
           )}

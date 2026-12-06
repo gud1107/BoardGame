@@ -303,7 +303,7 @@ export default function CityMap({ state, showSecret, revealRoute = false, thiefT
                     style={{ background: `rgba(244,63,94,${Math.min(0.75, 0.12 + heatV * 2.2)})` }}
                   />
                 )}
-                <span className="pointer-events-none absolute left-1 top-0.5 text-[8px] font-semibold text-white/40 sm:text-[10px]">{cellLabel(cell)}</span>
+                <span className="pointer-events-none absolute left-1 top-0.5 text-[8px] font-semibold text-white/55 sm:text-[10px]">{cellLabel(cell)}</span>
                 {heatV > 0.004 && (
                   <span className="pointer-events-none absolute bottom-0.5 left-1 text-[8px] font-bold text-rose-100 sm:text-[10px]">{Math.round(heatV * 100)}%</span>
                 )}

@@ -195,7 +195,7 @@ export function TurnOrderBadge({ order, isActive, isDone }: TurnOrderBadgeProps)
     <span
       className={`relative grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] font-bold ${
         isDone
-          ? "border-white/15 bg-white/5 text-white/40 opacity-60"
+          ? "border-white/15 bg-white/5 text-white/55 opacity-60"
           : isActive
             ? "border-amber-300 bg-amber-500/25 text-amber-100"
             : "border-white/25 bg-white/10 text-white/70"

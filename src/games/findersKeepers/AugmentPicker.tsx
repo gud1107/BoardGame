@@ -135,7 +135,7 @@ export default function AugmentPicker({
                     <span className="text-2xl leading-none sm:text-4xl">{a.icon}</span>
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="text-sm font-bold text-white">
-                        <span className="mr-1 hidden font-mono text-[10px] text-white/40 sm:inline">{i + 1}</span>
+                        <span className="mr-1 hidden font-mono text-[10px] text-white/55 sm:inline">{i + 1}</span>
                         {a.name}
                       </span>
                       <span className="text-[12px] leading-snug break-keep text-white/70">{a.desc}</span>

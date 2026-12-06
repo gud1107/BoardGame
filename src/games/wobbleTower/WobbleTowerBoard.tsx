@@ -291,7 +291,7 @@ function Tower2D({ state, legal, selected, onSelect }: { state: WobbleTowerState
     <div className="flex h-full flex-col items-center gap-[3px] overflow-y-auto bg-[#160f0a] p-3">
       {rows.map(({ lv, i }) => (
         <div key={i} className="flex items-center gap-1">
-          <span className="w-6 text-right text-[10px] text-white/30 tabular-nums">{i + 1}</span>
+          <span className="w-6 text-right text-[10px] text-white/50 tabular-nums">{i + 1}</span>
           <div className={`flex gap-[3px] ${i % 2 === 0 ? "w-36 flex-col" : "w-36"}`}>
             {lv.slots.map((b, s) => {
               const key = `${i}:${s}`;
@@ -662,7 +662,7 @@ export default function WobbleTowerBoard({
                 <span className="rounded-full bg-white/10 px-2 py-0.5 light:bg-slate-100">{looseLabel(selectedBlock.loose)}</span>
                 <span>· 위에 {state.levels.length - 1 - selected.level}층</span>
                 {blockCount(state.levels[selected.level]) < 3 && <span className="text-rose-300 light:text-rose-600">· 빈칸 있는 층</span>}
-                {!pullStarted && <span className="ml-auto text-white/40 light:text-slate-400">다른 블록을 눌러 바꿀 수 있어요</span>}
+                {!pullStarted && <span className="ml-auto text-white/55 light:text-slate-400">다른 블록을 눌러 바꿀 수 있어요</span>}
               </div>
               <PullControl
                 key={`${state.turn}:${selected.level}:${selected.slot}`}
@@ -738,7 +738,7 @@ export default function WobbleTowerBoard({
         </div>
       )}
 
-      {state.levels.length > START_LEVELS + 6 && state.phase === "pull" && <p className="text-center text-[11px] text-white/40 light:text-slate-400">탑이 {state.levels.length}층까지 올라갔어요 — 높을수록 조금씩 더 위험해요.</p>}
+      {state.levels.length > START_LEVELS + 6 && state.phase === "pull" && <p className="text-center text-[11px] text-white/55 light:text-slate-400">탑이 {state.levels.length}층까지 올라갔어요 — 높을수록 조금씩 더 위험해요.</p>}
 
       {topSeer && topSeer[1] > 0 && state.phase !== "ended" && (
         <p className="text-center text-[11px] text-violet-200/70 light:text-violet-700">🔮 지금 최고의 예언가: {Number(topSeer[0]) === viewerSeat ? "나" : names[Number(topSeer[0])]} ({topSeer[1]}점) — 남의 차례엔 버틴다/무너진다를 찍어 보세요</p>

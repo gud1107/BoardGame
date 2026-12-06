@@ -497,7 +497,7 @@ export default function GridPokerBoard({
             </div>
             <span className="text-[10px] font-semibold text-emerald-300 light:text-emerald-600">
               {formatHandLabel(hand)}
-              <span className="ml-1 font-normal text-white/40 light:text-slate-400">({hand.category + 1}/9)</span>
+              <span className="ml-1 font-normal text-white/55 light:text-slate-400">({hand.category + 1}/9)</span>
             </span>
           </button>
         );

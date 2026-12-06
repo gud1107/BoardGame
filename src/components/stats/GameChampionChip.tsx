@@ -180,7 +180,7 @@ function GameBoardModal({
         </div>
       )}
 
-      <p className="mt-4 text-[11px] leading-relaxed text-white/40 light:text-slate-500">
+      <p className="mt-4 text-[11px] leading-relaxed text-white/55 light:text-slate-500">
         승리 수 순(같으면 승률 순) · 로그인한 판만 집계 · 이번 달은 한국 시간 기준이에요. 이미지는 각자 고른 3D 캐릭터예요.
       </p>
       <Link

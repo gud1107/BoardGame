@@ -119,7 +119,7 @@ export default function LabeledActivityPanel({ reloadKey, labels }: { reloadKey:
                     </span>
                   )}
                   {(r.nicknames_since ?? []).length > 0 && (
-                    <span className="text-white/40">닉네임: {(r.nicknames_since ?? []).join(", ")}</span>
+                    <span className="text-white/55">닉네임: {(r.nicknames_since ?? []).join(", ")}</span>
                   )}
                 </li>
               );

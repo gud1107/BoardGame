@@ -79,7 +79,7 @@ function DevelopmentCardFace({ card, affordable = false }: { card: DevelopmentCa
         <GemChip color={card.bonus} className="h-5 w-5" />
       </div>
       <div className="flex min-h-[1.25rem] flex-col gap-0.5">
-        {costEntries.length === 0 && <span className="text-[10px] text-white/30">무료</span>}
+        {costEntries.length === 0 && <span className="text-[10px] text-white/50">무료</span>}
         {costEntries.map((c) => (
           <GemCountBadge key={c} color={c} count={card.cost[c]!} size="h-3.5 w-3.5" />
         ))}
@@ -92,7 +92,7 @@ function DevelopmentCardFace({ card, affordable = false }: { card: DevelopmentCa
 function ReservedCardBack({ tier }: { tier: Tier }) {
   const style = TIER_STYLE[tier];
   return (
-    <div className={`flex h-[52px] w-9 items-center justify-center rounded-md border text-[9px] text-white/40 light:shadow-sm ${style.border}`} style={{ background: style.bg }}>
+    <div className={`flex h-[52px] w-9 items-center justify-center rounded-md border text-[9px] text-white/55 light:shadow-sm ${style.border}`} style={{ background: style.bg }}>
       🂠
     </div>
   );
@@ -132,7 +132,7 @@ function DeckBack({ tier, count, disabled, onReserve }: { tier: Tier; count: num
       style={{ background: style.bg }}
     >
       <span className="font-bold text-white/70">{style.label}</span>
-      <span className="text-white/40">{count}장</span>
+      <span className="text-white/55">{count}장</span>
       <span className="text-violet-300">예약</span>
     </button>
   );
@@ -247,7 +247,7 @@ function TokenBank({
 function BonusShelf({ purchasedCards, compact = false }: { purchasedCards: DevelopmentCard[]; compact?: boolean }) {
   const bonus = computeBonusCounts(purchasedCards);
   const entries = GEM_ORDER.filter((c) => (bonus[c] ?? 0) > 0);
-  if (entries.length === 0) return <span className="text-[11px] text-white/30 light:text-slate-400">보너스 없음</span>;
+  if (entries.length === 0) return <span className="text-[11px] text-white/50 light:text-slate-400">보너스 없음</span>;
   return (
     <div className="flex flex-wrap items-center gap-1">
       {entries.map((c) => (
@@ -259,7 +259,7 @@ function BonusShelf({ purchasedCards, compact = false }: { purchasedCards: Devel
 
 function TokenRow({ tokens, compact = false }: { tokens: TokenBundle; compact?: boolean }) {
   const entries = TOKEN_COLORS.filter((c) => (tokens[c] ?? 0) > 0);
-  if (entries.length === 0) return <span className="text-[11px] text-white/30 light:text-slate-400">없음</span>;
+  if (entries.length === 0) return <span className="text-[11px] text-white/50 light:text-slate-400">없음</span>;
   return (
     <div className="flex flex-wrap items-center gap-1">
       {entries.map((c) => (

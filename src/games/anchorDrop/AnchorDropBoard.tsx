@@ -267,7 +267,7 @@ export default function AnchorDropBoard({ state: v, viewerSeat: me, names, deadl
                     {s === anchorSeat ? "⚓ " : ""}
                     {nameOf(s)}
                   </span>
-                  <span className="text-[10px] text-white/40">{ranks.find((r) => r.seat === s)?.rank}위</span>
+                  <span className="text-[10px] text-white/55">{ranks.find((r) => r.seat === s)?.rank}위</span>
                   <b className="tabular-nums">{v.scores[s]}</b>
                   {relevant && (
                     <span className="text-[10px]" title={waitingOn ? "고르는 중" : "골랐어요"}>
@@ -359,7 +359,7 @@ function ValuePicker({
         onChange={(e) => onChange(clampValue(q, fromPos(Number(e.target.value)))!)}
         className={`h-8 w-full cursor-pointer ${ring} ${value === null ? "opacity-50" : ""}`}
       />
-      <div className="flex justify-between text-[10px] text-white/35 tabular-nums">
+      <div className="flex justify-between text-[10px] text-white/50 tabular-nums">
         <span>{fmtQ(q, q.min)}</span>
         {q.scale === "log" && <span>(눈금은 배수 간격)</span>}
         <span>{fmtQ(q, q.max)}</span>
@@ -416,7 +416,7 @@ function AnchorPanel({ v, q, me, onAction }: { v: GameState; q: Question; me: Se
       <div className="flex flex-wrap items-center gap-2 rounded-xl bg-black/30 px-3 py-2 text-sm">
         <span>🤫 정답</span>
         <b className="text-lg tabular-nums text-emerald-300">{fmtQ(q, t)}</b>
-        <span className="text-[11px] text-white/40">나만 보여요</span>
+        <span className="text-[11px] text-white/55">나만 보여요</span>
       </div>
       {mission && (
         <div className="flex items-start gap-2 rounded-xl border-2 border-dashed border-amber-300/60 bg-amber-300/10 px-3 py-2">
@@ -433,7 +433,7 @@ function AnchorPanel({ v, q, me, onAction }: { v: GameState; q: Question; me: Se
         <p className="break-keep text-[11px] text-white/55">
           내 닻은 <b className="text-white">{anchorGap(q, value, t)}</b>
           {!sideOk && <span className="text-rose-300"> · 미션과 반대쪽이에요!</span>}
-          {q.scale === "log" && Math.abs(value - sig3(value)) < 1e-9 && value >= 100 && value % 100 === 0 && <span className="text-white/40"> · 💡 딱 떨어지는 숫자는 덜 믿음직해 보일 수 있어요</span>}
+          {q.scale === "log" && Math.abs(value - sig3(value)) < 1e-9 && value >= 100 && value % 100 === 0 && <span className="text-white/55"> · 💡 딱 떨어지는 숫자는 덜 믿음직해 보일 수 있어요</span>}
         </p>
       )}
       <div className="flex flex-col gap-1">
@@ -460,7 +460,7 @@ function AnchorPanel({ v, q, me, onAction }: { v: GameState; q: Question; me: Se
       >
         ⚓ 닻 내리기
       </button>
-      <p className="break-keep text-center text-[10px] text-white/40">{ANCHOR_MS / 1000}초 안에 안 내리면 자동으로 닻이 내려져요 (정직 → 정답, 그 밖엔 1.5배 쪽)</p>
+      <p className="break-keep text-center text-[10px] text-white/55">{ANCHOR_MS / 1000}초 안에 안 내리면 자동으로 닻이 내려져요 (정직 → 정답, 그 밖엔 1.5배 쪽)</p>
     </div>
   );
 }
@@ -593,7 +593,7 @@ function EstimatePanel({ v, q, me, onAction }: { v: GameState; q: Question; me: 
       >
         {err ? `✋ ${err}` : "📮 제출"}
       </button>
-      <p className="break-keep text-center text-[10px] text-white/40">
+      <p className="break-keep text-center text-[10px] text-white/55">
         가장 가까운 추정 +{CLOSEST_PTS}
         {kindAt(v) === "double" ? " · ✨ 이번 라운드 점수 ×2" : ""} · 시간이 지나면 이번 라운드는 0점
       </p>
@@ -661,7 +661,7 @@ function AnchorWaiting({ v, q, nameOf }: { v: GameState; q: Question; nameOf: (s
         {v.phase === "herd" ? "🐑 모두 중앙값을 보고 고치는 중" : "모두 추정하는 중"} · ✔️ {done}/{est.length}
         {est.length - done > 0 && ` (기다리는 중: ${est.filter((s) => !v.submitted[s]).map(nameOf).join(", ")})`}
       </p>
-      <p className="break-keep text-[10px] text-white/40">💬 채팅으로 바람을 잡아도 돼요 — 단, 정답을 그대로 말하면 재미가 없겠죠?</p>
+      <p className="break-keep text-[10px] text-white/55">💬 채팅으로 바람을 잡아도 돼요 — 단, 정답을 그대로 말하면 재미가 없겠죠?</p>
     </div>
   );
 }
@@ -675,7 +675,7 @@ function TrustPanel({ v, nameOf, highlight, compact }: { v: GameState; nameOf: (
   }, [v.history]);
   const seats = compact ? [highlight] : Array.from({ length: v.seatCount }, (_, s) => s);
   const rows = seats.filter((s) => (bySeat.get(s)?.length ?? 0) > 0);
-  if (rows.length === 0) return compact ? <p className="text-[10px] text-white/40">🗂 {nameOf(highlight)} 님은 아직 앵커 기록이 없어요</p> : null;
+  if (rows.length === 0) return compact ? <p className="text-[10px] text-white/55">🗂 {nameOf(highlight)} 님은 아직 앵커 기록이 없어요</p> : null;
   return (
     <div className="flex flex-col gap-1 rounded-xl bg-black/20 p-2">
       <p className="text-[11px] font-bold text-white/60">🗂 앵커 기록 (지난 라운드)</p>
@@ -823,16 +823,16 @@ function RevealPanel({ v, r, me, nameOf, ready, onReady }: { v: GameState; r: Ro
             <SeatBadge seat={seat} />
             <span className="min-w-0 flex-1 truncate">{nameOf(seat)}</span>
             {row.est === null ? (
-              <span className="text-white/40">⌛ 시간 초과</span>
+              <span className="text-white/55">⌛ 시간 초과</span>
             ) : (
               <>
                 {row.first !== null && row.first !== row.est && <span className="text-[10px] text-violet-200 tabular-nums">{fmt(row.first, q.dec)}→</span>}
                 <span className="tabular-nums">{fmt(row.est, q.dec)}</span>
                 <span title={WIDTHS[row.width!].label}>{WIDTHS[row.width!].icon}</span>
-                <span className={row.hit ? "text-emerald-300" : "text-white/35"}>{row.hit ? "✔" : "✘"}</span>
+                <span className={row.hit ? "text-emerald-300" : "text-white/50"}>{row.hit ? "✔" : "✘"}</span>
                 {row.guess && <span className={row.guessOk ? "" : "opacity-35"}>{MISSION_INFO[row.guess].icon}</span>}
                 {row.closest && <span title="가장 가까움">🏅</span>}
-                <b className={`w-8 text-right tabular-nums ${row.delta > 0 ? "text-amber-200" : "text-white/40"}`}>+{row.delta}</b>
+                <b className={`w-8 text-right tabular-nums ${row.delta > 0 ? "text-amber-200" : "text-white/55"}`}>+{row.delta}</b>
               </>
             )}
           </div>

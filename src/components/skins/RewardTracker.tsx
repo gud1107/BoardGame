@@ -189,7 +189,7 @@ export default function RewardTracker() {
                   <span className="text-white/50 tabular-nums light:text-slate-500">
                     {done}/{ids.length}
                   </span>
-                  <span className="ml-auto text-white/40 group-open:rotate-180 light:text-slate-400">▼</span>
+                  <span className="ml-auto text-white/55 group-open:rotate-180 light:text-slate-400">▼</span>
                 </summary>
                 <ul className="flex flex-col gap-1 px-1.5 pb-1.5">
                   {ids.map((id) => (

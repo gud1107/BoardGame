@@ -263,7 +263,7 @@ function TurnComposer({
               {sent ? "전송 중…" : "제출"}
             </button>
           </div>
-          <p className="text-right text-[11px] text-white/40 light:text-slate-400">
+          <p className="text-right text-[11px] text-white/55 light:text-slate-400">
             {blind && "🙈 비밀 모드 · "}
             {length}/{TEXT_MAX_CHARS}자 · 최소 {TEXT_MIN_CHARS}자 · Enter로 제출
           </p>

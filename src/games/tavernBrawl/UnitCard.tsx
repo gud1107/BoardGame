@@ -129,7 +129,7 @@ export default function UnitCard({
           <span style={{ color: tribe?.color ?? "#cbd5e1" }}>{tribe ? tribe.name : "중립"}</span>
           {cls && (
             <>
-              <span className="text-white/40">·</span>
+              <span className="text-white/55">·</span>
               <span style={{ color: cls.color }}>{cls.name}</span>
             </>
           )}

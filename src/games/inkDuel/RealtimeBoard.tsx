@@ -719,7 +719,7 @@ export default function RealtimeBoard({ getView, hud, viewerSeat, names, connect
           {mode === "weapon" && !stats && <p className="text-[11px] text-white/50 light:text-slate-500">✏️ 공책에 무기를 그려 장전하세요 — 모양마다 다른 무기, 그린 무기는 계속 다시 쏠 수 있어요.</p>}
           {mode === "shield" && <p className="text-[11px] text-white/60 light:text-slate-500">🛡️ 그린 모양이 4초 동안 방패로 서요 — 재장전 없이 바로 세울 수 있고(방패끼리는 6초 간격), 받는 피해는 잉크에 비례해 줄어요. 경기장을 드래그해 방향을 정하세요.</p>}
           {mode === "weapon" && <ShapeGuide current={stats?.kind ?? null} />}
-          <p className="hidden text-[10px] text-white/40 sm:block light:text-slate-400">←/→·A/D 이동 · ↑/W/스페이스 점프 · 경기장 드래그 후 놓으면 발사 · F/Enter 발사</p>
+          <p className="hidden text-[10px] text-white/55 sm:block light:text-slate-400">←/→·A/D 이동 · ↑/W/스페이스 점프 · 경기장 드래그 후 놓으면 발사 · F/Enter 발사</p>
         </div>
       )}
     </div>

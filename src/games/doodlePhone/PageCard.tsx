@@ -47,7 +47,7 @@ export default function PageCard({
         )}
       </header>
       {page === null ? (
-        <p className="py-6 text-center text-sm text-white/40 light:text-slate-400">불러오는 중…</p>
+        <p className="py-6 text-center text-sm text-white/55 light:text-slate-400">불러오는 중…</p>
       ) : page.kind === "text" ? (
         <p className="rounded-xl bg-white/5 px-4 py-3 text-center text-lg font-bold break-keep text-white light:bg-slate-50 light:text-slate-900">“{page.text}”</p>
       ) : (

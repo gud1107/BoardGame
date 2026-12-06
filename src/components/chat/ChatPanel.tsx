@@ -4,6 +4,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import type { ChatMessage, SendResult } from "@/lib/chat/types";
 import { QUICK_EMOJIS, QUICK_PHRASES } from "@/lib/chat/quickPhrases";
 import Avatar from "@/components/common/Avatar";
+import { secondTick } from "@/games/shared/room/secondTick";
 
 interface Props {
   messages: ChatMessage[];
@@ -65,7 +66,7 @@ const MessageList = memo(function MessageList({ messages, myDeviceId }: { messag
   return (
     <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-1 py-1">
       {messages.length === 0 && (
-        <p className="mt-4 text-center text-xs text-white/30 light:text-slate-400">아직 메시지가 없어요. 먼저 인사해보세요!</p>
+        <p className="mt-4 text-center text-xs text-white/50 light:text-slate-400">아직 메시지가 없어요. 먼저 인사해보세요!</p>
       )}
       {messages.map((m) => {
         const isMine = m.deviceId === myDeviceId;
@@ -86,9 +87,9 @@ const MessageList = memo(function MessageList({ messages, myDeviceId }: { messag
           >
             <Avatar size={22} className="mb-0.5 shrink-0" />
             <div className={`flex flex-col gap-0.5 ${isMine ? "items-end" : "items-start"}`}>
-              <span className="px-1 text-[10px] text-white/35 light:text-slate-400">{isMine ? "나" : m.senderName}</span>
+              <span className="px-1 text-[10px] text-white/50 light:text-slate-400">{isMine ? "나" : m.senderName}</span>
               <span className={bubbleClasses(m, isMine)}>{m.body}</span>
-              <span className="px-1 text-[9px] text-white/25 light:text-slate-400">{formatTime(m.createdAt)}</span>
+              <span className="px-1 text-[9px] text-white/40 light:text-slate-400">{formatTime(m.createdAt)}</span>
             </div>
           </div>
         );
@@ -126,7 +127,7 @@ const Composer = memo(function Composer({ onSend, cooldownUntil, placeholder, re
 
   useEffect(() => {
     if (!cooldownUntil) return;
-    const id = window.setInterval(() => setNow(Date.now()), 250);
+    const id = window.setInterval(() => setNow((prev) => secondTick(prev, Date.now(), cooldownUntil)), 250);
     return () => window.clearInterval(id);
   }, [cooldownUntil]);
 
@@ -143,7 +144,7 @@ const Composer = memo(function Composer({ onSend, cooldownUntil, placeholder, re
 
   if (readOnly) {
     return (
-      <p className="break-keep rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-center text-[11px] text-white/40 light:border-slate-200 light:bg-slate-50 light:text-slate-400">
+      <p className="break-keep rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-center text-[11px] text-white/55 light:border-slate-200 light:bg-slate-50 light:text-slate-400">
         💀 탈락 후에는 관전 전용입니다 — 채팅을 보낼 수 없어요
       </p>
     );

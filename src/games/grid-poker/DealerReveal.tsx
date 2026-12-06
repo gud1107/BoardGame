@@ -24,7 +24,7 @@ export default function DealerReveal({ card, drawCount, caption }: { card: Card 
               style={{ transform: `rotate(${(i - 1) * 5}deg) translate(${(i - 1) * 2}px, ${-i}px)` }}
             />
           ))}
-          <span className="absolute inset-0 flex items-center justify-center text-sm text-white/25 light:text-slate-400">🂠</span>
+          <span className="absolute inset-0 flex items-center justify-center text-sm text-white/40 light:text-slate-400">🂠</span>
         </div>
 
         <span className="text-lg text-white/20 light:text-slate-400">→</span>

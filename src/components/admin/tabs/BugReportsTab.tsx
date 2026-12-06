@@ -121,7 +121,7 @@ export default function BugReportsTab({ reloadKey }: { reloadKey: number }) {
                         disabled={savingId === r.id || r.status === s}
                         onClick={() => void changeStatus(r.id, s)}
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold transition ${
-                          r.status === s ? STATUS_STYLE[s] : "text-white/40 hover:text-white/80 light:text-slate-400"
+                          r.status === s ? STATUS_STYLE[s] : "text-white/55 hover:text-white/80 light:text-slate-400"
                         }`}
                       >
                         {s}

@@ -237,7 +237,7 @@ export default function RevealOverlay({ event, names, viewerSeat, isGameOver, wi
         <SkipButton onSkip={triggerSkip} />
 
         {isGameOver ? (
-          <p className="mt-1 text-xs text-white/40 light:text-slate-500">화면을 눌러 결과를 확인하세요{viewerSeat ? "" : ""}</p>
+          <p className="mt-1 text-xs text-white/55 light:text-slate-500">화면을 눌러 결과를 확인하세요{viewerSeat ? "" : ""}</p>
         ) : (
           <div className="relative z-10 flex w-full max-w-xs flex-col items-center gap-1.5">
             <span className="text-[11px] font-medium tracking-wide text-white/50 light:text-slate-500 uppercase">다음 턴 준비</span>

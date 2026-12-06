@@ -651,7 +651,7 @@ function FinalPanel({ state, viewerSeat, names, onGameEnd }: { state: AlkkagiSta
             {state.options.rounds > 1 && <span className="tabular-nums text-white/70 light:text-slate-600">{state.scores[r.seat]}점</span>}
             <span className="text-xs text-amber-200/80 light:text-amber-700">🏆{state.roundWins[r.seat]}</span>
             <span className="text-xs text-white/50 light:text-slate-500">⚫{state.knocks[r.seat]}</span>
-            <span className="text-xs text-white/40 light:text-slate-400">남은 {aliveCount(state, r.seat)}</span>
+            <span className="text-xs text-white/55 light:text-slate-400">남은 {aliveCount(state, r.seat)}</span>
           </li>
         ))}
       </ol>

@@ -387,7 +387,7 @@ export default function LostCitiesBoard({ state, viewerSeat, names, opponentConn
           {!opponentConnected && <span className="whitespace-nowrap break-keep text-[10px] font-normal text-rose-300 light:text-rose-600">(연결 끊김)</span>}
           {isOpponentTurn && <TurnBadge />}
         </span>
-        <span className="whitespace-nowrap break-keep text-xs text-white/40 light:text-slate-500">손패 {state.hands[opponentSeat].length}장</span>
+        <span className="whitespace-nowrap break-keep text-xs text-white/55 light:text-slate-500">손패 {state.hands[opponentSeat].length}장</span>
       </div>
       {board3d.view === "2d" && (
       <ExpeditionRow
@@ -449,7 +449,7 @@ export default function LostCitiesBoard({ state, viewerSeat, names, opponentConn
           {isMyTurn && <TurnBadge />}
         </span>
         <span
-          className={`whitespace-nowrap break-keep text-xs ${isMyTurn ? "text-amber-200 light:text-amber-700" : "text-white/40 light:text-slate-500"}`}
+          className={`whitespace-nowrap break-keep text-xs ${isMyTurn ? "text-amber-200 light:text-amber-700" : "text-white/55 light:text-slate-500"}`}
         >
           {statusText}
         </span>

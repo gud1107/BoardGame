@@ -17,6 +17,11 @@ export const DAY_GROUP_COLLAPSE_AT = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2026-12-06": {
+    "color-recall": "🎨 그 색 그대로 — 몇 점 만점 표시, 라운드마다 모두의 색 공개, 한눈에 보는 순위판, 물감 제한 없음",
+    "prism-five": "⚡ 프리즘파이브 — 스킬 단축키가 씹히지 않게, 거대화 전개는 3·FINAL 스테이지에만",
+    common: "⚡ 3D 턴제 게임 렉 줄이기·흐린 글씨 밝게, PC에서 3D 테이블을 더 넓게",
+  },
   "2026-12-05": {
     coup: "🎭 레지스탕스 쿠 — 테이블 위에 떠오르는 주장 카드(진짜/블러프 도장), 이번 턴 수순 패널, 옆에 펴 둔 능력표",
     "life-skit": "🎭 인생 상황극 — 인물이 다시 나와 앞 선택을 갚는 새 대본, 배역 그 사람의 얼굴·목소리, 몸에 맞는 한복",

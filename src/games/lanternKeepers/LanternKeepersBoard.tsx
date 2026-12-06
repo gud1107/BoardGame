@@ -468,7 +468,7 @@ export default function LanternKeepersBoard(props: LanternKeepersBoardProps) {
       <div className="rounded-lg bg-white/5 px-2 py-1.5">
         <div className="text-white/50">🛢️ 남은 등유</div>
         <div className={`font-bold ${roundsLeft <= 4 ? "text-rose-300" : "text-amber-200"}`}>
-          {ended ? "—" : `${roundsLeft}라운드`} <span className="font-normal text-white/40">/ {view.maxRounds}</span>
+          {ended ? "—" : `${roundsLeft}라운드`} <span className="font-normal text-white/55">/ {view.maxRounds}</span>
         </div>
         <div className="mt-1 h-1 rounded-full bg-white/10">
           <div className="h-1 rounded-full bg-amber-400" style={{ width: `${Math.max(0, (roundsLeft / view.maxRounds) * 100)}%` }} />
@@ -583,7 +583,7 @@ export default function LanternKeepersBoard(props: LanternKeepersBoardProps) {
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-1 text-sm text-white">
             {Array.from({ length: MOVE_MAX }, (_, i) => (
-              <span key={i} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-base font-bold ${cur.steps[i] ? "border-yellow-300/70 bg-yellow-300/15 text-yellow-100" : "border-white/10 text-white/25"}`}>
+              <span key={i} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-base font-bold ${cur.steps[i] ? "border-yellow-300/70 bg-yellow-300/15 text-yellow-100" : "border-white/10 text-white/40"}`}>
                 {cur.steps[i] ? DIR_ARROW[cur.steps[i]] : i + 1}
               </span>
             ))}
@@ -593,7 +593,7 @@ export default function LanternKeepersBoard(props: LanternKeepersBoardProps) {
             <button type="button" onClick={clear} disabled={!canEdit || cur.steps.length === 0} className="rounded-lg border border-white/15 px-2.5 py-1 text-xs whitespace-nowrap text-white/70 disabled:opacity-30">
               제자리
             </button>
-            <span className="ml-auto text-[11px] whitespace-nowrap text-white/40">칸을 눌러도 길이 정해져요</span>
+            <span className="ml-auto text-[11px] whitespace-nowrap text-white/55">칸을 눌러도 길이 정해져요</span>
           </div>
           <div className="flex items-stretch gap-2">
             <div className="grid shrink-0 grid-cols-3 gap-1">
@@ -665,7 +665,7 @@ export default function LanternKeepersBoard(props: LanternKeepersBoardProps) {
           ))}
         </div>
       )}
-      {recent.length === 0 ? <span className="text-white/40">아직 아무 일도 없었어요. 첫 걸음을 정해 보세요.</span> : recent.map((e, i) => <span key={i} className="break-keep">R{e.round} · {eventText(e, names)}</span>)}
+      {recent.length === 0 ? <span className="text-white/55">아직 아무 일도 없었어요. 첫 걸음을 정해 보세요.</span> : recent.map((e, i) => <span key={i} className="break-keep">R{e.round} · {eventText(e, names)}</span>)}
     </div>
   );
 

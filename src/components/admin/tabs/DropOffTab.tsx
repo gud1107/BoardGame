@@ -100,7 +100,7 @@ export default function DropOffTab({
       </div>
 
       {games.length === 0 ? (
-        <p className="py-8 text-center text-sm text-white/40">아직 기록이 없습니다.</p>
+        <p className="py-8 text-center text-sm text-white/55">아직 기록이 없습니다.</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {games.map((g) => (
@@ -135,7 +135,7 @@ function FunnelBars({ values }: { values: number[] }) {
           </div>
           <span className="text-right tabular-nums text-white/80 light:text-slate-700">
             {fmt(values[i])}
-            {i > 0 && <span className="ml-1 text-white/40">{rate(values[i], values[i - 1])}</span>}
+            {i > 0 && <span className="ml-1 text-white/55">{rate(values[i], values[i - 1])}</span>}
           </span>
         </div>
       ))}

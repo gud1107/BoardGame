@@ -125,7 +125,7 @@ export default function RoomSettings({
           ))}
         </div>
         {!compact && (
-          <span className="text-[11px] text-white/40 light:text-slate-400">
+          <span className="text-[11px] text-white/55 light:text-slate-400">
             {map === "random" ? "게임이 시작될 때 4개 맵 중 하나를 무작위로 골라요(바로 전 판 맵은 빼고)." : MAPS[map].desc} 최고 기록은 맵마다 따로 저장돼요.
           </span>
         )}
@@ -148,7 +148,7 @@ export default function RoomSettings({
       </div>
       {onAiLevel && (
         <div className="flex flex-col gap-1.5">
-          🤖 AI 실력 <span className="-mt-1 text-[11px] text-white/40 light:text-slate-400">빈자리를 채우는 AI의 실력이에요</span>
+          🤖 AI 실력 <span className="-mt-1 text-[11px] text-white/55 light:text-slate-400">빈자리를 채우는 AI의 실력이에요</span>
           <div className="grid grid-cols-5 gap-1.5">
             {AI_LEVELS.map((l) => (
               <button key={l} type="button" onClick={() => onAiLevel(l)} aria-pressed={aiLevel === l} className={pill(aiLevel === l, "orange")} title={AI_LEVEL_INFO[l].desc}>
@@ -157,7 +157,7 @@ export default function RoomSettings({
               </button>
             ))}
           </div>
-          {!compact && <span className="text-[11px] text-white/40 light:text-slate-400">{AI_LEVEL_INFO[aiLevel].emoji} {AI_LEVEL_INFO[aiLevel].name} — {AI_LEVEL_INFO[aiLevel].desc}</span>}
+          {!compact && <span className="text-[11px] text-white/55 light:text-slate-400">{AI_LEVEL_INFO[aiLevel].emoji} {AI_LEVEL_INFO[aiLevel].name} — {AI_LEVEL_INFO[aiLevel].desc}</span>}
         </div>
       )}
       <div className="flex flex-col gap-1.5">
@@ -173,7 +173,7 @@ export default function RoomSettings({
           ))}
         </div>
         {!compact && (
-          <span className="text-[11px] text-white/40 light:text-slate-400">
+          <span className="text-[11px] text-white/55 light:text-slate-400">
             자동 = 인원별 기본값(2인 {loadLimit(2)} · 3인 {loadLimit(3)} · 4인 {loadLimit(4)}마리). 낮을수록 빨리 끝나요.
           </span>
         )}

@@ -12,7 +12,7 @@ export default function MineOfOblivionRulebookModal({ onClose }: { onClose: () =
             11×11 대형 격자 위에서 자신이 직접 묻은 지뢰의 위치와 상대가 묻은 지뢰의 위치를 기억·추리하며,
             처음 밟는 칸의 인접 지뢰 수만큼 점수를 쌓고 3개의 보물을 선점하는 탐험 레이스입니다.
           </p>
-          <p className="mt-2 text-xs text-white/40 light:text-slate-500">
+          <p className="mt-2 text-xs text-white/55 light:text-slate-500">
             [개편 안내] 5×5 판 · 지뢰 밟으면 시작 칸으로 후퇴하며 보물을 반납하던 구버전 규칙을 완전히
             폐기하고, 11×11 판 · 8방향 이동 · 인접 지뢰 수 점수제 · 보물 순차 점수제로 전면 개편했습니다.
             원 룰북에 없던 🔭 정찰 아이템은 이번 개편에서 삭제되었습니다(인접 지뢰 수 공개가 그 역할을
@@ -30,7 +30,7 @@ export default function MineOfOblivionRulebookModal({ onClose }: { onClose: () =
             다른 쪽 대각선 코너 2곳 + 정중앙 <span className="font-mono text-amber-300">{TREASURE_TILES.join(", ")}</span>{" "}
             칸에 고정 배치되며, 안전구역과 달리 밟으면 즉시 획득되는 일반 칸입니다.
           </p>
-          <p className="mt-1.5 text-xs text-white/40 light:text-slate-500">
+          <p className="mt-1.5 text-xs text-white/55 light:text-slate-500">
             각자 가림판 뒤에서 지뢰 {MINES_PER_PLAYER}개를 비밀리에 매설합니다. 보물 칸과 두 플레이어의{" "}
             <span className="text-white/60 light:text-slate-600">안전구역(본인·상대 시작 칸 모두)</span>에는 매설할 수 없습니다 —
             설치 시점에 상대가 서 있는 칸에는 지뢰를 심을 수 없습니다. 내가 어디에 묻었는지 스스로 기억하지

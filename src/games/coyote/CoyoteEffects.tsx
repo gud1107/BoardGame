@@ -194,7 +194,7 @@ export function PlusOneChanceBadge({ used, compact = false }: { used: boolean; c
   if (used) {
     return (
       <span
-        className={`shrink-0 rounded-full border border-white/15 bg-white/5 font-bold text-white/40 light:border-slate-300 light:bg-slate-100 light:text-slate-500 ${sizeCls}`}
+        className={`shrink-0 rounded-full border border-white/15 bg-white/5 font-bold text-white/55 light:border-slate-300 light:bg-slate-100 light:text-slate-500 ${sizeCls}`}
         title="이번 라운드 개인 &quot;+1 찬스&quot;를 이미 사용했습니다 — 다음 선언은 +2 이상만 가능"
       >
         ⚪ +1 사용완료
@@ -483,7 +483,7 @@ function FormulaTermChip({ term }: { term: FormulaTerm }) {
   if (zeroed) {
     return (
       <span className="whitespace-nowrap">
-        <s className="text-white/35 light:text-slate-400">{cardLabel(card)}</s>
+        <s className="text-white/50 light:text-slate-400">{cardLabel(card)}</s>
         <span className="text-rose-300 light:text-rose-700">→0</span>
         <span className="ml-0.5 text-[9px] text-rose-300/80 light:text-rose-600">(MAX제거)</span>
       </span>
@@ -529,16 +529,16 @@ export function FormulaBar({
       <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 overflow-x-auto text-[11px] break-keep">
         {terms.map((term, i) => (
           <span key={term.key} className="flex items-center gap-1">
-            {i > 0 && <span className="text-white/30 light:text-slate-400">+</span>}
+            {i > 0 && <span className="text-white/50 light:text-slate-400">+</span>}
             <FormulaTermChip term={term} />
           </span>
         ))}
-        <span className="text-white/30 light:text-slate-400">=</span>
+        <span className="text-white/50 light:text-slate-400">=</span>
         <span className="font-bold text-white light:text-slate-900">{preDoubleSum}</span>
         {doubled && (
           <>
             <span className="text-emerald-300 light:text-emerald-700">× 2</span>
-            <span className="text-white/30 light:text-slate-400">=</span>
+            <span className="text-white/50 light:text-slate-400">=</span>
             <span className="font-black text-emerald-300 light:text-emerald-700">{finalTotal}</span>
           </>
         )}
@@ -546,7 +546,7 @@ export function FormulaBar({
       <div className="mt-2.5 flex flex-col items-center gap-1.5">
         <p className="break-keep text-center text-sm font-black tracking-wide sm:text-base">
           <span className="text-emerald-300 [text-shadow:0_0_14px_rgba(52,211,153,0.85)] light:text-emerald-700">실제 총합 [ {revealedTotal} ]</span>
-          <span className="mx-1.5 text-white/40 light:text-slate-400">vs</span>
+          <span className="mx-1.5 text-white/55 light:text-slate-400">vs</span>
           <span className="text-amber-300 [text-shadow:0_0_14px_rgba(251,191,36,0.85)] light:text-amber-700">외친 숫자 [ {bidNumber} ]</span>
         </p>
         <span

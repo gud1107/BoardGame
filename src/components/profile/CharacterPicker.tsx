@@ -8,7 +8,7 @@ import { MAX_SAVED, portraitKey, PREVIOUS_ACCOUNT_LOOK, useMyCharacter } from "@
 
 const CharacterPreview3D = dynamic(() => import("./CharacterPreview3D"), {
   ssr: false,
-  loading: () => <div className="flex h-full items-center justify-center text-xs text-white/40">3D 불러오는 중…</div>,
+  loading: () => <div className="flex h-full items-center justify-center text-xs text-white/55">3D 불러오는 중…</div>,
 });
 
 const CharacterThumbs3D = dynamic(() => import("./CharacterThumbs3D"), { ssr: false });

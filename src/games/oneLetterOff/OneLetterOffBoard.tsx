@@ -605,7 +605,7 @@ function EndCard({ v, me, nameOf, onGameEnd }: { v: GameState; me: Seat; nameOf:
         <p className="font-bold text-white/60">📋 오늘의 문제</p>
         {v.history.map((h) => (
           <p key={h.round} className="flex flex-wrap gap-x-1.5 text-white/75">
-            <span className="text-white/40">R{h.round}</span>
+            <span className="text-white/55">R{h.round}</span>
             <span className="line-through decoration-rose-400/80">{h.shown}</span>→<b className="text-amber-100">{h.answer}</b>
             <span className="text-white/45">· {h.solvers.length ? `${h.solvers.map((s) => (s === me ? "나" : nameOf(s))).join(", ")} ${h.steps}스텝` : "미해결"}</span>
             {h.setter >= 0 && <span className="text-sky-200/70">· 출제 {nameOf(h.setter)}</span>}

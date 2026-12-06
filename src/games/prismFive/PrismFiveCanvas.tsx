@@ -400,7 +400,7 @@ export default function PrismFiveCanvas({
                 />
               </>
             )}
-            {!joyView && <div className="pointer-events-none absolute bottom-3 left-3 text-[10px] text-white/40">여기를 끌어 이동 · 같은 방향 두 번 = 달리기</div>}
+            {!joyView && <div className="pointer-events-none absolute bottom-3 left-3 text-[10px] text-white/55">여기를 끌어 이동 · 같은 방향 두 번 = 달리기</div>}
           </div>
           {/* Right: action buttons */}
           <div className="absolute right-1 bottom-1 grid grid-cols-5 gap-1">
@@ -413,7 +413,7 @@ export default function PrismFiveCanvas({
                     key={i}
                     type="button"
                     onPointerDown={() => press(`s${i + 1}`)}
-                    className={`relative h-11 w-11 overflow-hidden rounded-full border text-[9px] leading-tight font-bold ${ready ? "border-yellow-300/80 bg-yellow-400/30 text-white" : "border-white/20 bg-black/40 text-white/40"}`}
+                    className={`relative h-11 w-11 overflow-hidden rounded-full border text-[9px] leading-tight font-bold ${ready ? "border-yellow-300/80 bg-yellow-400/30 text-white" : "border-white/20 bg-black/40 text-white/55"}`}
                   >
                     {pad.cds[i] > 0 && <span className="absolute inset-x-0 bottom-0 bg-white/20" style={{ height: `${(pad.cds[i] / pad.cdMax[i]) * 100}%` }} />}
                     <span className="relative">{name.slice(0, 4)}</span>
@@ -424,7 +424,7 @@ export default function PrismFiveCanvas({
               <button
                 type="button"
                 onPointerDown={() => press("assist")}
-                className={`h-11 w-11 rounded-full border text-[10px] font-black ${pad.assist > 0 ? "border-sky-300/80 bg-sky-500/30 text-white" : "border-white/20 bg-black/40 text-white/40"}`}
+                className={`h-11 w-11 rounded-full border text-[10px] font-black ${pad.assist > 0 ? "border-sky-300/80 bg-sky-500/30 text-white" : "border-white/20 bg-black/40 text-white/55"}`}
               >
                 {pad.assist >= ASSIST_MAX ? "합체!" : `팀×${pad.assist}`}
               </button>

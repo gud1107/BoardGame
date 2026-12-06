@@ -142,7 +142,7 @@ function PanelContent(props: ExchangeHistoryPanelProps) {
   return (
     <div className="flex flex-col gap-2">
       {ordered.length === 0 ? (
-        <p className="rounded-lg border border-white/10 bg-black/20 p-3 text-center text-[11px] break-keep text-white/40 light:border-slate-200 light:bg-slate-50 light:text-slate-400">
+        <p className="rounded-lg border border-white/10 bg-black/20 p-3 text-center text-[11px] break-keep text-white/55 light:border-slate-200 light:bg-slate-50 light:text-slate-400">
           아직 세금 교환 기록이 없습니다.
         </p>
       ) : (

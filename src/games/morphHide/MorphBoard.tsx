@@ -783,7 +783,7 @@ export default function MorphBoard({ snap, buf, mySeat, names, fx, onPos, onAct,
               <div className="mx-auto mt-2 flex max-w-sm flex-wrap justify-center gap-1.5">
                 {sched.map((w, i) => (
                   <span key={w} className={`rounded-full px-2.5 py-1 text-[11px] ${GLASS}`}>
-                    <span className="text-white/40">{i + 1}</span> {WEAPONS[w].icon} {WEAPONS[w].name}
+                    <span className="text-white/55">{i + 1}</span> {WEAPONS[w].icon} {WEAPONS[w].name}
                   </span>
                 ))}
               </div>
@@ -858,7 +858,7 @@ function AugIcons({ ids, size = "md" }: { ids: string[]; size?: "sm" | "md" }) {
   const [pinned, setPinned] = useState<string | null>(null);
   const shown = hover ?? pinned;
   const a = shown ? aug(shown) : undefined;
-  if (ids.length === 0) return <span className="text-[10px] text-white/35">증강 없음</span>;
+  if (ids.length === 0) return <span className="text-[10px] text-white/50">증강 없음</span>;
   const box = size === "sm" ? "h-6 w-6 text-sm" : "h-7 w-7 text-base";
   return (
     <div className="min-w-0" onClick={(e) => e.stopPropagation()}>
@@ -934,7 +934,7 @@ function AugHistory({ rounds, names, mySeat }: { rounds: Snap["history"]; names:
           </div>
         );
       })}
-      <p className="text-[10px] text-white/40">아이콘에 마우스를 올리거나 누르면 설명이 나와요</p>
+      <p className="text-[10px] text-white/55">아이콘에 마우스를 올리거나 누르면 설명이 나와요</p>
     </div>
   );
 }
@@ -1068,7 +1068,7 @@ function AugPicker({ me, phase, left, kkom, onAct, onPicked, hider }: { me: Snap
           })}
         </div>
       )}
-      {offer.length > 0 && <div className="mt-1.5 hidden text-[10px] text-white/40 sm:block">카드를 누르거나 숫자 키 1·2·3</div>}
+      {offer.length > 0 && <div className="mt-1.5 hidden text-[10px] text-white/55 sm:block">카드를 누르거나 숫자 키 1·2·3</div>}
       {offer.length === 0 && !done && phase === "pick" && !hider && <div className="mt-3 text-xs text-white/55">숨는 시간이 되면 2번째 증강 3장이 나와요 (높은 등급이 잘 나와요)</div>}
       <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
         {offer.length > 0 && (me.arr ?? 0) > 0 && (
@@ -1987,7 +1987,7 @@ function ScoreBoard({
                       );
                     })
                   )}
-                  <p className="mt-2 text-[10px] text-white/40">살아 있는 사람의 변신은 술래에게 보이지 않아요</p>
+                  <p className="mt-2 text-[10px] text-white/55">살아 있는 사람의 변신은 술래에게 보이지 않아요</p>
                 </>
               ) : (
                 <>

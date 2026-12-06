@@ -476,7 +476,7 @@ export default function RevealOverlay({ result, isGameOver, names, viewerSeat, t
                 </div>
                 <span className="text-xs font-bold text-white/80 light:text-slate-700">{result.handRanks ? HAND_CATEGORY_LABEL[result.handRanks[seat]] : ""}</span>
                 {result.declaredHand[seat] && (
-                  <span className="text-[10px] text-white/40 light:text-slate-500">선언: {HAND_CATEGORY_LABEL[result.declaredHand[seat]!]}</span>
+                  <span className="text-[10px] text-white/55 light:text-slate-500">선언: {HAND_CATEGORY_LABEL[result.declaredHand[seat]!]}</span>
                 )}
               </div>
             ))}
@@ -495,7 +495,7 @@ export default function RevealOverlay({ result, isGameOver, names, viewerSeat, t
         <SkipButton onSkip={triggerSkip} />
 
         {isGameOver ? (
-          <p className="mt-1 text-xs text-white/40 light:text-slate-500">화면을 눌러 결과를 확인하세요</p>
+          <p className="mt-1 text-xs text-white/55 light:text-slate-500">화면을 눌러 결과를 확인하세요</p>
         ) : (
           <NextRoundCountdown timeLeft={timeLeft} secondsTotal={secondsTotal} />
         )}

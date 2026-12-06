@@ -13,7 +13,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             오름차순으로 쌓아 올리되, 원정을 시작하는 순간 기본 -20점의 비용이 발생하므로 충분한
             수익이 날 원정에만 뛰어들어야 합니다.
           </p>
-          <p className="mt-2 text-xs text-white/40 light:text-slate-500">
+          <p className="mt-2 text-xs text-white/55 light:text-slate-500">
             [하우스 룰] 룰북 원문(§7)은 3라운드 누적 점수제가 정식 규칙이지만, 이 방은 이 저장소의
             다른 온라인 카드 게임들과 동일하게 <span className="text-emerald-300 light:text-emerald-600">단판 승부</span>{" "}
             (1회 플레이 후 즉시 결과) 방식으로 진행됩니다.
@@ -30,7 +30,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
               </div>
             ))}
           </div>
-          <p className="mt-1.5 text-xs text-white/40 light:text-slate-500">색상별 12장(투자 카드 3장 + 숫자 2~10 각 1장), 총 60장.</p>
+          <p className="mt-1.5 text-xs text-white/55 light:text-slate-500">색상별 12장(투자 카드 3장 + 숫자 2~10 각 1장), 총 60장.</p>
         </section>
 
         <section>
@@ -59,7 +59,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
           <h3 className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">게임 종료 &amp; 점수</h3>
           <p className="text-white/70 light:text-slate-600">덱의 마지막 카드를 누군가 뽑는 즉시 게임이 끝납니다. 원정로별 점수:</p>
           <p className="mt-1 rounded-lg bg-black/30 px-3 py-2 font-mono text-xs text-emerald-200 light:bg-slate-100 light:text-emerald-700">(숫자 합계 − 20) × (투자 카드 수 + 1) + (8장 이상이면 +20)</p>
-          <p className="mt-1.5 text-xs text-white/40 light:text-slate-500">카드를 한 장도 놓지 않은 원정로는 0점(감점 없음).</p>
+          <p className="mt-1.5 text-xs text-white/55 light:text-slate-500">카드를 한 장도 놓지 않은 원정로는 0점(감점 없음).</p>
         </section>
       </div>
     </Overlay>

@@ -109,7 +109,7 @@ function SyllableTile({ char, feedback, index }: { char: string; feedback: Feedb
 function GuessCell({ guess, turn }: { guess: GuessRecord; turn: number }) {
   return (
     <div className="flex items-center gap-2 rounded-lg border border-white/5 bg-white/[0.03] px-2 py-1.5 light:border-slate-200 light:bg-slate-50">
-      <span className="w-5 shrink-0 text-right text-[11px] text-white/30 light:text-slate-400">{turn}</span>
+      <span className="w-5 shrink-0 text-right text-[11px] text-white/50 light:text-slate-400">{turn}</span>
       <div className="flex gap-1.5">
         {[...guess.word].map((char, i) => (
           <SyllableTile key={i} char={char} feedback={guess.feedback[i]} index={i} />
@@ -142,7 +142,7 @@ function HistoryGrid({ history, names }: { history: GuessRecord[]; names: Record
   const rows = Math.max(bySeat.p1.length, bySeat.p2.length);
 
   if (rows === 0) {
-    return <p className="text-xs text-white/30 light:text-slate-500">아직 아무도 시도하지 않았어요.</p>;
+    return <p className="text-xs text-white/50 light:text-slate-500">아직 아무도 시도하지 않았어요.</p>;
   }
 
   return (
@@ -206,7 +206,7 @@ function TilePool({ pool }: { pool: string[] }) {
 function HintPanel({ state, seat }: { state: PiecesOfLanguageState; seat: Seat }) {
   if (!isHintUnlocked(state, seat)) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white/30 light:border-slate-300 light:bg-slate-50 light:text-slate-500">
+      <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white/50 light:border-slate-300 light:bg-slate-50 light:text-slate-500">
         <span>🔒</span>
         <span>힌트는 내가 오답을 1회 이상 제출해야 해금돼요</span>
       </div>
@@ -222,7 +222,7 @@ function HintPanel({ state, seat }: { state: PiecesOfLanguageState; seat: Seat }
             key={i}
             className={`grid h-8 w-8 place-items-center rounded-md border text-sm font-bold ${
               ch === "_"
-                ? "border-white/10 bg-white/5 text-white/25 light:border-slate-200 light:bg-slate-50 light:text-slate-400"
+                ? "border-white/10 bg-white/5 text-white/40 light:border-slate-200 light:bg-slate-50 light:text-slate-400"
                 : "border-sky-300/40 bg-sky-500/15 text-white light:text-slate-900"
             }`}
           >
@@ -266,7 +266,7 @@ export default function PiecesOfLanguageBoard({
 
       <HintPanel state={state} seat={viewerSeat} />
 
-      <p className="text-center text-xs text-white/40 light:text-slate-500">
+      <p className="text-center text-xs text-white/55 light:text-slate-500">
         {isMyTurn ? "내 차례입니다 — 공통 정답 단어를 추리해 제시하세요" : `${names[opponentSeat]}의 차례를 기다리는 중…`}
       </p>
 
@@ -319,7 +319,7 @@ function Hud({
         <span className="text-2xl">🧩</span>
         <div>
           <p className="text-sm font-bold text-white light:text-slate-900">언어의 조각</p>
-          <p className="text-[11px] text-white/40 light:text-slate-500">
+          <p className="text-[11px] text-white/55 light:text-slate-500">
             공통 정답 단어 · {state.wordLength}글자 · 2인 턴제 맞추기
           </p>
         </div>
@@ -331,13 +331,13 @@ function Hud({
             className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
               state.phase === "playing" && state.activeSeat === seat
                 ? `${SEAT_THEME[seat].ring} bg-white/10 ${SEAT_THEME[seat].text} light:bg-slate-900/5`
-                : "border-white/10 text-white/40 light:border-slate-200 light:text-slate-400"
+                : "border-white/10 text-white/55 light:border-slate-200 light:text-slate-400"
             }`}
           >
             <Avatar size={18} />
             <span>{SEAT_THEME[seat].emoji}</span>
             <span>{names[seat]}</span>
-            {seat === viewerSeat && <span className="text-white/30 light:text-slate-400">(나)</span>}
+            {seat === viewerSeat && <span className="text-white/50 light:text-slate-400">(나)</span>}
             {state.phase === "playing" && state.activeSeat === seat && (
               <span className="ml-1 h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
             )}

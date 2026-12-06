@@ -362,7 +362,7 @@ export default function AvalonBoard({
                       : "border-rose-400/50 bg-rose-400/10 text-rose-200 light:text-rose-700"
                     : isCurrent
                       ? "border-amber-300 bg-amber-400/10 text-amber-100 light:text-amber-700"
-                      : "border-white/10 bg-white/5 text-white/40 light:border-slate-300 light:bg-slate-50 light:text-slate-400"
+                      : "border-white/10 bg-white/5 text-white/55 light:border-slate-300 light:bg-slate-50 light:text-slate-400"
                 }`}
               >
                 {needsTwoFails && (
@@ -726,7 +726,7 @@ function RoleModal({
           convention as TableTexture above. */}
         <RoleAuraBackdrop team={meta.team} />
         <div className="relative z-10">
-          <p className="mb-1 text-xs text-white/40 light:text-slate-500">
+          <p className="mb-1 text-xs text-white/55 light:text-slate-500">
             {names[viewerSeat]}님의 비밀 정보
           </p>
           <RolePortrait role={viewer.role} size="lg" />
@@ -762,7 +762,7 @@ function RoleModal({
 
           {knowledge.evilSeatsKnown.length === 0 &&
             knowledge.merlinPercivalCandidates.length === 0 && (
-              <p className="mb-3 text-xs text-white/40 light:text-slate-500">
+              <p className="mb-3 text-xs text-white/55 light:text-slate-500">
                 이 역할은 다른 사람에 대한 추가 정보가 없습니다.
               </p>
             )}

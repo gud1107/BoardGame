@@ -37,7 +37,7 @@ export default function DuelSoundHud({ tension }: { tension: TensionTier }) {
         ? "border-rose-500/70 bg-rose-950/80 text-rose-200 shadow-[0_0_12px_rgba(225,29,72,0.4)] light:bg-rose-100 light:text-rose-800"
         : on
         ? "border-amber-400/60 bg-amber-950/70 text-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.3)] light:bg-amber-100 light:text-amber-800"
-        : "border-white/10 text-white/40 hover:border-white/25 light:border-slate-200 light:text-slate-400"
+        : "border-white/10 text-white/55 hover:border-white/25 light:border-slate-200 light:text-slate-400"
     }`;
 
   return (

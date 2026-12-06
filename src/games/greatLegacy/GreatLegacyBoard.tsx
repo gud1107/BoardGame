@@ -58,7 +58,7 @@ function AssetReferenceSidebar({ ownedAssetIds, lotAssetId }: { ownedAssetIds: S
                     <span className="min-w-0 flex-1 truncate" title={a.name}>
                       {a.name}
                     </span>
-                    <span className="shrink-0 text-white/30 light:text-slate-400">{a.baseScore}점</span>
+                    <span className="shrink-0 text-white/50 light:text-slate-400">{a.baseScore}점</span>
                   </div>
                 );
               })}
@@ -66,7 +66,7 @@ function AssetReferenceSidebar({ ownedAssetIds, lotAssetId }: { ownedAssetIds: S
           </div>
         ))}
       </div>
-      <p className="text-[10px] leading-relaxed text-white/40 light:text-slate-400">
+      <p className="text-[10px] leading-relaxed text-white/55 light:text-slate-400">
         영끌 올인: 같은 시장의 빅테크&AI·블루칩·밈&테마주 각 1장 → +3점 · 테마 분산투자: 같은 섹터로 3개 시장 모두 → +3점 (한 장이 두 컬렉션에 동시에 카운트될 수 있어요)
       </p>
     </div>
@@ -201,7 +201,7 @@ export default function GreatLegacyBoard({ state, viewerSeat, names, connectedSe
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold text-white/80 light:text-slate-800">📈 최고의 투자 — {state.mode === "4p" ? "4인" : "8인"} 경매</h2>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-white/40 light:text-slate-400">남은 매물 {state.deck.length + (auction ? 1 : 0)}장</span>
+              <span className="text-xs text-white/55 light:text-slate-400">남은 매물 {state.deck.length + (auction ? 1 : 0)}장</span>
               <ViewToggle board={board3d} />
               <InvestmentSoundHud />
               <button
@@ -295,7 +295,7 @@ export default function GreatLegacyBoard({ state, viewerSeat, names, connectedSe
                       </div>
                       <div className="flex flex-wrap items-center gap-1 text-[11px]">
                         {synergies.length === 0 && (player.brokenCollections ?? []).length === 0 ? (
-                          <span className="text-white/35 light:text-slate-400">완성한 시너지 없음</span>
+                          <span className="text-white/50 light:text-slate-400">완성한 시너지 없음</span>
                         ) : (
                           synergies.map((c) => (
                             <span key={collectionKey(c)} className="rounded-full bg-amber-400/20 px-2 py-0.5 font-semibold text-amber-100 ring-1 ring-amber-300/60 light:bg-amber-100 light:text-amber-800">
