@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.256.0",
+    releaseDate: "2026-12-06",
+    title: "🦎 변신 숨바꼭질: 팀원 피해·술래 체력 바닥 알림",
+    changes: [
+      { game: "morph-hide", type: "FEAT", desc: "📣 팀원이 잡히거나 동료 술래가 헛손질로 체력을 잃으면 화면 위쪽에 알림이 떠요 (좋은 소식 초록, 나쁜 소식 빨강)" },
+      { game: "morph-hide", type: "FEAT", desc: "😵 술래 체력이 30% 아래로 떨어지거나 바닥나 쓰러지면 모두에게 알려 줘요 — 내 체력이 낮을 땐 경고와 빨간 화면 번쩍임" },
+    ],
+  },
+  {
     version: "v1.255.0",
     releaseDate: "2026-12-06",
     title: "🌃 운명전쟁39: 3D 테이블에서 바로 카드 내기",

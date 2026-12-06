@@ -460,6 +460,7 @@ export default function MorphBoard({ snap, buf, mySeat, names, fx, onPos, onAct,
   // 증강 알림 (내 것만) · 내가 증강에 들켰다는 알림
   const intels = fx.filter((f) => f.ev.type === "intel" && f.ev.seat === mySeat && nowPerf - f.at < (f.ev.text.length > 30 ? 9000 : 5000)).slice(-2);
   const spotted = !isSeeker && [...fx].reverse().find((f) => f.ev.type === "ping" && f.ev.notify.includes(mySeat) && nowPerf - f.at < 3500);
+  const hurt = [...fx].reverse().find((f) => f.ev.type === "wrong" && f.ev.by === mySeat && nowPerf - f.at < 700);
   const seekerAugs = snap.players.filter((p) => p.role === "seeker").flatMap((p) => p.aug ?? []);
   // 카드를 눌러야 하는 화면에선 마우스 시점 고정을 푼다 (고정된 채면 커서가 안 보여 카드를 못 누르던 문제)
   const needCursor = (isSeeker && (snap.phase === "pick" || snap.phase === "hide")) || (!isSeeker && snap.phase === "pick") || snap.phase === "roundEnd" || snap.phase === "gameOver" || showBoard;
@@ -636,8 +637,12 @@ export default function MorphBoard({ snap, buf, mySeat, names, fx, onPos, onAct,
         {chestPulse && chestPulse.ev.type === "chest" && (
           <div className={`pointer-events-none absolute left-1/2 top-28 -translate-x-1/2 rounded-2xl px-4 py-2 text-sm font-semibold text-sky-100 ${GLASS} ring-1 ring-sky-300/50`}>📡 반경 {me?.aug?.includes("chest") ? 24 : 12}m 안에 숨은 사람 {chestPulse.ev.count}명</div>
         )}
-        {snap.phase === "hunt" && (intels.length > 0 || spotted) && (
+        {/* 내가 헛손질로 체력을 잃은 순간 — 화면 가장자리 빨갛게 */}
+        {hurt && <div key={hurt.ev.id} className="pointer-events-none absolute inset-0 z-[4]" style={{ animation: "mhHurt .7s ease-out both", boxShadow: "inset 0 0 90px 24px rgba(244,63,94,.55)" }} />}
+        {hurt && <style>{`@keyframes mhHurt{0%{opacity:1}100%{opacity:0}}`}</style>}
+        {snap.phase === "hunt" && (
           <div className="pointer-events-none absolute left-1/2 top-[7.5rem] flex w-[min(92%,28rem)] -translate-x-1/2 flex-col items-center gap-1 sm:top-36">
+            <EventAlerts fx={fx} snap={snap} names={names} mySeat={mySeat} now={nowPerf} />
             {intels.map((f) =>
               f.ev.type === "intel" ? (
                 <div key={f.ev.id} className={`break-keep rounded-2xl px-3.5 py-1.5 text-center text-xs font-semibold text-fuchsia-50 sm:text-sm ${GLASS} ring-1 ring-fuchsia-300/45`}>
@@ -1775,6 +1780,63 @@ function KillFeed({ fx, names, mySeat, now }: { fx: FxItem[]; names: Record<numb
         ) : null;
       })}
     </div>
+  );
+}
+
+/**
+ * 팀 이벤트 알림 — 동료가 잡히거나 헛손질로 체력을 잃었을 때, 술래 체력이 바닥났을 때.
+ * 내 역할 기준으로 좋은 소식(초록)·나쁜 소식(빨강/주황)을 나눠 화면 위쪽 가운데에 3.5초 띄운다.
+ * 내 자신의 일(내가 잡힘·내가 잡음·내 체력 소진)은 다른 표시(관전 안내·조준 ✕)가 있어 뺀다 — 단, 내 체력이 낮아지면 경고.
+ */
+const ALERT_MS = 3500;
+const LOW_HP = 0.3;
+function EventAlerts({ fx, snap, names, mySeat, now }: { fx: FxItem[]; snap: Snap; names: Record<number, string>; mySeat: number; now: number }) {
+  const me = snap.players[mySeat];
+  const isSeeker = me?.role === "seeker";
+  const isHider = me?.role === "hider";
+  const nm = (s: number) => names[s] ?? `${s + 1}번`;
+  const maxOf = (s: number) => snap.players[s]?.mhp ?? SEEKER_HP;
+  const seekersUp = snap.players.filter((p) => p.role === "seeker" && p.alive).length;
+  const hidersLeft = snap.players.filter((p) => p.role === "hider" && p.alive && !p.escaped).length;
+  type Alert = { id: number; tone: "good" | "bad" | "warn"; text: ReactNode; key?: string };
+  const out: Alert[] = [];
+  for (const f of fx) {
+    if (now - f.at >= ALERT_MS) continue;
+    const e = f.ev;
+    if (e.type === "catch") {
+      if (e.by === mySeat || e.target === mySeat) continue;
+      if (isHider) out.push({ id: e.id, tone: "bad", text: <>💥 팀원 {nm(e.target)} 잡혔어요 — 남은 숨는 사람 {hidersLeft}명</> });
+      else out.push({ id: e.id, tone: isSeeker ? "good" : "warn", text: <>👁️ {isSeeker ? "동료 " : ""}{nm(e.by)} → {nm(e.target)} 잡았어요</> });
+    } else if (e.type === "wrong") {
+      const low = e.hp > 0 && e.hp <= maxOf(e.by) * LOW_HP;
+      const hp = `${e.hp}/${maxOf(e.by)}`;
+      // 같은 술래의 체력 알림은 가장 최근 것 하나만
+      if (e.by === mySeat) {
+        if (low) out.push({ id: e.id, key: `hp${e.by}`, tone: "bad", text: <>⚠️ 내 체력 {hp} — 한 번 더 헛손질하면 위험해요!</> });
+      } else if (isSeeker) {
+        out.push({ id: e.id, key: `hp${e.by}`, tone: low ? "bad" : "warn", text: <>🩸 동료 술래 {nm(e.by)} 헛손질 — 체력 {hp}{low ? " · 위험!" : ""}</> });
+      } else if (low) {
+        out.push({ id: e.id, key: `hp${e.by}`, tone: isHider ? "good" : "warn", text: <>🩸 술래 {nm(e.by)} 체력 {hp} — 거의 바닥났어요!</> });
+      }
+    } else if (e.type === "seekerDown") {
+      if (e.seat === mySeat) continue;
+      if (isSeeker) out.push({ id: e.id, key: `hp${e.seat}`, tone: "bad", text: <>😵 동료 술래 {nm(e.seat)} 체력 바닥 — 탈락! {seekersUp > 0 ? `남은 술래 ${seekersUp}명` : ""}</> });
+      else out.push({ id: e.id, key: `hp${e.seat}`, tone: isHider ? "good" : "warn", text: <>😵 술래 {nm(e.seat)} 체력이 바닥나 쓰러졌어요! {seekersUp > 0 ? `남은 술래 ${seekersUp}명` : "술래 전멸!"}</> });
+    }
+  }
+  // key가 같은 것(같은 술래 체력)은 마지막 것만 남긴다
+  const shown = out.filter((a, i) => !a.key || !out.slice(i + 1).some((b) => b.key === a.key)).slice(-3);
+  if (shown.length === 0) return null;
+  const ring = { good: "text-emerald-50 ring-emerald-300/60", bad: "text-rose-50 ring-rose-400/70", warn: "text-amber-50 ring-amber-300/60" };
+  return (
+    <>
+      <style>{`@keyframes mhAlertIn{0%{transform:translateY(-6px) scale(.92);opacity:0}100%{transform:none;opacity:1}}@keyframes mhAlertOut{0%,85%{opacity:1}100%{opacity:0}}`}</style>
+      {shown.map((a) => (
+        <div key={a.id} role="status" style={{ animation: `mhAlertIn .25s ease-out both, mhAlertOut ${ALERT_MS}ms linear both` }} className={`break-keep rounded-2xl px-3.5 py-1.5 text-center text-xs font-bold sm:text-sm ${GLASS} ring-1 ${ring[a.tone]}`}>
+          {a.text}
+        </div>
+      ))}
+    </>
   );
 }
 
