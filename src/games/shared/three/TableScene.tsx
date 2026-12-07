@@ -165,6 +165,8 @@ export interface TableSceneProps {
    * drives `firstPerson` / `selfBody` itself (5 오이).
    */
   cameraKey?: string;
+  /** Starting camera under `cameraKey` before the player picks one (default 🎥 first person). */
+  defaultCamera?: "fpv" | "table";
   /** What my own body holds / how it sits under `cameraKey` (default: my seat's mood, empty hands). */
   selfView?: { held?: ReactNode; mood?: PersonMood; pitch?: number; frontShift?: [number, number] };
 }
@@ -662,7 +664,7 @@ export default function TableScene(props: TableSceneProps) {
   const high = !props.lowDetail;
   // the scene owns the camera choice only when the game hasn't wired its own (5 오이 has)
   const managed = !!props.cameraKey && props.firstPerson === undefined && props.selfBody === undefined;
-  const cam = useCameraView(props.cameraKey ?? "table-camera");
+  const cam = useCameraView(props.cameraKey ?? "table-camera", props.defaultCamera);
   const me = props.seats.find((x) => x.seat === props.viewerSeat);
   let { firstPerson, selfBody } = props;
   if (managed) {

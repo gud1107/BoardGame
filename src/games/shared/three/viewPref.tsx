@@ -53,15 +53,17 @@ export type CameraView = "fpv" | "table";
 
 /**
  * The 3D table's camera: 🎥 first person (my own body in my chair, Liar's Bar style)
- * or 🪑 the over-the-shoulder table view. Remembered per game; first person by default.
+ * or 🪑 the over-the-shoulder table view. Remembered per game; first person unless the
+ * game asks for `fallback` (a race round the table edge reads better from above).
  */
-export function useCameraView(storageKey: string): { camera: CameraView; setCamera: (v: CameraView) => void } {
+export function useCameraView(storageKey: string, fallback: CameraView = "fpv"): { camera: CameraView; setCamera: (v: CameraView) => void } {
   const [camera, setState] = useState<CameraView>(() => {
-    if (typeof window === "undefined") return "fpv";
+    if (typeof window === "undefined") return fallback;
     try {
-      return window.localStorage.getItem(storageKey) === "table" ? "table" : "fpv";
+      const saved = window.localStorage.getItem(storageKey);
+      return saved === "table" || saved === "fpv" ? saved : fallback;
     } catch {
-      return "fpv";
+      return fallback;
     }
   });
   const setCamera = useCallback(
