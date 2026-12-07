@@ -91,7 +91,8 @@ describe("game sound suites", () => {
     // + diamond duel (야구 수싸움).
     // + one letter off (한끗 차이).
     // + dice city (주사위 도시계획).
-    expect(suites.length).toBe(82);
+    // + camel derby (낙타 경주 도박장).
+    expect(suites.length).toBe(83);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

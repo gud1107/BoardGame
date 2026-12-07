@@ -120,6 +120,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "myosu-dojo": "both",
   "pet-guard": "2d",
   "three-day-resolve": "2d",
+  "camel-derby": "both",
   "dice-city": "2d",
   "magic-shop": "2d",
   "cloud-squadron": "2d",

@@ -233,6 +233,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "변수 적중", key: "twistHits", unit: "번" },
     { label: "최고 점수", key: "maxScore", unit: "점" },
   ],
+  "camel-derby": [
+    { label: "최종 코인", key: "maxCoins", unit: "코인" },
+    { label: "구간 1등 적중", key: "legHits", unit: "장" },
+    { label: "최종 베팅 적중", key: "finalHits", unit: "장" },
+    { label: "타일 수입", key: "tileCoins", unit: "코인" },
+  ],
   "dice-city": [
     { label: "최종 점수", key: "maxScore", unit: "점" },
     { label: "건물 점수", key: "maxCity", unit: "점" },

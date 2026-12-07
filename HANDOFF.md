@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 101종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 248개 |
-| 최신 패치노트 | v1.259.0 |
-| 세션 기록 (`docs/sessions/`) | 90개 |
+| `GAME_REGISTRY` 게임 | 102종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 249개 |
+| 최신 패치노트 | v1.260.0 |
+| 세션 기록 (`docs/sessions/`) | 91개 |
 | 주요 버전 | Next.js 16.2.12 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-07 [🐫 낙타 경주 도박장 (새 게임)](./docs/sessions/2026-12/2026-12-07-camel-derby.md)
 - 2026-12-07 [🎲 주사위 도시계획 (새 게임)](./docs/sessions/2026-12/2026-12-07-dice-city.md)
 - 2026-12-05 [🎭 인생 상황극 앞뒤가 이어지는 대본 + 몸에 맞는 한복](./docs/sessions/2026-12/2026-12-05-life-skit-2.md)
 - 2026-12-05 [🎭 인생 상황극 배역 캐릭터 + 또렷한 목소리](./docs/sessions/2026-12/2026-12-05-life-skit.md)
@@ -74,14 +75,6 @@
 - 2026-12-03 [🚪 이상한 복도 손가락 체크 연출 + 전 동작 효과음](./docs/sessions/2026-12/2026-12-03-strange-corridor.md)
 - 2026-12-03 [🚪 이상한 복도 실제 건물 맵 4종 + 변신 숨바꼭질식 움직임](./docs/sessions/2026-12/2026-12-03-morph-hide_strange-corridor.md)
 - 2026-12-01 [🔤 한끗 차이 (새 게임)](./docs/sessions/2026-12/2026-12-01-one-letter-off.md)
-- 2026-11-29 [⚾ 야구 수싸움 (새 게임)](./docs/sessions/2026-11/2026-11-29-diamond-duel.md)
-- 2026-11-29 [💣 시한폭탄 사격장 (새 게임)](./docs/sessions/2026-11/2026-11-29-bomb-range.md)
-- 2026-11-29 [🔫 트릭샷 쇼 (새 게임)](./docs/sessions/2026-11/2026-11-29-trick-shot.md)
-- 2026-11-29 [⚓ 닻 내리기 (새 게임)](./docs/sessions/2026-11/2026-11-29-anchor-drop.md)
-- 2026-11-29 [🎨 그 색 그대로 (새 게임)](./docs/sessions/2026-11/2026-11-29-color-recall.md)
-- 2026-11-29 [📝 제1교시 부정행위 (새 게임)](./docs/sessions/2026-11/2026-11-29-cheat-exam.md)
-- 2026-11-29 [✨ 보드게임허브 새 단장 — 오늘의 추천 배너](./docs/sessions/2026-11/2026-11-29-lobby-hero-banner.md)
-- 2026-11-29 [👉 추천 배너 옆으로 넘기기 + 플레이 영상](./docs/sessions/2026-11/2026-11-29-lobby-hero-swipe.md)
 <!-- /handoff:recent -->
 
 ## 4. Next Action Items (우선순위 순)

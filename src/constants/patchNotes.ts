@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.260.0",
+    releaseDate: "2026-12-07",
+    title: "🐫 새 게임 낙타 경주 도박장",
+    changes: [
+      { game: "camel-derby", type: "FEAT", desc: "🐫 새 게임 — 서로 등에 업혀 달리는 낙타 5마리에 코인을 거는 2~8인 레이스 베팅 · 🎲 뽑기 · 🎫 구간 베팅 · 🌴 타일 · 🏁 최종 베팅" },
+      { game: "camel-derby", type: "FEAT", desc: "🌤️ 구간마다 날씨 카드 7종 · 📊 배당판(1·2등 정확한 확률 + 기대 코인) · 💡 추천 · 🤖 AI와 바로 하기 · AI 봇 Lv.1~10" },
+      { game: "camel-derby", type: "FEAT", desc: "🧊 낙타가 실제로 쌓여 깡충깡충 달리는 3D 사막 카지노 원탁 + 🖼️ 2D 트랙 · 🎵 BGM “Desert Derby Gallop” · 기록·업적 6종" },
+    ],
+  },
+  {
     version: "v1.259.0",
     releaseDate: "2026-12-07",
     title: "🎲 새 게임 주사위 도시계획",

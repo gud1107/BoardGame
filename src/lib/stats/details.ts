@@ -240,6 +240,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🪙 남긴 예산 · 🧱 놓은 기물 · 💎 무결점", value: (d) => `${n(d.coinsSaved)} · ${n(d.pieces)} · ${n(d.flawless)}` },
     { label: "🕳️ 삼킨 물질 · 💧 빠뜨린 생물 · ⚡ 피뢰침 · 🎴 변수 적중", value: (d) => `${n(d.drained)} · ${n(d.drowned)} · ${n(d.rodCatches)} · ${n(d.twistHits)}` },
   ],
+  "camel-derby": [
+    { label: "최종 우승 / 최고 코인", value: (d) => `${n(d.gamesWon)} / ${n(d.maxCoins)}` },
+    { label: "🎲 뽑기 · 🎫 구간 표 (1등 적중)", value: (d) => `${n(d.rolls)} · ${n(d.legBets)} (${n(d.legHits)})` },
+    { label: "🌴 타일 · 타일 수입", value: (d) => `${n(d.tiles)} · ${n(d.tileCoins)}코인` },
+    { label: "🏁 최종 베팅 (적중 · 첫 정답)", value: (d) => `${n(d.finalBets)} (${n(d.finalHits)} · ${n(d.finalFirst)})` },
+  ],
   "dice-city": [
     { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
     { label: "🏗️ 지은 건물 · 🏙️ 최고 건물 점수", value: (d) => `${n(d.buildings)} · ${n(d.maxCity)}` },

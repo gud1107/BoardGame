@@ -478,6 +478,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "camel-derby",
+    name: "낙타 경주 도박장",
+    nameEn: "Camel Derby Casino",
+    description:
+      "해 질 녘 사막 카지노의 낙타 경주에 코인을 걸어요! 다섯 마리 낙타는 아무의 것도 아니고 서로 등에 올라탄 채 함께 달려서, 맨 아래 낙타 하나가 순위를 통째로 뒤집어요. 내 차례엔 🎲 주사위 뽑기 · 🎫 구간 1등 베팅 · 🌴 오아시스/🏜️ 신기루 타일 · 🏁 비밀 최종 베팅 중 하나. 구간마다 바뀌는 날씨 카드(순풍·폭염·꼴찌의 반란·축제…)가 판을 흔들고, 📊 배당판이 확률과 기대 코인을 알려줘요. 낙타가 실제로 깡충깡충 쌓이는 3D 원탁 · 2~8인 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 8 },
+    playTime: { minMinutes: 15, maxMinutes: 25 },
+    category: "family",
+    thumbnail: { emoji: "🐫", gradient: ["#f59e0b", "#7c2d12"] },
+    tags: ["베팅", "주사위", "레이스", "확률", "3D", "초보환영", "AI봇"],
+    genres: ["party", "mind"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "dice-city",
     name: "주사위 도시계획",
     nameEn: "Dice City Planner",
