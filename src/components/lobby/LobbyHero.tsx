@@ -11,6 +11,7 @@ import { getPosterTagline } from "@/constants/posterTaglines";
 import { getPosterVideo } from "@/constants/posterVideos";
 import { trackGameEvent } from "@/lib/analytics/gameEvents";
 import { PlayCountLabel } from "./GameCardStatusBadges";
+import { Chevron } from "./LobbySections";
 
 export interface HeroPick {
   game: GameMeta;
@@ -184,9 +185,9 @@ export default function LobbyHero({
                 type="button"
                 aria-label={label}
                 onClick={() => goTo(active + step, true)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-black/45 pb-0.5 text-xl leading-none text-white/85 ring-1 ring-white/15 backdrop-blur transition hover:bg-black/70 hover:text-white active:scale-95"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-black/55 text-white/90 shadow-lg ring-1 ring-white/20 backdrop-blur transition hover:scale-105 hover:bg-black/75 hover:text-white active:scale-95"
               >
-                {glyph}
+                <Chevron dir={glyph === "‹" ? -1 : 1} className="h-6 w-6" />
               </button>
             ))}
           </div>

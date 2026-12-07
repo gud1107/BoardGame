@@ -206,13 +206,22 @@ function FeaturedRail({
           type="button"
           aria-label={`${section.title} ${label}`}
           onClick={() => page(dir)}
-          className={`absolute top-1/2 ${side} z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 pb-0.5 text-2xl leading-none text-white/90 shadow-lg ring-1 ring-white/20 backdrop-blur transition hover:bg-black/80 hover:text-white active:scale-95 [@media(hover:hover)]:flex ${
+          className={`absolute top-1/2 ${side} z-10 hidden h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white/90 shadow-xl ring-1 ring-white/25 backdrop-blur transition hover:scale-105 hover:bg-black/85 hover:text-white active:scale-95 [@media(hover:hover)]:flex ${
             atEdge ? "pointer-events-none !opacity-0" : ""
           }`}
         >
-          {glyph}
+          <Chevron dir={glyph === "‹" ? -1 : 1} className="h-7 w-7" />
         </button>
       ))}
     </div>
+  );
+}
+
+/** Bold chevron for the PC carousel arrows (a text ‹ › looks thin and off-centre when large). */
+export function Chevron({ dir, className }: { dir: -1 | 1; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+      <path d={dir < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+    </svg>
   );
 }

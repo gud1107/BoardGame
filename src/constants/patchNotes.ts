@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.261.1",
+    releaseDate: "2026-12-07",
+    title: "🖱 PC 로비의 옆으로 넘기기 화살표를 크게",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🖱 PC에서 오늘의 추천 배너와 🔥 인기·🆕 신작 줄의 ‹ › 화살표가 더 크고 굵어져서 누르기 쉬워졌어요 (휴대폰은 지금처럼 손가락으로 넘겨요)" },
+    ],
+  },
+  {
     version: "v1.261.0",
     releaseDate: "2026-12-07",
     title: "🥢 새 게임 윷판 대소동",
