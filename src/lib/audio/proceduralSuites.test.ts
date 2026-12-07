@@ -92,7 +92,8 @@ describe("game sound suites", () => {
     // + one letter off (한끗 차이).
     // + dice city (주사위 도시계획).
     // + camel derby (낙타 경주 도박장).
-    expect(suites.length).toBe(83);
+    // + yut party (윷판 대소동).
+    expect(suites.length).toBe(84);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

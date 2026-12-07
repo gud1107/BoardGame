@@ -239,6 +239,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최종 베팅 적중", key: "finalHits", unit: "장" },
     { label: "타일 수입", key: "tileCoins", unit: "코인" },
   ],
+  "yut-party": [
+    { label: "골인시킨 말", key: "piecesHome", unit: "개" },
+    { label: "잡기", key: "captures", unit: "개" },
+    { label: "지름길", key: "shortcuts", unit: "번" },
+    { label: "모", key: "mo", unit: "번" },
+  ],
   "dice-city": [
     { label: "최종 점수", key: "maxScore", unit: "점" },
     { label: "건물 점수", key: "maxCity", unit: "점" },
@@ -615,6 +621,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "pet-guard": [
     { id: "pg-safe", label: "🛡️ 버틴 라운드", num: "survived", format: "count", unit: "번" },
     { id: "pg-best", label: "🐶 최고 점수", num: "maxScore", format: "count", unit: "점" },
+  ],
+  "yut-party": [
+    { id: "yp-wins", label: "🥢 우승", num: "gamesWon", format: "count", unit: "번" },
+    { id: "yp-captures", label: "💥 잡기", num: "captures", format: "count", unit: "개" },
   ],
   "dice-city": [
     { id: "dc-best", label: "🏙️ 최고 점수", num: "maxScore", format: "count", unit: "점" },

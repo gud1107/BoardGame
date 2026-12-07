@@ -246,6 +246,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🌴 타일 · 타일 수입", value: (d) => `${n(d.tiles)} · ${n(d.tileCoins)}코인` },
     { label: "🏁 최종 베팅 (적중 · 첫 정답)", value: (d) => `${n(d.finalBets)} (${n(d.finalHits)} · ${n(d.finalFirst)})` },
   ],
+  "yut-party": [
+    { label: "우승 / 골인시킨 말", value: (d) => `${n(d.gamesWon)} / ${n(d.piecesHome)}` },
+    { label: "🥢 던지기 · 🐮 윷 · 🐴 모 · ↩ 빽도", value: (d) => `${n(d.throws)} · ${n(d.yut)} · ${n(d.mo)} · ${n(d.backdo)}` },
+    { label: "💥 잡기 (빽도로) · 😵 잡힘", value: (d) => `${n(d.captures)} (${n(d.backdoCaptures)}) · ${n(d.caught)}` },
+    { label: "🤝 업기 · 최대 덩어리 · ↗️ 지름길 · 🎪 이벤트 칸", value: (d) => `${n(d.stacks)} · ${n(d.maxStack)}동 · ${n(d.shortcuts)} · ${n(d.tiles)}` },
+  ],
   "dice-city": [
     { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
     { label: "🏗️ 지은 건물 · 🏙️ 최고 건물 점수", value: (d) => `${n(d.buildings)} · ${n(d.maxCity)}` },

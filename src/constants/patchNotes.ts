@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.261.0",
+    releaseDate: "2026-12-07",
+    title: "🥢 새 게임 윷판 대소동",
+    changes: [
+      { game: "yut-party", type: "FEAT", desc: "🥢 새 게임 — 윷가락 4개로 도·개·걸·윷·모! 업기·잡기·모퉁이 지름길·빽도까지 정통 윷놀이 2~4인 · 4인 2:2 팀전 · AI 봇 Lv.1~10" },
+      { game: "yut-party", type: "FEAT", desc: "🎪 대소동 모드 — 판 위 🎁 선물 · 🛡️ 방패 · 🪤 덫 · 🚀 순풍 칸 6개가 쓰일 때마다 자리를 옮겨요 · 📜 전통 모드와 말 개수·빽도·참먹이 규칙은 방장이 선택" },
+      { game: "yut-party", type: "FEAT", desc: "🔰 30초 설명 · 결과 미리보기(💥잡기 🤝업기 🏁골인) · 💡 차례 전체를 따진 추천 수 · 말이 한 칸씩 뛰는 연출 · 🎵 BGM “마당 잔치” · 기록·업적 6종" },
+    ],
+  },
+  {
     version: "v1.260.0",
     releaseDate: "2026-12-07",
     title: "🐫 새 게임 낙타 경주 도박장",

@@ -494,6 +494,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "yut-party",
+    name: "윷판 대소동",
+    nameEn: "Yut Party",
+    description:
+      "설날 마당의 그 윷놀이를 온라인으로! 윷가락 4개를 던져 도·개·걸·윷·모 — 내 말끼리 업고, 상대 말을 잡고(한 번 더!), 모퉁이에 딱 멈추면 대각선 지름길로 질러가요. 진짜 윷가락처럼 개·걸이 흔하고 모는 귀해요. 🎪 대소동 모드에선 판 위의 🎁 선물 · 🛡️ 방패 · 🪤 덫 · 🚀 순풍 칸이 판을 뒤집고, 📜 전통 모드로 정통 윷놀이도 OK. 2~4인 · 4인 2:2 팀전 · 말 개수·빽도·참먹이 규칙을 방장이 골라요. 💡 추천 수와 결과 미리보기(💥잡기 · 🤝업기 · 🏁골인)로 처음이어도 쉬워요. 빈자리는 AI 봇 Lv.1~10.",
+    players: { min: 2, max: 4 },
+    playTime: { minMinutes: 8, maxMinutes: 15 },
+    category: "family",
+    thumbnail: { emoji: "🥢", gradient: ["#f59e0b", "#7c2d12"] },
+    tags: ["윷놀이", "전통놀이", "명절", "팀전", "주사위류", "업기·잡기", "초보환영", "AI봇"],
+    genres: ["party", "brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "dice-city",
     name: "주사위 도시계획",
     nameEn: "Dice City Planner",
