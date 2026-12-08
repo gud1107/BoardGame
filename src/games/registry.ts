@@ -494,6 +494,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "fruit-bell",
+    name: "과일 종 땡!",
+    nameEn: "Fruit Bell",
+    description:
+      "차례로 과일 카드를 한 장씩 펼치다가, 펼쳐진 맨 위 카드들 중 한 과일이 딱 5개가 되는 순간 가운데 종을 먼저 땡! 펼쳐진 카드를 몽땅 가져가요. 4개·6개에 치면 모두에게 1장씩 벌칙. 카드가 다 떨어지면 탈락, 끝까지 남거나 시간이 끝났을 때 카드가 가장 많으면 우승. 🔔 정석 · 🐒 원숭이 소동(원숭이가 보이면 무조건 종!) · ⏱️ 3·5·8분/끝까지. 놋쇠 종이 울리는 3D 피크닉 테이블, 🖼️ 2D 보기, 종 친 시각은 내 기기에서 재서 핑 차이가 적어요. 2~6인 실시간 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 6 },
+    playTime: { minMinutes: 3, maxMinutes: 10 },
+    category: "party",
+    thumbnail: { emoji: "🔔", gradient: ["#fbbf24", "#16a34a"] },
+    tags: ["순발력", "눈썰미", "과일", "종", "카드", "실시간", "3D", "파티", "가족", "AI봇"],
+    genres: ["party", "action"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "omok",
     name: "오목",
     nameEn: "Omok (Gomoku)",

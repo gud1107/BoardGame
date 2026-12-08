@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.264.0",
+    releaseDate: "2026-12-08",
+    title: "🔔 새 게임 과일 종 땡!",
+    changes: [
+      { game: "fruit-bell", type: "FEAT", desc: "🔔 새 게임 — 펼친 카드 중 한 과일이 딱 5개면 종을 먼저 땡! 2~6인 실시간 · 3D 피크닉 테이블 · AI 봇 Lv.1~10" },
+      { game: "fruit-bell", type: "FEAT", desc: "🐒 원숭이 소동 모드(원숭이가 보이면 무조건 종) · ⏱️ 3·5·8분/끝까지 · 잘못 치면 모두에게 1장씩" },
+      { game: "fruit-bell", type: "FEAT", desc: "종 친 시각은 내 기기에서 재고 방장이 0.35초 모아 판정 · 바로 전 카드 유예 · 🎵 BGM “과수원 장날” · 기록·업적 6종" },
+    ],
+  },
+  {
     version: "v1.263.0",
     releaseDate: "2026-12-08",
     title: "⚫ 새 게임 오목",

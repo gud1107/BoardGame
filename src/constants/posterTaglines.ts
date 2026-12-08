@@ -37,6 +37,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "camel-derby": "등에 업힌 낙타 하나가 판을 뒤집는다",
   "dice-city": "주사위는 같아도, 도시는 모두 다르다",
   "yut-party": "모냐 빽도냐, 한 번 던지면 판이 뒤집힌다!",
+  "fruit-bell": "딱 다섯 개! 세는 순간 이미 늦었다 — 땡!",
   omok: "딱— 다섯 개가 이어지는 순간, 판이 끝난다",
   santorini: "한 층 더 쌓을까, 돔으로 막을까 — 신들의 섬 꼭대기로!",
   "magic-shop": "재료를 사고, 덱을 키우고, 손님을 홀려라!",

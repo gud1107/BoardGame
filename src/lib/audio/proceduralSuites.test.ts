@@ -95,7 +95,8 @@ describe("game sound suites", () => {
     // + yut party (윷판 대소동).
     // + santorini (산토리니).
     // + omok (오목).
-    expect(suites.length).toBe(86);
+    // + fruit bell (과일 종 땡!).
+    expect(suites.length).toBe(87);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

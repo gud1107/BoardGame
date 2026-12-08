@@ -246,6 +246,13 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🌴 타일 · 타일 수입", value: (d) => `${n(d.tiles)} · ${n(d.tileCoins)}코인` },
     { label: "🏁 최종 베팅 (적중 · 첫 정답)", value: (d) => `${n(d.finalBets)} (${n(d.finalHits)} · ${n(d.finalFirst)})` },
   ],
+  "fruit-bell": [
+    { label: "🏆 우승 (🔔 정석 · 🐒 원숭이) · 🛟 끝까지 살아남음", value: (d) => `${n(d.wins)} (${n(d.classicWins)} · ${n(d.monkeyModeWins)}) · ${n(d.survived)}` },
+    { label: "🔔 맞은 종 · 🙅 헛종 · 😣 아깝게 늦음", value: (d) => `${n(d.rings)} · ${n(d.wrongs)} · ${n(d.close)}` },
+    { label: "⚡ 가장 빠른 종 · 평균 · 0.6초 안", value: (d) => `${d.minRt !== undefined ? `${(d.minRt / 1000).toFixed(2)}초` : "-"} · ${d.rings ? `${((d.rtSum ?? 0) / d.rings / 1000).toFixed(2)}초` : "-"} · ${n(d.swift)}` },
+    { label: "🧺 쓸어 온 카드 · 한 번에 최고 · 🎁 벌칙으로 준 카드", value: (d) => `${n(d.cardsWon)} · ${n(d.maxBigWin)} · ${n(d.given)}` },
+    { label: "🃏 직접 뒤집기 · 🐒 원숭이 종 · 가장 많이 가진 카드", value: (d) => `${n(d.flips)} · ${n(d.monkeys)} · ${n(d.maxHeld)}` },
+  ],
   omok: [
     { label: "우승 / ⚫ 흑으로 · ⚪ 백으로", value: (d) => `${n(d.gamesWon)} / ${n(d.blackWins)} · ${n(d.whiteWins)}` },
     { label: "판 수 (흑 · 백) · 🤝 무승부", value: (d) => `${n(d.gamesBlack)} · ${n(d.gamesWhite)} · ${n(d.draws)}` },
