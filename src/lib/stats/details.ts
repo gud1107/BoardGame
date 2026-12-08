@@ -246,6 +246,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🌴 타일 · 타일 수입", value: (d) => `${n(d.tiles)} · ${n(d.tileCoins)}코인` },
     { label: "🏁 최종 베팅 (적중 · 첫 정답)", value: (d) => `${n(d.finalBets)} (${n(d.finalHits)} · ${n(d.finalFirst)})` },
   ],
+  santorini: [
+    { label: "우승 / ⛰️ 3층 정복 승", value: (d) => `${n(d.gamesWon)} / ${n(d.climbWins)}` },
+    { label: "🚶 이동 · ⬆️ 오르기 · 🧱 건설", value: (d) => `${n(d.moves)} · ${n(d.climbs)} · ${n(d.builds)}` },
+    { label: "🔵 돔 (탑 완성) · 🛡️ 막기", value: (d) => `${n(d.domes)} (${n(d.towers)}) · ${n(d.blocks)}` },
+    { label: "⚡ 신 능력: 자리 바꾸기 · 밀기 · 두 번 이동 · 두 번 짓기 · 먼저 짓기", value: (d) => `${n(d.swaps)} · ${n(d.pushes)} · ${n(d.doubleMoves)} · ${n(d.doubleBuilds)} · ${n(d.prebuilds)}` },
+  ],
   "yut-party": [
     { label: "우승 / 골인시킨 말", value: (d) => `${n(d.gamesWon)} / ${n(d.piecesHome)}` },
     { label: "🥢 던지기 · 🐮 윷 · 🐴 모 · ↩ 빽도", value: (d) => `${n(d.throws)} · ${n(d.yut)} · ${n(d.mo)} · ${n(d.backdo)}` },

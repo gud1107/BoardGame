@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.262.0",
+    releaseDate: "2026-12-08",
+    title: "🏛️ 새 게임 산토리니",
+    changes: [
+      { game: "santorini", type: "FEAT", desc: "🏛️ 새 게임 — 일꾼을 옮기고 한 층 짓기, 3층 위로 올라서면 승리! 3D 에게해 섬 · 2~3인 개인전 · 4인 2:2 팀전 · AI 봇 Lv.1~10" },
+      { game: "santorini", type: "FEAT", desc: "🃏 신의 능력 10종(아폴론·아르테미스·아테나·아틀라스·데메테르·헤파이스토스·헤르메스·미노타우로스·판·프로메테우스) — 끔/무작위/드래프트" },
+      { game: "santorini", type: "FEAT", desc: "⚠️ 3층 위협 깃발 · 💡 추천 수 · ↩ 되돌리기 · 블록 낙하·일꾼 점프 연출 · 🖼️ 2D 보기 · 🎵 BGM “에게해의 바람” · 기록·업적 6종" },
+    ],
+  },
+  {
     version: "v1.261.1",
     releaseDate: "2026-12-07",
     title: "🖱 PC 로비의 옆으로 넘기기 화살표를 크게",

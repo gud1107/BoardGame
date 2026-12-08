@@ -494,6 +494,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "santorini",
+    name: "산토리니",
+    nameEn: "Santorini",
+    description:
+      "에게해의 하얀 섬 위에서 펼치는 3D 건설 대결! 내 차례마다 일꾼을 한 칸 옮기고 한 층 지어요 — 1층 → 2층 → 3층 → 파란 돔. 내 일꾼이 3층 위로 걸어 올라서면 승리, 상대가 오르려는 3층엔 돔을 덮어 막아요. 규칙은 1분이면 끝나지만 수읽기는 체스만큼 깊어요. 🃏 신의 능력 10종(아폴론·아르테미스·아테나·아틀라스·데메테르·헤파이스토스·헤르메스·미노타우로스·판·프로메테우스)을 무작위·드래프트로 더할 수 있고, 2~3인 개인전 · 4인 2:2 팀전. ⚠️ 위협 깃발 · 💡 추천 수 · ↩ 되돌리기로 처음이어도 쉬워요. 빈자리는 AI 봇 Lv.1~10.",
+    players: { min: 2, max: 4 },
+    playTime: { minMinutes: 10, maxMinutes: 20 },
+    category: "strategy",
+    thumbnail: { emoji: "🏛️", gradient: ["#38bdf8", "#1e3a8a"] },
+    tags: ["추상전략", "건설", "3D", "그리스신화", "신의능력", "팀전", "초보환영", "AI봇"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "yut-party",
     name: "윷판 대소동",
     nameEn: "Yut Party",

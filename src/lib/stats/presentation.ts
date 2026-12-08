@@ -239,6 +239,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최종 베팅 적중", key: "finalHits", unit: "장" },
     { label: "타일 수입", key: "tileCoins", unit: "코인" },
   ],
+  santorini: [
+    { label: "오르기", key: "climbs", unit: "번" },
+    { label: "건설", key: "builds", unit: "층" },
+    { label: "돔", key: "domes", unit: "개" },
+    { label: "막기", key: "blocks", unit: "번" },
+  ],
   "yut-party": [
     { label: "골인시킨 말", key: "piecesHome", unit: "개" },
     { label: "잡기", key: "captures", unit: "개" },
@@ -621,6 +627,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "pet-guard": [
     { id: "pg-safe", label: "🛡️ 버틴 라운드", num: "survived", format: "count", unit: "번" },
     { id: "pg-best", label: "🐶 최고 점수", num: "maxScore", format: "count", unit: "점" },
+  ],
+  santorini: [
+    { id: "st-wins", label: "🏛️ 우승", num: "gamesWon", format: "count", unit: "번" },
+    { id: "st-towers", label: "🔵 완성한 탑", num: "towers", format: "count", unit: "개" },
   ],
   "yut-party": [
     { id: "yp-wins", label: "🥢 우승", num: "gamesWon", format: "count", unit: "번" },

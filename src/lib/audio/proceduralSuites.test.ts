@@ -93,7 +93,8 @@ describe("game sound suites", () => {
     // + dice city (주사위 도시계획).
     // + camel derby (낙타 경주 도박장).
     // + yut party (윷판 대소동).
-    expect(suites.length).toBe(84);
+    // + santorini (산토리니).
+    expect(suites.length).toBe(85);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {
