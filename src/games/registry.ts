@@ -494,6 +494,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "omok",
+    name: "오목",
+    nameEn: "Omok (Gomoku)",
+    description:
+      "3D 비자나무 바둑판 위에서 펼치는 정통 1:1 오목! 흑과 백이 번갈아 한 수씩, 가로·세로·대각선으로 내 돌 5개를 먼저 이으면 승리. 🎌 렌주룰(흑만 3-3·4-4·장목 금지) · 🇰🇷 일반룰(쌍삼 금지, 정확히 5목) · 🆓 자유룰, 15×15 오목판 / 19×19 바둑판. ✖ 금수 표시와 🟠 위협 고리로 처음이어도 쉽고, 💡 추천 수 · ↩ 무르기(상대 수락) · 🤝 무승부 제안 · 🏳️ 기권 · 🔁 복기와 기보까지. 돌이 '딱' 떨어지는 3D 연출, 🖼️ 2D 보기, AI 봇 Lv.1~10(연속 4 VCF 수읽기).",
+    players: { min: 2, max: 2 },
+    playTime: { minMinutes: 5, maxMinutes: 15 },
+    category: "strategy",
+    thumbnail: { emoji: "⚫", gradient: ["#d9a55b", "#5b3416"] },
+    tags: ["추상전략", "오목", "렌주", "3D", "1대1", "초보환영", "AI봇"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "santorini",
     name: "산토리니",
     nameEn: "Santorini",

@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 104종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 251개 |
-| 최신 패치노트 | v1.262.0 |
-| 세션 기록 (`docs/sessions/`) | 93개 |
+| `GAME_REGISTRY` 게임 | 105종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 252개 |
+| 최신 패치노트 | v1.263.0 |
+| 세션 기록 (`docs/sessions/`) | 94개 |
 | 주요 버전 | Next.js 16.2.12 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-08 [⚫ 오목 (새 게임)](./docs/sessions/2026-12/2026-12-08-omok.md)
 - 2026-12-08 [🏛️ 산토리니 (새 게임)](./docs/sessions/2026-12/2026-12-08-santorini.md)
 - 2026-12-07 [🥢 윷판 대소동 (새 게임)](./docs/sessions/2026-12/2026-12-07-yut-party.md)
 - 2026-12-07 [🐫 낙타 경주 도박장 (새 게임)](./docs/sessions/2026-12/2026-12-07-camel-derby.md)

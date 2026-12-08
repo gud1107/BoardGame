@@ -239,6 +239,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최종 베팅 적중", key: "finalHits", unit: "장" },
     { label: "타일 수입", key: "tileCoins", unit: "코인" },
   ],
+  omok: [
+    { label: "둔 돌", key: "stones", unit: "개" },
+    { label: "4 만들기", key: "fours", unit: "번" },
+    { label: "4-3", key: "fourThrees", unit: "번" },
+    { label: "5목 막기", key: "blocks", unit: "번" },
+  ],
   santorini: [
     { label: "오르기", key: "climbs", unit: "번" },
     { label: "건설", key: "builds", unit: "층" },
@@ -627,6 +633,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "pet-guard": [
     { id: "pg-safe", label: "🛡️ 버틴 라운드", num: "survived", format: "count", unit: "번" },
     { id: "pg-best", label: "🐶 최고 점수", num: "maxScore", format: "count", unit: "점" },
+  ],
+  omok: [
+    { id: "om-wins", label: "⚫ 우승", num: "gamesWon", format: "count", unit: "번" },
+    { id: "om-white", label: "⚪ 백으로 이긴 판", num: "whiteWins", format: "count", unit: "번" },
   ],
   santorini: [
     { id: "st-wins", label: "🏛️ 우승", num: "gamesWon", format: "count", unit: "번" },

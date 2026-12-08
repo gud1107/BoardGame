@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.263.0",
+    releaseDate: "2026-12-08",
+    title: "⚫ 새 게임 오목",
+    changes: [
+      { game: "omok", type: "FEAT", desc: "⚫ 새 게임 — 3D 바둑판 1:1 오목! 렌주룰·일반룰(쌍삼 금지)·자유룰, 15×15 / 19×19, AI 봇 Lv.1~10" },
+      { game: "omok", type: "FEAT", desc: "✖ 금수 표시 · 🟠 5목 위협 고리 · 💡 추천 수 · 👆 두 번 눌러 착수 · ↩ 무르기 · 🤝 무승부 · 🏳️ 기권" },
+      { game: "omok", type: "FEAT", desc: "🔁 복기 슬라이더와 📜 기보 · 🔢 수순 번호 · 다시하기는 흑백 교대 · 🎵 BGM “솔바람 기원” · 기록·업적 6종" },
+    ],
+  },
+  {
     version: "v1.262.0",
     releaseDate: "2026-12-08",
     title: "🏛️ 새 게임 산토리니",

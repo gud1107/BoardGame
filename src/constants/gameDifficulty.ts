@@ -65,6 +65,7 @@ export const GAME_DIFFICULTY: Record<string, 1 | 2 | 3 | 4 | 5> = {
   "camel-derby": 2,
   "dice-city": 1,
   "yut-party": 1,
+  omok: 1,
   santorini: 2,
   "magic-shop": 3,
   "lightning-pair": 1,

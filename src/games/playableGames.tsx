@@ -73,6 +73,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "camel-derby": dynamic(() => import("./camelDerby/CamelDerbyGame"), { ssr: false }),
   "dice-city": dynamic(() => import("./diceCity/DiceCityGame"), { ssr: false }),
   "yut-party": dynamic(() => import("./yutParty/YutPartyGame"), { ssr: false }),
+  omok: dynamic(() => import("./omok/OmokGame"), { ssr: false }),
   santorini: dynamic(() => import("./santorini/SantoriniGame"), { ssr: false }),
   "magic-shop": dynamic(() => import("./magicShop/MagicShopGame"), { ssr: false }),
   "lightning-pair": dynamic(() => import("./lightningPair/LightningPairGame"), { ssr: false }),

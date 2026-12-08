@@ -246,6 +246,13 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🌴 타일 · 타일 수입", value: (d) => `${n(d.tiles)} · ${n(d.tileCoins)}코인` },
     { label: "🏁 최종 베팅 (적중 · 첫 정답)", value: (d) => `${n(d.finalBets)} (${n(d.finalHits)} · ${n(d.finalFirst)})` },
   ],
+  omok: [
+    { label: "우승 / ⚫ 흑으로 · ⚪ 백으로", value: (d) => `${n(d.gamesWon)} / ${n(d.blackWins)} · ${n(d.whiteWins)}` },
+    { label: "판 수 (흑 · 백) · 🤝 무승부", value: (d) => `${n(d.gamesBlack)} · ${n(d.gamesWhite)} · ${n(d.draws)}` },
+    { label: "🔥 4 · 열린 4 · ⚔️ 4-3 · 쌍방 공격", value: (d) => `${n(d.fours)} · ${n(d.openFours)} · ${n(d.fourThrees)} · ${n(d.doubleThreats)}` },
+    { label: "🛡️ 5목 막기 · ⚡ 속전속결 승 · ⚫ 둔 돌", value: (d) => `${n(d.blocks)} · ${n(d.shortWins)} · ${n(d.stones)}` },
+    { label: "↩ 무르기 · ⏱️ 시간 초과", value: (d) => `${n(d.takebacks)} · ${n(d.timeouts)}` },
+  ],
   santorini: [
     { label: "우승 / ⛰️ 3층 정복 승", value: (d) => `${n(d.gamesWon)} / ${n(d.climbWins)}` },
     { label: "🚶 이동 · ⬆️ 오르기 · 🧱 건설", value: (d) => `${n(d.moves)} · ${n(d.climbs)} · ${n(d.builds)}` },
