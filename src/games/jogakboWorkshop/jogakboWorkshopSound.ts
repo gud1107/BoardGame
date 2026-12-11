@@ -5,7 +5,7 @@ import { type JogakboState } from "./engine";
  * 조각보 공방 "Silk & Needle" suite — an unhurried sewing-room tune at 88
  * BPM in a G pentatonic (sol-la-do-re-mi): koto ostinato, harp answers,
  * upright bass, soft woodblock and shaker like a needle tapping a thimble.
- * Intensity 1 (the last round) adds a shakuhachi melody.
+ * Intensity 1 (the last round) adds a shakuhachi melody and a taiko pulse.
  *
  * SFX: select, take, floor drop, sew, row/column/colour bonus, thread,
  * my turn, turn passes, hint, last-5-s tick, timeout, final fanfare.
@@ -38,7 +38,8 @@ export const JOGAKBO_WORKSHOP_SUITE: SuiteConfig = {
     { voice: "upright", div: 2, pattern: "G2 . . D3 | C3 . . G2 | A2 . . E3 | D3 . . G2", gain: 0.38 },
     { voice: "woodblock", div: 4, pattern: "x . . . x . x . | x . . . . . x .", gain: 0.2 },
     { voice: "shaker", div: 4, pattern: ". . x . . . x x", gain: 0.16 },
-    { voice: "shakuhachi", div: 2, pattern: "D5 . . E5 | G5 . . . | E5 . D5 . | C5 . . . | A4 . C5 . | D5 . . . | E5 . D5 C5 | A4 . . .", gain: 0.2, level: 1 },
+    { voice: "shakuhachi", div: 2, pattern: "D5 . . E5 | G5 . . . | E5 . D5 . | C5 . . . | A4 . C5 . | D5 . . . | E5 . D5 C5 | A4 . . .", gain: 0.34, level: 1 },
+    { voice: "taiko", div: 4, pattern: "x . . . . . . . | x . . . x . . .", gain: 0.3, level: 1 },
   ],
   sfx: SFX,
 };
