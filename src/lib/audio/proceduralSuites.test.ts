@@ -99,7 +99,8 @@ describe("game sound suites", () => {
     // + split clue escape (방탈출: 나눠진 단서).
     // + tug race (줄다리기 레이스).
     // + lunchbox shop (도시락 가게).
-    expect(suites.length).toBe(90);
+    // + midnight trick (야식 트릭).
+    expect(suites.length).toBe(91);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

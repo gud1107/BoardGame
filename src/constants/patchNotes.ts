@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.268.0",
+    releaseDate: "2026-12-12",
+    title: "🌙 새 게임 야식 트릭",
+    changes: [
+      { game: "midnight-trick", type: "FEAT", desc: "🌙 새 게임 — 이번 판 트릭을 몇 개 가져갈지 몰래 예측하는 3~6인 트릭테이킹 · 🍗🍕🍜🥟 48장 · 손패 2→7장 6라운드" },
+      { game: "midnight-trick", type: "FEAT", desc: "🌙 매 라운드 토핑 카드: 무늬 으뜸패 4종 · 🥗 다이어트(으뜸패 없음) · 🌙 새벽 반전(낮은 숫자 승) · 🍱 곱빼기(보너스 2배)" },
+      { game: "midnight-trick", type: "FEAT", desc: "🎯 트릭 1개 1점 + 정확히 맞히면 8+2×예측 · 동시 비밀 예측 · 💡 추천 · 🤖 봇 Lv.1~10 · 🎵 BGM “Midnight Delivery” · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.267.0",
     releaseDate: "2026-12-12",
     title: "🍱 새 게임 도시락 가게",

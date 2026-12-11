@@ -95,6 +95,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "noon-draw": "both",
   "tug-race": "2d",
   "lunchbox-shop": "2d",
+  "midnight-trick": "2d",
   "crown-thief": "both",
   "finders-keepers": "both",
   "toy-room-race": "both",

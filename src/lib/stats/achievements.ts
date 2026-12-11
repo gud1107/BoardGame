@@ -427,6 +427,14 @@ const GAME_SPECS: Record<string, Spec[]> = {
     ["stack-4", "🤝", "넉 동 업기", "말 4개를 한 덩어리로 업기", 4, k("maxStack")],
     ["shortcut-50", "↗️", "지름길 박사", "지름길 누적 50번 타기", 50, k("shortcuts")],
   ],
+  "midnight-trick": [
+    ["win-1", "🌙", "야식 챔피언", "1등 하기", 1, k("gamesWon")],
+    ["exact-20", "🎯", "족집게", "예측 정확히 맞히기 누적 20번", 20, k("exact")],
+    ["zero-5", "🥗", "참을 수 있어", "0개 예측을 지켜내기 누적 5번", 5, k("zeroExact")],
+    ["big-5", "🍗", "대식가", "5개 이상 예측을 정확히 맞히기", 5, k("maxExactBid")],
+    ["double-3", "🍱", "곱빼기 성공", "🍱 곱빼기 라운드에서 정확히 맞히기 누적 3번", 3, k("doubleExact")],
+    ["perfect-1", "✨", "완벽한 야식", "한 게임 6라운드 모두 정확히 맞히기", 1, k("perfectGames")],
+  ],
   "lunchbox-shop": [
     ["win-1", "🍱", "첫 개업 성공", "1등 하기", 1, k("gamesWon")],
     ["set-5", "🌈", "오방색 장인", "🌈 오방색 세트 누적 5벌", 5, k("sets")],

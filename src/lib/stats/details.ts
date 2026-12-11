@@ -283,6 +283,11 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "💥 잡기 (빽도로) · 😵 잡힘", value: (d) => `${n(d.captures)} (${n(d.backdoCaptures)}) · ${n(d.caught)}` },
     { label: "🤝 업기 · 최대 덩어리 · ↗️ 지름길 · 🎪 이벤트 칸", value: (d) => `${n(d.stacks)} · ${n(d.maxStack)}동 · ${n(d.shortcuts)} · ${n(d.tiles)}` },
   ],
+  "midnight-trick": [
+    { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
+    { label: "🎯 정확히 맞힘 / 라운드 · 🥗 0개 지킴 · 🍱 곱빼기 성공", value: (d) => `${n(d.exact)} / ${n(d.rounds)} · ${n(d.zeroExact)} · ${n(d.doubleExact)}` },
+    { label: "🍽 가져간 트릭 · ⭐ 으뜸패로 끊기 · 최대 정확 예측", value: (d) => `${n(d.tricks)} · ${n(d.trumpCuts)} · ${n(d.maxExactBid)}` },
+  ],
   "lunchbox-shop": [
     { label: "최종 우승 / 최고 점수 · 라운드 최고", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)} · ${n(d.maxRound)}` },
     { label: "🌈 오방색 세트 · 🌶️ 잘 익은 김치 · 🤝 고기+채소 짝", value: (d) => `${n(d.sets)} · ${n(d.ripeKimchi)} · ${n(d.pairs)}` },

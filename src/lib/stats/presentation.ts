@@ -272,6 +272,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "지름길", key: "shortcuts", unit: "번" },
     { label: "모", key: "mo", unit: "번" },
   ],
+  "midnight-trick": [
+    { label: "최종 점수", key: "maxScore", unit: "점" },
+    { label: "정확히 맞힘", key: "exact", unit: "번" },
+    { label: "가져간 트릭", key: "tricks", unit: "개" },
+    { label: "으뜸패로 끊기", key: "trumpCuts", unit: "번" },
+  ],
   "lunchbox-shop": [
     { label: "최종 점수", key: "maxScore", unit: "점" },
     { label: "오방색 세트", key: "sets", unit: "벌" },
@@ -678,6 +684,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "yut-party": [
     { id: "yp-wins", label: "🥢 우승", num: "gamesWon", format: "count", unit: "번" },
     { id: "yp-captures", label: "💥 잡기", num: "captures", format: "count", unit: "개" },
+  ],
+  "midnight-trick": [
+    { id: "mtk-best", label: "🌙 최고 점수", num: "maxScore", format: "count", unit: "점" },
+    { id: "mtk-exact", label: "🎯 정확히 맞힘", num: "exact", format: "count", unit: "번" },
   ],
   "lunchbox-shop": [
     { id: "lbs-best", label: "🍱 최고 점수", num: "maxScore", format: "count", unit: "점" },

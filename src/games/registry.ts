@@ -592,6 +592,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "midnight-trick",
+    name: "야식 트릭",
+    nameEn: "Midnight Trick",
+    description:
+      "새벽 1시, 오늘 밤 야식을 몇 판이나 차지할지 미리 말해 두고 딱 그만큼만 가져가는 트릭테이킹! 🍗치킨·🍕피자·🍜라면·🥟만두 카드 48장. 라운드마다 이번 판 트릭을 몇 개 가져갈지 모두 동시에 몰래 예측하고, 먼저 나온 무늬를 따라 내며 가장 센 카드가 트릭을 가져가요. 매 라운드 뒤집는 🌙 토핑 카드가 으뜸패를 정하거나 규칙을 비틀어요 — 다이어트 선언(으뜸패 없음), 새벽 반전(낮은 숫자가 이김), 곱빼기(보너스 2배). 트릭 1개 1점, 예측을 정확히 맞히면 8+2×예측 보너스. 손패 2장에서 7장까지 6라운드 · 3~6인 · 💡 추천 · AI 봇 Lv.1~10.",
+    players: { min: 3, max: 6 },
+    playTime: { minMinutes: 12, maxMinutes: 18 },
+    category: "family",
+    thumbnail: { emoji: "🌙", gradient: ["#6366f1", "#1e1b4b"] },
+    tags: ["트릭테이킹", "예측", "카드게임", "으뜸패", "심리전", "초보환영", "AI봇"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "lunchbox-shop",
     name: "도시락 가게",
     nameEn: "Lunchbox Shop",
