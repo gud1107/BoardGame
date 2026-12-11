@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.271.0",
+    releaseDate: "2026-12-12",
+    title: "👹 새 게임 도깨비 동굴",
+    changes: [
+      { game: "dokkaebi-cave", type: "FEAT", desc: "👹 새 게임 — 카드마다 모두 몰래 ⛏️ 더 들어가기/🏃 돌아가기를 고르는 2~8인 동굴 탐험 눈치 게임" },
+      { game: "dokkaebi-cave", type: "FEAT", desc: "💎 보석은 남은 사람끼리 나누고 길에 떨어진 건 돌아가는 사람 몫 · 혼자 돌아가면 유물 독차지 · 같은 위험 두 번이면 붕괴" },
+      { game: "dokkaebi-cave", type: "FEAT", desc: "🔨 뚝딱 · 🧧 부적 · 무너질 확률 표시 · 🔒 서버 판정 · 🤖 봇 Lv.1~10 · 🎵 BGM “Goblin Lantern” · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.270.0",
     releaseDate: "2026-12-12",
     title: "🧵 새 게임 조각보 공방",

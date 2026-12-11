@@ -592,6 +592,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "dokkaebi-cave",
+    name: "도깨비 동굴",
+    nameEn: "Dokkaebi Cave",
+    description:
+      "밤마다 모두 함께 도깨비 동굴에 들어가 보석을 줍는 눈치 게임! 카드가 한 장 뒤집힐 때마다 ⛏️ 더 들어가기와 🏃 돌아가기를 모두 몰래 동시에 골라요. 💎 보석은 동굴 안에 남은 사람끼리 나누고 나머지는 길에 떨어져요 — 돌아가는 사람이 주워 가고, 딱 혼자 돌아가면 유물까지 독차지! 같은 위험(🐍·🔥·🪨·🦇·🕸️)이 한 밤에 두 번 나오면 동굴이 무너져 안에 있던 사람은 주머니를 몽땅 잃어요. 🔨 뚝딱은 길 보석 두 배, 🧧 부적은 게임 내내 한 번 주머니 절반을 지켜 줘요. 5밤(짧게 3밤) · 2~8인 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 8 },
+    playTime: { minMinutes: 8, maxMinutes: 15 },
+    category: "party",
+    thumbnail: { emoji: "👹", gradient: ["#7c3aed", "#1e1b4b"] },
+    tags: ["푸시유어럭", "동시선택", "눈치싸움", "파티", "초보환영", "대인원", "AI봇", "색각배려"],
+    genres: ["mind", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "jogakbo-workshop",
     name: "조각보 공방",
     nameEn: "Jogakbo Workshop",

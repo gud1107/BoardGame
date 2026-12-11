@@ -102,7 +102,8 @@ describe("game sound suites", () => {
     // + midnight trick (야식 트릭).
     // + alchemy workshop (연금술 공방).
     // + jogakbo workshop (조각보 공방).
-    expect(suites.length).toBe(93);
+    // + dokkaebi cave (도깨비 동굴).
+    expect(suites.length).toBe(94);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

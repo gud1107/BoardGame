@@ -283,6 +283,11 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "💥 잡기 (빽도로) · 😵 잡힘", value: (d) => `${n(d.captures)} (${n(d.backdoCaptures)}) · ${n(d.caught)}` },
     { label: "🤝 업기 · 최대 덩어리 · ↗️ 지름길 · 🎪 이벤트 칸", value: (d) => `${n(d.stacks)} · ${n(d.maxStack)}동 · ${n(d.shortcuts)} · ${n(d.tiles)}` },
   ],
+  "dokkaebi-cave": [
+    { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
+    { label: "📦 챙긴 보석 · 💎 한 밤 최고 · 🏺 유물", value: (d) => `${n(d.banked)} · ${n(d.maxNight)} · ${n(d.relics)}` },
+    { label: "🏃 혼자 돌아가기 · 💥 무너짐 · 🧧 부적 · 🕳️ 최고 깊이", value: (d) => `${n(d.soloExits)} · ${n(d.busts)} · ${n(d.saves)} · ${n(d.maxDepth)}장` },
+  ],
   "jogakbo-workshop": [
     { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
     { label: "✂️ 꿰맨 칸 · 가로 · 세로 · 한 색 다섯", value: (d) => `${n(d.sews)} · ${n(d.rowsDone)} · ${n(d.colsDone)} · ${n(d.colorsDone)}` },

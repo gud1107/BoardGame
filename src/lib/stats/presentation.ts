@@ -272,6 +272,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "지름길", key: "shortcuts", unit: "번" },
     { label: "모", key: "mo", unit: "번" },
   ],
+  "dokkaebi-cave": [
+    { label: "최종 점수", key: "maxScore", unit: "점" },
+    { label: "챙긴 보석", key: "banked", unit: "개" },
+    { label: "유물", key: "relics", unit: "개" },
+    { label: "무너짐", key: "busts", unit: "번" },
+  ],
   "jogakbo-workshop": [
     { label: "최종 점수", key: "maxScore", unit: "점" },
     { label: "꿰맨 칸", key: "sews", unit: "칸" },
@@ -696,6 +702,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "yut-party": [
     { id: "yp-wins", label: "🥢 우승", num: "gamesWon", format: "count", unit: "번" },
     { id: "yp-captures", label: "💥 잡기", num: "captures", format: "count", unit: "개" },
+  ],
+  "dokkaebi-cave": [
+    { id: "dkc-best", label: "👹 최고 점수", num: "maxScore", format: "count", unit: "점" },
+    { id: "dkc-relics", label: "🏺 유물", num: "relics", format: "count", unit: "개" },
   ],
   "jogakbo-workshop": [
     { id: "jgb-best", label: "🧵 최고 점수", num: "maxScore", format: "count", unit: "점" },
