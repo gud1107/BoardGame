@@ -234,6 +234,11 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "⚠️ 부정 출발 · ⌛ 못 뽑음 · 🧘 속지 않음", value: (d) => `${n(d.early)} · ${n(d.misses)} · ${n(d.feintsResisted)}` },
     { label: "🏆 우승 (⚔️ 토너먼트 · 🌪️ 난투) · 🔮 예측", value: (d) => `${n(d.wins)} (${n(d.tournamentWins)} · ${n(d.brawlWins)}) · ${n(d.predictHits)}/${n(d.predictions)}` },
   ],
+  "tug-race": [
+    { label: "🏆 승리 · 이긴 세트 / 세트 · 끝선까지 끌어옴", value: (d) => `${n(d.wins)} · ${n(d.setsWon)} / ${n(d.sets)} · ${n(d.pullOvers)}` },
+    { label: "🎯 완벽 · 좋아 · 괜찮아 · 빗나감", value: (d) => `${n(d.perfect)} · ${n(d.great)} · ${n(d.good)} · ${n(d.misses)}` },
+    { label: "🔥 최대 콤보 · 💪 영차 완벽 · 🙅 헛손질", value: (d) => `${n(d.maxCombo)} · ${n(d.heavePerfects)} · ${n(d.slips)}` },
+  ],
   "pet-guard": [
     { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
     { label: "🛡️ 버틴 라운드 / 전체 · ⭐⭐⭐ 버팀", value: (d) => `${n(d.survived)} / ${n(d.rounds)} · ${n(d.tier3Survived)}` },

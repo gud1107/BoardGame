@@ -462,6 +462,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "tug-race",
+    name: "줄다리기 레이스",
+    nameEn: "Tug Race",
+    description:
+      "🔴 홍팀 vs 🔵 청팀, 줄 하나를 사이에 두고 맞당기는 2~8인 실시간 리듬 줄다리기! 다가오는 박자에 맞춰 한 번씩 누르면 완벽·좋아·괜찮아 판정만큼 줄이 끌려와요. 박자는 8박자마다 빨라지고, 금색 영차 박자는 힘 두 배, 이어 맞히면 콤보로 최대 ×1.5 — 하지만 연타하면 헛손질로 오히려 밀려요. 박자 오차는 내 기기에서 재니 핑 차이가 없어요. 단판 또는 3판 2선승 · 팀원 수가 달라도 평균 힘으로 공평하게 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 8 },
+    playTime: { minMinutes: 1, maxMinutes: 3 },
+    category: "party",
+    thumbnail: { emoji: "🪢", gradient: ["#ef4444", "#2563eb"] },
+    tags: ["줄다리기", "리듬", "박자", "팀전", "운동회", "실시간", "파티", "모바일", "AI봇"],
+    genres: ["action", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "pet-guard",
     name: "멍냥 방어선",
     nameEn: "Pet Guard",

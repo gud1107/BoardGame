@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.266.0",
+    releaseDate: "2026-12-12",
+    title: "🪢 새 게임 줄다리기 레이스",
+    changes: [
+      { game: "tug-race", type: "FEAT", desc: "🪢 새 게임 — 🔴 홍팀 vs 🔵 청팀 2~8인 실시간 리듬 줄다리기 · 박자에 맞춰 한 번씩 누르면 줄이 우리 쪽으로" },
+      { game: "tug-race", type: "FEAT", desc: "🎯 완벽·좋아·괜찮아 판정 · 8박자마다 빨라지는 박자 · 🟡 영차 박자 힘 ×2 · 콤보 최대 ×1.5 · 연타는 헛손질" },
+      { game: "tug-race", type: "FEAT", desc: "📶 박자 오차는 내 기기에서 재요(핑 무관) · 단판/3판 2선승 · 🤖 봇 Lv.1~10 · 🎵 BGM “운동회 한마당” · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.265.1",
     releaseDate: "2026-12-11",
     title: "🏠 로비 첫 화면이 덜컥 밀리지 않아요",

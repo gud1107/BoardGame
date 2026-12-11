@@ -362,6 +362,14 @@ const GAME_SPECS: Record<string, Spec[]> = {
     ["predict-10", "🔮", "점쟁이", "🔮 예측 누적 10번 맞히기", 10, k("predictHits")],
     ["brawl-5", "🌪️", "난투의 왕", "🌪️ 난투 우승 누적 5번", 5, k("brawlWins")],
   ],
+  "tug-race": [
+    ["win-1", "🪢", "첫 승리", "한 판 이기기", 1, k("wins")],
+    ["perfect-100", "🎯", "박자 장인", "완벽 누적 100번", 100, k("perfect")],
+    ["combo-30", "🔥", "멈추지 않는 손", "한 판 최대 콤보 30", 30, k("maxCombo")],
+    ["heave-20", "💪", "영차 영차", "영차 박자에 완벽 누적 20번", 20, k("heavePerfects")],
+    ["clean-1", "🧤", "깔끔한 손", "헛손질 없이 이기기", 1, k("cleanWins")],
+    ["sweep-1", "🧹", "싹쓸이", "3판 2선승에서 한 세트도 안 내주고 이기기", 1, k("sweepWins")],
+  ],
   "pet-guard": [
     ["safe-1", "🛡️", "첫 구조", "재난에서 펫 지키기", 1, k("survived")],
     ["win-1", "🏆", "동네 수호자", "1등 하기", 1, k("gamesWon")],

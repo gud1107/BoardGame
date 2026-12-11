@@ -227,6 +227,11 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "이긴 합", key: "boutWins", unit: "번" },
     { label: "부정 출발", key: "early", unit: "번" },
   ],
+  "tug-race": [
+    { label: "완벽", key: "perfect", unit: "번" },
+    { label: "최대 콤보", key: "maxCombo", unit: "" },
+    { label: "당긴 힘", key: "force", unit: "" },
+  ],
   "pet-guard": [
     { label: "버틴 라운드", key: "survived", unit: "번" },
     { label: "남긴 예산", key: "coinsSaved", unit: "🪙" },
@@ -639,6 +644,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "noon-draw": [
     { id: "nd-min", label: "⚡ 최고 반응", num: "minRt", asc: true, format: "count", unit: "ms" },
     { id: "nd-wins", label: "🗡️ 이긴 합", num: "boutWins", format: "count", unit: "번" },
+  ],
+  "tug-race": [
+    { id: "tr-perfect", label: "🎯 완벽", num: "perfect", format: "count", unit: "번" },
+    { id: "tr-combo", label: "🔥 최대 콤보", num: "maxCombo", format: "count", unit: "" },
   ],
   "pet-guard": [
     { id: "pg-safe", label: "🛡️ 버틴 라운드", num: "survived", format: "count", unit: "번" },

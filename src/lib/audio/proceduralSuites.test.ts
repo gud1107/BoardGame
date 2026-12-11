@@ -97,7 +97,8 @@ describe("game sound suites", () => {
     // + omok (오목).
     // + fruit bell (과일 종 땡!).
     // + split clue escape (방탈출: 나눠진 단서).
-    expect(suites.length).toBe(88);
+    // + tug race (줄다리기 레이스).
+    expect(suites.length).toBe(89);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

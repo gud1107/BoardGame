@@ -17,6 +17,9 @@ export const DAY_GROUP_COLLAPSE_AT = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2026-12-11": {
+    "split-clue-escape": "🗝️ 새 게임 방탈출: 나눠진 단서 — 장치 6개를 단서를 나눠 들고 채팅으로 풀어 탈출하는 2~4인 협동",
+  },
   "2026-12-06": {
     alkkagi: "⚫ 알까기 대전 — 🎒 아이템 6종, 선 플레이어 말고는 🛡️울타리로 시작, 알을 잃으면 아이템 받기",
     "color-recall": "🎨 그 색 그대로 — 몇 점 만점 표시, 라운드마다 모두의 색 공개, 한눈에 보는 순위판, 물감 제한 없음",
