@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.269.0",
+    releaseDate: "2026-12-12",
+    title: "⚗️ 새 게임 연금술 공방",
+    changes: [
+      { game: "alchemy-workshop", type: "FEAT", desc: "⚗️ 새 게임 — 약한 카드 10장으로 시작해 시장 카드를 사 모아 덱을 키우는 2~4인 덱빌딩 · 🔥💧🌿 원소로 물약 주문 완성 ⭐" },
+      { game: "alchemy-workshop", type: "FEAT", desc: "🎵 한 손에 같은 원소 3개 이상이면 공명 보너스 · 🔥 녹이기로 약한 카드 영영 빼기 · ⭐20 닿으면 그 라운드 끝에 종료" },
+      { game: "alchemy-workshop", type: "FEAT", desc: "🧪 주문 24장 · 시장 카드 17종 · 💡 추천 · 🤖 봇 Lv.1~10 · 🎵 BGM “Bubbling Cauldron” · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.268.0",
     releaseDate: "2026-12-12",
     title: "🌙 새 게임 야식 트릭",

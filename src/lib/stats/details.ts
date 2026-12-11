@@ -283,6 +283,11 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "💥 잡기 (빽도로) · 😵 잡힘", value: (d) => `${n(d.captures)} (${n(d.backdoCaptures)}) · ${n(d.caught)}` },
     { label: "🤝 업기 · 최대 덩어리 · ↗️ 지름길 · 🎪 이벤트 칸", value: (d) => `${n(d.stacks)} · ${n(d.maxStack)}동 · ${n(d.shortcuts)} · ${n(d.tiles)}` },
   ],
+  "alchemy-workshop": [
+    { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
+    { label: "🧪 완성한 주문 (⭐) · ✨ 엘릭서 · 최대 주문", value: (d) => `${n(d.brews)} (${n(d.brewStars)}) · ${n(d.elixirs)} · ⭐${n(d.maxBrew)}` },
+    { label: "🎵 공명 (⭐) · 🛒 산 카드 · 🔥 녹인 카드 · 🃏 최대 손패", value: (d) => `${n(d.resonance)} (${n(d.resonanceStars)}) · ${n(d.bought)} · ${n(d.melted)} · ${n(d.maxHand)}장` },
+  ],
   "midnight-trick": [
     { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
     { label: "🎯 정확히 맞힘 / 라운드 · 🥗 0개 지킴 · 🍱 곱빼기 성공", value: (d) => `${n(d.exact)} / ${n(d.rounds)} · ${n(d.zeroExact)} · ${n(d.doubleExact)}` },

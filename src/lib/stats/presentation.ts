@@ -272,6 +272,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "지름길", key: "shortcuts", unit: "번" },
     { label: "모", key: "mo", unit: "번" },
   ],
+  "alchemy-workshop": [
+    { label: "최종 별", key: "maxScore", unit: "개" },
+    { label: "완성한 주문", key: "brews", unit: "개" },
+    { label: "공명", key: "resonance", unit: "번" },
+    { label: "녹인 카드", key: "melted", unit: "장" },
+  ],
   "midnight-trick": [
     { label: "최종 점수", key: "maxScore", unit: "점" },
     { label: "정확히 맞힘", key: "exact", unit: "번" },
@@ -684,6 +690,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "yut-party": [
     { id: "yp-wins", label: "🥢 우승", num: "gamesWon", format: "count", unit: "번" },
     { id: "yp-captures", label: "💥 잡기", num: "captures", format: "count", unit: "개" },
+  ],
+  "alchemy-workshop": [
+    { id: "alw-best", label: "⚗️ 최고 별", num: "maxScore", format: "count", unit: "개" },
+    { id: "alw-brews", label: "🧪 완성한 주문", num: "brews", format: "count", unit: "개" },
   ],
   "midnight-trick": [
     { id: "mtk-best", label: "🌙 최고 점수", num: "maxScore", format: "count", unit: "점" },

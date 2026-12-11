@@ -67,6 +67,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "noon-draw": dynamic(() => import("./noonDraw/NoonDrawGame"), { ssr: false }),
   "tug-race": dynamic(() => import("./tugRace/TugRaceGame"), { ssr: false }),
   "lunchbox-shop": dynamic(() => import("./lunchboxShop/LunchboxShopGame"), { ssr: false }),
+  "alchemy-workshop": dynamic(() => import("./alchemyWorkshop/AlchemyWorkshopGame"), { ssr: false }),
   "midnight-trick": dynamic(() => import("./midnightTrick/MidnightTrickGame"), { ssr: false }),
   "trick-shot": dynamic(() => import("./trickShot/TrickShotGame"), { ssr: false }),
   "color-recall": dynamic(() => import("./colorRecall/ColorRecallGame"), { ssr: false }),

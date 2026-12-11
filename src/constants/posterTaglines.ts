@@ -31,6 +31,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "noon-draw": "먼저 뽑는 자가, 살아남는다",
   "tug-race": "빨리 누르지 마라, 박자에 맞춰라 — 영차!",
   "lunchbox-shop": "한 장 담고, 나머지는 옆 가게로 — 뭘 넘길지가 승부",
+  "alchemy-workshop": "동전 한 닢에서 현자의 돌까지 — 덱이 자라는 소리가 들린다",
   "midnight-trick": "딱 그만큼만 먹겠다고 했잖아 — 한 판 더 먹으면 보너스가 사라진다",
   "trick-shot": "한 발이면 충분해 — 친구도, 사과도, 소도 구한다",
   "color-recall": "3초 본 그 색, 똑같이 만들 수 있어?",

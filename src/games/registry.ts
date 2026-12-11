@@ -592,6 +592,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "alchemy-workshop",
+    name: "연금술 공방",
+    nameEn: "Alchemy Workshop",
+    description:
+      "허름한 재료 카드 10장으로 시작하는 견습 연금술사들의 덱빌딩 레이스! 내 차례엔 손패 6장을 한꺼번에 써서 💰 동전으로 시장의 새 카드를 사 모으고(턴마다 2장), 🔥불·💧물·🌿풀 원소(✨에테르는 만능)로 물약 주문을 완성해 ⭐을 모아요. 산 카드는 덱에 섞여 다음 턴부터 손에 들어오고, 약한 카드는 🔥 녹여서 덱에서 영영 빼 버릴 수 있어요. 같은 원소 아이콘 3개 이상이 한 손에 모이면 🎵 공명 보너스! 누군가 ⭐20에 닿으면 그 라운드 끝에 게임 종료 · 2~4인 · 💡 추천 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 4 },
+    playTime: { minMinutes: 12, maxMinutes: 20 },
+    category: "card",
+    thumbnail: { emoji: "⚗️", gradient: ["#a855f7", "#3b0764"] },
+    tags: ["덱빌딩", "카드게임", "엔진빌딩", "레이스", "전략", "AI봇"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "midnight-trick",
     name: "야식 트릭",
     nameEn: "Midnight Trick",
