@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.272.0",
+    releaseDate: "2026-12-12",
+    title: "🎼 새 게임 눈 가린 악단",
+    changes: [
+      { game: "blindfold-band", type: "FEAT", desc: "🎼 새 게임 — 동료 카드는 다 보이고 내 카드만 안 보이는 2~5인 협동 연주 카드 게임" },
+      { game: "blindfold-band", type: "FEAT", desc: "🎻🎺🪈🎹🥁 다섯 파트를 1→5 순서로 · 차례마다 🎵 연주/🗑 넘기기/🎫 단서 · 💥 삑사리 한도 · 리허설/정식 공연" },
+      { game: "blindfold-band", type: "FEAT", desc: "🎯 연주 확정 표시 · 5점마다 BGM에 악기가 더해지는 “Assembling Orchestra” · 🔒 서버 판정 · 🤖 봇 Lv.1~10 · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.271.0",
     releaseDate: "2026-12-12",
     title: "👹 새 게임 도깨비 동굴",

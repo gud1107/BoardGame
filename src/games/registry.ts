@@ -608,6 +608,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "blindfold-band",
+    name: "눈 가린 악단",
+    nameEn: "Blindfold Band",
+    description:
+      "모두 한 팀인 협동 연주 카드 게임! 악보 카드를 바깥쪽으로 들고 있어서 동료의 카드는 다 보이는데 내 카드만 안 보여요. 🎻 현악 · 🎺 금관 · 🪈 목관 · 🎹 건반 · 🥁 타악 다섯 파트를 1→5 순서로 무대에 올려야 하는데, 차례마다 🎵 연주 · 🗑 넘기기(🎫+1) · 🎫 단서(동료에게 '이 파트' 또는 '이 번호'인 카드를 전부 알려 주기) 중 하나만 할 수 있어요. 틀린 카드를 내면 💥 삑사리 — 한도에 닿으면 공연 중단! 단서로 좁혀진 가능성과 🎯 연주 확정 표시가 추리를 도와주고, 무대 점수가 5점 오를 때마다 배경 음악에 악기가 한 겹씩 더해져요. 리허설/정식 공연 · 2~5인 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 5 },
+    playTime: { minMinutes: 15, maxMinutes: 25 },
+    category: "party",
+    thumbnail: { emoji: "🎼", gradient: ["#4f46e5", "#0f172a"] },
+    tags: ["협력", "숨겨진정보", "추리", "단서", "카드게임", "음악", "AI봇", "색각배려"],
+    genres: ["coop", "brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "jogakbo-workshop",
     name: "조각보 공방",
     nameEn: "Jogakbo Workshop",

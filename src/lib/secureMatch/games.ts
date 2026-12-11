@@ -8,6 +8,7 @@ import { anchorSecure } from "@/games/anchorDrop/secure";
 import { duelSecure } from "@/games/diamondDuel/secure";
 import { oneLetterSecure } from "@/games/oneLetterOff/secure";
 import { caveSecure } from "@/games/dokkaebiCave/secure";
+import { bandSecure } from "@/games/blindfoldBand/secure";
 
 /** Games whose online matches can run server-authoritative. Add an entry per migrated game. */
 export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
@@ -20,4 +21,5 @@ export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
   "diamond-duel": duelSecure as unknown as SecureGameDef<unknown, unknown>,
   "one-letter-off": oneLetterSecure as unknown as SecureGameDef<unknown, unknown>,
   "dokkaebi-cave": caveSecure as unknown as SecureGameDef<unknown, unknown>,
+  "blindfold-band": bandSecure as unknown as SecureGameDef<unknown, unknown>,
 };

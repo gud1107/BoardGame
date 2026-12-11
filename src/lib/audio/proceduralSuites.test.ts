@@ -103,7 +103,8 @@ describe("game sound suites", () => {
     // + alchemy workshop (연금술 공방).
     // + jogakbo workshop (조각보 공방).
     // + dokkaebi cave (도깨비 동굴).
-    expect(suites.length).toBe(94);
+    // + blindfold band (눈 가린 악단).
+    expect(suites.length).toBe(95);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

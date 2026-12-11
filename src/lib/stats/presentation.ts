@@ -278,6 +278,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "유물", key: "relics", unit: "개" },
     { label: "무너짐", key: "busts", unit: "번" },
   ],
+  "blindfold-band": [
+    { label: "공연 점수", key: "maxScore", unit: "점" },
+    { label: "연주", key: "plays", unit: "장" },
+    { label: "단서", key: "cues", unit: "번" },
+    { label: "삑사리", key: "misplays", unit: "번" },
+  ],
   "jogakbo-workshop": [
     { label: "최종 점수", key: "maxScore", unit: "점" },
     { label: "꿰맨 칸", key: "sews", unit: "칸" },
@@ -706,6 +712,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "dokkaebi-cave": [
     { id: "dkc-best", label: "👹 최고 점수", num: "maxScore", format: "count", unit: "점" },
     { id: "dkc-relics", label: "🏺 유물", num: "relics", format: "count", unit: "개" },
+  ],
+  "blindfold-band": [
+    { id: "bfb-best", label: "🎼 최고 공연 점수", num: "maxScore", format: "count", unit: "점" },
+    { id: "bfb-sure", label: "🎯 확정 연주", num: "surePlays", format: "count", unit: "장" },
   ],
   "jogakbo-workshop": [
     { id: "jgb-best", label: "🧵 최고 점수", num: "maxScore", format: "count", unit: "점" },

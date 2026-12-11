@@ -288,6 +288,11 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "📦 챙긴 보석 · 💎 한 밤 최고 · 🏺 유물", value: (d) => `${n(d.banked)} · ${n(d.maxNight)} · ${n(d.relics)}` },
     { label: "🏃 혼자 돌아가기 · 💥 무너짐 · 🧧 부적 · 🕳️ 최고 깊이", value: (d) => `${n(d.soloExits)} · ${n(d.busts)} · ${n(d.saves)} · ${n(d.maxDepth)}장` },
   ],
+  "blindfold-band": [
+    { label: "공연 성공 (정식) / 최고 점수", value: (d) => `${n(d.gamesWon)} (${n(d.wins_concert)}) / ${n(d.maxScore)}` },
+    { label: "🎵 연주 · 🎯 확정 연주 · 🎉 5번 · 💥 삑사리", value: (d) => `${n(d.plays)} · ${n(d.surePlays)} · ${n(d.fives)} · ${n(d.misplays)}` },
+    { label: "🎫 단서 · 한 번에 최다 · 🗑 넘기기 · 🌟 만점", value: (d) => `${n(d.cues)} · ${n(d.maxTouched)}장 · ${n(d.discards)} · ${n(d.perfect)}` },
+  ],
   "jogakbo-workshop": [
     { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
     { label: "✂️ 꿰맨 칸 · 가로 · 세로 · 한 색 다섯", value: (d) => `${n(d.sews)} · ${n(d.rowsDone)} · ${n(d.colsDone)} · ${n(d.colorsDone)}` },
