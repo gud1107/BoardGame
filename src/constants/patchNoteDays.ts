@@ -17,6 +17,9 @@ export const DAY_GROUP_COLLAPSE_AT = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2026-12-12": {
+    "dokkaebi-cave": "👹 새 게임 도깨비 동굴 — 카드마다 몰래 ⛏️/🏃, 같은 위험 두 번이면 붕괴, 혼자 돌아가면 유물 독차지(큰 배너로 안내)",
+  },
   "2026-12-11": {
     "split-clue-escape": "🗝️ 새 게임 방탈출: 나눠진 단서 — 장치 6개를 단서를 나눠 들고 채팅으로 풀어 탈출하는 2~4인 협동",
   },

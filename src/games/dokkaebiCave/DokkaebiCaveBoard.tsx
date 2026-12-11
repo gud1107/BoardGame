@@ -17,10 +17,12 @@ import {
   relicValue,
   scoreOf,
   seenHazards,
+  spotlightOf,
   type Card,
   type EngineAction,
   type GameState,
   type Seat,
+  type Spotlight,
   type Status,
   type StepRecord,
 } from "./engine";
@@ -158,6 +160,8 @@ export default function DokkaebiCaveBoard({ state: v, viewerSeat: me, names, dea
   // running log of step records (each stage change carries exactly one new record)
   const [log, setLog] = useState<{ k: string; text: string }[]>([]);
   const [loggedStage, setLoggedStage] = useState(-1);
+  // "walked back and picked up the path" banner — teaches who the path gems belong to
+  const [spot, setSpot] = useState<{ stage: number; sp: Spotlight } | null>(null);
   if (v.stage !== loggedStage) {
     setLoggedStage(v.stage);
     if (v.last) {
@@ -165,7 +169,14 @@ export default function DokkaebiCaveBoard({ state: v, viewerSeat: me, names, dea
       const lines = stepLines(v.last, nameOf, Math.max(1, insideSeats(v).length)).map((text, i) => ({ k: `${v.stage}-${i}`, text }));
       setLog((prev) => [...lines.reverse(), ...prev].slice(0, 12));
     }
+    const sp = spotlightOf(v.last);
+    if (sp) setSpot({ stage: v.stage, sp });
   }
+  useEffect(() => {
+    if (!spot) return;
+    const id = window.setTimeout(() => setSpot(null), spot.sp.relics.length > 0 ? 3200 : 2400);
+    return () => window.clearTimeout(id);
+  }, [spot]);
 
   // collapse / talisman flash
   const [flash, setFlash] = useState<"bust" | "saved" | null>(null);
@@ -198,12 +209,17 @@ export default function DokkaebiCaveBoard({ state: v, viewerSeat: me, names, dea
         @keyframes dc-flip{0%{transform:rotateY(90deg) scale(.8);opacity:.2}100%{transform:rotateY(0) scale(1);opacity:1}}
         @keyframes dc-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
         @keyframes dc-in{0%{transform:translateY(-6px);opacity:0}100%{transform:translateY(0);opacity:1}}
+        @keyframes dc-pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+        @keyframes dc-float{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-26px);opacity:0}}
+        @keyframes dc-glow{0%,100%{box-shadow:0 0 0 0 rgba(110,231,183,.0)}50%{box-shadow:0 0 18px 3px rgba(110,231,183,.55)}}
       `}</style>
       {flash && (
         <div className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center ${flash === "bust" ? "bg-rose-700/35" : "bg-sky-500/25"}`}>
           <span className="rounded-2xl bg-black/75 px-5 py-3 text-2xl font-black">{flash === "bust" ? "💥 동굴이 무너졌다!" : "🧧 부적이 지켜 줬다!"}</span>
         </div>
       )}
+
+      {spot && <SpotlightBanner key={spot.stage} sp={spot.sp} me={me} nameOf={nameOf} teach={v.night <= 2} />}
 
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -263,6 +279,11 @@ export default function DokkaebiCaveBoard({ state: v, viewerSeat: me, names, dea
                 <div className="truncate text-white/60">{v.pathRelics.length ? v.pathRelics.map((r) => `${RELICS[r].emoji}${RELICS[r].value}`).join(" ") : "유물 없음"}</div>
               </div>
             </div>
+          )}
+          {v.phase === "choose" && v.night === 1 && v.status.every((st) => st === "inside") && (v.pathGems > 0 || v.pathRelics.length > 0) && (
+            <p className="mt-2 rounded-xl border border-emerald-300/40 bg-emerald-500/15 px-2 py-1.5 text-[11px] text-emerald-50">
+              💡 나누고 남은 보석{v.pathRelics.length > 0 ? "과 유물" : ""}은 길에 쌓여요 — <b>🏃 돌아가는 사람</b>이 주워 가요. <b>혼자</b> 돌아가면 유물까지 전부!
+            </p>
           )}
         </div>
       )}
@@ -325,6 +346,48 @@ export default function DokkaebiCaveBoard({ state: v, viewerSeat: me, names, dea
   );
 }
 
+function SpotlightBanner({ sp, me, nameOf, teach }: { sp: Spotlight; me: Seat; nameOf: (s: Seat) => string; teach: boolean }) {
+  const mine = sp.seats.includes(me);
+  const relicPts = sp.relics.reduce((a, r) => a + relicValue(r), 0);
+  const jackpot = sp.relics.length > 0;
+  const who = mine ? (sp.solo ? "내가" : `나와 ${sp.seats.filter((s) => s !== me).map(nameOf).join(", ")}`) : sp.seats.map(nameOf).join(", ");
+  const title = jackpot ? `${who} 혼자 돌아가 유물 독차지!` : sp.solo ? `${who} 혼자 돌아가 길 보석 독차지!` : `${who} 함께 돌아가 길 보석을 나눴어요`;
+  return (
+    <div className="pointer-events-none absolute inset-x-2 top-12 z-30 flex justify-center" role="status" aria-live="polite">
+      <div
+        className={`relative w-full max-w-sm animate-[dc-pop_0.45s_ease-out] rounded-2xl border-2 px-3 py-2.5 text-center shadow-2xl ${jackpot ? "border-fuchsia-200 bg-gradient-to-b from-fuchsia-700/95 to-violet-950/95" : "border-emerald-200 bg-gradient-to-b from-emerald-700/95 to-emerald-950/95"}`}
+      >
+        <div className="flex items-center justify-center gap-1 text-3xl">
+          <span>🏃</span>
+          {sp.share > 0 && <span>💎</span>}
+          {sp.relics.map((r) => (
+            <span key={r} className="text-4xl">
+              {RELICS[r].emoji}
+            </span>
+          ))}
+        </div>
+        <div className="mt-0.5 break-keep text-base font-black">{title}</div>
+        <div className="mt-0.5 flex flex-wrap items-center justify-center gap-1.5 text-sm font-black">
+          {sp.share > 0 && <span className="rounded-full bg-black/30 px-2 text-amber-200">길 💎 +{sp.share}{sp.solo ? "" : "씩"}</span>}
+          {sp.relics.map((r) => (
+            <span key={r} className="rounded-full bg-black/30 px-2 text-fuchsia-100">
+              {RELICS[r].emoji} {RELICS[r].name} +{RELICS[r].value}
+            </span>
+          ))}
+        </div>
+        {jackpot && (
+          <span className="absolute right-2 top-8 animate-[dc-float_1.6s_ease-out_forwards] rounded-full bg-amber-300 px-2 text-sm font-black text-black">+{relicPts + sp.share}</span>
+        )}
+        {teach && (
+          <p className="mt-1.5 break-keep rounded-lg bg-black/30 px-2 py-1 text-[11px] text-white/85">
+            💡 길에 떨어진 보석은 <b>돌아가는 사람</b> 몫 — 여럿이면 나누고, <b>혼자</b>면 유물까지 전부!
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function CoachCard() {
   const [open, setOpen] = useState(true);
   if (!open) return null;
@@ -358,6 +421,9 @@ function ChoosePanel({ v, me, myPending, onChoose }: { v: GameState; me: Seat; m
   const avgShare = v.deck.length ? gemsLeft.reduce((a, c) => a + (c.kind === "gem" ? c.v : 0), 0) / v.deck.length / Math.max(1, inside.length) : 0;
   const relicSum = v.pathRelics.reduce((a, r) => a + relicValue(r), 0);
   const pouch = v.pouch[me];
+  // what walking back alone would add on top of the pouch
+  const soloPrize = v.pathGems + relicSum;
+  const bigPrize = relicSum > 0 || v.pathGems >= 5;
   if (st !== "inside") {
     const s = statusLabel(st);
     return (
@@ -392,14 +458,22 @@ function ChoosePanel({ v, me, myPending, onChoose }: { v: GameState; me: Seat; m
           <span className={`rounded-full px-2 text-[11px] font-black ${p >= 0.25 ? "bg-rose-700 text-white" : p >= 0.12 ? "bg-black/25" : "bg-black/15"}`}>무너질 확률 {pct(p)}</span>
           <span className="text-[10px] font-semibold">다음 💎 평균 +{avgShare.toFixed(1)}씩</span>
         </button>
-        <button onClick={() => onChoose(false)} className="flex min-h-24 flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-emerald-300/60 bg-emerald-600/40 p-2 transition hover:bg-emerald-600/55 active:scale-[0.98]">
+        <button
+          onClick={() => onChoose(false)}
+          className={`flex min-h-24 flex-col items-center justify-center gap-0.5 rounded-2xl border-2 bg-emerald-600/40 p-2 transition hover:bg-emerald-600/55 active:scale-[0.98] ${bigPrize ? "animate-[dc-glow_1.6s_ease-in-out_infinite] border-emerald-200" : "border-emerald-300/60"}`}
+        >
           <span className="text-2xl">🏃</span>
           <span className="text-base font-black">돌아가기</span>
           <span className="text-[11px] font-black text-emerald-100">👝 {pouch} → 📦 안전</span>
-          <span className="text-center text-[10px] text-white/70">
-            + 길 💎{v.pathGems}을 같이 나간 사람끼리
-            {relicSum > 0 && ` · 혼자면 유물 +${relicSum}`}
-          </span>
+          {soloPrize > 0 ? (
+            <span className="text-center text-[10px] text-white/80">
+              <b className="text-emerald-100">🎁 혼자면 +{soloPrize} 전부</b>
+              <br />
+              여럿이면 길 💎{v.pathGems}을 나눠요
+            </span>
+          ) : (
+            <span className="text-center text-[10px] text-white/60">길에 떨어진 보석이 아직 없어요</span>
+          )}
         </button>
       </div>
     </div>

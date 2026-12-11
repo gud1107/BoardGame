@@ -10,6 +10,7 @@ import {
   pendingSeats,
   RELICS,
   scoreOf,
+  spotlightOf,
   startGame,
   TUNING,
   type Card,
@@ -19,6 +20,7 @@ import { chooseBotAction } from "./bot";
 import { caveSecure } from "./secure";
 import { dokkaebiCaveStats } from "./stats";
 import { playOut } from "./selfPlay";
+import { caveSoundCues } from "./dokkaebiCaveSound";
 
 /** Puts `cards` on top of the deck (test helper — the real deck order comes from the rng). */
 function stack(s: GameState, cards: Card[]): GameState {
@@ -145,6 +147,34 @@ describe("a step", () => {
     expect(applyAction(s, { type: "CHOOSE", seat: 0, stage, deeper: true })).toBe(s);
     expect(applyAction(s, { type: "READY", seat: 0, stage: s.stage })).toBe(s);
     expect(applyAction(s, { type: "CHOOSE", seat: 1, stage: s.stage, deeper: true })).toBe(s);
+  });
+});
+
+describe("pick-up spotlight (teaches who the path belongs to)", () => {
+  it("a lone leaver taking a relic is a solo jackpot with its own fanfare", () => {
+    let s = startGame(3, 21);
+    s = { ...s, path: [], pathGems: 4, pathRelics: [1] };
+    s = stack(s, [{ kind: "gem", v: 2 }]);
+    const next = everyone(s, (seat) => seat !== 0);
+    expect(spotlightOf(next.last)).toEqual({ seats: [0], share: 4, relics: [1], solo: true });
+    const cues = caveSoundCues(s, next);
+    expect(cues).toContain("jackpot");
+    expect(cues).not.toContain("leave");
+  });
+
+  it("several leavers splitting path gems get a shared pick-up; leaving an empty path is no spotlight", () => {
+    let s = startGame(3, 22);
+    s = { ...s, path: [], pathGems: 6, pathRelics: [0] };
+    s = stack(s, [{ kind: "gem", v: 3 }]);
+    const shared = everyone(s, (seat) => seat === 2);
+    expect(spotlightOf(shared.last)).toEqual({ seats: [0, 1], share: 3, relics: [], solo: false });
+    expect(caveSoundCues(s, shared)).toContain("pickup");
+    let e = startGame(3, 23);
+    e = { ...e, path: [], pathGems: 0, pathRelics: [] };
+    e = stack(e, [{ kind: "gem", v: 3 }]);
+    const empty = everyone(e, (seat) => seat === 2);
+    expect(spotlightOf(empty.last)).toBeNull();
+    expect(caveSoundCues(e, empty)).toContain("leave");
   });
 });
 

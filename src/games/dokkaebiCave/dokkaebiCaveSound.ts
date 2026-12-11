@@ -8,7 +8,7 @@ import { collapseChance, type GameState } from "./engine";
  * at ≥20%) adds low strings and a heartbeat timpani.
  *
  * SFX: 💎 gems (brighter for big cards), 🔨 뚝딱, relic shimmer, first-seen
- * hazard warning, 💥 collapse, 🧧 talisman, 🏃 walking back, decide chime,
+ * hazard warning, path pick-up coins, solo relic jackpot fanfare, 💥 collapse, 🧧 talisman, 🏃 walking back, decide chime,
  * last-5-s tick, night result, final fanfare.
  */
 
@@ -20,6 +20,8 @@ const SFX = {
   relic: [...fx.arp("bell", ["A5", "D6", "F6", "A6"], 0.08, 0.8, 0.5), fx.whoosh(2000, 5000, 0.4, 0.05)],
   warn: [fx.thud(90, 0.3, 0.35), ...fx.chord("strings", ["D3", "G#3"], 0.6, 0.35, 0.05)],
   collapse: [fx.crack(0, 0.5)[0], fx.thud(60, 0.7, 0.6, 0.05), fx.buzz(220, 60, 0.8, 0.12, 0.08), ...fx.chord("strings", ["D2", "G#2", "D3"], 1.2, 0.45, 0.1), { inst: "taiko", note: "A1", at: 0.15, dur: 0.6, gain: 0.9 }],
+  pickup: [...fx.coin(0, 2000, 0.12), ...fx.coin(0.06, 2400, 0.12), ...fx.coin(0.12, 2800, 0.1), ...fx.arp("koto", ["D5", "A5"], 0.08, 0.35, 0.5)],
+  jackpot: [...fx.arp("kalimba", ["D5", "F5", "A5", "D6", "F6"], 0.06, 0.5, 0.8), ...fx.chord("bell", ["D5", "A5", "D6"], 1.4, 0.5, 0.25), ...fx.coin(0.1, 2600, 0.12), ...fx.coin(0.2, 3000, 0.12), fx.whoosh(1500, 5000, 0.45, 0.06)],
   talisman: [...fx.arp("vibes", ["D5", "F5", "A5", "D6"], 0.06, 0.4, 0.6), fx.whoosh(600, 3000, 0.35, 0.08)],
   leave: [fx.whoosh(1600, 500, 0.3, 0.08), ...fx.arp("koto", ["A4", "D5"], 0.08, 0.35, 0.6)],
   decide: fx.arp("koto", ["D5", "F5", "A5"], 0.07, 0.4, 0.6),
@@ -60,8 +62,9 @@ export function caveSoundCues(prev: GameState, next: GameState): CaveCue[] {
   const cues: CaveCue[] = [];
   const rec = next.last;
   if (rec && prev.last !== rec) {
-    if (rec.leavers.length > 0) cues.push("leave");
-    if (rec.relicsTaken.length > 0) cues.push("relic");
+    if (rec.relicsTaken.length > 0) cues.push("jackpot");
+    else if (rec.leaveShare > 0) cues.push("pickup");
+    else if (rec.leavers.length > 0) cues.push("leave");
     const c = rec.card;
     if (rec.bust) {
       cues.push("collapse");

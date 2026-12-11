@@ -519,6 +519,19 @@ export function winnerSeats(s: GameState): Seat[] {
   return s.outcome?.winners ?? computeRankings(s).filter((r) => r.rank === 1).map((r) => r.seat);
 }
 
+/** A pick-up worth celebrating: someone walked back with path gems and/or relics. */
+export interface Spotlight {
+  seats: Seat[];
+  share: number;
+  relics: number[];
+  solo: boolean;
+}
+
+export function spotlightOf(rec: StepRecord | null): Spotlight | null {
+  if (!rec || rec.leavers.length === 0 || (rec.leaveShare <= 0 && rec.relicsTaken.length === 0)) return null;
+  return { seats: rec.leavers, share: rec.leaveShare, relics: rec.relicsTaken, solo: rec.leavers.length === 1 };
+}
+
 // ───────────────────────── views ─────────────────────────
 
 /**

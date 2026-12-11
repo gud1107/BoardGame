@@ -71,6 +71,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { game: "dokkaebi-cave", type: "FEAT", desc: "👹 새 게임 — 카드마다 모두 몰래 ⛏️ 더 들어가기/🏃 돌아가기를 고르는 2~8인 동굴 탐험 눈치 게임" },
       { game: "dokkaebi-cave", type: "FEAT", desc: "💎 보석은 남은 사람끼리 나누고 길에 떨어진 건 돌아가는 사람 몫 · 혼자 돌아가면 유물 독차지 · 같은 위험 두 번이면 붕괴" },
       { game: "dokkaebi-cave", type: "FEAT", desc: "🔨 뚝딱 · 🧧 부적 · 무너질 확률 표시 · 🔒 서버 판정 · 🤖 봇 Lv.1~10 · 🎵 BGM “Goblin Lantern” · 업적 6종" },
+      { game: "dokkaebi-cave", type: "IMPROVE", desc: "🏃 혼자 돌아가 유물을 챙기면 큰 배너와 팡파르 · 첫 밤엔 '길 보석은 돌아가는 사람 몫' 안내 · 몫이 크면 돌아가기 버튼이 빛나요" },
     ],
   },
   {
