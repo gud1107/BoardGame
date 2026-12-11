@@ -134,6 +134,9 @@ function BeatLane({ localPullAt, active, onBeat }: { localPullAt: number; active
   );
 }
 
+/** 운동장 이름표용: 봇 배지·[Lv.N] 떼고 앞 5글자 ("🤖 [Lv.6] AI 봇 1" → "봇 1"). */
+const shortName = (name: string): string => name.replace(/^\S*\s*\[Lv\.?\d+\]\s*(AI\s*)?/, "").replace(/^🤖\s*(AI\s*)?/, "").slice(0, 5);
+
 /* ── 운동장 ──────────────────────────────────────────────────────── */
 
 function Field({ state, mySeat, names, flashes }: { state: TugState; mySeat: number; names: string[]; flashes: Record<number, { grade: Grade; key: number }> }) {
@@ -169,7 +172,7 @@ function Field({ state, mySeat, names, flashes }: { state: TugState; mySeat: num
         <line x1={-5} y1={0} x2={-8 + dir * 4} y2={14} stroke={color} strokeWidth={5} strokeLinecap="round" />
         <line x1={5} y1={0} x2={2 + dir * 4} y2={14} stroke={color} strokeWidth={5} strokeLinecap="round" />
         <text x={0} y={30} textAnchor="middle" fontSize={9} fill="#fff" stroke="#0f172a" strokeWidth={2.5} paintOrder="stroke" fontWeight={700}>
-          {(seat === mySeat ? "나" : names[seat] ?? "").slice(0, 6)}
+          {seat === mySeat ? "나" : shortName(names[seat] ?? "")}
         </text>
         {f && (
           <text key={f.key} x={0} y={-62} textAnchor="middle" fontSize={11} fontWeight={900} fill={GRADE_INFO[f.grade].color} stroke="#0f172a" strokeWidth={3} paintOrder="stroke" className="tug-pop">
