@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 114종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 265개 |
-| 최신 패치노트 | v1.272.0 |
-| 세션 기록 (`docs/sessions/`) | 103개 |
+| `GAME_REGISTRY` 게임 | 115종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 267개 |
+| 최신 패치노트 | v1.273.0 |
+| 세션 기록 (`docs/sessions/`) | 104개 |
 | 주요 버전 | Next.js 16.2.12 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-12 [🫖 탕약 달이기 (새 게임)](./docs/sessions/2026-12/2026-12-12-herbal-brew.md)
 - 2026-12-12 [🎼 눈 가린 악단 (새 게임)](./docs/sessions/2026-12/2026-12-12-blindfold-band.md)
 - 2026-12-12 [👹 도깨비 동굴 (새 게임)](./docs/sessions/2026-12/2026-12-12-dokkaebi-cave.md)
 - 2026-12-12 [🧵 조각보 공방 (새 게임)](./docs/sessions/2026-12/2026-12-12-jogakbo-workshop.md)

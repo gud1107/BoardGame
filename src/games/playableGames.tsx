@@ -68,6 +68,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "tug-race": dynamic(() => import("./tugRace/TugRaceGame"), { ssr: false }),
   "lunchbox-shop": dynamic(() => import("./lunchboxShop/LunchboxShopGame"), { ssr: false }),
   "dokkaebi-cave": dynamic(() => import("./dokkaebiCave/DokkaebiCaveGame"), { ssr: false }),
+  "herbal-brew": dynamic(() => import("./herbalBrew/HerbalBrewGame"), { ssr: false }),
   "blindfold-band": dynamic(() => import("./blindfoldBand/BlindfoldBandGame"), { ssr: false }),
   "jogakbo-workshop": dynamic(() => import("./jogakboWorkshop/JogakboWorkshopGame"), { ssr: false }),
   "alchemy-workshop": dynamic(() => import("./alchemyWorkshop/AlchemyWorkshopGame"), { ssr: false }),

@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.273.0",
+    releaseDate: "2026-12-12",
+    title: "🫖 새 게임 탕약 달이기",
+    changes: [
+      { game: "herbal-brew", type: "FEAT", desc: "🫖 새 게임 — 내 약재 주머니에서 하나씩 꺼내 약탕기에 넣는 2~8인 동시 진행 눈치 게임" },
+      { game: "herbal-brew", type: "FEAT", desc: "☠️ 독기가 7을 넘으면 넘쳐서 그날 ⭐ 반토막 · 안전할 땐 자동, 위험해지면 모두 몰래 🥄 한 줌 더/🔥 불 끄기" },
+      { game: "herbal-brew", type: "FEAT", desc: "🛒 장터에서 인삼·영지·부자로 주머니 키우기 · 📜 처방전 · 🍵 밑국물 · 🔒 서버 판정 · 🤖 봇 Lv.1~10 · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.272.0",
     releaseDate: "2026-12-12",
     title: "🎼 새 게임 눈 가린 악단",

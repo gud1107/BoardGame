@@ -32,6 +32,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "tug-race": "빨리 누르지 마라, 박자에 맞춰라 — 영차!",
   "lunchbox-shop": "한 장 담고, 나머지는 옆 가게로 — 뭘 넘길지가 승부",
   "dokkaebi-cave": "한 장만 더… 그 한 장이 두 번째 이무기일지도",
+  "herbal-brew": "한 줌만 더… 그 한 줌이 마지막 독초일지도",
   "blindfold-band": "모두의 악보가 보인다 — 내 것만 빼고",
   "jogakbo-workshop": "한 색을 가져가면, 남은 천은 누군가의 바닥이 된다",
   "alchemy-workshop": "동전 한 닢에서 현자의 돌까지 — 덱이 자라는 소리가 들린다",

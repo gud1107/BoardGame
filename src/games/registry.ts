@@ -608,6 +608,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "herbal-brew",
+    name: "탕약 달이기",
+    nameEn: "Herbal Brew",
+    description:
+      "한의원 견습생이 되어 매일 내 약재 주머니에서 하나씩 꺼내 약탕기에 넣는 눈치 게임! 넣을수록 💪 약효가 쌓이지만 ☠️ 독초·🌶️ 부자의 독기가 7을 넘으면 넘쳐서 그날 ⭐ 명성이 반토막. 넘칠 일이 없는 동안은 자동으로 넣고, 그다음부터는 모두 몰래 동시에 🥄 한 줌 더 / 🔥 불 끄기! 번 🪙 엽전으로 장터에서 🥕 인삼 · 🍄 영지 · 🌸 당귀 · 🍯 꿀 · 🌶️ 부자를 사서 주머니를 키워요. 📜 매일 바뀌는 처방전, 🏅 최고 탕약 보너스, 뒤처지면 🍵 밑국물. 6일(짧게 4일) · 2~8인 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 8 },
+    playTime: { minMinutes: 10, maxMinutes: 18 },
+    category: "party",
+    thumbnail: { emoji: "🫖", gradient: ["#b45309", "#1c1917"] },
+    tags: ["푸시유어럭", "백빌딩", "동시진행", "눈치싸움", "초보환영", "대인원", "AI봇", "색각배려"],
+    genres: ["mind", "brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "blindfold-band",
     name: "눈 가린 악단",
     nameEn: "Blindfold Band",
