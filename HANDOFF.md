@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 106종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 254개 |
-| 최신 패치노트 | v1.264.0 |
-| 세션 기록 (`docs/sessions/`) | 95개 |
+| `GAME_REGISTRY` 게임 | 107종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 255개 |
+| 최신 패치노트 | v1.265.0 |
+| 세션 기록 (`docs/sessions/`) | 96개 |
 | 주요 버전 | Next.js 16.2.12 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-11 [🗝️ 방탈출: 나눠진 단서 (새 게임)](./docs/sessions/2026-12/2026-12-11-split-clue-escape.md)
 - 2026-12-08 [🔔 과일 종 땡! (새 게임)](./docs/sessions/2026-12/2026-12-08-fruit-bell.md)
 - 2026-12-08 [⚫ 오목 (새 게임)](./docs/sessions/2026-12/2026-12-08-omok.md)
 - 2026-12-08 [🏛️ 산토리니 (새 게임)](./docs/sessions/2026-12/2026-12-08-santorini.md)
@@ -68,17 +69,6 @@
 - 2026-12-05 [🎭 인생 상황극 앞뒤가 이어지는 대본 + 몸에 맞는 한복](./docs/sessions/2026-12/2026-12-05-life-skit-2.md)
 - 2026-12-05 [🎭 인생 상황극 배역 캐릭터 + 또렷한 목소리](./docs/sessions/2026-12/2026-12-05-life-skit.md)
 - 2026-12-04 [🗂️ HANDOFF 세션 파일 분리 + 루트 문서 정리 + 룰북 폴더 이름 바로잡기](./docs/sessions/2026-12/2026-12-04-handoff-restructure.md)
-- 2026-12-03 [📶 잠깐 끊김 → AI 대체 투표 8초 유예 + 부정행위 좌석 겹침](./docs/sessions/2026-12/2026-12-03-disconnect-grace.md)
-- 2026-12-03 [🎭 인생 상황극 신분 옷차림·화장 + 선택지 연기 + 목소리 + 실사 배경](./docs/sessions/2026-12/2026-12-03-life-skit.md)
-- 2026-12-03 [🧊 제1교시 부정행위 3D 교실 + 교복 VRM + 행동 연출](./docs/sessions/2026-12/2026-12-03-cheat-exam.md)
-- 2026-12-03 [🔤 한끗 차이 무대 배치 + 귓속말·넘기기 삭제](./docs/sessions/2026-12/2026-12-03-one-letter-off.md)
-- 2026-12-03 [🧊 한끗 차이 3D 퀴즈쇼 무대](./docs/sessions/2026-12/2026-12-03-one-letter-off-2.md)
-- 2026-12-03 [✌️ 한끗 차이 두 글자 모드 + 3D 무대 프리뷰](./docs/sessions/2026-12/2026-12-03-one-letter-off-3.md)
-- 2026-12-03 [🎨 그 색 그대로 손으로 섞는 팔레트 + 되돌리기/삭제 + 큰 타이머](./docs/sessions/2026-12/2026-12-03-color-recall.md)
-- 2026-12-03 [🎙️ 큐플레이 "문제 푸는 중" · "선택!" 연출](./docs/sessions/2026-12/2026-12-03-qplay.md)
-- 2026-12-03 [🚪 이상한 복도 손가락 체크 연출 + 전 동작 효과음](./docs/sessions/2026-12/2026-12-03-strange-corridor.md)
-- 2026-12-03 [🚪 이상한 복도 실제 건물 맵 4종 + 변신 숨바꼭질식 움직임](./docs/sessions/2026-12/2026-12-03-morph-hide_strange-corridor.md)
-- 2026-12-01 [🔤 한끗 차이 (새 게임)](./docs/sessions/2026-12/2026-12-01-one-letter-off.md)
 <!-- /handoff:recent -->
 
 ## 4. Next Action Items (우선순위 순)

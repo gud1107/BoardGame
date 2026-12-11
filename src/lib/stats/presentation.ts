@@ -239,6 +239,11 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최종 베팅 적중", key: "finalHits", unit: "장" },
     { label: "타일 수입", key: "tileCoins", unit: "코인" },
   ],
+  "split-clue-escape": [
+    { label: "연 장치", key: "devices", unit: "개" },
+    { label: "내가 연 장치", key: "solves", unit: "개" },
+    { label: "별", key: "maxStars", unit: "개" },
+  ],
   "fruit-bell": [
     { label: "맞은 종", key: "rings", unit: "번" },
     { label: "쓸어 온 카드", key: "cardsWon", unit: "장" },
@@ -638,6 +643,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "pet-guard": [
     { id: "pg-safe", label: "🛡️ 버틴 라운드", num: "survived", format: "count", unit: "번" },
     { id: "pg-best", label: "🐶 최고 점수", num: "maxScore", format: "count", unit: "점" },
+  ],
+  "split-clue-escape": [
+    { id: "sce-escapes", label: "🗝️ 탈출", num: "escapes", format: "count", unit: "번" },
+    { id: "sce-solves", label: "🔧 연 장치", num: "solves", format: "count", unit: "개" },
   ],
   "fruit-bell": [
     { id: "fb-min", label: "⚡ 가장 빠른 종", num: "minRt", asc: true, format: "count", unit: "ms" },

@@ -246,6 +246,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🌴 타일 · 타일 수입", value: (d) => `${n(d.tiles)} · ${n(d.tileCoins)}코인` },
     { label: "🏁 최종 베팅 (적중 · 첫 정답)", value: (d) => `${n(d.finalBets)} (${n(d.finalHits)} · ${n(d.finalFirst)})` },
   ],
+  "split-clue-escape": [
+    { label: "🗝️ 탈출 (💀 어려움) · ⭐ 최고 별", value: (d) => `${n(d.escapes)} (${n(d.hardEscapes)}) · ${"★".repeat(d.maxStars ?? 0) || "-"}` },
+    { label: "🔧 내가 연 장치 (한 번에) · 함께 연 장치", value: (d) => `${n(d.solves)} (${n(d.cleanSolves)}) · ${n(d.devices)}` },
+    { label: "❌ 내 오답 · 💡 내가 쓴 힌트", value: (d) => `${n(d.wrongs)} · ${n(d.hints)}` },
+    { label: "🧠 힌트 없이 · 🎯 오답 없이 탈출 · ⏳ 최고 남은 시간", value: (d) => `${n(d.noHintEscapes)} · ${n(d.perfectEscapes)} · ${d.maxTimeLeftSec ? `${Math.floor(d.maxTimeLeftSec / 60)}분 ${d.maxTimeLeftSec % 60}초` : "-"}` },
+  ],
   "fruit-bell": [
     { label: "🏆 우승 (🔔 정석 · 🐒 원숭이) · 🛟 끝까지 살아남음", value: (d) => `${n(d.wins)} (${n(d.classicWins)} · ${n(d.monkeyModeWins)}) · ${n(d.survived)}` },
     { label: "🔔 맞은 종 · 🙅 헛종 · 😣 아깝게 늦음", value: (d) => `${n(d.rings)} · ${n(d.wrongs)} · ${n(d.close)}` },

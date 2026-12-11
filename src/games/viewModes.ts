@@ -124,6 +124,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "dice-city": "2d",
   "yut-party": "2d",
   "fruit-bell": "both",
+  "split-clue-escape": "2d",
   omok: "both",
   santorini: "both",
   "magic-shop": "2d",

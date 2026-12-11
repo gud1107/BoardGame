@@ -96,7 +96,8 @@ describe("game sound suites", () => {
     // + santorini (산토리니).
     // + omok (오목).
     // + fruit bell (과일 종 땡!).
-    expect(suites.length).toBe(87);
+    // + split clue escape (방탈출: 나눠진 단서).
+    expect(suites.length).toBe(88);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

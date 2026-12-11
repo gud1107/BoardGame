@@ -379,6 +379,14 @@ const GAME_SPECS: Record<string, Spec[]> = {
     ["tile-30", "🌴", "오아시스 지주", "사막 타일로 누적 30코인", 30, k("tileCoins")],
     ["roll-100", "🎲", "항아리 단골", "주사위 누적 100번 뽑기", 100, k("rolls")],
   ],
+  "split-clue-escape": [
+    ["escape-1", "🗝️", "첫 탈출", "한 번 탈출하기", 1, k("escapes")],
+    ["escape-10", "🚪", "탈출 전문가", "누적 10번 탈출", 10, k("escapes")],
+    ["stars-3", "⭐", "여유로운 탈출", "★★★로 탈출하기", 3, k("maxStars")],
+    ["no-hint-1", "🧠", "힌트는 사치", "힌트 없이 탈출하기", 1, k("noHintEscapes")],
+    ["perfect-1", "🎯", "한 번에 척척", "오답 없이 탈출하기", 1, k("perfectEscapes")],
+    ["hard-1", "💀", "지옥의 방", "어려움 난이도로 탈출하기", 1, k("hardEscapes")],
+  ],
   "fruit-bell": [
     ["win-1", "🔔", "과수원의 왕", "한 판 이기기", 1, k("wins")],
     ["swift-1", "⚡", "번개 손", "0.6초 안에 맞게 종 치기", 1, k("swift")],

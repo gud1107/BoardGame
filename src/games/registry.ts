@@ -494,6 +494,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "split-clue-escape",
+    name: "방탈출: 나눠진 단서",
+    nameEn: "Split Clue Escape",
+    description:
+      "갇힌 방의 장치 6개를 제한 시간 안에 열고 탈출하는 2~4인 협동 방탈출! 장치마다 🔧 조작 담당 한 명만 답을 넣을 수 있고, 단서는 다른 사람들 화면에 나뉘어 있어요 — 그림 순서·전선 설명서·보물 지도·숫자 단서·시계를 채팅으로 설명하며 함께 풀어요. 3인 이상이면 '이 시계는 20분 빨라요' 같은 쪽지 반전까지. 장치를 열 때마다 모으는 🗝️ 열쇠 조각으로 마지막 문을 열면 탈출! 매 판 새로 만들어지는 퍼즐 · 유령 저택/연구소/야간열차 테마 · 쉬움/보통/어려움 · AI 봇이 채팅으로 단서를 알려줘요.",
+    players: { min: 2, max: 4 },
+    playTime: { minMinutes: 10, maxMinutes: 20 },
+    category: "party",
+    thumbnail: { emoji: "🗝️", gradient: ["#7c3aed", "#1e1530"] },
+    tags: ["방탈출", "협력", "퍼즐", "대화", "정보 비대칭", "제한시간", "채팅", "AI봇"],
+    genres: ["coop", "mystery"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "fruit-bell",
     name: "과일 종 땡!",
     nameEn: "Fruit Bell",

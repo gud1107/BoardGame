@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.265.0",
+    releaseDate: "2026-12-11",
+    title: "🗝️ 새 게임 방탈출: 나눠진 단서",
+    changes: [
+      { game: "split-clue-escape", type: "FEAT", desc: "🗝️ 새 게임 — 장치 6개를 제한 시간 안에 여는 2~4인 협동 방탈출 · 단서는 서로의 화면에, 조작은 한 사람만 · 채팅으로 설명하며 풀기" },
+      { game: "split-clue-escape", type: "FEAT", desc: "🖼️ 상징 액자 · 💡 전선 설명서 · 🗄️ 보물 지도 · 🧰 숫자 단서 · 🕰️ 시계 쪽지 · 🚪 열쇠 조각 문 — 매 판 새로 생성 · 테마 3종 · 난이도 3단계" },
+      { game: "split-clue-escape", type: "FEAT", desc: "🤖 봇이 채팅으로 자기 단서를 알려줘요 · 💡 힌트(시간 벌점) · ★ 남은 시간 별점 · 🎵 BGM “째깍째깍” · 기록·업적 6종" },
+    ],
+  },
+  {
     version: "v1.264.0",
     releaseDate: "2026-12-08",
     title: "🔔 새 게임 과일 종 땡!",
