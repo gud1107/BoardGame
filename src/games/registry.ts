@@ -592,6 +592,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "jogakbo-workshop",
+    name: "조각보 공방",
+    nameEn: "Jogakbo Workshop",
+    description:
+      "오방색 천 조각으로 나만의 조각보를 꿰매는 퍼즐 드래프트! 내 차례엔 바구니 하나에서 🟦청·🟥적·🟨황·⬜백·⬛흑 중 한 색을 전부 가져오고(남은 천은 가운데 자투리 상자로), 1~5칸 바느질 줄에 올려요. 줄이 꽉 차면 그 줄의 5×5 조각보 가로줄에 한 칸을 바로 꿰매고, 위아래양옆 이웃 칸이 많을수록 점수가 커져요. 가로·세로줄마다 같은 색은 한 번만, 넘친 천은 🍂 바닥으로 떨어져 감점! 줄마다 라운드당 한 번만 꿰맬 수 있고, 누군가 가로줄 하나를 완성하면 그 라운드 끝에 의뢰서 보너스와 함께 종료 · 2~4인 · 💡 추천 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 4 },
+    playTime: { minMinutes: 10, maxMinutes: 15 },
+    category: "family",
+    thumbnail: { emoji: "🧵", gradient: ["#f43f5e", "#4c0519"] },
+    tags: ["타일드래프트", "패턴만들기", "퍼즐", "견제", "전략", "초보환영", "AI봇", "색각배려"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "alchemy-workshop",
     name: "연금술 공방",
     nameEn: "Alchemy Workshop",

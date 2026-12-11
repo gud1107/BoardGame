@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.270.0",
+    releaseDate: "2026-12-12",
+    title: "🧵 새 게임 조각보 공방",
+    changes: [
+      { game: "jogakbo-workshop", type: "FEAT", desc: "🧵 새 게임 — 바구니에서 오방색 천을 한 색씩 가져와 5×5 조각보를 꿰매는 2~4인 퍼즐 드래프트" },
+      { game: "jogakbo-workshop", type: "FEAT", desc: "✂️ 바느질 줄이 차면 바로 꿰매기 · 이웃 칸이 많을수록 점수 · 넘친 천은 🍂 바닥 감점 · 줄마다 라운드당 한 번" },
+      { game: "jogakbo-workshop", type: "FEAT", desc: "📜 의뢰서 6종 중 2장 · 🧵 실타래 · 색+모양 구분 · 💡 추천 · 🤖 봇 Lv.1~10 · 🎵 BGM “Silk & Needle” · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.269.0",
     releaseDate: "2026-12-12",
     title: "⚗️ 새 게임 연금술 공방",

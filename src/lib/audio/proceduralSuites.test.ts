@@ -101,7 +101,8 @@ describe("game sound suites", () => {
     // + lunchbox shop (도시락 가게).
     // + midnight trick (야식 트릭).
     // + alchemy workshop (연금술 공방).
-    expect(suites.length).toBe(92);
+    // + jogakbo workshop (조각보 공방).
+    expect(suites.length).toBe(93);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

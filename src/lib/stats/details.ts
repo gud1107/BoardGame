@@ -283,6 +283,11 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "💥 잡기 (빽도로) · 😵 잡힘", value: (d) => `${n(d.captures)} (${n(d.backdoCaptures)}) · ${n(d.caught)}` },
     { label: "🤝 업기 · 최대 덩어리 · ↗️ 지름길 · 🎪 이벤트 칸", value: (d) => `${n(d.stacks)} · ${n(d.maxStack)}동 · ${n(d.shortcuts)} · ${n(d.tiles)}` },
   ],
+  "jogakbo-workshop": [
+    { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
+    { label: "✂️ 꿰맨 칸 · 가로 · 세로 · 한 색 다섯", value: (d) => `${n(d.sews)} · ${n(d.rowsDone)} · ${n(d.colsDone)} · ${n(d.colorsDone)}` },
+    { label: "📜 의뢰 · 🧵 실타래 · 🍂 바닥 감점 · 💥 최고 한 땀", value: (d) => `${n(d.commissions)} · ${n(d.threads)} · −${n(d.floorPenalty)} · ${n(d.maxSew)}점` },
+  ],
   "alchemy-workshop": [
     { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
     { label: "🧪 완성한 주문 (⭐) · ✨ 엘릭서 · 최대 주문", value: (d) => `${n(d.brews)} (${n(d.brewStars)}) · ${n(d.elixirs)} · ⭐${n(d.maxBrew)}` },

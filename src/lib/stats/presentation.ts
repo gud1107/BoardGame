@@ -272,6 +272,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "지름길", key: "shortcuts", unit: "번" },
     { label: "모", key: "mo", unit: "번" },
   ],
+  "jogakbo-workshop": [
+    { label: "최종 점수", key: "maxScore", unit: "점" },
+    { label: "꿰맨 칸", key: "sews", unit: "칸" },
+    { label: "세로줄 완성", key: "colsDone", unit: "줄" },
+    { label: "바닥 감점", key: "floorPenalty", unit: "점" },
+  ],
   "alchemy-workshop": [
     { label: "최종 별", key: "maxScore", unit: "개" },
     { label: "완성한 주문", key: "brews", unit: "개" },
@@ -690,6 +696,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "yut-party": [
     { id: "yp-wins", label: "🥢 우승", num: "gamesWon", format: "count", unit: "번" },
     { id: "yp-captures", label: "💥 잡기", num: "captures", format: "count", unit: "개" },
+  ],
+  "jogakbo-workshop": [
+    { id: "jgb-best", label: "🧵 최고 점수", num: "maxScore", format: "count", unit: "점" },
+    { id: "jgb-sews", label: "✂️ 꿰맨 칸", num: "sews", format: "count", unit: "칸" },
   ],
   "alchemy-workshop": [
     { id: "alw-best", label: "⚗️ 최고 별", num: "maxScore", format: "count", unit: "개" },

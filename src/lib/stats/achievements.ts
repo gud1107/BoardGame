@@ -427,6 +427,14 @@ const GAME_SPECS: Record<string, Spec[]> = {
     ["stack-4", "🤝", "넉 동 업기", "말 4개를 한 덩어리로 업기", 4, k("maxStack")],
     ["shortcut-50", "↗️", "지름길 박사", "지름길 누적 50번 타기", 50, k("shortcuts")],
   ],
+  "jogakbo-workshop": [
+    ["win-1", "🧵", "공방 명인", "1등 하기", 1, k("gamesWon")],
+    ["sew-100", "✂️", "부지런한 바늘", "조각보 칸 누적 100칸 꿰매기", 100, k("sews")],
+    ["col-10", "🎋", "세로 솜씨", "세로줄 누적 10줄 완성", 10, k("colsDone")],
+    ["color-5", "🎨", "오방색 장인", "한 색 다섯 장 누적 5번 완성", 5, k("colorsDone")],
+    ["commission-10", "📜", "단골 의뢰인", "의뢰서 보너스 누적 10번", 10, k("commissions")],
+    ["sew-8", "💥", "한 땀에 대박", "한 번 꿰매서 8점 이상 받기", 8, k("maxSew")],
+  ],
   "alchemy-workshop": [
     ["win-1", "⚗️", "공방 주인", "1등 하기", 1, k("gamesWon")],
     ["brew-30", "🧪", "단골 많은 공방", "물약 주문 누적 30개 완성", 30, k("brews")],
