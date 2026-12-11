@@ -57,6 +57,7 @@ const POSTER_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "hushed-ward",
   "ink-duel",
   "island-pioneers",
+  "jogakbo-workshop",
   "lantern-keepers",
   "las-vegas",
   "liar-game",

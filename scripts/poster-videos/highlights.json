@@ -411,5 +411,12 @@
     "stillAt": 457,
     "auto": true,
     "moment": "별자리 타일 내려놓기"
+  },
+  "jogakbo-workshop": {
+    "from": 99,
+    "to": 106.5,
+    "crop": [240, 300, 480, 600],
+    "stillAt": 104.8,
+    "moment": "바느질 줄이 차서 꿰맬 칸(+점수) 고르기"
   }
 }

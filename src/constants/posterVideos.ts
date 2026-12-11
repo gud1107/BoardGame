@@ -42,6 +42,7 @@ const POSTER_VIDEO_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "hill-of-truth",
   "hungry-shark",
   "ink-duel",
+  "jogakbo-workshop",
   "las-vegas",
   "liar-game",
   "lost-cities",
