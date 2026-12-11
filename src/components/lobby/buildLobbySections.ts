@@ -18,6 +18,20 @@ export interface LobbySection {
   games: GameMeta[];
   /** Highlight strip (🔥 인기 / 🆕 신작): bigger cards in a swipeable rail. */
   featured?: boolean;
+  /**
+   * Its games aren't known yet (play stats still loading, or the badge
+   * clock not hydrated): `LobbySections` draws a same-size skeleton rail so
+   * the sections below don't jump down when the real one arrives.
+   */
+  placeholder?: boolean;
+}
+
+/** What `buildLobbySections` should hold room for while the data loads. */
+export interface LobbySectionsPending {
+  /** Play counts haven't arrived yet: 🔥 인기 is unknown. */
+  popular: boolean;
+  /** `now` is still the prerender's 0: 🆕 신작 is unknown. */
+  fresh: boolean;
 }
 
 /** How many games the 🔥 popular strip lists (it's a highlight, not a partition). */
@@ -36,6 +50,7 @@ export function buildLobbySections(
   games: GameMeta[],
   playCounts: ReadonlyMap<string, number>,
   now: number,
+  pending: LobbySectionsPending = { popular: false, fresh: false },
 ): LobbySection[] {
   const sections: LobbySection[] = [];
   const playable = games.filter((g) => g.playable);
@@ -44,20 +59,21 @@ export function buildLobbySections(
     .filter((g) => (playCounts.get(g.id) ?? 0) > 0)
     .sort((a, b) => (playCounts.get(b.id) ?? 0) - (playCounts.get(a.id) ?? 0))
     .slice(0, POPULAR_LIMIT);
-  if (popular.length > 0) {
+  if (pending.popular || popular.length > 0) {
     sections.push({
       id: "popular",
       emoji: "🔥",
       title: "지금 인기 있는 게임",
       description: "다른 플레이어들이 가장 많이 시작한 게임",
       accent: "#fb923c",
-      games: popular,
+      games: pending.popular ? [] : popular,
       featured: true,
+      placeholder: pending.popular,
     });
   }
 
-  const fresh = playable.filter((g) => isNewGame(g.id, now));
-  if (fresh.length > 0) {
+  const fresh = pending.fresh ? [] : playable.filter((g) => isNewGame(g.id, now));
+  if (pending.fresh || fresh.length > 0) {
     sections.push({
       id: "new",
       emoji: "🆕",
@@ -66,6 +82,7 @@ export function buildLobbySections(
       accent: "#34d399",
       games: fresh,
       featured: true,
+      placeholder: pending.fresh,
     });
   }
 

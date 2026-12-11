@@ -37,6 +37,14 @@ const BGM_SRC: Record<BgmTrackId, string> = {
   dalmuti: "/assets/sounds/bgm/dalmuti.mp3",
 };
 
+/**
+ * Tracks whose mp3 is actually in `public/assets/sounds/bgm/`. None are yet
+ * (see the folder's README), and requesting a missing file cost every lobby
+ * visit a 404 on `lobby.mp3`. Add an id here in the same commit that adds
+ * its file.
+ */
+const BGM_AVAILABLE: ReadonlySet<BgmTrackId> = new Set<BgmTrackId>([]);
+
 const CROSSFADE_MS = 900;
 const FADE_STEP_MS = 40;
 
@@ -84,7 +92,7 @@ class BgmManager {
     const outgoingStartVolume = outgoing?.volume ?? 0;
 
     let incoming: HTMLAudioElement | null = null;
-    if (id && !this.failedIds.has(id)) {
+    if (id && BGM_AVAILABLE.has(id) && !this.failedIds.has(id)) {
       incoming = new Audio(BGM_SRC[id]);
       incoming.loop = true;
       incoming.volume = 0;

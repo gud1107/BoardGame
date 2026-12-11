@@ -97,7 +97,7 @@ function Section({
             >
               {section.title}
               <span
-                className="rounded-full px-2 py-0.5 font-sans text-xs font-bold tabular-nums"
+                className={`rounded-full px-2 py-0.5 font-sans text-xs font-bold tabular-nums ${section.placeholder ? "invisible" : ""}`}
                 style={{ color: section.accent, backgroundColor: `${section.accent}1f` }}
               >
                 {count}
@@ -116,7 +116,9 @@ function Section({
         </div>
       </header>
 
-      {section.featured && !expanded ? (
+      {section.placeholder ? (
+        <SkeletonRail layout={layout} />
+      ) : section.featured && !expanded ? (
         <FeaturedRail section={section} layout={layout} renderCard={renderCard} />
       ) : (
         <div className={`${spec.grid} ${expanded ? "" : spec.collapsed}`}>
@@ -132,8 +134,17 @@ function Section({
         type="button"
         onClick={toggle}
         aria-expanded={expanded}
+        disabled={section.placeholder}
         className={`mx-auto mt-4 flex w-full items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-6 py-2.5 text-sm font-semibold text-white/80 transition hover:border-white/25 hover:bg-white/[0.06] hover:text-white sm:w-fit light:border-slate-200 light:bg-white light:text-slate-700 light:hover:border-slate-300 ${
-          expanded ? "" : section.featured ? (count > 3 ? "" : "hidden") : spec.moreHidden(count)
+          section.placeholder
+            ? "invisible"
+            : expanded
+              ? ""
+              : section.featured
+                ? count > 3
+                  ? ""
+                  : "hidden"
+                : spec.moreHidden(count)
         }`}
       >
         {expanded ? "▴ 접기" : `▾ ${section.title} ${count}개 모두 보기`}
@@ -151,6 +162,24 @@ const RAIL_CARD = {
   hub: "w-[62%] sm:w-[44%] md:w-[38%] lg:w-[30%]",
   dashboard: "w-[26%] 2xl:w-[21.5%]",
 } as const;
+
+/**
+ * Stand-in for a featured rail whose games are still loading: same card
+ * width, 3:4 cards and bottom padding as `FeaturedRail`, so swapping in the
+ * real rail doesn't move anything below it (2026-12-11 lobby CLS fix).
+ */
+function SkeletonRail({ layout }: { layout: keyof typeof LAYOUTS }) {
+  return (
+    <div aria-hidden className="flex gap-3 overflow-hidden pb-1 sm:gap-4">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div
+          key={i}
+          className={`aspect-[3/4] shrink-0 animate-pulse rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.06] light:bg-slate-200/60 light:ring-slate-900/[0.06] ${RAIL_CARD[layout]}`}
+        />
+      ))}
+    </div>
+  );
+}
 
 /**
  * 2026-12-05: the 인기 / 신작 highlight sections render as one row of bigger

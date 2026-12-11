@@ -244,6 +244,17 @@ body {
   }
 }
 
+/* Swipe rails (lobby hero, 🔥/🆕 rails, sort chips) hide their scrollbar.
+   2026-12-11: the class was used in 4 files but never defined, so desktop
+   showed an 8px bar under each rail and the hero grew 8px past its skeleton
+   on load (a layout shift). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 ::-webkit-scrollbar {
   height: 8px;
   width: 8px;

@@ -254,8 +254,9 @@ export default function DashboardPage() {
   const browsing =
     !isSearching && filterIdx === 0 && genreFilter === "all" && !newOnly && viewFilter === "all" && !adminSort;
   const sections = useMemo(
-    () => (browsing ? buildLobbySections(filtered, playCounts, now) : []),
-    [browsing, filtered, playCounts, now],
+    () =>
+      browsing ? buildLobbySections(filtered, playCounts, now, { popular: !statsLoaded, fresh: now === 0 }) : [],
+    [browsing, filtered, playCounts, now, statsLoaded],
   );
   const heroPicks = useMemo(
     () => (statsLoaded && now > 0 ? pickHeroGames(catalog, playCounts, now) : []),

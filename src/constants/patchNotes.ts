@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.265.1",
+    releaseDate: "2026-12-11",
+    title: "🏠 로비 첫 화면이 덜컥 밀리지 않아요",
+    changes: [
+      { game: "common", type: "FIX", desc: "🏠 로비를 열 때 🔥 인기·🆕 신작 줄이 뒤늦게 끼어들며 아래 게임들이 밀리던 현상 수정 — 자리를 먼저 잡아 둬요" },
+      { game: "common", type: "FIX", desc: "🖱 PC에서 추천 배너와 🔥·🆕 줄 아래에 보이던 가로 스크롤바를 숨겼어요" },
+    ],
+  },
+  {
     version: "v1.265.0",
     releaseDate: "2026-12-11",
     title: "🗝️ 새 게임 방탈출: 나눠진 단서",
