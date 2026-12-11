@@ -5,6 +5,7 @@ import type { RealtimeChannel, RealtimePresenceState } from "@supabase/supabase-
 import { v4 as uuid } from "uuid";
 import { getSupabase } from "@/lib/supabase/client";
 import { getDeviceId } from "@/lib/identity/deviceId";
+import { actingHostOf } from "@/games/wordTower/actionOrder";
 import GameLeaveGuardModal from "@/components/GameLeaveGuardModal";
 import Avatar from "@/components/common/Avatar";
 import { useGameLeaveGuard } from "@/hooks/useGameLeaveGuard";
@@ -574,11 +575,15 @@ export default function SplitClueEscapeGame({ onComplete }: PlayableGameProps) {
   );
   const shareToChat = useCallback((text: string) => void sendChatMessage(text), [sendChatMessage]);
 
+  // ── bots run on one device: the room creator while present, else the lowest seated human ──
+  // (a creator-only driver froze every bot — and any taken-over seat — once the creator left)
+  const botDriver = phase === "playing" ? (actingHostOf(occupants) ?? (isHost ? deviceId : null)) === deviceId : isHost;
+
   // ── host-run bots: clue holders talk, operators enter answers ──
   const stageKey = gameState && gameState.phase === "playing" ? `${gameState.startedAt}:${gameState.stage}` : null;
   const spokenRef = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (!isHost || phase !== "playing" || !stageKey) return;
+    if (!botDriver || phase !== "playing" || !stageKey) return;
     const s = gameStateRef.current;
     if (!s) return;
     const bots = allBotKey ? allBotKey.split(",").map(Number) : [];
@@ -634,7 +639,7 @@ export default function SplitClueEscapeGame({ onComplete }: PlayableGameProps) {
       for (const t of timers) window.clearTimeout(t);
     };
     // levelOf reads refs only
-  }, [isHost, phase, stageKey, allBotKey, handleAction, roomCode]);
+  }, [botDriver, phase, stageKey, allBotKey, handleAction, roomCode]);
 
   const ids: Record<SeatIndex, string> = useMemo(() => {
     const map: Record<SeatIndex, string> = {};
@@ -976,7 +981,7 @@ export default function SplitClueEscapeGame({ onComplete }: PlayableGameProps) {
           viewerSeat={mySeat}
           names={names}
           connectedSeats={connectedSeats}
-          isHost={isHost}
+          isHost={botDriver}
           clockOffset={clockOffset}
           onAction={handleAction}
           onShare={shareToChat}

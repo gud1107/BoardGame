@@ -80,6 +80,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { game: "split-clue-escape", type: "FEAT", desc: "🗝️ 새 게임 — 장치 6개를 제한 시간 안에 여는 2~4인 협동 방탈출 · 단서는 서로의 화면에, 조작은 한 사람만 · 채팅으로 설명하며 풀기" },
       { game: "split-clue-escape", type: "FEAT", desc: "🖼️ 상징 액자 · 💡 전선 설명서 · 🗄️ 보물 지도 · 🧰 숫자 단서 · 🕰️ 시계 쪽지 · 🚪 열쇠 조각 문 — 매 판 새로 생성 · 테마 3종 · 난이도 3단계" },
       { game: "split-clue-escape", type: "FEAT", desc: "🤖 봇이 채팅으로 자기 단서를 알려줘요 · 💡 힌트(시간 벌점) · ★ 남은 시간 별점 · 🎵 BGM “째깍째깍” · 기록·업적 6종" },
+      { game: "split-clue-escape", type: "FIX", desc: "🔌 방장이 나가도 봇이 멈추지 않아요 — 남은 사람 중 한 명이 봇 진행·시간 종료를 이어받아요" },
     ],
   },
   {
