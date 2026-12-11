@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.267.0",
+    releaseDate: "2026-12-12",
+    title: "🍱 새 게임 도시락 가게",
+    changes: [
+      { game: "lunchbox-shop", type: "FEAT", desc: "🍱 새 게임 — 반찬 카드 1장 담고 나머지는 옆 가게로 넘기는 2~7인 동시 카드 드래프트 · 아침·점심·저녁 3라운드" },
+      { game: "lunchbox-shop", type: "FEAT", desc: "🌶️ 김치 3장부터 장당 3점 · 🍖+🥬 짝 +3 · 🍙 주먹밥 최다 +6 · 🌈 오방색 한 벌 +6 · 📝 주문서 성공 +5/실패 −2" },
+      { game: "lunchbox-shop", type: "FEAT", desc: "🔁 라운드마다 넘기는 방향 반대 · 카드별 +점수 미리보기 · 💡 추천 · 🤖 봇 Lv.1~10 · 🎵 BGM “Lunch Rush” · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.266.0",
     releaseDate: "2026-12-12",
     title: "🪢 새 게임 줄다리기 레이스",

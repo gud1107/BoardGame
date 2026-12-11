@@ -94,6 +94,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "crumble-climb": "both",
   "noon-draw": "both",
   "tug-race": "2d",
+  "lunchbox-shop": "2d",
   "crown-thief": "both",
   "finders-keepers": "both",
   "toy-room-race": "both",

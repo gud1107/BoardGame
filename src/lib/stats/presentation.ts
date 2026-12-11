@@ -272,6 +272,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "지름길", key: "shortcuts", unit: "번" },
     { label: "모", key: "mo", unit: "번" },
   ],
+  "lunchbox-shop": [
+    { label: "최종 점수", key: "maxScore", unit: "점" },
+    { label: "오방색 세트", key: "sets", unit: "벌" },
+    { label: "주문 성공", key: "ordersDone", unit: "장" },
+    { label: "라운드 최고", key: "maxRound", unit: "점" },
+  ],
   "dice-city": [
     { label: "최종 점수", key: "maxScore", unit: "점" },
     { label: "건물 점수", key: "maxCity", unit: "점" },
@@ -672,6 +678,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "yut-party": [
     { id: "yp-wins", label: "🥢 우승", num: "gamesWon", format: "count", unit: "번" },
     { id: "yp-captures", label: "💥 잡기", num: "captures", format: "count", unit: "개" },
+  ],
+  "lunchbox-shop": [
+    { id: "lbs-best", label: "🍱 최고 점수", num: "maxScore", format: "count", unit: "점" },
+    { id: "lbs-sets", label: "🌈 오방색 세트", num: "sets", format: "count", unit: "벌" },
   ],
   "dice-city": [
     { id: "dc-best", label: "🏙️ 최고 점수", num: "maxScore", format: "count", unit: "점" },

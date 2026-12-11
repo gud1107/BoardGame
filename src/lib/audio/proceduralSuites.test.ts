@@ -98,7 +98,8 @@ describe("game sound suites", () => {
     // + fruit bell (과일 종 땡!).
     // + split clue escape (방탈출: 나눠진 단서).
     // + tug race (줄다리기 레이스).
-    expect(suites.length).toBe(89);
+    // + lunchbox shop (도시락 가게).
+    expect(suites.length).toBe(90);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

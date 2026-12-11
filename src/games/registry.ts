@@ -592,6 +592,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "lunchbox-shop",
+    name: "도시락 가게",
+    nameEn: "Lunchbox Shop",
+    description:
+      "나는 동네 도시락 가게 사장님! 손패에서 반찬 카드 1장을 골라 내 도시락에 담고, 남은 카드는 옆 가게로 넘겨요. 🌶️ 김치는 3장부터 잘 익어 장당 3점, 🍳 계란말이는 언제나 2점, 🍖 불고기와 🥬 나물은 짝을 지으면 +3, 🍙 주먹밥은 가장 많이 모은 사람이 +6. 빨강·노랑·초록·검정·흰색 오방색 반찬을 한 벌 모으면 +6, 📝 주문서는 적힌 반찬을 모으면 +5지만 실패하면 −2. 모두 동시에 골라 기다림이 없고, 라운드마다 넘기는 방향이 바뀌어요. 아침·점심·저녁 3라운드 · 2~7인 · 💡 추천 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 7 },
+    playTime: { minMinutes: 8, maxMinutes: 12 },
+    category: "family",
+    thumbnail: { emoji: "🍱", gradient: ["#fb923c", "#7c2d12"] },
+    tags: ["카드드래프트", "드래프트", "세트모으기", "동시진행", "카드게임", "초보환영", "AI봇"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "dice-city",
     name: "주사위 도시계획",
     nameEn: "Dice City Planner",
