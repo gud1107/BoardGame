@@ -271,6 +271,13 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🛡️ 5목 막기 · ⚡ 속전속결 승 · ⚫ 둔 돌", value: (d) => `${n(d.blocks)} · ${n(d.shortWins)} · ${n(d.stones)}` },
     { label: "↩ 무르기 · ⏱️ 시간 초과", value: (d) => `${n(d.takebacks)} · ${n(d.timeouts)}` },
   ],
+  "pyramid-stack": [
+    { label: "우승 / 🔺 꼭대기 승 · 🫙 공 소진 승", value: (d) => `${n(d.gamesWon)} / ${n(d.topWins)} · ${n(d.exhaustWins)}` },
+    { label: "판 수 (⚪ 밝은 · 🟤 어두운) · 이긴 판", value: (d) => `${n(d.gamesLight)} · ${n(d.gamesDark)} · ${n(d.lightWins)} · ${n(d.darkWins)}` },
+    { label: "🟤 놓기 · ⬆️ 올리기 · 🏔️ 위층에 둔 공", value: (d) => `${n(d.places)} · ${n(d.raises)} · ${n(d.upper)}` },
+    { label: "✨ 정사각형 · ♻️ 되찾은 공 · 🏅 이기고 남긴 공(최고)", value: (d) => `${n(d.shapes)} · ${n(d.recovered)} · ${n(d.maxLeft)}` },
+    { label: "↩ 무르기 · ⏱️ 시간 초과", value: (d) => `${n(d.takebacks)} · ${n(d.timeouts)}` },
+  ],
   santorini: [
     { label: "우승 / ⛰️ 3층 정복 승", value: (d) => `${n(d.gamesWon)} / ${n(d.climbWins)}` },
     { label: "🚶 이동 · ⬆️ 오르기 · 🧱 건설", value: (d) => `${n(d.moves)} · ${n(d.climbs)} · ${n(d.builds)}` },

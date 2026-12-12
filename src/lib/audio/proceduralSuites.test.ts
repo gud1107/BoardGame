@@ -105,7 +105,8 @@ describe("game sound suites", () => {
     // + dokkaebi cave (도깨비 동굴).
     // + blindfold band (눈 가린 악단).
     // + herbal brew (탕약 달이기).
-    expect(suites.length).toBe(96);
+    // + pyramid stack (피라미드 쌓기).
+    expect(suites.length).toBe(97);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

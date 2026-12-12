@@ -134,6 +134,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "fruit-bell": "both",
   "split-clue-escape": "2d",
   omok: "both",
+  "pyramid-stack": "both",
   santorini: "both",
   "magic-shop": "2d",
   "cloud-squadron": "2d",

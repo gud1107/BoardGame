@@ -84,6 +84,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "split-clue-escape": dynamic(() => import("./splitClueEscape/SplitClueEscapeGame"), { ssr: false }),
   "fruit-bell": dynamic(() => import("./fruitBell/FruitBellGame"), { ssr: false }),
   omok: dynamic(() => import("./omok/OmokGame"), { ssr: false }),
+  "pyramid-stack": dynamic(() => import("./pyramidStack/PyramidStackGame"), { ssr: false }),
   santorini: dynamic(() => import("./santorini/SantoriniGame"), { ssr: false }),
   "magic-shop": dynamic(() => import("./magicShop/MagicShopGame"), { ssr: false }),
   "lightning-pair": dynamic(() => import("./lightningPair/LightningPairGame"), { ssr: false }),

@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.274.0",
+    releaseDate: "2026-12-12",
+    title: "🔺 새 게임 피라미드 쌓기",
+    changes: [
+      { game: "pyramid-stack", type: "FEAT", desc: "🔺 새 게임 — 공 15개씩 번갈아 놓아 4층 피라미드를 쌓는 1:1 추상 전략, 꼭대기에 마지막 공을 올리면 승리" },
+      { game: "pyramid-stack", type: "FEAT", desc: "⬆️ 내 공을 위층으로 올려 공 아끼기 · ✨ 같은 색 2×2 정사각형이면 1~2개 되찾기 · 🟫 기본/⚡ 고급 규칙" },
+      { game: "pyramid-stack", type: "FEAT", desc: "🪵 공이 날아가 쌓이는 3D 나무 판 + 🖼️ 2D · 🟠 위협 표시 · 💡 추천 · ↩ 무르기 · 🤖 봇 Lv.1~10 · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.273.0",
     releaseDate: "2026-12-12",
     title: "🫖 새 게임 탕약 달이기",

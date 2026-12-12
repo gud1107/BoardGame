@@ -48,6 +48,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "split-clue-escape": "단서는 네 화면에, 열쇠는 내 손에 — 말로 풀어야 나간다!",
   "fruit-bell": "딱 다섯 개! 세는 순간 이미 늦었다 — 땡!",
   omok: "딱— 다섯 개가 이어지는 순간, 판이 끝난다",
+  "pyramid-stack": "한 알 아끼면 꼭대기가 내 것 — 마지막 공을 올려라!",
   santorini: "한 층 더 쌓을까, 돔으로 막을까 — 신들의 섬 꼭대기로!",
   "magic-shop": "재료를 사고, 덱을 키우고, 손님을 홀려라!",
   "lightning-pair": "딱 하나 같은 그림, 먼저 본 사람이 임자!",

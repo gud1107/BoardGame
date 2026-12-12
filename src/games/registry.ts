@@ -622,7 +622,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     playable: true,
     supportsAutoRanking: true,
     onlineMultiplayer: true,
+  },  {
+    id: "pyramid-stack",
+    name: "피라미드 쌓기",
+    nameEn: "Pyramid Stack",
+    description:
+      "3D 나무 판 위에서 펼치는 1:1 추상 전략! 나무 공 15개씩 들고 번갈아 4×4 판에 놓아 4층 피라미드를 쌓아요. 꼭대기에 마지막 공을 올리면 승리, 내 차례에 남은 공이 없으면 패배 — 그래서 공을 아끼는 쪽이 이겨요. ⬆️ 위가 빈 내 공을 위층으로 올리면 공 1개 절약, 같은 색 2×2 정사각형을 만들면 ♻️ 내 공을 1~2개 되찾기. 🟫 기본 규칙 / ⚡ 고급 규칙(1층 4줄·2층 3줄도 인정), 🟠 상대 정사각형 경고, 💡 추천 수, ↩ 무르기(상대 수락), 공이 날아가 쌓이는 3D 연출과 🖼️ 2D 보기, AI 봇 Lv.1~10.",
+    players: { min: 2, max: 2 },
+    playTime: { minMinutes: 5, maxMinutes: 15 },
+    category: "strategy",
+    thumbnail: { emoji: "🔺", gradient: ["#d9b37e", "#1d4a3e"] },
+    tags: ["추상전략", "쌓기", "3D", "1대1", "초보환영", "AI봇"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
   },
+
   {
     id: "blindfold-band",
     name: "눈 가린 악단",

@@ -76,6 +76,7 @@ export const GAME_DIFFICULTY: Record<string, 1 | 2 | 3 | 4 | 5> = {
   "fruit-bell": 1,
   "split-clue-escape": 2,
   omok: 1,
+  "pyramid-stack": 1,
   santorini: 2,
   "magic-shop": 3,
   "lightning-pair": 1,

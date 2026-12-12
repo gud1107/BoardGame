@@ -260,6 +260,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "4-3", key: "fourThrees", unit: "번" },
     { label: "5목 막기", key: "blocks", unit: "번" },
   ],
+  "pyramid-stack": [
+    { label: "올리기", key: "raises", unit: "번" },
+    { label: "정사각형", key: "shapes", unit: "번" },
+    { label: "되찾은 공", key: "recovered", unit: "개" },
+    { label: "위층에 둔 공", key: "upper", unit: "개" },
+  ],
   santorini: [
     { label: "오르기", key: "climbs", unit: "번" },
     { label: "건설", key: "builds", unit: "층" },
@@ -706,6 +712,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   omok: [
     { id: "om-wins", label: "⚫ 우승", num: "gamesWon", format: "count", unit: "번" },
     { id: "om-white", label: "⚪ 백으로 이긴 판", num: "whiteWins", format: "count", unit: "번" },
+  ],
+  "pyramid-stack": [
+    { id: "pys-wins", label: "🔺 우승", num: "gamesWon", format: "count", unit: "번" },
+    { id: "pys-top", label: "👑 꼭대기 승", num: "topWins", format: "count", unit: "번" },
   ],
   santorini: [
     { id: "st-wins", label: "🏛️ 우승", num: "gamesWon", format: "count", unit: "번" },
