@@ -28,6 +28,7 @@ const POSTER_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "century",
   "cheat-exam",
   "chess",
+  "cipher-words",
   "city-chase",
   "cloud-squadron",
   "coup",

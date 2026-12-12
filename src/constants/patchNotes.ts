@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.278.1",
+    releaseDate: "2026-12-13",
+    title: "🕵️ 암호 단어 작전 로비 카드 · 소리 다듬기",
+    changes: [
+      { game: "cipher-words", type: "FEAT", desc: "🖼️ 로비 카드가 실제 게임 장면 포스터로 바뀌고, PC에서 마우스를 올리면 단어가 열리는 미리보기 영상이 재생돼요" },
+      { game: "cipher-words", type: "FIX", desc: "🔊 힌트 도착 · 차례 넘김 소리를 키우고 💣 폭탄 소리는 줄였어요 · 막판 긴장 음악이 더 또렷해져요" },
+    ],
+  },
+  {
     version: "v1.278.0",
     releaseDate: "2026-12-13",
     title: "🕵️ 새 게임 암호 단어 작전",

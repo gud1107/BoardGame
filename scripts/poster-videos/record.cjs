@@ -129,7 +129,8 @@ const VW = 960, VH = 1200;
     // Each game stores our seat as localStorage `<game>-seat-<code>` (or -role-).
     const stored = await page.evaluate(() => Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]).filter(([k]) => /-(seat|role)-?\w*-(\d{4})$/.test(k) || /-(seat|role)-(\d{4})$/.test(k)));
     log.push('ls:' + JSON.stringify(stored).slice(0, 120));
-    const hit = stored.find(([k]) => /(\d{4})$/.test(k));
+    // secure-match games also keep `<game>-seat-token-<code>` (a hash, not a seat) — skip it
+    const hit = stored.find(([k]) => /(\d{4})$/.test(k) && !/-token-/.test(k));
     const code = hit ? hit[0].match(/(\d{4})$/)[1] : null;
     const seatKeys = [...new Set([hit && hit[1] != null ? String(hit[1]).replace(/"/g, '') : null, '0', 'p1'].filter(Boolean))];
     if (code && !REALTIME.has(id)) {

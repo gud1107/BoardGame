@@ -25,6 +25,7 @@ const POSTER_VIDEO_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "bluff-roulette",
   "century",
   "chess",
+  "cipher-words",
   "city-chase",
   "coup",
   "coyote",

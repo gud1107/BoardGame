@@ -46,6 +46,13 @@
     "moment": "체크",
     "speed": 2
   },
+  "cipher-words": {
+    "from": 86,
+    "to": 94,
+    "crop": [96, 226, 768, 960],
+    "moment": "힌트를 받고 투표로 단어를 연달아 열기",
+    "stillAt": 96
+  },
   "city-chase": {
     "from": 71,
     "to": 79,
