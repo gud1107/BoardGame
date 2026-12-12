@@ -63,6 +63,7 @@ export const GAME_DIFFICULTY: Record<string, 1 | 2 | 3 | 4 | 5> = {
   "alchemy-workshop": 3,
   "dokkaebi-cave": 1,
   "herbal-brew": 2,
+  "alley-map": 2,
   "blindfold-band": 2,
   "jogakbo-workshop": 2,
   "trick-shot": 1,

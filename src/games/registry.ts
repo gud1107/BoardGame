@@ -1924,6 +1924,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "alley-map",
+    name: "골목 지도 그리기",
+    nameEn: "Alley Map",
+    description:
+      "모두가 똑같은 7×7 동네 지도와 똑같은 길 주사위 2개! 매 라운드 나온 직선 · 꺾인 길 · 세 갈래 · 사거리 · 대문을 내 지도 빈칸에 몰래 그려 골목을 이어요. 🏠 우리집 · 🏫 학교 · 🏥 병원 · 🏪 편의점 · 🚉 역 · 🌳 공원 · 📮 우체국을 한 골목으로 많이 이을수록 점수가 폭발(7곳 28점), 🛵 배달 주문의 두 곳을 가장 먼저 이으면 ⭐4. 지도를 다 채울 만큼 길이 많지 않아서 어디로 이을지가 승부, 어디로도 안 가는 🚧 막다른 길은 감점. 놓은 길을 다시 눌러 돌리기, 실시간 점수 미리보기, 모두 동시에 그려서 기다림 없음. 혼자 연습부터 8명까지 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 1, max: 8 },
+    playTime: { minMinutes: 6, maxMinutes: 12 },
+    category: "strategy",
+    thumbnail: { emoji: "🗺️", gradient: ["#3b82f6", "#0f172a"] },
+    tags: ["롤앤라이트", "길잇기", "동시진행", "퍼즐", "초보환영", "대인원", "혼자연습", "AI봇", "색각배려"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "memory-feast",
     name: "기억의 만찬",
     nameEn: "Memory's Feast",

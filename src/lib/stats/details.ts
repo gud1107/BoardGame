@@ -295,6 +295,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "📦 챙긴 보석 · 💎 한 밤 최고 · 🏺 유물", value: (d) => `${n(d.banked)} · ${n(d.maxNight)} · ${n(d.relics)}` },
     { label: "🏃 혼자 돌아가기 · 💥 무너짐 · 🧧 부적 · 🕳️ 최고 깊이", value: (d) => `${n(d.soloExits)} · ${n(d.busts)} · ${n(d.saves)} · ${n(d.maxDepth)}장` },
   ],
+  "alley-map": [
+    { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
+    { label: "🏘️ 한 골목 최다 랜드마크 · 🛣️ 최대 골목", value: (d) => `${n(d.maxLinked)}곳 · ${n(d.maxNetwork)}칸` },
+    { label: "🛵 배달 완료 (1등) · 🚪 막다른 길 0 지도", value: (d) => `${n(d.orders)} (${n(d.ordersFirst)}) · ${n(d.cleanMaps)}` },
+    { label: "✏️ 그린 길 · ╋ 사거리 · 🚧 막다른 길", value: (d) => `${n(d.roads)} · ${n(d.crosses)} · ${n(d.deadEnds)}` },
+  ],
   "herbal-brew": [
     { label: "최종 우승 / 최고 명성", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
     { label: "💪 하루 최고 약효 · 🫖 최다 약재 · 👝 최대 주머니", value: (d) => `${n(d.maxPotency)} · ${n(d.maxHerbs)}개 · ${n(d.maxBag)}개` },

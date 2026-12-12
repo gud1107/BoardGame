@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.275.0",
+    releaseDate: "2026-12-13",
+    title: "🗺️ 새 게임 골목 지도 그리기",
+    changes: [
+      { game: "alley-map", type: "FEAT", desc: "🗺️ 새 게임 — 모두 같은 길 주사위 2개로 각자 7×7 동네 지도에 골목을 그리는 1~8인 동시 진행 롤앤드로우" },
+      { game: "alley-map", type: "FEAT", desc: "🏘️ 랜드마크 7곳을 한 골목으로 이을수록 점수 폭발 · 🛵 배달 주문 1등 ⭐4 · 🚧 막다른 길 감점(고칠 수 있는 끝은 주황 ✕)" },
+      { game: "alley-map", type: "FEAT", desc: "놓은 길 다시 눌러 돌리기 · 실시간 점수 미리보기 · 혼자 연습 · 🔒 서버 판정 · 🤖 봇 Lv.1~10 · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.274.0",
     releaseDate: "2026-12-12",
     title: "🔺 새 게임 피라미드 쌓기",

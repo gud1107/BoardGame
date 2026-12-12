@@ -284,6 +284,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "유물", key: "relics", unit: "개" },
     { label: "무너짐", key: "busts", unit: "번" },
   ],
+  "alley-map": [
+    { label: "최종 점수", key: "maxScore", unit: "점" },
+    { label: "이은 랜드마크", key: "maxLinked", unit: "곳" },
+    { label: "배달 1등", key: "ordersFirst", unit: "번" },
+    { label: "막다른 길", key: "deadEnds", unit: "개" },
+  ],
   "herbal-brew": [
     { label: "최종 명성", key: "maxScore", unit: "점" },
     { label: "최고 약효", key: "maxPotency", unit: "" },
@@ -728,6 +734,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "dokkaebi-cave": [
     { id: "dkc-best", label: "👹 최고 점수", num: "maxScore", format: "count", unit: "점" },
     { id: "dkc-relics", label: "🏺 유물", num: "relics", format: "count", unit: "개" },
+  ],
+  "alley-map": [
+    { id: "alm-best", label: "🗺️ 최고 점수", num: "maxScore", format: "count", unit: "점" },
+    { id: "alm-first", label: "🛵 배달 1등", num: "ordersFirst", format: "count", unit: "번" },
   ],
   "herbal-brew": [
     { id: "hbw-best", label: "🫖 최고 명성", num: "maxScore", format: "count", unit: "점" },
