@@ -45,6 +45,11 @@ export const SOLO_HEADLINE: Record<string, (d: StatDetails) => string> = {
 
 /** What /stats shows per game — only games listed here have a detail panel. */
 export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
+  "cipher-words": [
+    { label: "팀 승리 / 암호관 승리 (암호관 판)", value: (d) => `${n(d.gamesWon)} / ${n(d.masterWins)} (${n(d.masterGames)})` },
+    { label: "🕵️ 보낸 힌트 · 힌트로 찾은 요원 · 한 힌트 최고", value: (d) => `${n(d.clues)} · ${n(d.clueHits)} · ${n(d.maxClueHit)}명` },
+    { label: "🔎 맞힘 · 헛짚음 · 🗝️ 열쇠 · 💣 폭탄", value: (d) => `${n(d.correct)} · ${n(d.wrong)} · ${n(d.vaults)} · ${n(d.bombs)}` },
+  ],
   "hanyang-walls": [
     { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
     { label: "🏯 마을 1등 · 🛤️ 길 1등 · 🧱 최대 마을", value: (d) => `${n(d.walls)} · ${n(d.roads)} · ${n(d.maxWall)}칸` },

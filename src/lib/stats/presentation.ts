@@ -21,6 +21,11 @@ export interface MatchRow {
 }
 
 export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
+  "cipher-words": [
+    { label: "맞힌 요원", key: "correct", unit: "번" },
+    { label: "보낸 힌트", key: "clues", unit: "개" },
+    { label: "한 힌트 최고", key: "maxClueHit", unit: "명" },
+  ],
   "hanyang-walls": [
     { label: "최종 점수", key: "maxScore", unit: "점" },
     { label: "마을 1등", key: "walls", unit: "개" },
@@ -540,6 +545,10 @@ export interface RankMetric {
 }
 
 export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
+  "cipher-words": [
+    { id: "cw-correct", label: "🔎 맞힌 요원", num: "correct", format: "count", unit: "번" },
+    { id: "cw-clue", label: "🎯 한 힌트 최고", num: "maxClueHit", format: "count", unit: "명" },
+  ],
   "hanyang-walls": [
     { id: "hyw-best", label: "🏯 최고 점수", num: "maxScore", format: "count", unit: "점" },
     { id: "hyw-wall", label: "🧱 최대 마을", num: "maxWall", format: "count", unit: "칸" },

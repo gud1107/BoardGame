@@ -58,6 +58,14 @@ function commonSpecs(gameId: string): Spec[] {
 
 /** Game-specific conditions. */
 const GAME_SPECS: Record<string, Spec[]> = {
+  "cipher-words": [
+    ["win-1", "🕵️", "작전 성공", "팀으로 1승", 1, k("gamesWon")],
+    ["master-3", "🗝️", "명암호관", "암호관으로 3승", 3, k("masterWins")],
+    ["clue-4", "🎯", "한 단어 네 명", "힌트 하나로 우리 요원 4명 찾기", 4, k("maxClueHit")],
+    ["correct-50", "🔎", "눈치 빠른 요원", "우리 요원 맞히기 누적 50번", 50, k("correct")],
+    ["vault-3", "🗝️", "열쇠 수집가", "🗝️ 열쇠 열기 누적 3번", 3, k("vaults")],
+    ["big-3", "🏆", "완벽한 작전", "상대 요원이 5명 이상 남았을 때 이기기 3번", 3, k("bigWins")],
+  ],
   "hanyang-walls": [
     ["win-1", "🏯", "한양 도편수", "1등 하기", 1, k("gamesWon")],
     ["wall-8", "🧱", "큰 고을", "8칸 이상 성곽 마을을 1등으로 완성하기", 8, k("maxWall")],

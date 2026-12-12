@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.278.0",
+    releaseDate: "2026-12-13",
+    title: "🕵️ 새 게임 암호 단어 작전",
+    changes: [
+      { game: "cipher-words", type: "FEAT", desc: "🕵️ 새 게임 — 암호관의 “단어 하나 + 숫자” 힌트로 우리 팀 단어를 투표로 찾아내는 4~10인 팀 단어 연상전" },
+      { game: "cipher-words", type: "FEAT", desc: "🗝️ 열쇠는 요원 한 명 몫, 💣 폭탄은 상대에게 요원 2명 선물 · 과반 투표로 열기 · 정답 지도는 서버 판정" },
+      { game: "cipher-words", type: "FEAT", desc: "약 100개 주제로 힌트를 주고 알아듣는 봇 Lv.1~10 · 💡 추천 힌트 · 봇이 아는 힌트 표시 · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.277.0",
     releaseDate: "2026-12-13",
     title: "🎵 배경음악 없던 4개 게임에 BGM",

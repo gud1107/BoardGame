@@ -1956,6 +1956,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "cipher-words",
+    name: "암호 단어 작전",
+    nameEn: "Cipher Words",
+    description:
+      "☀️ 해 팀 vs 🌙 달 팀, 단어 25개로 벌이는 첩보전! 어느 단어가 우리 요원인지는 팀마다 한 명, 🕵️ 암호관만 알아요. 암호관이 단어 하나와 숫자(“바다 3”)로 힌트를 주면 팀원들이 투표로 단어를 열어요 — 과반이 같은 단어를 골라야 열리니 말로 설득하는 재미. 시민을 열면 차례 끝, 상대 요원을 열면 상대에게 한 명 공짜. 🗝️ 열쇠는 먼저 연 팀의 요원 한 명 몫, 💣 폭탄을 열면 상대에게 요원 2명을 선물해요. 우리 요원을 먼저 모두 찾는 팀이 승리. 약 100개 주제로 힌트를 주고 알아듣는 AI 봇 Lv.1~10 — 혼자 들어와도 봇 팀원과 바로 한 판, 💡 추천 힌트, 봇이 아는 힌트인지 바로 표시. 정답 지도는 서버 판정으로 암호관 기기에만 와요. 4~10인.",
+    players: { min: 4, max: 10 },
+    playTime: { minMinutes: 10, maxMinutes: 20 },
+    category: "party",
+    thumbnail: { emoji: "🕵️", gradient: ["#f59e0b", "#312e81"] },
+    tags: ["단어", "연상", "팀전", "한글", "힌트", "투표", "숨겨진정보", "파티", "대인원", "AI봇", "색각배려"],
+    genres: ["party", "brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "memory-feast",
     name: "기억의 만찬",
     nameEn: "Memory's Feast",

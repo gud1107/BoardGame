@@ -11,6 +11,7 @@ import { caveSecure } from "@/games/dokkaebiCave/secure";
 import { bandSecure } from "@/games/blindfoldBand/secure";
 import { brewSecure } from "@/games/herbalBrew/secure";
 import { alleySecure } from "@/games/alleyMap/secure";
+import { cipherSecure } from "@/games/cipherWords/secure";
 
 /** Games whose online matches can run server-authoritative. Add an entry per migrated game. */
 export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
@@ -26,4 +27,5 @@ export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
   "blindfold-band": bandSecure as unknown as SecureGameDef<unknown, unknown>,
   "herbal-brew": brewSecure as unknown as SecureGameDef<unknown, unknown>,
   "alley-map": alleySecure as unknown as SecureGameDef<unknown, unknown>,
+  "cipher-words": cipherSecure as unknown as SecureGameDef<unknown, unknown>,
 };
