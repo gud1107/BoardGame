@@ -16,6 +16,7 @@ import { useIsSiteAdmin } from "@/lib/admin/useIsSiteAdmin";
 
 const NAV_LINKS = [
   { href: "/lobby", label: "로비" },
+  { href: "/guide", label: "게임 도감" },
   { href: "/stats", label: "전적" },
   { href: "/history", label: "기록" },
   { href: "/bug-reports", label: "버그 리포트" },

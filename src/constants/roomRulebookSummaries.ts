@@ -4,12 +4,14 @@
  * in `src/components/lobby/`). This is a hand-written digest, not a parse of
  * `boardGameRule/*.md` — the raw rulebook docs are the *original* board game
  * rules, but several games in this app deliberately deviate from them (단판
- * 승부 채택, 목숨 개수 하우스룰 등, see HANDOFF.md's per-game table). These
- * entries describe what the app actually does when you press "방 만들기".
+ * 승부 채택, 목숨 개수 하우스룰 등). These entries describe what the app
+ * actually does when you press "방 만들기". Those deviations themselves live in
+ * `ORIGINAL_DIFFERENCES` (`src/constants/gameGuide.ts`), rendered by the same
+ * card as "📜 원작과 다른 점" — don't repeat them in `specialRules`.
  *
- * Keyed by `GameMeta.id` from `src/games/registry.ts`. A missing entry just
- * means the 룰북 tab renders nothing for that game — always safe, never
- * throws (see `getRoomRulebookSummary`).
+ * Keyed by `GameMeta.id` from `src/games/registry.ts`. Also feeds the 📚 게임
+ * 도감 (`/guide`) and the in-game 📖 coach; `gameGuide.test.ts` requires an
+ * entry for every playable game, so a new game can't ship without one.
  */
 export interface RoomRulebookSummary {
   /** 🎯 목표 & 승리 조건 — 1~2문장. */
@@ -21,6 +23,91 @@ export interface RoomRulebookSummary {
 }
 
 export const ROOM_RULEBOOK_SUMMARIES: Record<string, RoomRulebookSummary> = {
+  "era-march": {
+    objective:
+      "한 줄 전장에서 겨루는 1:1 실시간 레인 전쟁. 유닛을 뽑아 보내고 시대를 진화시켜 상대 기지 HP를 먼저 0으로 만들면 승리. AI 지휘관 Lv.1~10 또는 초대 코드로 친구와 대전.",
+    turnFlow: [
+      "판 시작 전 🛒 전략 상점에서 지휘 노선 1개와 준비물을 고름",
+      "골드로 유닛을 생산(PC 1~5 키 · 모바일 버튼) — 유닛은 스스로 전진하고 적을 만나면 멈춰 싸움",
+      "XP가 차면 E로 다음 시대로 진화하고 두 교리 중 하나 선택 · 정해진 시간마다 ✨ 증강 카드 3장 중 1장",
+      "포탑(Q)으로 기지를 지키고, 필살기(R)로 전선을 한 번에 밀어냄",
+    ],
+    specialRules: [
+      "근접·돌격·원거리 상성 — 상대 유닛에 맞춰 뽑기",
+      "12:00부터 서든데스: 양쪽 기지가 매초 무너지고, 동시에 무너지면 남은 HP 비율이 높은 쪽 승리",
+      "생산 대기열을 누르면 취소(전액 환급) · 포탑 칸 2·3번은 250G·900G로 개방",
+    ],
+  },
+  "hungry-shark": {
+    objective:
+      "1인용 실시간 상어 사냥 서바이벌. 가만히 있어도 체력이 줄고, 오래 버틸수록 더 빨리 굶주려요. 계속 사냥해 체력을 채우며 최고 점수에 도전하세요.",
+    turnFlow: [
+      "PC: 마우스 방향(또는 WASD)으로 헤엄 · 클릭 유지/Shift 부스트 · Space 스킬 / 모바일: 화면을 끌면 가상 조이스틱 · 🚀 부스트 · ⚡ 스킬",
+      "먹이 위의 🟢 링은 지금 먹을 수 있는 것 — 상어 입(앞쪽)으로 물어야 먹어요",
+      "골드 게이지가 차면 골드 러시(무적·점수 폭발), 8번마다 메가 골드 러시",
+      "체력이 0이 되면 잠수 끝 → 모은 코인으로 업그레이드하거나 진화 트리에서 새 상어 해금(V)",
+    ],
+    specialRules: [
+      "내 상어 티어보다 높은 먹이는 못 먹고, 위험한 것이면 오히려 다쳐요",
+      "기뢰·해파리·어뢰·포식자 상어는 피하기 — 새 위험이 가까이 오면 경고음",
+    ],
+  },
+  "crab-survival": {
+    objective:
+      "1인용 쿼터뷰 액션 배틀로얄. 아기 게로 시작해 해변의 음식·생물을 먹고 커지며 AI 게 13마리와 겨뤄요. 제한 시간이 끝났을 때 점수 순위로 등수가 정해지고, 실시간 1위는 👑 킹 크랩이 돼요.",
+    turnFlow: [
+      "로비에서 게 종류(트로피로 해금)를 고르고 시작",
+      "이동하며 음식·작은 생물을 먹어 점수를 모으고 몸집을 키움 — 커질수록 세지지만 느려짐",
+      "상자를 부숴 무기·방패를 양손에 장착하고, 집게 공격으로 다른 게를 뒤집어 점수를 빼앗음",
+      "레벨마다 증강 카드 3장 중 1장(PC 1·2·3) · E 키(모바일 노란 버튼)로 특수기",
+    ],
+    specialRules: [
+      "👑 킹 크랩은 모두의 표적 — 쓰러뜨리면 큰 점수",
+      "내가 뒤집히면 경기당 1번 ❤️ 부활(점수 절반 유지) 또는 그 점수로 종료",
+    ],
+  },
+  "prism-five": {
+    objective:
+      "1인용 횡스크롤 변신 히어로 액션. 싸우는 법이 다른 5명 중 하나로 변신해 구역마다 나오는 졸개를 쓸고, 스테이지 끝 보스를 쓰러뜨리면 클리어.",
+    turnFlow: [
+      "PC: A/D 이동 · W/S 안쪽·바깥쪽 라인 · Space 점프 · L 회피 / 모바일: 왼쪽 조이스틱 + 버튼",
+      "J 기본 공격(꾹 누르면 연타) · K 강공격(띄우기) · H 견제기 · U/I/O 스킬 · F 필살기(게이지가 차면)",
+      "구역에 들어서면 화면이 잠기고 적이 나옴 → 전멸시키면 GO ▶ 로 다음 구역",
+      "보스는 체력 66%·33%에서 새 패턴 — 3스테이지와 FINAL은 거대 로봇전으로 마무리",
+    ],
+    specialRules: [
+      "⌨️ 게임 중 ? 또는 F1로 모든 단축키 보기",
+      "회피를 아슬아슬하게 성공하면 섬광 슬로 모션 · 스타일 랭크 D~SSS",
+    ],
+  },
+  "one-shot": {
+    objective:
+      "정답이 있는 1인용 타이밍 사격 퍼즐. 모든 표적(빨강·흰 동심원)을 맞히면 클리어, 인질(파란 사람)을 맞히면 즉시 실패.",
+    turnFlow: [
+      "🔍 관찰: 장면은 매번 똑같이 움직여요 — 시간 슬라이더로 멈추고 되감으며 언제 쏠지 읽기",
+      "🧩 연습: 원하는 순간에 '이 순간 예약'으로 사격을 예약하고 ▶ 실행으로 확인(손 타이밍 필요 없음)",
+      "🔥 실전: 3·2·1 뒤 장면이 실시간으로 흐르고, 그 순간에 직접 클릭해 발사",
+      "막히면 💡 힌트 3단계 · 클리어하면 ⭐ 3개 평가와 숨은 💎 묘수",
+    ],
+    specialRules: [
+      "총알은 날아가는 데 시간이 걸리고 표적을 뚫고 지나감 · 철판에선 튕김",
+      "밧줄을 끊으면 매달린 물건이 떨어지고, 화약통은 연쇄 폭발",
+    ],
+  },
+  "myosu-dojo": {
+    objective:
+      "혼자 푸는 묘수풀이 모음. 체스·당구·알까기·컬링·도미노의 실제 규칙과 물리로, 정답이 하나뿐인 한 수를 찾아요.",
+    turnFlow: [
+      "장(체스·당구·알까기+컬링·도미노)을 고름 — 장마다 첫 문제가 열려 있고, 풀면 다음 문제가 열림",
+      "♟️ 체스: 백 차례, N수 안에 메이트 — 흑은 자동으로 가장 끈질기게 응수",
+      "🎱🥏🥌 물리 문제: 방향·힘(당구는 당점까지)을 정하고 딱 한 번 쏘기",
+      "문제마다 적힌 ⭐ 3단계 조건 — 앞 단계를 만족해야 다음 별",
+    ],
+    specialRules: [
+      "시도 횟수 제한 없음, 최고 기록만 남음 · 💡 힌트는 언제든(체스는 별에 영향)",
+      "🔑 정답 보기는 체스 실수 2번·물리 3번 시도 뒤 — 쓰면 그 문제는 ⭐ 1개까지만",
+    ],
+  },
   "peddler-road": {
     objective:
       "2~4인 덱빌딩 장사. 장터 6곳이 고리로 이어져 있고 장터마다 특산물이 하나. 산지에서 멀리 가서 팔수록 ⭐ 명성이 커요. 2인 38 · 3인 36 · 4인 34⭐에 누가 닿으면 그 라운드로 끝, 명성이 가장 높은 사람 우승.",
@@ -74,7 +161,6 @@ export const ROOM_RULEBOOK_SUMMARIES: Record<string, RoomRulebookSummary> = {
     ],
     specialRules: [
       "🃏 조커 2장을 동시에 내면 '혁명' 선포 — 계급 서열 전체가 뒤집힘",
-      "👑 이 앱은 룰북 원문의 멀티 라운드 대신 단판(1라운드) 승부만 지원",
     ],
   },
   coyote: {
@@ -88,7 +174,6 @@ export const ROOM_RULEBOOK_SUMMARIES: Record<string, RoomRulebookSummary> = {
     ],
     specialRules: [
       "❓ '?' 카드는 0~10 중 선언자에게 유리한 아무 숫자로 취급",
-      "❤️ 이 앱은 하트 2개로 시작하는 하우스룰(룰북 원문은 3개)",
     ],
   },
   perudo: {
@@ -102,7 +187,6 @@ export const ROOM_RULEBOOK_SUMMARIES: Record<string, RoomRulebookSummary> = {
     ],
     specialRules: [
       "🃏 1(에이스)은 와일드 — 선언한 숫자와 무관하게 항상 개수에 포함(단, 1을 선언한 라운드는 예외)",
-      "⚖️ 이 앱은 차등 페널티 하우스룰 적용(룰북 §4 참고)",
     ],
   },
   "rat-a-tat-cat": {
@@ -1522,7 +1606,6 @@ export const ROOM_RULEBOOK_SUMMARIES: Record<string, RoomRulebookSummary> = {
     ],
     specialRules: [
       "⚖️ 같은 개수의 주사위를 올린 플레이어끼리는 서로 무효화(동률 파괴)되어 아무도 돈을 못 받음",
-      "🎲 이 앱은 룰북 원문의 4라운드 대신 단판(1라운드) 승부만 지원",
     ],
   },
   "summoners-rift": {
@@ -1550,7 +1633,6 @@ export const ROOM_RULEBOOK_SUMMARIES: Record<string, RoomRulebookSummary> = {
     ],
     specialRules: [
       "👑 공주 카드를 내려놓거나 버리면 이유 불문 즉시 탈락",
-      "🎭 이 앱은 룰북 원문의 다회차 호감도 토큰 누적 대신 단판(1라운드) 승부만 지원",
     ],
   },
   "for-sale": {
@@ -1577,7 +1659,6 @@ export const ROOM_RULEBOOK_SUMMARIES: Record<string, RoomRulebookSummary> = {
       "슬라이드든 L자든 오아시스 칸에 정확히 멈춰 서면 그 즉시 승리",
     ],
     specialRules: [
-      "🧭 대각선 슬라이드는 금지, 직교(상하좌우) 슬라이드만 허용하는 하우스룰",
       "🚫 오아시스 주변 다이아몬드 구역(중심 거리 2칸 이내)에는 L자 이동으로 착지할 수 없음",
     ],
   },

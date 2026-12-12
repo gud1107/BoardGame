@@ -130,6 +130,13 @@ export const GAME_DIFFICULTY: Record<string, 1 | 2 | 3 | 4 | 5> = {
   "mine-of-oblivion": 3,
   "mine-of-oblivion-2": 4,
   "hill-of-truth": 3,
+  // 2026-12-13 게임 도감: the last six playable games without a rating.
+  "era-march": 4,
+  "mafia": 2,
+  "hungry-shark": 2,
+  "crab-survival": 3,
+  "great-legacy": 3,
+  "memory-feast": 3,
 };
 
 export function getGameDifficulty(gameId: string): 1 | 2 | 3 | 4 | 5 | null {

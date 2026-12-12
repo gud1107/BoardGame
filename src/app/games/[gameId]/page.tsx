@@ -20,6 +20,7 @@ import { recordMatchStat } from "@/lib/stats/playerStats";
 import MatchRecordCard, { type MatchRecord } from "@/components/stats/MatchRecordCard";
 import GameChampionChip from "@/components/stats/GameChampionChip";
 import RewardTracker from "@/components/skins/RewardTracker";
+import { FirstPlayCoachCard, RulesButton, RulesOverlay } from "@/components/guide/FirstPlayCoach";
 
 type Stage = "select" | "playing" | "record" | "done";
 /** Frozen once per page load right after the subscription store hydrates — see the entitlement gate below. */
@@ -94,6 +95,7 @@ export default function GamePlayPage() {
   // Online-multiplayer games run their own room lobby (create/join/waiting)
   // in place of this page's local participant-selection step.
   const [stage, setStage] = useState<Stage>(game?.onlineMultiplayer ? "playing" : "select");
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [result, setResult] = useState<GameCompletionResult | null>(null);
   const [matchRecord, setMatchRecord] = useState<MatchRecord | null>(null);
   const closeMatchRecord = useCallback(() => setMatchRecord(null), []);
@@ -385,9 +387,15 @@ export default function GamePlayPage() {
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {/* ⛶ 전체화면 — 모든 게임 공통(화면 해상도에 맞춰 확대/확장) */}
           {stage === "playing" && <GameFullscreenButton full={fs.full} onToggle={fs.toggle} />}
+          {/* 📖 30초 룰 — 방이 시작된 뒤에도 언제든(룸 화면의 룰북 탭은 시작하면 사라짐) */}
+          <RulesButton gameId={game.id} onOpen={() => setRulesOpen(true)} />
           <ThemeToggle />
         </div>
       </div>
+
+      {/* 첫 방문 안내 — 이 기기에서 이 게임을 처음 열 때 한 번만. 전체화면에선 숨김 */}
+      {!fs.full && <FirstPlayCoachCard gameId={game.id} onOpenRules={() => setRulesOpen(true)} />}
+      {rulesOpen && <RulesOverlay gameId={game.id} gameName={game.name} onClose={() => setRulesOpen(false)} />}
 
       {stage === "select" && (
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 light:border-slate-200 light:bg-white light:shadow-sm">

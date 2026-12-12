@@ -33,9 +33,9 @@
 | 항목 | 값 |
 |---|---|
 | `GAME_REGISTRY` 게임 | 120종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 277개 |
-| 최신 패치노트 | v1.279.0 |
-| 세션 기록 (`docs/sessions/`) | 109개 |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 278개 |
+| 최신 패치노트 | v1.281.0 |
+| 세션 기록 (`docs/sessions/`) | 110개 |
 | 주요 버전 | Next.js 16.2.12 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-13 [📚 게임 도감 · 첫 판 안내](./docs/sessions/2026-12/2026-12-13-game-guide.md)
 - 2026-12-13 [🎒 보부상 장돌림 (새 게임)](./docs/sessions/2026-12/2026-12-13-peddler-road.md)
 - 2026-12-13 [🕵️ 암호 단어 작전 (새 게임)](./docs/sessions/2026-12/2026-12-13-cipher-words.md)
 - 2026-12-13 [🏯 한양 성곽 잇기 (새 게임)](./docs/sessions/2026-12/2026-12-13-hanyang-walls.md)

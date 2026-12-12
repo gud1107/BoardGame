@@ -19,6 +19,7 @@ export const DAY_GROUP_COLLAPSE_AT = 4;
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-13": {
     "cipher-words": "🕵️ 새 게임 암호 단어 작전 — 단어 하나 + 숫자 힌트로 우리 팀 단어를 찾는 4~10인 팀전 · 로비 포스터 · 소리 다듬기",
+    common: "📚 게임 도감(장르·인원·난이도·시간 필터 + 입문 코스) · 👋 첫 판 안내와 📖 룰 버튼 · 🎮 미니게임 4종",
   },
   "2026-12-12": {
     "dokkaebi-cave": "👹 새 게임 도깨비 동굴 — 카드마다 몰래 ⛏️/🏃, 같은 위험 두 번이면 붕괴, 혼자 돌아가면 유물 독차지(큰 배너로 안내)",

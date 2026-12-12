@@ -1,4 +1,5 @@
 import { getRoomRulebookSummary } from "@/constants/roomRulebookSummaries";
+import { getOriginalDifferences } from "@/constants/gameGuide";
 
 /**
  * The "30초 핵심 룰" card rendered inside `RulebookGate`'s 📖 룰북 tab/
@@ -13,6 +14,7 @@ import { getRoomRulebookSummary } from "@/constants/roomRulebookSummaries";
 export default function RulebookSummaryCard({ gameId }: { gameId: string }) {
   const summary = getRoomRulebookSummary(gameId);
   if (!summary) return null;
+  const diffs = getOriginalDifferences(gameId);
 
   return (
     <div className="flex w-full flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-left light:border-slate-200 light:bg-slate-50">
@@ -44,16 +46,36 @@ export default function RulebookSummaryCard({ gameId }: { gameId: string }) {
           <h4 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">
             ⚠️ 특수 룰 / 주의점
           </h4>
-          <div className="flex flex-wrap gap-1.5">
+          {/* A list, not pill chips: most rules are full sentences, and a
+              multi-line rounded-full pill turns into a lozenge at 360px. */}
+          <ul className="flex flex-col gap-1.5">
             {summary.specialRules.map((rule, i) => (
-              <span
+              <li
                 key={i}
-                className="rounded-full border border-sky-400/20 bg-sky-400/10 px-2.5 py-1 text-xs break-keep text-sky-200 light:bg-sky-100 light:text-sky-800"
+                className="rounded-lg border border-sky-400/20 bg-sky-400/10 px-2.5 py-1.5 text-xs leading-relaxed break-keep text-sky-100 light:bg-sky-50 light:text-sky-900"
               >
                 {rule}
-              </span>
+              </li>
             ))}
-          </div>
+          </ul>
+        </section>
+      )}
+
+      {diffs.length > 0 && (
+        <section>
+          <h4 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-white/50 uppercase light:text-slate-500">
+            📜 원작과 다른 점
+          </h4>
+          <ul className="flex flex-col gap-1.5">
+            {diffs.map((d, i) => (
+              <li
+                key={i}
+                className="rounded-lg border border-amber-400/25 bg-amber-400/10 px-2.5 py-1.5 text-xs leading-relaxed break-keep text-amber-100 light:bg-amber-50 light:text-amber-900"
+              >
+                {d}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </div>

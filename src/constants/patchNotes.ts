@@ -64,6 +64,18 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.281.0",
+    releaseDate: "2026-12-13",
+    title: "📚 게임 도감 · 첫 판 안내",
+    changes: [
+      { game: "common", type: "FEAT", desc: "📚 게임 도감 — 위쪽 메뉴에서 모든 게임을 장르·인원·난이도·시간으로 골라 보고, 누르면 30초 핵심 룰이 펼쳐져요" },
+      { game: "common", type: "FEAT", desc: "🌱 처음이라면 이 순서로 — 혼자 또는 봇과 바로 할 수 있는 ★1 게임 6개 입문 코스" },
+      { game: "common", type: "FEAT", desc: "👋 게임을 처음 열면 목표와 '첫 턴엔 이것부터'를 한 번 알려 줘요 · 게임 중에도 위쪽 📖 룰 버튼으로 언제든 다시 보기" },
+      { game: "common", type: "IMPROVE", desc: "📜 원작 보드게임과 규칙이 다른 13개 게임(달무티·코요테·페루도·체스·오목 등)은 '원작과 다른 점'을 따로 보여 줘요" },
+      { game: "common", type: "IMPROVE", desc: "📱 룰 카드의 긴 특수 룰이 휴대폰에서 알약 모양으로 찌그러지지 않고 읽기 쉬운 줄 목록으로 보여요" },
+    ],
+  },
+  {
     version: "v1.280.0",
     releaseDate: "2026-12-13",
     title: "🎮 미니게임 4종 — 선 정하기 · 유령 대기실",
