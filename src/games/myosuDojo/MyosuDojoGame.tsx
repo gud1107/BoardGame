@@ -18,6 +18,9 @@ import { CURL_STAGES, FLICK_STAGES } from "./flick/stages";
 import RulebookModal from "./RulebookModal";
 import { applyRun, freshSave, isUnlocked, loadSave, totals, writeSave, type DojoSave } from "./save";
 import { dojoAudio } from "./sound";
+import { getMyosuDojoBgm } from "./myosuDojoBgm";
+import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
+import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 
 /**
  * 묘수 도장 — four solo puzzle books on top of existing games' engines:
@@ -33,6 +36,8 @@ export default function MyosuDojoGame({ participants, onComplete }: PlayableGame
   useEffect(() => {
     dojoAudio.setMuted(save.muted);
   }, [save.muted]);
+  // 배경음악(myosuDojoBgm.ts) — 고토·샤쿠하치의 잔잔한 도장 음악. 🔇 끄면 같이 멈춘다.
+  useSuiteBgm(getMyosuDojoBgm, !save.muted);
 
   const update = (fn: (s: DojoSave) => DojoSave) => {
     setSave((prev) => {
@@ -110,6 +115,7 @@ export default function MyosuDojoGame({ participants, onComplete }: PlayableGame
         {screen}
         <div className="mt-3 flex justify-end gap-2">
           <MuteBtn muted={save.muted} onToggle={() => update((s) => ({ ...s, muted: !s.muted }))} />
+          <SuiteSoundHud suite={getMyosuDojoBgm} icon="🎋" label="Quiet Dojo" preview="preview" showSfx={false} />
           <button onClick={() => setRules(true)} className="rounded-lg bg-stone-800 px-3 py-1.5 text-sm text-stone-200">📖 규칙</button>
         </div>
         {rules && <RulebookModal onClose={() => setRules(false)} />}
@@ -142,6 +148,7 @@ export default function MyosuDojoGame({ participants, onComplete }: PlayableGame
             </button>
             <button onClick={() => setRules(true)} className="rounded-xl bg-black/40 px-4 py-2 font-bold text-white hover:bg-black/55">📖 규칙</button>
             <MuteBtn muted={save.muted} onToggle={() => update((s) => ({ ...s, muted: !s.muted }))} />
+          <SuiteSoundHud suite={getMyosuDojoBgm} icon="🎋" label="Quiet Dojo" preview="preview" showSfx={false} />
             <button onClick={finish} className="rounded-xl bg-black/25 px-4 py-2 text-sm text-white hover:bg-black/40">기록 저장하고 나가기</button>
           </div>
         </div>

@@ -7,6 +7,9 @@ import { recordSoloRun } from "@/lib/stats/soloResult";
 import { CHAPTERS, STAGES } from "./stages";
 import StageScreen, { type StageResult } from "./StageScreen";
 import RulebookModal from "./RulebookModal";
+import { getOneShotBgm } from "./oneShotBgm";
+import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
+import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { applyRun, freshSave, isUnlocked, loadSave, totals, writeSave, type OneShotSave } from "./save";
 
 /**
@@ -59,6 +62,8 @@ export default function OneShotGame({ participants, onComplete }: PlayableGamePr
 
   const tot = totals(save);
   const stage = stageId ? STAGES.find((x) => x.id === stageId) : undefined;
+  // 배경음악(oneShotBgm.ts) — 해 질 녘 결투 분위기. 🔇 끄면 같이 멈춘다.
+  useSuiteBgm(getOneShotBgm, !save.muted);
 
   if (stage) {
     const i = STAGES.indexOf(stage);
@@ -78,7 +83,8 @@ export default function OneShotGame({ participants, onComplete }: PlayableGamePr
           onNext={() => next && open(next.id)}
           onExit={() => setStageId(null)}
         />
-        <div className="mt-3 flex justify-end">
+        <div className="mt-3 flex items-center justify-end gap-2">
+          <SuiteSoundHud suite={getOneShotBgm} icon="🌵" label="High Noon" preview="preview" showSfx={false} />
           <button onClick={() => setRules(true)} className="rounded-lg bg-stone-800 px-3 py-1.5 text-sm text-stone-200">📖 규칙</button>
         </div>
         {rules && <RulebookModal onClose={() => setRules(false)} />}
@@ -104,6 +110,7 @@ export default function OneShotGame({ participants, onComplete }: PlayableGamePr
           <div className="mt-3 flex flex-wrap gap-2">
             <button onClick={() => open(resume.id)} className="rounded-xl bg-amber-400 px-5 py-2 font-black text-stone-900 shadow hover:bg-amber-300">▶ {resume.id} {resume.title}</button>
             <button onClick={() => setRules(true)} className="rounded-xl bg-black/40 px-4 py-2 font-bold hover:bg-black/55">📖 규칙</button>
+            <SuiteSoundHud suite={getOneShotBgm} icon="🌵" label="High Noon" preview="preview" showSfx={false} />
             <button onClick={finish} className="rounded-xl bg-black/25 px-4 py-2 text-sm hover:bg-black/40">기록 저장하고 나가기</button>
           </div>
         </div>

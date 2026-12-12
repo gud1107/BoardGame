@@ -10,6 +10,9 @@ import { freshControls, type Controls, type FxItem, type NearInfo, type SelfInfo
 import { AUG_N, AUG_PICKS, AUG_TIER_STYLE, HIDER_AUG_PICKS, aug } from "./augments";
 import { falloff, isMuted, play, setMuted } from "./sound";
 import { speakEmote, speakShout } from "./emoteVoice";
+import { getMorphHideBgm } from "./morphHideBgm";
+import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
+import { isBgmEffectivelyMuted, useAudioSettingsStore } from "@/lib/audio/audioSettings";
 
 const World3D = dynamic(() => import("./three/World3D"), { ssr: false });
 const PickPreview = dynamic(() => import("./three/PickPreview"), { ssr: false });
@@ -133,6 +136,21 @@ export default function MorphBoard({ snap, buf, mySeat, names, fx, onPos, onAct,
   const def = disguise(me?.dg);
   const sched = weaponSchedule(snap.options.huntSec);
   const weapon = WEAPONS[sched[snap.phase === "hunt" ? snap.tier : 0]];
+
+  // 배경음악(morphHideBgm.ts) — 숨는 동안 살금살금, 수색 중엔 드럼, 마지막 30초엔 현악 스탭. 🔊 끄면 같이 멈춘다.
+  const bgmIntensity = snap.phase === "hunt" ? (left <= 30 ? 2 : 1) : 0;
+  useSuiteBgm(getMorphHideBgm, !mutedUi && !ended && snap.phase !== "gameOver", bgmIntensity);
+  const audioSettings = useAudioSettingsStore();
+  const bgmOn = !isBgmEffectivelyMuted(audioSettings);
+  function toggleBgm() {
+    getMorphHideBgm().unlock();
+    if (bgmOn) {
+      audioSettings.setBgmMuted(true);
+      return;
+    }
+    audioSettings.setMasterMuted(false);
+    audioSettings.setBgmMuted(false);
+  }
 
   // 잡히면 같은 편 아무나 따라본다
   const [spectate, setSpectate] = useState<number | null>(null);
@@ -590,6 +608,7 @@ export default function MorphBoard({ snap, buf, mySeat, names, fx, onPos, onAct,
               label="소리"
               icon={mutedUi ? "🔇" : "🔊"}
             />
+            <HudBtn onClick={toggleBgm} label={bgmOn ? "음악 끄기" : "음악 켜기"} icon={bgmOn ? "🎵" : "🔕"} />
             {!touch && !full && (
               <span className="hidden lg:contents">
                 <HudBtn onClick={() => updateSettings({ ...settings, wide: !settings.wide })} label={settings.wide ? "기본 화면" : "큰 화면"} icon={settings.wide ? "🗗" : "🖥️"} />

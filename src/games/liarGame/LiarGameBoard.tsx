@@ -6,6 +6,9 @@ import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
 import type { LiarSeat3D } from "./three/LiarTable3D";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
+import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
+import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
+import { getLiarGameBgm } from "./liarGameBgm";
 import {
   MAX_CHAT_LEN,
   MAX_DESCRIPTION_LEN,
@@ -125,6 +128,9 @@ export default function LiarGameBoard({ state, viewerSeat, names, connectedSeats
   const [guess, setGuess] = useState("");
   const [error, setError] = useState<string | null>(null);
   const chatBoxRef = useRef<HTMLDivElement | null>(null);
+
+  // 배경음악 — 투표에서 긴장 1단계, 라이어 정답 맞히기에서 2단계(liarGameBgm.ts).
+  useSuiteBgm(getLiarGameBgm, state.phase !== "ended", state.phase === "guess" ? 2 : state.phase === "vote" ? 1 : 0);
 
   // 단계 전환 효과음 — 상태 변경 없이 소리만 낸다.
   const lastStageRef = useRef(state.stage);
@@ -277,6 +283,7 @@ export default function LiarGameBoard({ state, viewerSeat, names, connectedSeats
               {boardView === "3d" ? "🖼️ 2D로" : "🧊 3D로"}
             </button>
           )}
+          <SuiteSoundHud suite={getLiarGameBgm} icon="🕵️" label="Who's Lying" preview="preview" showSfx={false} />
           <button
             onClick={() => setRulebookOpen(true)}
             className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600"

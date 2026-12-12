@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.277.0",
+    releaseDate: "2026-12-13",
+    title: "🎵 배경음악 없던 4개 게임에 BGM",
+    changes: [
+      { game: "liar-game", type: "FEAT", desc: "🕵️ 숨죽인 누아르 라운지 BGM — 투표 때 째깍 시계, 라이어가 정답을 맞힐 땐 심장 박동처럼 긴장 고조" },
+      { game: "morph-hide", type: "FEAT", desc: "🎵 숨는 동안 살금살금 피치카토, 수색이 시작되면 드럼, 마지막 30초엔 현악 스탭 — 상단 🎵 버튼으로 켜고 끄기" },
+      { game: "myosu-dojo", type: "FEAT", desc: "🎋 고토 · 샤쿠하치의 잔잔한 도장 음악 — 생각을 방해하지 않게 북 없이" },
+      { game: "one-shot", type: "FEAT", desc: "🌵 해 질 녘 결투 BGM — 기타 아르페지오와 휘파람 멜로디, 4마디마다 종소리" },
+    ],
+  },
+  {
     version: "v1.276.0",
     releaseDate: "2026-12-13",
     title: "🏯 새 게임 한양 성곽 잇기",

@@ -108,7 +108,7 @@ describe("game sound suites", () => {
     // + pyramid stack (피라미드 쌓기).
     // + alley map (골목 지도 그리기).
     // + hanyang walls (한양 성곽 잇기).
-    expect(suites.length).toBe(99);
+    expect(suites.length).toBe(103);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {
