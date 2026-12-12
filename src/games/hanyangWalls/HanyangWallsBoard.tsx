@@ -567,7 +567,7 @@ function BoardSvg({ state, fm, roofId, cell, minX, minY, cols, rows, justScored,
       viewBox={`${minX * CELL} ${minY * CELL} ${cols * CELL} ${rows * CELL}`}
       width={cols * cell}
       height={rows * cell}
-      className="block select-none"
+      className="mx-auto block select-none"
       role="img"
       aria-label={`한양 지도 — 타일 ${state.board.length}장`}
     >
