@@ -75,7 +75,7 @@ function RoadGlyph({ x, y, mask, gate, tone }: { x: number; y: number; mask: num
   const color = tone === "ink" ? "#334155" : tone === "draft" ? "#2563eb" : "#64748b";
   const opacity = tone === "ghost" ? 0.45 : 1;
   return (
-    <g opacity={opacity}>
+    <g opacity={opacity} pointerEvents="none">
       {SIDE_VEC.filter(([b]) => mask & b).map(([b, dx, dy]) => (
         <line key={b} x1={cx} y1={cy} x2={cx + dx * 0.5} y2={cy + dy * 0.5} stroke={color} strokeWidth={0.34} strokeLinecap={gate ? "butt" : "round"} />
       ))}
