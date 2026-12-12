@@ -45,6 +45,12 @@ export const SOLO_HEADLINE: Record<string, (d: StatDetails) => string> = {
 
 /** What /stats shows per game — only games listed here have a detail panel. */
 export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
+  "hanyang-walls": [
+    { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
+    { label: "🏯 마을 1등 · 🛤️ 길 1등 · 🧱 최대 마을", value: (d) => `${n(d.walls)} · ${n(d.roads)} · ${n(d.maxWall)}칸` },
+    { label: "🚩 깃발 꽂기 (깃발로 1등) · 🏮 한 구역 최고", value: (d) => `${n(d.banners)} (${n(d.bannerWins)}) · ${n(d.maxPayout)}점` },
+    { label: "🪨 놓은 타일 · ✅ 완성 정산 · 🏁 미완성 정산", value: (d) => `${n(d.tiles)} · ${n(d.closedPoints)} · ${n(d.openPoints)}` },
+  ],
   "great-legacy": [
     { label: "최고 점수", value: (d) => n(d.maxScore) },
     { label: "평균 점수", value: (d, played) => avg(d.totalScore, played) },

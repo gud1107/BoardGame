@@ -1940,6 +1940,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "hanyang-walls",
+    name: "한양 성곽 잇기",
+    nameEn: "Hanyang Walls",
+    description:
+      "조선의 새 도읍 한양을 모두 함께 짓지만, 공은 가장 많이 지은 사람에게! 손에 든 타일 2장(모두 공개) 중 하나를 골라 🏯 성곽 · 🛤️ 길 · 풀밭이 맞물리게 지도에 붙여요. 말(일꾼) 없이 내가 놓은 타일 수가 곧 그 구역의 🧱 기여 — 담이 닫히거나 길 끝이 막혀 구역이 완성되면 기여 1등이 점수 전부, 2등이 절반을 가져가요. 🚩 깃발 3개를 꽂아 기여 +2로 내 마을을 지키거나, 남의 큰 마을에 끼어들어 1등을 빼앗는 눈치 싸움. 🏮 장터가 있는 마을은 더 비싸요. 놓을 수 있는 칸 표시, 칸을 누르면 구역별 기여 현황, 💡 추천. 2~5인 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 5 },
+    playTime: { minMinutes: 15, maxMinutes: 25 },
+    category: "strategy",
+    thumbnail: { emoji: "🏯", gradient: ["#15803d", "#1c1917"] },
+    tags: ["타일놓기", "영역다툼", "턴제", "전략", "공개정보", "AI봇", "색각배려"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "memory-feast",
     name: "기억의 만찬",
     nameEn: "Memory's Feast",

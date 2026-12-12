@@ -21,6 +21,12 @@ export interface MatchRow {
 }
 
 export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
+  "hanyang-walls": [
+    { label: "최종 점수", key: "maxScore", unit: "점" },
+    { label: "마을 1등", key: "walls", unit: "개" },
+    { label: "최대 마을", key: "maxWall", unit: "칸" },
+    { label: "놓은 타일", key: "tiles", unit: "장" },
+  ],
   "great-legacy": [
     { label: "점수", key: "maxScore", unit: "점" },
     { label: "최고가 낙찰", key: "maxWinningBid", unit: "코인" },
@@ -534,6 +540,10 @@ export interface RankMetric {
 }
 
 export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
+  "hanyang-walls": [
+    { id: "hyw-best", label: "🏯 최고 점수", num: "maxScore", format: "count", unit: "점" },
+    { id: "hyw-wall", label: "🧱 최대 마을", num: "maxWall", format: "count", unit: "칸" },
+  ],
   "great-legacy": [
     { id: "gl-max", label: "최고 점수", num: "maxScore", format: "count", unit: "점" },
     { id: "gl-bid", label: "최고가 낙찰", num: "maxWinningBid", format: "count", unit: "코인" },

@@ -107,7 +107,8 @@ describe("game sound suites", () => {
     // + herbal brew (탕약 달이기).
     // + pyramid stack (피라미드 쌓기).
     // + alley map (골목 지도 그리기).
-    expect(suites.length).toBe(98);
+    // + hanyang walls (한양 성곽 잇기).
+    expect(suites.length).toBe(99);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

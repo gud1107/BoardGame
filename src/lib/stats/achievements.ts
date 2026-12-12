@@ -58,6 +58,14 @@ function commonSpecs(gameId: string): Spec[] {
 
 /** Game-specific conditions. */
 const GAME_SPECS: Record<string, Spec[]> = {
+  "hanyang-walls": [
+    ["win-1", "🏯", "한양 도편수", "1등 하기", 1, k("gamesWon")],
+    ["wall-8", "🧱", "큰 고을", "8칸 이상 성곽 마을을 1등으로 완성하기", 8, k("maxWall")],
+    ["banner-5", "🚩", "깃발이 지켜 준 마을", "깃발 덕분에 1등으로 완성하기 누적 5번", 5, k("bannerWins")],
+    ["payout-20", "🏮", "장터 대박", "한 구역에서 20점 이상 받기", 20, k("maxPayout")],
+    ["score-90", "⭐", "도성 설계자", "한 판 90점 이상", 90, k("maxScore")],
+    ["tiles-300", "🪨", "돌 나르는 사람", "타일 누적 300장 놓기", 300, k("tiles")],
+  ],
   avalon: [
     ["good-5", "🛡️", "원탁의 수호자", "선 진영으로 5승", 5, k("goodWins")],
     ["evil-5", "🗡️", "어둠의 군주", "악 진영으로 5승", 5, k("evilWins")],

@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 117종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 270개 |
-| 최신 패치노트 | v1.275.0 |
-| 세션 기록 (`docs/sessions/`) | 106개 |
+| `GAME_REGISTRY` 게임 | 118종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 272개 |
+| 최신 패치노트 | v1.276.0 |
+| 세션 기록 (`docs/sessions/`) | 107개 |
 | 주요 버전 | Next.js 16.2.12 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-13 [🏯 한양 성곽 잇기 (새 게임)](./docs/sessions/2026-12/2026-12-13-hanyang-walls.md)
 - 2026-12-13 [🗺️ 골목 지도 그리기 (새 게임)](./docs/sessions/2026-12/2026-12-13-alley-map.md)
 - 2026-12-12 [🔺 피라미드 쌓기 (새 게임)](./docs/sessions/2026-12/2026-12-12-pyramid-stack.md)
 - 2026-12-12 [🫖 탕약 달이기 (새 게임)](./docs/sessions/2026-12/2026-12-12-herbal-brew.md)

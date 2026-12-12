@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.276.0",
+    releaseDate: "2026-12-13",
+    title: "🏯 새 게임 한양 성곽 잇기",
+    changes: [
+      { game: "hanyang-walls", type: "FEAT", desc: "🏯 새 게임 — 손 타일 2장 중 하나를 골라 성곽 · 길 · 풀밭을 맞물려 한양 지도를 함께 키우는 2~5인 타일 놓기" },
+      { game: "hanyang-walls", type: "FEAT", desc: "🧱 말 대신 놓은 타일 수가 기여 — 구역 완성 시 1등 전부 · 2등 절반, 🚩 깃발 3개(기여 +2)로 지키거나 빼앗기" },
+      { game: "hanyang-walls", type: "FEAT", desc: "놓을 칸 표시 · 같은 칸 다시 눌러 회전 · 칸을 누르면 구역 기여 현황 · 💡 추천 · 🤖 봇 Lv.1~10 · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.275.0",
     releaseDate: "2026-12-13",
     title: "🗺️ 새 게임 골목 지도 그리기",
