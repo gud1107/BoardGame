@@ -382,6 +382,21 @@ describe("win at 15 points + final round", () => {
     expect(next.phase).toBe("gameOver");
   });
 
+  it("with a mini-game-decided first seat, the round ends right before that seat (wrapping)", () => {
+    // 선 = 1번 → 한 바퀴는 1 → 2 → 0. 2번이 끝나도 계속, 0번이 끝나야 종료.
+    const s2 = makeState({ playerCount: 3, endTriggered: true, activeSeat: 2, firstSeat: 1 });
+    expect(applyAction(s2, { type: "takeThreeDifferent", seat: 2, colors: ["white", "blue", "green"] }).phase).toBe("playing");
+    const s0 = makeState({ playerCount: 3, endTriggered: true, activeSeat: 0, firstSeat: 1 });
+    expect(applyAction(s0, { type: "takeThreeDifferent", seat: 0, colors: ["white", "blue", "green"] }).phase).toBe("gameOver");
+  });
+
+  it("startGame honours firstSeat and falls back to 0 for an out-of-range seat", () => {
+    expect(startGame(4, 7, 2).activeSeat).toBe(2);
+    expect(startGame(4, 7, 2).firstSeat).toBe(2);
+    expect(startGame(2, 7, 5).activeSeat).toBe(0);
+    expect(startGame(3, 7).activeSeat).toBe(0);
+  });
+
   it("computeRankings ranks by score desc, then fewer purchased cards, with true ties sharing a rank", () => {
     const a = makePlayer(0, { purchasedCards: [{ id: "a1", tier: 1, bonus: "white", cost: {}, points: 10 }] });
     const b = makePlayer(1, {

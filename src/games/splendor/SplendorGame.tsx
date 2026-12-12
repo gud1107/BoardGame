@@ -27,6 +27,10 @@ import { useBotAutoplay } from "@/games/shared/bot/useBotAutoplay";
 import { botDisplayName, botLabel } from "@/games/shared/bot/botNaming";
 import { AddBotButton, BotSeatBadge, FillEmptySeatsButton, RemoveBotButton } from "@/components/lobby/BotSeatControls";
 import RulebookGate from "@/components/lobby/RulebookGate";
+import MiniGameArena from "@/components/minigames/MiniGameArena";
+import { FirstPlayerModePicker, type FirstPlayerMode } from "@/components/minigames/MiniGameControls";
+import { useMiniGameRoom } from "@/lib/minigames/useMiniGameRoom";
+import { useFirstPlayerDecision, type SeatedParticipant } from "@/lib/minigames/useFirstPlayerDecision";
 import { BotTakeoverSelfBanner, BotTakeoverVoteModal } from "@/components/lobby/BotTakeoverVoteModal";
 import { DEFAULT_BOT_LEVEL, type BotLevel } from "@/games/shared/bot/botDifficulty";
 import {
@@ -101,6 +105,8 @@ type Occupant = {
   playerId?: string;
   isHost?: boolean;
   targetPlayerCount?: number;
+  /** Host only: how the first seat is decided (선 정하기 미니게임). */
+  firstPlayerMode?: FirstPlayerMode;
 };
 type Phase =
   | "choose"
@@ -209,6 +215,12 @@ export default function SplendorGame({ onComplete }: PlayableGameProps) {
   }
   const startSentRef = useRef(false);
   const playerCountRef = useRef(targetPlayerCount);
+  // 선 정하기 방식 — host-chosen, rides on the host presence record so guests see it too.
+  const [firstPlayerMode, setFirstPlayerMode] = useState<FirstPlayerMode>("random");
+  const firstPlayerModeRef = useRef<FirstPlayerMode>("random");
+  useEffect(() => {
+    firstPlayerModeRef.current = firstPlayerMode;
+  }, [firstPlayerMode]);
   const isHost = intent === "create";
   // Host broadcasts a digest of its settled state; a drifted client pulls the host's copy back.
   useDesyncGuard({ channelRef, state: gameState, isHost, active: phase === "playing" });
@@ -287,7 +299,8 @@ export default function SplendorGame({ onComplete }: PlayableGameProps) {
       // shouldn't silently carry a seat's control into this one.
       botTakeoverRef.current = INITIAL_BOT_TAKEOVER_STATE;
       setBotTakeover(INITIAL_BOT_TAKEOVER_STATE);
-      setGameState(startGame(playerCount, seed));
+      const firstSeat = payload?.firstSeat as SeatIndex | undefined;
+      setGameState(startGame(playerCount, seed, typeof firstSeat === "number" ? firstSeat : 0));
       setFinalResult(null);
       setPhase("playing");
     });
@@ -487,7 +500,7 @@ export default function SplendorGame({ onComplete }: PlayableGameProps) {
           seat,
           name: myName,
           playerId: myPlayerId,
-          ...(isHost ? { isHost: true, targetPlayerCount: playerCountRef.current } : {}),
+          ...(isHost ? { isHost: true, targetPlayerCount: playerCountRef.current, firstPlayerMode: firstPlayerModeRef.current } : {}),
         } satisfies Occupant);
         requestStateSync();
         setPhase((p) => (p === "connecting" ? "waiting" : p));
@@ -536,11 +549,11 @@ export default function SplendorGame({ onComplete }: PlayableGameProps) {
       seat: next,
       name: myName,
       playerId: myPlayerId,
-      ...(isHost ? { isHost: true, targetPlayerCount: playerCountRef.current } : {}),
+      ...(isHost ? { isHost: true, targetPlayerCount: playerCountRef.current, firstPlayerMode: firstPlayerModeRef.current } : {}),
     } satisfies Occupant);
   }, [occupants, mySeat, phase, deviceId, roomCode, myName, myPlayerId, isHost]);
 
-  const sendGameStart = useCallback(() => {
+  const sendGameStart = useCallback((firstSeat?: SeatIndex) => {
     startSentRef.current = true;
     channelRef.current?.send({
       type: "broadcast",
@@ -550,17 +563,64 @@ export default function SplendorGame({ onComplete }: PlayableGameProps) {
         playerCount: playerCountRef.current,
         botSeats: botSeatsRef.current,
         botLevels: botLevelsRef.current,
+        ...(firstSeat !== undefined ? { firstSeat } : {}),
       },
     });
   }, []);
+
+  // 선 정하기 미니게임 (src/lib/minigames) — its own Realtime channel, so the
+  // room protocol above is untouched: the winner just rides on `game-start`.
+  const miniMe = useMemo(() => (roomCode && deviceId ? { id: deviceId, name: myName || "플레이어" } : null), [roomCode, deviceId, myName]);
+  const miniRoom = useMiniGameRoom({ channelKey: roomCode ? `splendor-${roomCode}` : null, me: miniMe });
+  const firstPlayer = useFirstPlayerDecision({ room: miniRoom, onDecided: sendGameStart });
+  const effectiveFirstPlayerMode: FirstPlayerMode = isHost ? firstPlayerMode : (host?.firstPlayerMode ?? "random");
+  const seatedForMini = useCallback((): SeatedParticipant[] => {
+    const out: SeatedParticipant[] = [];
+    for (let seat = 0; seat < playerCountRef.current; seat++) {
+      const occ = occupants.find((o) => o.seat === seat);
+      const botIdx = botSeatsRef.current.indexOf(seat);
+      if (occ) out.push({ id: occ.deviceId, name: occ.name, seat });
+      else if (botIdx >= 0) out.push({ id: `bot-${seat}`, name: botDisplayName(botIdx, botLevelsRef.current[botIdx]), bot: true, seat });
+    }
+    return out;
+  }, [occupants]);
+  // The 선 정하기 result has been shown; once the game is on, close it for everyone.
+  const miniDismiss = miniRoom.dismiss;
+  const miniShowing = !!miniRoom.view && !miniRoom.dismissed;
+  useEffect(() => {
+    if (phase === "playing" && miniShowing) miniDismiss();
+  }, [phase, miniShowing, miniDismiss]);
+  /** Every start path (auto-start, 지금 시작, 다시하기): run the 선 정하기 mini-game first when one is chosen. */
+  const beginGameStart = useCallback(() => {
+    if (firstPlayer.begin(effectiveFirstPlayerMode, seatedForMini())) {
+      startSentRef.current = true;
+      return;
+    }
+    sendGameStart();
+  }, [firstPlayer, effectiveFirstPlayerMode, seatedForMini, sendGameStart]);
 
   // A seat counts as "filled" whether it's a connected human or a bot the host added.
   useEffect(() => {
     if (phase !== "waiting" || !isHost || startSentRef.current) return;
     if (distinctSeatsFilled(occupants.map((o) => o.seat), botSeats, knownTargetPlayerCount)) {
-      sendGameStart();
+      beginGameStart();
     }
-  }, [occupants, botSeats, phase, knownTargetPlayerCount, isHost, sendGameStart]);
+  }, [occupants, botSeats, phase, knownTargetPlayerCount, isHost, beginGameStart]);
+
+  // Host: re-announce the presence record when the 선 정하기 mode changes so guests see it.
+  useEffect(() => {
+    if (!isHost || mySeat === null || phase !== "waiting") return;
+    channelRef.current?.track({
+      deviceId,
+      seat: mySeat,
+      name: myName,
+      playerId: myPlayerId,
+      isHost: true,
+      targetPlayerCount: playerCountRef.current,
+      firstPlayerMode,
+    } satisfies Occupant);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a mode change should re-track
+  }, [firstPlayerMode]);
 
   // Host-only: fill/empty an empty seat with an AI bot (ARCHITECTURE.md §7).
   // Only ever offered for a seat with no connected human — a real player is
@@ -831,7 +891,7 @@ export default function SplendorGame({ onComplete }: PlayableGameProps) {
   }
 
   function handleRematch() {
-    sendGameStart();
+    beginGameStart();
   }
 
   function handleLeave() {
@@ -1080,8 +1140,9 @@ export default function SplendorGame({ onComplete }: PlayableGameProps) {
             <p className="text-xs text-white/55 light:text-slate-400">
               {knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다. AI 봇으로도 채울 수 있어요.
             </p>
+            <FirstPlayerModePicker value={effectiveFirstPlayerMode} onChange={setFirstPlayerMode} canEdit={isHost} playerCount={knownTargetPlayerCount} />
             {isHost && occupants.length + botSeats.length >= MIN_PLAYERS && occupants.length + botSeats.length < knownTargetPlayerCount && (
-              <button onClick={sendGameStart} className="rounded-full bg-violet-600 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-500">
+              <button onClick={beginGameStart} className="rounded-full bg-violet-600 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-500">
                 지금 시작 ({occupants.length + botSeats.length}명)
               </button>
             )}
@@ -1089,6 +1150,7 @@ export default function SplendorGame({ onComplete }: PlayableGameProps) {
         )}
       </div>
       <ChatDrawer messages={chatMessages} onSend={sendChatMessage} myDeviceId={deviceId} cooldownUntil={chatCooldownUntil} title="대기실 채팅" />
+      <MiniGameArena room={miniRoom} />
       </>
     );
   }
@@ -1147,6 +1209,7 @@ export default function SplendorGame({ onComplete }: PlayableGameProps) {
         </div>
       </div>
       <ChatDrawer messages={chatMessages} onSend={sendChatMessage} myDeviceId={deviceId} cooldownUntil={chatCooldownUntil} title="게임 채팅" />
+      <MiniGameArena room={miniRoom} />
       </>
     );
   }

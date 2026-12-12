@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.280.0",
+    releaseDate: "2026-12-13",
+    title: "🎮 미니게임 4종 — 선 정하기 · 유령 대기실",
+    changes: [
+      { game: "common", type: "FEAT", desc: "🎮 미니게임 4종 — ✊ 가위바위보 · 🎲 주사위 대결 · ⚡ 반응속도 · 🔢 숫자 맞히기(평균×⅔). 모두 낸 뒤 한꺼번에 공개돼요" },
+      { game: "splendor", type: "FEAT", desc: "✊ 대기실에서 방장이 고른 미니게임으로 선(先)을 정해요 · 이긴 사람부터 시작 · 다시하기에도 적용" },
+      { game: "mafia", type: "FEAT", desc: "👻 탈락하면 유령끼리 🎮 미니게임 한 판 · 죽은 봇도 함께 · 이번 방 승수 표시 · 살아있는 사람에겐 안 보여요" },
+    ],
+  },
+  {
     version: "v1.279.0",
     releaseDate: "2026-12-13",
     title: "🎒 새 게임 보부상 장돌림",

@@ -60,6 +60,10 @@ import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
 import { IDLE_VOTE_MS } from "@/games/shared/bot/idleThresholds";
 import { distinctSeatsFilled, reseatBots } from "@/games/shared/room/reseatBots";
+import MiniGameArena from "@/components/minigames/MiniGameArena";
+import { MiniGameLauncher } from "@/components/minigames/MiniGameControls";
+import { useMiniGameRoom } from "@/lib/minigames/useMiniGameRoom";
+import type { MiniParticipant } from "@/lib/minigames/engine";
 
 /** Idle-vote trigger for this game's tier — see idleThresholds.ts. */
 const IDLE_VOTE_THRESHOLD_MS = IDLE_VOTE_MS.quick;
@@ -941,6 +945,23 @@ export default function MafiaGame({ onComplete }: PlayableGameProps) {
   const myPlayer = gameState && mySeat !== null ? gameState.players[mySeat] : null;
   const iAmGhost = myPlayer !== null && !myPlayer.alive;
 
+  // 👻 유령 대기실 미니게임 (src/lib/minigames): only the dead join its channel, so
+  // nothing about the living game — roles included — ever flows through it.
+  // Dead bots (and taken-over seats) play too, run by whoever starts the round.
+  const ghostMiniMe = useMemo(() => (iAmGhost && roomCode && deviceId ? { id: deviceId, name: myName || "유령" } : null), [iAmGhost, roomCode, deviceId, myName]);
+  const ghostMini = useMiniGameRoom({ channelKey: iAmGhost && roomCode ? `mafia-${roomCode}-ghosts` : null, me: ghostMiniMe });
+  const ghostParticipants: MiniParticipant[] = useMemo(() => {
+    if (!gameState) return [];
+    const out: MiniParticipant[] = [];
+    gameState.players.forEach((p, seat) => {
+      if (p.alive) return;
+      const occ = occupants.find((o) => o.seat === seat);
+      if (occ && !botTakeover.takeovers[seat]) out.push({ id: occ.deviceId, name: names[seat] ?? occ.name });
+      else if (botSeats.includes(seat) || botTakeover.takeovers[seat]) out.push({ id: `bot-${seat}`, name: names[seat] ?? `${seat + 1}번`, bot: true });
+    });
+    return out;
+  }, [gameState, occupants, botSeats, botTakeover, names]);
+
   if (phase === "supabase-missing") {
     return withGuard(
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-8 text-center light:border-amber-300 light:bg-amber-50">
@@ -1286,6 +1307,12 @@ export default function MafiaGame({ onComplete }: PlayableGameProps) {
           />
         )}
       </div>
+      {iAmGhost && (
+        <>
+          <MiniGameLauncher room={ghostMini} participants={ghostParticipants} title="👻 유령 대기실 미니게임" hint="게임이 끝날 때까지 탈락한 사람끼리 한 판! 살아있는 사람에겐 안 보여요." anchorClassName={GHOST_MINI_ANCHOR} />
+          <MiniGameArena room={ghostMini} variant="dock" anchorClassName={GHOST_MINI_ANCHOR} />
+        </>
+      )}
       </>,
     );
   }
@@ -1319,6 +1346,9 @@ export default function MafiaGame({ onComplete }: PlayableGameProps) {
 
   return withGuard(null);
 }
+
+/** 모바일은 아래쪽 채팅 바 두 줄(게임·유령) 위로, 데스크톱은 오른쪽 아래. */
+const GHOST_MINI_ANCHOR = "bottom-36 right-3 sm:bottom-4 sm:right-4";
 
 const MIN_CLASSIC = 4;
 const MAX_CLASSIC = 8;

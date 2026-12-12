@@ -80,8 +80,14 @@ export interface SplendorState {
   awaitingDiscardSeat: SeatIndex | null;
   /** Non-null only while `phase === "choosingNoble"` — set when >1 noble qualifies at once (rulebook §5-5: only 1 may be taken per turn). */
   awaitingNobleSeat: SeatIndex | null;
-  /** Set once any player reaches `WIN_SCORE` at the end of their own turn (rulebook §6) — turns keep advancing until the seat right before the starter (playerCount - 1) finishes theirs. */
+  /** Set once any player reaches `WIN_SCORE` at the end of their own turn (rulebook §6) — turns keep advancing until the seat right before the starter (`firstSeat - 1`, wrapping) finishes theirs. */
   endTriggered: boolean;
+  /**
+   * Seat that took the first turn — 0 unless the room decided it with a 미니게임
+   * (src/lib/minigames, 선 정하기). Optional so a state-sync from a client on the
+   * previous build (no field) still reads as seat 0.
+   */
+  firstSeat?: SeatIndex;
   phase: Phase;
   turnNumber: number;
 }
@@ -111,7 +117,11 @@ function updatePlayer(state: SplendorState, seat: SeatIndex, patch: Partial<Play
 // Setup
 // ---------------------------------------------------------------------------
 
-export function startGame(playerCount: number, seed: number): SplendorState {
+function validFirstSeat(playerCount: number, seat: number): SeatIndex {
+  return Number.isInteger(seat) && seat >= 0 && seat < playerCount ? seat : 0;
+}
+
+export function startGame(playerCount: number, seed: number, firstSeat: SeatIndex = 0): SplendorState {
   if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
     throw new Error(`Unsupported player count: ${playerCount}`);
   }
@@ -148,7 +158,8 @@ export function startGame(playerCount: number, seed: number): SplendorState {
     markets,
     nobles,
     tokenSupply,
-    activeSeat: 0,
+    activeSeat: validFirstSeat(playerCount, firstSeat),
+    firstSeat: validFirstSeat(playerCount, firstSeat),
     awaitingDiscardSeat: null,
     awaitingNobleSeat: null,
     endTriggered: false,
@@ -261,7 +272,8 @@ function assignNoble(state: SplendorState, seat: SeatIndex, nobleId: string): Sp
 function advanceTurn(state: SplendorState, justFinishedSeat: SeatIndex): SplendorState {
   const player = findPlayer(state, justFinishedSeat)!;
   const endTriggered = state.endTriggered || computePlayerScore(player) >= WIN_SCORE;
-  if (endTriggered && justFinishedSeat === state.playerCount - 1) {
+  const lastSeatOfRound = ((state.firstSeat ?? 0) + state.playerCount - 1) % state.playerCount;
+  if (endTriggered && justFinishedSeat === lastSeatOfRound) {
     return { ...state, phase: "gameOver", awaitingDiscardSeat: null, awaitingNobleSeat: null, endTriggered };
   }
   return {
