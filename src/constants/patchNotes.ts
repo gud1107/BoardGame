@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.279.0",
+    releaseDate: "2026-12-13",
+    title: "🎒 새 게임 보부상 장돌림",
+    changes: [
+      { game: "peddler-road", type: "FEAT", desc: "🎒 새 게임 — 장터 여섯 곳을 돌며 특산물을 산지에서 사서 먼 장터에 비싸게 파는 2~4인 덱빌딩 장사" },
+      { game: "peddler-road", type: "FEAT", desc: "🩴 손패의 발걸음만큼 걷고 🪙 냥으로 나귀 · 주막 · 장부 · 객주 증서를 사요 · 몰려 팔면 값이 떨어지고 🎉 장날 장터는 +2" },
+      { game: "peddler-road", type: "FEAT", desc: "💡 추천 · 다음 손패 미리 보기 · 시세표 · AI 봇 Lv.1~10 · 업적 6종" },
+    ],
+  },
+  {
     version: "v1.278.1",
     releaseDate: "2026-12-13",
     title: "🕵️ 암호 단어 작전 로비 카드 · 소리 다듬기",

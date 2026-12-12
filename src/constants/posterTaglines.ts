@@ -35,6 +35,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "herbal-brew": "한 줌만 더… 그 한 줌이 마지막 독초일지도",
   "alley-map": "같은 주사위, 다른 동네 — 막다른 길만은 피해라",
   "cipher-words": "단어 하나, 숫자 하나 — 우리 팀만 알아들으면 된다",
+  "peddler-road": "산지에서 싸게, 먼 장터에서 비싸게 — 짐이 무거우면 발이 묶인다",
   "hanyang-walls": "함께 쌓은 성곽, 공은 가장 많이 쌓은 자의 것",
   "blindfold-band": "모두의 악보가 보인다 — 내 것만 빼고",
   "jogakbo-workshop": "한 색을 가져가면, 남은 천은 누군가의 바닥이 된다",

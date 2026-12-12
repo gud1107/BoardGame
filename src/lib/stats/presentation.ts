@@ -21,6 +21,12 @@ export interface MatchRow {
 }
 
 export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
+  "peddler-road": [
+    { label: "최종 명성", key: "maxScore", unit: "⭐" },
+    { label: "판매", key: "sales", unit: "건" },
+    { label: "한 차례 최고", key: "maxTurnFame", unit: "⭐" },
+    { label: "걸은 길", key: "steps", unit: "발" },
+  ],
   "cipher-words": [
     { label: "맞힌 요원", key: "correct", unit: "번" },
     { label: "보낸 힌트", key: "clues", unit: "개" },
@@ -545,6 +551,10 @@ export interface RankMetric {
 }
 
 export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
+  "peddler-road": [
+    { id: "pdr-best", label: "🎒 최고 명성", num: "maxScore", format: "count", unit: "⭐" },
+    { id: "pdr-turn", label: "💰 한 차례 최고", num: "maxTurnFame", format: "count", unit: "⭐" },
+  ],
   "cipher-words": [
     { id: "cw-correct", label: "🔎 맞힌 요원", num: "correct", format: "count", unit: "번" },
     { id: "cw-clue", label: "🎯 한 힌트 최고", num: "maxClueHit", format: "count", unit: "명" },

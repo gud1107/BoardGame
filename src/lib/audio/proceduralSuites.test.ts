@@ -109,7 +109,8 @@ describe("game sound suites", () => {
     // + alley map (골목 지도 그리기).
     // + hanyang walls (한양 성곽 잇기).
     // + cipher words (암호 단어 작전).
-    expect(suites.length).toBe(104);
+    // + peddler road (보부상 장돌림).
+    expect(suites.length).toBe(105);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

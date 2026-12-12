@@ -45,6 +45,12 @@ export const SOLO_HEADLINE: Record<string, (d: StatDetails) => string> = {
 
 /** What /stats shows per game — only games listed here have a detail panel. */
 export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
+  "peddler-road": [
+    { label: "최종 우승 / 최고 명성", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
+    { label: "🪙 판매 건수 · 판매 명성 · 한 건 최고 · 한 차례 최고", value: (d) => `${n(d.sales)} · ${n(d.saleFame)} · ${n(d.maxSale)} · ${n(d.maxTurnFame)}` },
+    { label: "🐎 3칸 판매 · 🎉 장날 판매 · 🩴 걸은 발", value: (d) => `${n(d.farSales)} · ${n(d.fairSales)} · ${n(d.steps)}` },
+    { label: "🛒 특산물 · 도구 · 📜 증서 구입 · 📒 정리", value: (d) => `${n(d.goodsBought)} · ${n(d.toolsBought)} · ${n(d.deeds)} · ${n(d.trashed)}` },
+  ],
   "cipher-words": [
     { label: "팀 승리 / 암호관 승리 (암호관 판)", value: (d) => `${n(d.gamesWon)} / ${n(d.masterWins)} (${n(d.masterGames)})` },
     { label: "🕵️ 보낸 힌트 · 힌트로 찾은 요원 · 한 힌트 최고", value: (d) => `${n(d.clues)} · ${n(d.clueHits)} · ${n(d.maxClueHit)}명` },

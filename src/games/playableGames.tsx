@@ -71,6 +71,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "herbal-brew": dynamic(() => import("./herbalBrew/HerbalBrewGame"), { ssr: false }),
   "alley-map": dynamic(() => import("./alleyMap/AlleyMapGame"), { ssr: false }),
   "cipher-words": dynamic(() => import("./cipherWords/CipherWordsGame"), { ssr: false }),
+  "peddler-road": dynamic(() => import("./peddlerRoad/PeddlerRoadGame"), { ssr: false }),
   "hanyang-walls": dynamic(() => import("./hanyangWalls/HanyangWallsGame"), { ssr: false }),
   "blindfold-band": dynamic(() => import("./blindfoldBand/BlindfoldBandGame"), { ssr: false }),
   "jogakbo-workshop": dynamic(() => import("./jogakboWorkshop/JogakboWorkshopGame"), { ssr: false }),

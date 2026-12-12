@@ -58,6 +58,14 @@ function commonSpecs(gameId: string): Spec[] {
 
 /** Game-specific conditions. */
 const GAME_SPECS: Record<string, Spec[]> = {
+  "peddler-road": [
+    ["win-1", "🎒", "장돌뱅이 으뜸", "1등 하기", 1, k("gamesWon")],
+    ["far-20", "🐎", "천 리 길 장사", "산지에서 3칸 떨어진 장터에서 판매 누적 20번", 20, k("farSales")],
+    ["turn-15", "💰", "한탕 장사", "한 차례에 판매로 15⭐ 이상", 15, k("maxTurnFame")],
+    ["fair-10", "🎉", "장날의 단골", "장날 장터에서 판매 누적 10번", 10, k("fairSales")],
+    ["deed-3", "📜", "객주 큰손", "한 판에 객주 증서 3장 갖기", 3, k("maxDeeds")],
+    ["sales-150", "🧺", "팔도 보부상", "특산물 누적 150개 팔기", 150, k("sales")],
+  ],
   "cipher-words": [
     ["win-1", "🕵️", "작전 성공", "팀으로 1승", 1, k("gamesWon")],
     ["master-3", "🗝️", "명암호관", "암호관으로 3승", 3, k("masterWins")],

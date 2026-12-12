@@ -1973,6 +1973,22 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "peddler-road",
+    name: "보부상 장돌림",
+    nameEn: "Peddler's Road",
+    description:
+      "닷새마다 열리는 장터 여섯 곳을 도는 보부상들의 덱빌딩 장사 한 판! 🪙 엽전과 🩴 짚신뿐인 10장짜리 덱으로 시작해, 손패 5장을 한꺼번에 써서 발걸음만큼 고리 길을 걷고 도착한 장터에서 사고팔아요. 🐟 건어물 · 🧂 소금 · 🍚 쌀 · 🏺 옹기 · 🌿 약초 · 🧶 비단은 산지에서 멀수록 비싸게(1칸 1 · 2칸 3 · 3칸 5⭐) 팔리고, 판 물건은 덱에서 빠져요. 같은 장터에 몰려 팔면 값이 떨어지고, 라운드마다 바뀌는 🎉 장날 장터는 +2. 🫏 나귀 · 🐎 역마로 먼 길을, 🏮 주막으로 손패를, 📒 장부로 덱 정리, 📜 객주 증서로 확실한 명성. 남들 차례에 다음 손패를 미리 보며 길을 짜요. 2~4인 · 💡 추천 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 4 },
+    playTime: { minMinutes: 12, maxMinutes: 20 },
+    category: "card",
+    thumbnail: { emoji: "🎒", gradient: ["#d97706", "#292524"] },
+    tags: ["덱빌딩", "카드게임", "교역", "이동", "엔진빌딩", "전략", "AI봇"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+  },
+  {
     id: "memory-feast",
     name: "기억의 만찬",
     nameEn: "Memory's Feast",
