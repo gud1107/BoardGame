@@ -20,8 +20,8 @@
 import { seededRng, shuffle } from "@/lib/rng";
 import { tallyAdd, tallyMax, type StatTally } from "@/games/shared/statTally";
 import { layoutCost, roundScore, runSim, sanitizeLayout, TWISTS, type HitCause, type Piece } from "./sim";
-import { SCENARIOS, TIER_OF_ROUND } from "./scenarios";
-import { chooseTwist, designLayout } from "./bot";
+import { scenarioById, SCENARIOS, TIER_OF_ROUND } from "./scenarios";
+import { chooseTwist, designLayout, designVaultLayout } from "./bot";
 
 export type SeatIndex = number;
 
@@ -30,6 +30,18 @@ export const MAX_PLAYERS = 4;
 export const ROUNDS = 6;
 export const DESIGN_MS = 90_000;
 export const HAND = 3;
+
+/**
+ * Game mode. "classic": every round has its own 🪙 budget and unspent coins
+ * score that round. "vault" (🏦 금고 모드): one big purse for the whole game —
+ * spend it where you like across the 6 rounds (the lineup is public from the
+ * start); survive = 10, and whatever is left in the vault at the end scores
+ * VAULT_COIN_PTS per coin. Tuning: rulebook §9 / vault.sim.test.ts.
+ */
+export type PetMode = "classic" | "vault";
+export const VAULT_START = 40;
+export const VAULT_COIN_PTS = 0.5;
+export const SURVIVE_PTS = 10;
 
 export interface Submission {
   pieces: Piece[];
@@ -69,6 +81,12 @@ export interface PetState {
   subs: (Submission | null)[];
   history: RoundRecord[];
   scores: number[];
+  /** Absent = classic. */
+  mode?: PetMode;
+  /** Vault mode: coins left per seat (spent at resolve). */
+  vault?: number[];
+  /** Vault mode, game over: points each seat got for its leftover vault. */
+  vaultBonus?: number[];
   /** Result phase: seat finished watching (all true → next round starts). */
   ready?: boolean[];
   /** Result phase: seat voted to skip the replay (view-only; the board jumps to the table once a majority of humans voted). */
@@ -101,12 +119,33 @@ export function scenarioOf(state: PetState, round = state.round) {
   return SCENARIOS.find((s) => s.id === state.scenarios[round]) ?? SCENARIOS[0];
 }
 
+export function isVault(state: Pick<PetState, "mode">): boolean {
+  return state.mode === "vault";
+}
+
+/** Coins this seat may spend in the current round (classic: the scenario budget; vault: what is left in its vault). */
+export function budgetOf(state: PetState, seat: SeatIndex): number {
+  if (isVault(state)) return Math.max(0, state.vault?.[seat] ?? 0);
+  return scenarioOf(state).budget;
+}
+
+/** The current scenario as this seat sees it (its own spending limit as `budget`). */
+export function seatScenario(state: PetState, seat: SeatIndex) {
+  const sc = scenarioOf(state);
+  return isVault(state) ? { ...sc, budget: budgetOf(state, seat) } : sc;
+}
+
+/** Vault leftover → points (rounded down). */
+export function vaultPoints(coins: number): number {
+  return Math.floor(Math.max(0, coins) * VAULT_COIN_PTS);
+}
+
 function dealHands(seed: number, round: number, n: number): number[][] {
   const rng = seededRng((seed ^ Math.imul(round + 3, 0x9e3779b1)) | 0);
   return Array.from({ length: n }, () => shuffle(TWISTS.map((t) => t.id), rng).slice(0, HAND));
 }
 
-export function startGame(playerCount: number, seed: number): PetState {
+export function startGame(playerCount: number, seed: number, mode: PetMode = "classic"): PetState {
   const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, playerCount));
   const rng = seededRng(seed);
   const scenarios: string[] = [];
@@ -124,6 +163,7 @@ export function startGame(playerCount: number, seed: number): PetState {
     subs: Array(n).fill(null),
     history: [],
     scores: Array(n).fill(0),
+    ...(mode === "vault" ? { mode, vault: Array(n).fill(VAULT_START) } : {}),
     seq: 0,
   };
 }
@@ -153,7 +193,9 @@ export function autoSubmission(state: PetState, seat: SeatIndex, level: number):
   const sc = scenarioOf(state);
   const rs = roundSeed(state);
   const botSeed = (rs ^ Math.imul(seat + 1, 0x85ebca6b)) | 0;
-  const pieces = designLayout(sc, level, rs, botSeed);
+  const pieces = isVault(state)
+    ? designVaultLayout(sc, level, rs, botSeed, budgetOf(state, seat), state.scenarios.slice(state.round + 1).map((id) => scenarioById(id)))
+    : designLayout(sc, level, rs, botSeed);
   const hand = state.hands[seat] ?? [0];
   return { pieces, twist: chooseTwist(sc, hand, level, rs, botSeed, pieces) };
 }
@@ -165,6 +207,8 @@ function clone(s: PetState): PetState {
     subs: [...s.subs],
     history: [...s.history],
     scores: [...s.scores],
+    vault: s.vault ? [...s.vault] : undefined,
+    vaultBonus: s.vaultBonus ? [...s.vaultBonus] : undefined,
     ready: s.ready ? [...s.ready] : undefined,
     skip: s.skip ? [...s.skip] : undefined,
   };
@@ -183,11 +227,12 @@ function resolveRound(s: PetState) {
     const twistIn = subs[senderOf(s, seat)].twist;
     const o = runSim(sc, sub.pieces, twistIn, seed);
     const spent = layoutCost(sub.pieces);
-    const score = roundScore(sc, o, spent);
+    const score = isVault(s) ? (o.survived ? SURVIVE_PTS : roundScore(sc, o, spent)) : roundScore(sc, o, spent);
+    if (s.vault) s.vault[seat] = Math.max(0, s.vault[seat] - spent);
     let t = s.statTally;
     t = tallyAdd(t, seat, "rounds");
     if (o.survived) t = tallyAdd(t, seat, "survived");
-    if (o.survived) t = tallyAdd(t, seat, "coinsSaved", Math.max(0, sc.budget - spent));
+    if (o.survived && !isVault(s)) t = tallyAdd(t, seat, "coinsSaved", Math.max(0, sc.budget - spent));
     t = tallyAdd(t, seat, "pieces", sub.pieces.length);
     t = tallyAdd(t, seat, "drained", o.drained);
     t = tallyAdd(t, seat, "drowned", o.drowned);
@@ -212,6 +257,10 @@ function advance(s: PetState): PetState {
   s.skip = undefined;
   if (s.round + 1 >= ROUNDS) {
     s.phase = "gameOver";
+    if (s.vault) {
+      s.vaultBonus = s.vault.map(vaultPoints);
+      s.vaultBonus.forEach((b, seat) => (s.scores[seat] += b));
+    }
     for (const r of computeRankings(s)) {
       s.statTally = tallyMax(s.statTally, r.seat, "maxScore", r.total);
       if (finalRows(s)[r.seat].survived === ROUNDS) s.statTally = tallyAdd(s.statTally, r.seat, "flawless");
@@ -233,7 +282,7 @@ export function applyAction(state: PetState, a: EngineAction): PetState {
     const hand = state.hands[a.seat];
     const twist = hand.includes(a.twist) ? a.twist : hand[0];
     const s = clone(state);
-    s.subs[a.seat] = { pieces: sanitizeLayout(scenarioOf(s), Array.isArray(a.pieces) ? a.pieces : []), twist };
+    s.subs[a.seat] = { pieces: sanitizeLayout(seatScenario(s, a.seat), Array.isArray(a.pieces) ? a.pieces : []), twist };
     s.seq++;
     if (s.subs.every((x) => x)) resolveRound(s);
     return s;

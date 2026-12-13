@@ -387,7 +387,8 @@ export function twistedEmitters(sc: Scenario, twist: number): Emitter[] {
 export function createSim(sc: Scenario, layout: readonly Piece[], twist: number, seed: number): SimState {
   const cells = new Uint8Array(N);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) cells[idx(x, y)] = baseMat(sc.map[y][x] ?? ".");
-  for (const p of sanitizeLayout(sc, layout)) cells[idx(p.x, p.y)] = PIECES[p.k].mat;
+  // the spending limit is enforced on submit (engine: classic budget or the 🏦 vault), not here
+  for (const p of sanitizeLayout({ ...sc, budget: Infinity }, layout)) cells[idx(p.x, p.y)] = PIECES[p.k].mat;
   const pet = petOf(sc);
   const emitters = twistedEmitters(sc, twist);
   return {

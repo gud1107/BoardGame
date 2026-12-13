@@ -22,6 +22,8 @@ import {
   MIN_PLAYERS,
   pendingSeats,
   startGame,
+  VAULT_START,
+  type PetMode,
   type EngineAction,
   type PetState,
   type SeatIndex,
@@ -65,6 +67,12 @@ type Occupant = {
   playerId?: string;
   isHost?: boolean;
   targetPlayerCount?: number;
+  mode?: PetMode;
+};
+
+const MODE_INFO: Record<PetMode, { label: string; desc: string }> = {
+  classic: { label: "🪙 클래식", desc: "라운드마다 정해진 예산 · 남긴 코인은 그 라운드 점수" },
+  vault: { label: "🏦 금고 모드", desc: `처음에 🪙${VAULT_START} 금고 하나로 6라운드를 버텨요 · 재난 순서 공개 · 끝에 남은 코인 2개당 1점` },
 };
 type Phase =
   | "choose"
@@ -107,6 +115,11 @@ export default function PetGuardGame({ onComplete }: PlayableGameProps) {
   const [identity, setIdentity] = useState<RoomIdentityValue>({ name: "" });
   const [codeInput, setCodeInput] = useState(roomFromUrl ?? "");
   const [targetPlayerCount, setTargetPlayerCount] = useState(4);
+  const [mode, setMode] = useState<PetMode>("classic");
+  const modeRef = useRef<PetMode>(mode);
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
   const [formError, setFormError] = useState<string | null>(null);
   const [showRulebook, setShowRulebook] = useState(false);
 
@@ -213,7 +226,7 @@ export default function PetGuardGame({ onComplete }: PlayableGameProps) {
       setBotLevels(levels);
       botTakeoverRef.current = INITIAL_BOT_TAKEOVER_STATE;
       setBotTakeover(INITIAL_BOT_TAKEOVER_STATE);
-      setGameState(startGame(playerCount, seed));
+      setGameState(startGame(playerCount, seed, payload?.mode === "vault" ? "vault" : "classic"));
       setFinalResult(null);
       setPhase("playing");
     });
@@ -342,7 +355,7 @@ export default function PetGuardGame({ onComplete }: PlayableGameProps) {
           seat,
           name: myName,
           playerId: myPlayerId,
-          ...(isHost ? { isHost: true, targetPlayerCount: playerCountRef.current } : {}),
+          ...(isHost ? { isHost: true, targetPlayerCount: playerCountRef.current, mode: modeRef.current } : {}),
         } satisfies Occupant);
         requestStateSync();
         setPhase((p) => (p === "connecting" ? "waiting" : p));
@@ -386,7 +399,7 @@ export default function PetGuardGame({ onComplete }: PlayableGameProps) {
       seat: next,
       name: myName,
       playerId: myPlayerId,
-      ...(isHost ? { isHost: true, targetPlayerCount: playerCountRef.current } : {}),
+      ...(isHost ? { isHost: true, targetPlayerCount: playerCountRef.current, mode: modeRef.current } : {}),
     } satisfies Occupant);
   }, [occupants, mySeat, phase, deviceId, roomCode, myName, myPlayerId, isHost]);
 
@@ -398,7 +411,7 @@ export default function PetGuardGame({ onComplete }: PlayableGameProps) {
     channelRef.current?.send({
       type: "broadcast",
       event: "game-start",
-      payload: { seed: randomSeed(), playerCount: filledCount, botSeats: botSeatsRef.current, botLevels: botLevelsRef.current },
+      payload: { seed: randomSeed(), playerCount: filledCount, botSeats: botSeatsRef.current, botLevels: botLevelsRef.current, mode: modeRef.current },
     });
   }, []);
 
@@ -807,6 +820,25 @@ export default function PetGuardGame({ onComplete }: PlayableGameProps) {
             </div>
           </label>
         )}
+        {intent === "create" && (
+          <div className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
+            게임 모드
+            <div className="grid grid-cols-2 gap-2">
+              {(["classic", "vault"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={mode === m}
+                  onClick={() => setMode(m)}
+                  className={`flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-left transition ${mode === m ? "border-amber-400 bg-amber-400/15 light:bg-amber-50" : "border-white/15 light:border-slate-300 hover:border-white/30 light:hover:border-slate-400"}`}
+                >
+                  <span className="text-sm font-bold text-white light:text-slate-900">{MODE_INFO[m].label}</span>
+                  <span className="text-[11px] leading-snug text-white/55 light:text-slate-500">{MODE_INFO[m].desc}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {formError && <p className="rounded-lg bg-rose-500/10 light:bg-rose-50 px-3 py-2 text-xs text-rose-300 light:text-rose-700">{formError}</p>}
         <div className="flex gap-2">
           <button onClick={() => setPhase("choose")} className="flex-1 rounded-xl border border-white/15 light:border-slate-300 py-2.5 text-sm text-white/70 light:text-slate-600 hover:border-white/30 light:hover:border-slate-400">
@@ -832,6 +864,9 @@ export default function PetGuardGame({ onComplete }: PlayableGameProps) {
             <button onClick={() => navigator.clipboard?.writeText(shareUrl)} className="rounded-full border border-white/15 light:border-slate-300 px-4 py-2 text-xs text-white/70 light:text-slate-600 hover:border-white/30 light:hover:border-slate-400">
               🔗 초대 링크 복사
             </button>
+            <p className="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-xs font-semibold text-amber-200 light:bg-amber-50 light:text-amber-700" title={MODE_INFO[host?.mode ?? mode].desc}>
+              {MODE_INFO[host?.mode ?? mode].label}
+            </p>
             <p className="text-xs text-white/50 light:text-slate-500">
               {occupants.length + botSeats.length} / {knownTargetPlayerCount}명 참여 중
             </p>

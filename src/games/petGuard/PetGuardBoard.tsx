@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
+  budgetOf,
   computeRankings,
+  isVault,
+  VAULT_START,
   DESIGN_MS,
   pendingSeats,
   ROUNDS,
@@ -89,6 +92,7 @@ export default function PetGuardBoard({ state, viewerSeat, names, connectedSeats
           </button>
         </div>
       </div>
+      {isVault(state) && <VaultLineup state={state} viewerSeat={viewerSeat} />}
       <ScoreStrip state={state} nameOf={nameOf} viewerSeat={viewerSeat} connectedSeats={connectedSeats} />
       {state.phase === "design" && <DesignPanel key={`d${state.seed}-${state.round}`} state={state} sc={sc} viewerSeat={viewerSeat} nameOf={nameOf} isHost={isHost} onAction={onAction} />}
       {state.phase === "result" && (
@@ -113,11 +117,53 @@ function ScoreStrip({ state, nameOf, viewerSeat, connectedSeats }: { state: PetS
             {nameOf(seat)}
             {!connectedSeats.has(seat) && <span className="ml-1 text-rose-300">⚠️</span>}
           </span>
+          {state.vault && (
+            <span className="shrink-0 rounded bg-amber-400/15 px-1 text-[10px] font-semibold text-amber-200 light:bg-amber-100 light:text-amber-700" title="금고에 남은 코인">
+              🏦{state.vault[seat]}
+            </span>
+          )}
           <span className="font-bold text-white light:text-slate-900">{score}</span>
           {state.phase === "design" && <span title={pending.has(seat) ? "설계 중" : "제출 완료"}>{pending.has(seat) ? "⏳" : "✅"}</span>}
           {state.phase === "result" && <span title={state.ready?.[seat] ? "다음 라운드 준비 완료" : "결과 보는 중"}>{state.ready?.[seat] ? "✅" : "👀"}</span>}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** 🏦 금고 모드: the whole 6-round lineup is public, so players can plan where to spend. */
+function VaultLineup({ state, viewerSeat }: { state: PetState; viewerSeat: number }) {
+  const seated = viewerSeat >= 0 && viewerSeat < state.playerCount;
+  const left = seated ? (state.vault?.[viewerSeat] ?? 0) : null;
+  const from = state.phase === "design" ? state.round : state.round + 1;
+  let upcoming = 0;
+  for (let i = from; i < state.scenarios.length; i++) upcoming += scenarioOf(state, i).budget;
+  return (
+    <div className="rounded-xl border border-amber-400/30 bg-amber-400/[0.07] px-2.5 py-2 light:bg-amber-50">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px]">
+        <span className="font-bold text-amber-200 light:text-amber-700">
+          🏦 금고 모드 · 재난 순서 공개{left !== null && <> · 내 금고 🪙{left}/{VAULT_START}</>}
+        </span>
+        <span className="text-white/55 light:text-slate-500">남은 재난 권장 합계 🪙{upcoming} · 끝에 남은 2🪙 = 1점</span>
+      </div>
+      <div className="grid grid-cols-6 gap-1">
+        {state.scenarios.map((_, i) => {
+          const s = scenarioOf(state, i);
+          const res = state.history[i]?.results[viewerSeat];
+          const now = i === state.round && state.phase !== "gameOver";
+          return (
+            <div
+              key={i}
+              title={`${i + 1}라운드 · ${s.name} · 클래식 예산 🪙${s.budget}`}
+              className={`flex min-w-0 flex-col items-center rounded-lg px-0.5 py-1 text-[10px] leading-tight ${now ? "bg-amber-400/25 ring-1 ring-amber-300 light:bg-amber-100" : res ? (res.survived ? "bg-emerald-500/15" : "bg-rose-500/15") : "bg-black/20 light:bg-white"}`}
+            >
+              <span className="text-base leading-none">{s.emoji}</span>
+              <span className="w-full truncate text-center text-white/75 light:text-slate-600">{s.name}</span>
+              <span className="font-semibold text-amber-300 light:text-amber-600">{res ? `-🪙${res.spent}` : `권장 ${s.budget}`}</span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -250,7 +296,9 @@ function DesignPanel({ state, sc, viewerSeat, nameOf, isHost, onAction }: { stat
   const [now, setNow] = useState(() => Date.now());
   const { ref, cell } = useBoardWidth(432);
   const spent = layoutCost(pieces);
-  const left = sc.budget - spent;
+  const budget = seated ? budgetOf(state, viewerSeat) : sc.budget;
+  const vault = isVault(state);
+  const left = budget - spent;
   const remainMs = Math.max(0, DESIGN_MS - (now - startAt));
 
   useEffect(() => {
@@ -357,7 +405,7 @@ function DesignPanel({ state, sc, viewerSeat, nameOf, isHost, onAction }: { stat
         <div ref={ref} className="flex w-full max-w-[432px] flex-col items-center gap-1.5">
           <div className="flex w-full items-center justify-between text-xs">
             <span className={`font-bold ${left === 0 ? "text-amber-300" : "text-white light:text-slate-900"}`}>
-              🪙 {left}/{sc.budget} 남음
+              {vault ? <>🏦 금고 {left}/{budget} 남음 <span className="font-normal text-white/50 light:text-slate-500">· 권장 🪙{sc.budget}</span></> : <>🪙 {left}/{sc.budget} 남음</>}
             </span>
             <span className={`tabular-nums ${remainMs < 10_000 ? "text-rose-300 light:text-rose-600" : "text-white/60 light:text-slate-500"}`}>⏳ {Math.ceil(remainMs / 1000)}초</span>
           </div>
@@ -708,7 +756,9 @@ function ReplayPanel({
               </div>
             ))}
           </div>
-          <p className="mt-2 text-[11px] text-white/50 light:text-slate-500">무사하면 10점 + 남긴 🪙 · 다치면 버틴 시간만큼 0~6점</p>
+          <p className="mt-2 text-[11px] text-white/50 light:text-slate-500">
+            {isVault(state) ? "무사하면 10점 · 쓴 🪙은 금고에서 빠져요 · 다치면 버틴 시간만큼 0~6점 · 끝에 남은 금고 2🪙당 1점" : "무사하면 10점 + 남긴 🪙 · 다치면 버틴 시간만큼 0~6점"}
+          </p>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-white/70 light:text-slate-600">
               ✅ 준비 {readyCount}/{state.playerCount} · 모두 준비되면 {state.round + 1 >= ROUNDS ? "최종 결과로" : "다음 라운드가"} 자동으로 시작돼요
@@ -757,6 +807,11 @@ function FinalPanel({ state, nameOf, viewerSeat, onGameEnd }: { state: PetState;
               <span className="text-xs text-white/60 light:text-slate-500">
                 🛡️ {survived}/{ROUNDS}
               </span>
+              {state.vaultBonus && (
+                <span className="text-xs text-amber-200 light:text-amber-700" title={`금고에 남은 🪙${state.vault?.[r.seat] ?? 0} → +${state.vaultBonus[r.seat]}점`}>
+                  🏦+{state.vaultBonus[r.seat]}
+                </span>
+              )}
               <span className="w-10 text-right font-bold text-white light:text-slate-900">{r.total}</span>
             </div>
           );

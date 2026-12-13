@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyAction, autoSubmission, computeRankings, currentActor, ROUNDS, scenarioOf, startGame, type PetState } from "./engine";
+import { applyAction, autoSubmission, budgetOf, computeRankings, currentActor, ROUNDS, scenarioOf, startGame, VAULT_START, vaultPoints, type PetState } from "./engine";
 import { SCENARIOS } from "./scenarios";
 import { forecastOf } from "./forecast";
 import { canBuild, createSim, H, layoutCost, M, petOf, recordSim, runSim, sanitizeLayout, stepSim, W } from "./sim";
@@ -83,8 +83,8 @@ describe("simulation", () => {
   });
 });
 
-function playOut(n: number, seed: number, level = 2): PetState {
-  let s = startGame(n, seed);
+function playOut(n: number, seed: number, level = 2, mode: "classic" | "vault" = "classic"): PetState {
+  let s = startGame(n, seed, mode);
   for (let guard = 0; guard < 100 && s.phase !== "gameOver"; guard++) {
     if (s.phase === "design") {
       const seat = currentActor(s)!;
@@ -168,4 +168,37 @@ describe("engine", () => {
     expect(applyAction(s, { type: "submit", seat: 0, round: 3, pieces: [], twist: 0 })).toBe(s);
     expect(applyAction(s, { type: "next", round: 0 })).toBe(s);
   });
+});
+
+describe("vault mode", () => {
+  it("starts everyone with the same vault and shows the lineup", () => {
+    const s = startGame(3, 21, "vault");
+    expect(s.vault).toEqual([VAULT_START, VAULT_START, VAULT_START]);
+    expect(budgetOf(s, 1)).toBe(VAULT_START);
+    expect(startGame(3, 21).vault).toBeUndefined();
+  });
+
+  it("spends from the vault; a layout over the vault is trimmed; survive = 10 flat", () => {
+    let s = startGame(2, 33, "vault");
+    const sc = scenarioOf(s);
+    const many = [];
+    for (let y = 1; y < 14; y++) for (let x = 0; x < 12; x++) if (canBuild(sc, x, y)) many.push({ x, y, k: 1 });
+    s = applyAction(s, { type: "submit", seat: 0, round: 0, pieces: many, twist: s.hands[0][0] });
+    s = applyAction(s, { type: "submit", seat: 1, round: 0, pieces: [], twist: s.hands[1][0] });
+    expect(layoutCost(s.history[0].subs[0].pieces)).toBeLessThanOrEqual(VAULT_START);
+    expect(s.vault![0]).toBe(VAULT_START - layoutCost(s.history[0].subs[0].pieces));
+    expect(s.vault![1]).toBe(VAULT_START);
+    for (const r of s.history[0].results) if (r.survived) expect(r.score).toBe(10);
+  });
+
+  it("plays a whole game; leftover vault turns into points", () => {
+    const s = playOut(3, 77, 4, "vault");
+    expect(s.phase).toBe("gameOver");
+    for (let seat = 0; seat < 3; seat++) {
+      expect(s.vault![seat]).toBeGreaterThanOrEqual(0);
+      expect(s.vaultBonus![seat]).toBe(vaultPoints(s.vault![seat]));
+      const rounds = s.history.reduce((a, h) => a + h.results[seat].score, 0);
+      expect(s.scores[seat]).toBe(rounds + s.vaultBonus![seat]);
+    }
+  }, 60_000);
 });

@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.294.0",
+    releaseDate: "2026-12-14",
+    title: "🏦 멍냥 방어선 금고 모드 — 처음 받은 코인으로 6라운드를 계획해요",
+    changes: [
+      { game: "pet-guard", type: "FEAT", desc: "🏦 금고 모드: 처음에 🪙40 하나로 6라운드를 버텨요 · 재난 순서 공개 · 버티면 10점, 끝에 남은 2🪙당 1점" },
+    ],
+  },
+  {
     version: "v1.293.0",
     releaseDate: "2026-12-14",
     title: "⛶ 게임은 전체화면으로 시작 — 끄기·나가기는 늘 위에",

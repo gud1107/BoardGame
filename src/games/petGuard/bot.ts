@@ -128,6 +128,43 @@ export function designLayout(sc: Scenario, level: number, roundSeed: number, bot
   return best;
 }
 
+/**
+ * 🏦 금고 모드: how much of the vault this round deserves. The scenario's
+ * classic budget is the public "how hard is it" signal; the bot splits the
+ * vault in proportion to it over this and the remaining rounds (Lv.4+ keep a
+ * little slack for this round, Lv.1–3 just spend the classic budget while it
+ * lasts).
+ */
+export function vaultAllowance(sc: Scenario, level: number, wallet: number, upcoming: readonly Scenario[]): number {
+  if (level <= 3) return Math.min(wallet, sc.budget);
+  const need = sc.budget + upcoming.reduce((a, u) => a + u.budget, 0);
+  const share = (wallet * sc.budget) / Math.max(1, need);
+  return Math.min(wallet, Math.max(Math.round(share * 1.15), Math.min(sc.budget, Math.round(share + 2))));
+}
+
+/**
+ * 🏦 금고 모드 layout: search under the round's allowance (and, Lv.5+, also
+ * under the classic budget, since a looser cap can trap the hill-climb in a
+ * worse spot), scoring a saved coin at 1 point; keep the best.
+ */
+export function designVaultLayout(sc: Scenario, level: number, roundSeed: number, botSeed: number, wallet: number, upcoming: readonly Scenario[]): Piece[] {
+  const allow = vaultAllowance(sc, level, wallet, upcoming);
+  const caps = level >= 5 ? [...new Set([allow, Math.min(allow, sc.budget)])] : [allow];
+  const robust = level >= 7;
+  let best: Piece[] = [];
+  let bestV = -Infinity;
+  for (const cap of caps) {
+    const s2 = { ...sc, budget: cap };
+    const lay = designLayout(s2, level, roundSeed, botSeed);
+    const v = evaluate({ ...sc, budget: allow }, lay, roundSeed, robust);
+    if (v > bestV) {
+      bestV = v;
+      best = lay;
+    }
+  }
+  return best;
+}
+
 /** Which of my 3 twist cards to send: Lv.6+ tries each against its own layout as a stand-in for the target's. */
 export function chooseTwist(sc: Scenario, hand: readonly number[], level: number, roundSeed: number, botSeed: number, myLayout: readonly Piece[]): number {
   const rng = seededRng((botSeed ^ 0x68e31da4) | 0);

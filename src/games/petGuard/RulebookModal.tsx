@@ -1,7 +1,7 @@
 "use client";
 
 import Overlay from "@/components/Overlay";
-import { DESIGN_MS, ROUNDS } from "./engine";
+import { DESIGN_MS, ROUNDS, VAULT_START } from "./engine";
 import { SCENARIOS } from "./scenarios";
 import { PIECES, TWISTS } from "./sim";
 
@@ -44,6 +44,20 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
           <p>
             끝까지 버티면 <b>10점 + 남긴 🪙</b>. 다치면 버틴 시간만큼 <b>0~6점</b>(⌊7 × 버틴 틱 ÷ 전체 틱⌋). 동점이면 더 많이 버틴 라운드 수, 그다음 쓴 🪙가 적은 사람.
           </p>
+        </section>
+        <section>
+          <h3 className={H3}>2-2. 🏦 금고 모드 (방장이 방 만들 때 선택)</h3>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>
+              라운드마다 예산이 새로 생기지 않고, 처음에 받은 <b>🪙{VAULT_START} 금고</b> 하나로 {ROUNDS}라운드를 버텨요. 쓴 만큼 금고에서 빠져요.
+            </li>
+            <li>
+              <b>재난 순서가 처음부터 공개</b>돼요. 싸게 막히는 재난에서 아끼고, 어려운 재난에 몰아주세요(각 재난의 &quot;권장 🪙&quot; = 클래식 예산).
+            </li>
+            <li>
+              버티면 <b>10점</b>(남긴 코인 보너스 없음), 다치면 0~6점. 게임이 끝나면 <b>금고에 남은 2🪙당 1점</b>.
+            </li>
+          </ul>
         </section>
         <section>
           <h3 className={H3}>3. 기물</h3>
