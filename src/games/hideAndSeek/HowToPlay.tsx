@@ -26,7 +26,7 @@ export default function HowToPlay({ startOpen }: { startOpen: boolean }) {
             <b className="text-white light:text-slate-900">한 턴</b> — 모두 몰래 행동을 고르고(🔒) 동시에 공개돼요. 남이 뭘 골랐는지는 공개 전까지 아무도 몰라요.
           </p>
           <p className="break-keep">
-            <b className="text-white light:text-slate-900">🕹️ 직접 걷기</b> — 내 차례엔 내 캐릭터를 WASD·방향키(휴대폰은 왼쪽 아래 조이스틱)로 움직여요. 금빛 고리 가구 앞에 서면 버튼이 떠요 — 가구 위에 [E] 표시가 뜨면 E·스페이스(또는 버튼)로 숨기·뒤지기. 술래는 Q = 이 방에서 멈추기, 옆방 문 앞에서 F = 손전등. ⛶ 전체 화면으로 크게 볼 수 있어요. 계단은 똑바로 걸어 오르내리고, 다락은 아이방 사다리 앞에서 E. 이번 턴에 갈 수 없는 방의 문은 막혀 있어요.
+            <b className="text-white light:text-slate-900">🕹️ 직접 걷기</b> — 변신 숨바꼭질처럼 3인칭으로 걸어요: WASD·방향키 이동, Shift 달리기, Space 점프, 화면을 끌어 시점 돌리기, 휠 줌, R 뒤돌기 (휴대폰은 왼쪽 아래 조이스틱 — 끝까지 밀면 달리기, 화면을 끌면 시점). 가구 위에 [E] 표시가 뜨면 E(또는 버튼)로 숨기·뒤지기 — 옷장·상자·식탁보·커튼 안으로 쏙 들어가 몸이 가려져요(내 가구는 나에게만 반투명). 술래는 Q = 이 방에서 멈추기, 옆방 문 앞에서 F = 손전등. ⛶ 전체 화면으로 크게 볼 수 있어요. 계단은 똑바로 걸어 오르내리고, 다락은 아이방 사다리 앞에서 E. 이번 턴에 갈 수 없는 방의 문은 막혀 있어요.
           </p>
           <ul className="flex list-disc flex-col gap-1 pl-5 break-keep">
             <li>

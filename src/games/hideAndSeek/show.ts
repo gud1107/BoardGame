@@ -1,4 +1,4 @@
-import { BASE, FLOOR_Y, room, roomCenter, routeVia, spot, type RoomId } from "./house";
+import { BASE, FLOOR_Y, FOOT, HIDE, room, roomCenter, routeVia, spot, spotLocal, type HidePose, type RoomId } from "./house";
 import type { GameState, Move, Seat, SeatState, TurnEvent } from "./engine";
 
 /**
@@ -11,16 +11,19 @@ export type P3 = [number, number, number];
 export const SEAT_COLORS = ["#38bdf8", "#f472b6", "#a3e635", "#fb923c", "#c084fc", "#facc15"];
 
 /** 판정 화면 길이 — 연출이 끝나면 다음 턴으로 (전원 준비면 더 일찍) */
-export const RESOLVED_MS = 4_800;
+export const RESOLVED_MS = 3_300;
 export const ROUND_END_MS = 9_000;
 export const HIDE_RESOLVED_MS = 1_800;
 
 /** 연출 시각(초) */
-export const T = { noise: 0.3, rustle: 0.55, home: 1.0, bump: 1.2, flash: 0.9, flashCount: 1.5, search: 1.7, sense: 2.3, reveal: 2.8, end: 3.6 } as const;
+export const T = { noise: 0.2, rustle: 0.35, home: 0.7, bump: 0.8, flash: 0.45, flashCount: 0.9, search: 1.25, sense: 1.5, reveal: 1.75, end: 2.4 } as const;
+
+/** 판정 연출에서 다시 걷는 사람들의 속도 (m/s) — 술래는 뛰어가 뒤진다 */
+export const REPLAY_SPEED = 4.4;
 
 export const PILLAR: P3 = [6.6, 0, 4.9];
 
-export type FigurePoseKind = "stand" | "count" | "crouch" | "search" | "caught" | "cheer" | "flash";
+export type FigurePoseKind = "stand" | "count" | "crouch" | "tuck" | "lie" | "hideStand" | "search" | "caught" | "cheer" | "flash";
 
 export interface FigureSpec {
   seat: Seat;
@@ -29,6 +32,10 @@ export interface FigureSpec {
   delay: number;
   pose: FigurePoseKind;
   faceTo: P3 | null;
+  /** 가구 안에 숨으면 가구 방향으로 (faceTo보다 우선) */
+  faceYaw?: number | null;
+  /** 걷는 속도 (없으면 기본) */
+  speed?: number;
   /** 판정 연출 중 이 시각(초)에 처음 나타난다 (null = 처음부터) */
   appearAt: number | null;
   tag: string | null;
@@ -42,10 +49,41 @@ export type ClueSpec =
   /** 뒤진 가구 바닥에서 퍼지는 고리 — 찾았으면 크고 빨갛게 */
   | { key: string; kind: "ping"; pos: P3; color: string; at: number; big: boolean };
 
-/** 이번 판정에서 뒤져지는 가구 — 뒤적이는 동안 들썩인다 (판정 연출 시각, 초) */
-export function rummageFor(state: GameState, fresh: boolean): { spot: string; at: number; until: number }[] {
-  if (!fresh || state.step !== "seek") return [];
-  return state.events.filter((e) => e.t === "search").map((e) => ({ spot: e.t === "search" ? e.spot : "", at: T.search - 0.55, until: T.search + 0.15 }));
+/**
+ * 가구 열림 (문·뚜껑·천) — `at`~`until`(판정 연출 시각, 초) 동안 `level`만큼 열린다.
+ * `rattle` = 열기 직전 덜컹덜컹. 숨은 사람 위치가 새지 않게 공개된 사건(뒤지기·라운드 끝)만 쓴다.
+ */
+export interface PropOpen {
+  spot: string;
+  at: number;
+  until: number;
+  level: number;
+  rattle?: boolean;
+}
+
+/** 이번 판정에서 열리는 가구: 뒤진 곳은 덜컹 → 활짝 (찾았으면 열린 채), 라운드 끝엔 끝까지 숨은 곳 */
+export function opensFor(state: GameState, fresh: boolean): PropOpen[] {
+  const out: PropOpen[] = [];
+  if (state.step === "seek" && fresh) {
+    for (const e of state.events) {
+      if (e.t !== "search") continue;
+      out.push({ spot: e.spot, at: T.search - 0.45, until: T.search - 0.15, level: 0.15, rattle: true });
+      out.push({ spot: e.spot, at: T.search - 0.15, until: e.found.length ? 1e6 : T.search + 0.95, level: 1 });
+    }
+  }
+  if (state.roundOver || state.phase === "ended") {
+    for (const s of state.seats) if ((s.status === "safe" || s.status === "hiding") && s.spot) out.push({ spot: s.spot, at: fresh ? T.reveal - 0.2 : -1e6, until: 1e6, level: 1 });
+  }
+  return out;
+}
+
+/** 숨는 자세·방향 */
+export function hidePose(sp: string): HidePose {
+  return HIDE[spot(sp)!.prop].pose;
+}
+
+export function hideYaw(sp: string): number {
+  return spot(sp)!.rot ?? 0;
 }
 
 function ring(c: { x: number; y: number; z: number }, k: number, r = 0.75): P3 {
@@ -63,28 +101,53 @@ export function homeSlot(seat: Seat): P3 {
   return [PILLAR[0] + Math.cos(a) * 1.2, 0, PILLAR[2] - 0.2 + Math.sin(a) * 0.8];
 }
 
-function toward(sp: string, k: number): P3 {
+/** 가구 앞(방 쪽)으로 `gap`만큼 떨어진 바닥 */
+function front(sp: string, gap: number): P3 {
   const s = spot(sp)!;
-  const c = roomCenter(s.room);
-  const dx = c.x - s.x;
-  const dz = c.z - s.z;
-  const d = Math.max(0.001, Math.hypot(dx, dz));
-  return [s.x + (dx / d) * k, FLOOR_Y[room(s.room).floor], s.z + (dz / d) * k];
+  const [, hd, cz] = FOOT[s.prop];
+  const [x, z] = spotLocal(s, 0, cz + hd + gap);
+  return [x, FLOOR_Y[room(s.room).floor], z];
 }
 
-/** 뒤지는 사람이 서는 곳 */
+/** 뒤지는 사람이 서는 곳 (가구 바로 앞) */
 export function spotStand(sp: string): P3 {
-  return toward(sp, 0.95);
+  return front(sp, 0.42);
 }
 
-/** 숨은 사람이 웅크린 곳 (가구 바로 앞) */
+/** 숨은 사람이 들어가 있는 곳 — 가구 안·뒤 (가구가 몸을 가린다) */
 export function spotHide(sp: string): P3 {
-  return toward(sp, 0.45);
+  const s = spot(sp)!;
+  const h = HIDE[s.prop];
+  const [x, z] = spotLocal(s, h.at[0], h.at[2]);
+  return [x, FLOOR_Y[room(s.room).floor] + h.at[1], z];
+}
+
+/** 숨으러 들어가기 직전·들켜서 튀어나온 곳 (가구 앞) */
+export function spotOut(sp: string): P3 {
+  return front(sp, 0.3);
+}
+
+/** 가구 앞에서 숨는 자리까지 (소파·선반·건조대 뒤는 옆으로 돌아 들어간다; 나머지는 문·천을 열고 바로) */
+export function entryPath(sp: string): P3[] {
+  const s = spot(sp)!;
+  const out = spotOut(sp);
+  if (s.prop !== "sofa" && s.prop !== "shelf" && s.prop !== "washer") return [out];
+  const [hw, hd, cz] = FOOT[s.prop];
+  const h = HIDE[s.prop];
+  const [x0, x1, z0, z1] = room(s.room).box;
+  const inRoom = (p: [number, number]) => p[0] > x0 + 0.3 && p[0] < x1 - 0.3 && p[1] > z0 + 0.3 && p[1] < z1 - 0.3;
+  const y = FLOOR_Y[room(s.room).floor];
+  for (const sign of [1, -1]) {
+    const corner = spotLocal(s, sign * (hw + 0.32), cz + hd + 0.3);
+    const side = spotLocal(s, sign * (hw + 0.32), h.at[2]);
+    if (inRoom(corner) && inRoom(side)) return [out, [corner[0], y, corner[1]], [side[0], y, side[1]]];
+  }
+  return [out];
 }
 
 export function spotTop(sp: string): P3 {
   const s = spot(sp)!;
-  return [s.x, FLOOR_Y[room(s.room).floor] + 1.9, s.z];
+  return [s.x, FLOOR_Y[room(s.room).floor] + (s.prop === "bunk" || s.prop === "wardrobe" || s.prop === "bookcase" ? 2.45 : 1.9), s.z];
 }
 
 function roomTop(r: RoomId): P3 {
@@ -128,6 +191,7 @@ export function figuresFor(state: GameState, viewer: Seat, fresh: boolean, prevM
       push({
         path,
         delay: 0,
+        speed: REPLAY_SPEED,
         pose: counting ? "count" : searched ? "search" : flashed ? "flash" : "stand",
         faceTo: counting ? PILLAR : flashed && flashed.t === "flash" ? (() => { const c = roomCenter(flashed.room); return [c.x, c.y, c.z] as P3; })() : searched ? null : null,
         appearAt: null,
@@ -143,34 +207,40 @@ export function figuresFor(state: GameState, viewer: Seat, fresh: boolean, prevM
       let path: P3[];
       let at: number | null = null;
       if (found && found.t === "search") {
-        path = [spotHide(found.spot)];
-        at = T.search;
+        path = [spotHide(found.spot), spotHide(found.spot), spotOut(found.spot)];
+        at = T.search - 0.05;
       } else if (bump && bump.t === "bump") {
         path = [roomSlot(bump.room, seat)];
         at = T.bump;
       } else if (blocked && blocked.t === "blocked") {
-        const start = mine && prevMine?.spot ? spotHide(prevMine.spot) : roomSlot(blocked.from, seat);
-        path = [start, ...routeVia(blocked.from, blocked.where === BASE ? BASE : blocked.from), blocked.where === BASE ? homeSlot(seat) : roomSlot(blocked.where, seat)];
+        const start: P3[] = mine && prevMine?.spot ? [spotHide(prevMine.spot), spotOut(prevMine.spot)] : [roomSlot(blocked.from, seat)];
+        path = [...start, ...routeVia(blocked.from, blocked.where === BASE ? BASE : blocked.from), blocked.where === BASE ? homeSlot(seat) : roomSlot(blocked.where, seat)];
         at = mine ? null : 0.2;
       } else {
         path = [roomSlot(s.room, seat)];
       }
-      push({ path, delay: 0, pose: "caught", faceTo: null, appearAt: fresh && !mine ? at : null, tag: `😱 ${nm(seat)}` });
+      push({ path, delay: fresh && found ? T.search - 0.05 : 0, speed: REPLAY_SPEED, pose: "caught", faceTo: null, appearAt: fresh && !mine ? at : null, tag: `😱 ${nm(seat)}` });
       return;
     }
     if (s.status === "home") {
       const ran = events.find((e) => e.t === "home" && e.seat === seat);
-      const path: P3[] = ran && ran.t === "home" ? [mine && prevMine?.spot ? spotHide(prevMine.spot) : roomSlot(ran.from, seat), ...routeVia(ran.from, BASE), homeSlot(seat)] : [homeSlot(seat)];
-      push({ path, delay: 0, pose: "cheer", faceTo: PILLAR, appearAt: fresh && ran && !mine ? 0.2 : null, tag: `🙌 찜! ${nm(seat)}` });
+      const from: P3[] = mine && prevMine?.spot ? [spotHide(prevMine.spot), spotOut(prevMine.spot)] : ran && ran.t === "home" ? [roomSlot(ran.from, seat)] : [];
+      const path: P3[] = ran && ran.t === "home" ? [...from, ...routeVia(ran.from, BASE), homeSlot(seat)] : [homeSlot(seat)];
+      push({ path, delay: 0, speed: REPLAY_SPEED, pose: "cheer", faceTo: PILLAR, appearAt: fresh && ran && !mine ? 0.2 : null, tag: `🙌 찜! ${nm(seat)}` });
       return;
     }
     if (s.status === "safe") {
       if (!s.spot) return;
-      push({ path: [spotHide(s.spot)], delay: 0, pose: "cheer", faceTo: null, appearAt: fresh && !mine ? T.reveal : null, tag: `🎉 ${nm(seat)}` });
+      // 라운드 끝: 숨어 있던 가구에서 나와 만세
+      push({ path: [spotHide(s.spot), spotHide(s.spot), spotOut(s.spot)], delay: fresh ? T.reveal : 0, pose: "cheer", faceTo: null, appearAt: fresh && !mine ? T.reveal : null, tag: `🎉 ${nm(seat)}` });
       return;
     }
     // 숨어 있음 — 나만 내 위치를 본다 (라운드가 끝나면 모두 공개)
     if (!mine && !reveal) return;
+    if (reveal && s.spot) {
+      push({ path: [spotOut(s.spot)], delay: 0, pose: "stand", faceTo: null, appearAt: null, tag: `🫣 ${nm(seat)}` });
+      return;
+    }
     if (state.step === "hide") {
       if (!mine) return;
       const pick = committed?.kind === "hide" && committed.spot ? committed.spot : null;
@@ -180,13 +250,13 @@ export function figuresFor(state: GameState, viewer: Seat, fresh: boolean, prevM
         return;
       }
       const r = spot(sp)!.room;
-      push({ path: [homeSlot(seat), ...routeVia(BASE, r), spotHide(sp)], delay: 0, pose: "crouch", faceTo: null, appearAt: null, tag: `🤫 ${nm(seat)}` });
+      push({ path: [homeSlot(seat), ...routeVia(BASE, r), ...entryPath(sp), spotHide(sp)], delay: 0, pose: hidePose(sp), faceTo: null, faceYaw: hideYaw(sp), appearAt: null, tag: `🤫 ${nm(seat)}` });
       return;
     }
     if (!s.spot) return;
     const sneaked = mine && fresh && prevMine?.spot && prevMine.spot !== s.spot;
-    const path: P3[] = sneaked ? [spotHide(prevMine!.spot!), ...routeVia(prevMine!.room, s.room), spotHide(s.spot)] : [spotHide(s.spot)];
-    push({ path, delay: 0, pose: "crouch", faceTo: null, appearAt: null, tag: mine ? `🤫 ${nm(seat)}${s.still >= 2 ? " · 다리 저림!" : ""}` : `🤫 ${nm(seat)}` });
+    const path: P3[] = sneaked ? [spotHide(prevMine!.spot!), spotOut(prevMine!.spot!), ...routeVia(prevMine!.room, s.room), ...entryPath(s.spot), spotHide(s.spot)] : [spotHide(s.spot)];
+    push({ path, delay: 0, pose: hidePose(s.spot), faceTo: null, faceYaw: hideYaw(s.spot), appearAt: null, tag: mine ? `🤫 ${nm(seat)}${s.still >= 2 ? " · 다리 저림!" : ""}` : `🤫 ${nm(seat)}` });
   });
   return out;
 }

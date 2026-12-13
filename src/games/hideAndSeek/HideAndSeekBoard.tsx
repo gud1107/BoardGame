@@ -19,10 +19,11 @@ import {
   type Seat,
   type SeatState,
 } from "./engine";
-import { cluesFor, describeEvents, figuresFor, MOVE_LABEL, rummageFor, SEAT_COLORS, T } from "./show";
+import { cluesFor, describeEvents, entryPath, figuresFor, MOVE_LABEL, opensFor, SEAT_COLORS, T } from "./show";
+import type { PropOpenAbs } from "./three/HideProps";
 import type { CameraFocus } from "./three/HouseScene3D";
 import type { Drive } from "./three/HouseFigure";
-import { walkSpecFor, type WalkInput, type WalkNear, type WalkTarget } from "./walk";
+import { newWalkInput, walkSpecFor, type WalkInput, type WalkNear, type WalkTarget } from "./walk";
 import HowToPlay from "./HowToPlay";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -192,7 +193,7 @@ export default function HideAndSeekBoard(props: HideAndSeekBoardProps) {
   }, [full]);
   const walkMode = gl && (walkOn || full) && choosing;
   const walkSpec = useMemo(() => (walkMode ? walkSpecFor(state, me) : null), [walkMode, state, me]);
-  const walkInput = useRef<WalkInput>({ x: 0, z: 0, hop: false });
+  const walkInput = useRef<WalkInput>(newWalkInput());
   const drive = useRef<Drive>({ active: false, x: 0, y: 0, z: 0, yaw: 0, moving: false });
   const [near, setNear] = useState<WalkNear | null>(null);
   const nearTarget = walkSpec && near?.target ? (walkSpec.targets.find((t) => t.key === near.target) ?? null) : null;
@@ -203,11 +204,11 @@ export default function HideAndSeekBoard(props: HideAndSeekBoardProps) {
   const cap = (k: string) => (touch ? "" : `[${k}] `);
   const nearLabel = nearTarget ? { at: nearTarget.at, text: `${cap("E")}${VERB[nearTarget.move.kind]}` } : nearFlash ? { at: nearFlash.at, text: `${cap("F")}${VERB.flash}` } : null;
   // 걸어서 고른 자리 — 커밋 뒤 판정까지 내 캐릭터가 그 자리에 머문다
-  const [walked, setWalked] = useState<{ tag: string; t: WalkTarget } | null>(null);
+  const [walked, setWalked] = useState<{ tag: string; t: WalkTarget; at: number } | null>(null);
   const turnTag = `${state.seed}:${state.round}:${state.turn}`;
   function chooseWalk(t: WalkTarget) {
     if (!choosing || !legal.some((m) => sameMove(m, t.move))) return;
-    setWalked({ tag: turnTag, t });
+    setWalked({ tag: turnTag, t, at: Date.now() });
     setFocus({ kind: "room", room: t.zone });
     getHideAndSeekSound().play("commit");
     onCommit(t.move);
@@ -245,7 +246,15 @@ export default function HideAndSeekBoard(props: HideAndSeekBoardProps) {
         e.preventDefault();
         down.add(key);
         sync();
-      } else if ((key === "e" || key === " " || key === "enter") && !e.repeat) {
+      } else if (key === "shift") {
+        inp.run = true;
+      } else if (key === " " && !e.repeat) {
+        // 변신 숨바꼭질처럼 Space = 깡충 (상호작용은 E)
+        e.preventDefault();
+        inp.jump = true;
+      } else if (key === "r" && !e.repeat) {
+        inp.turn = true;
+      } else if ((key === "e" || key === "enter") && !e.repeat) {
         e.preventDefault();
         primary.current();
       } else if (key === "q" && !e.repeat) {
@@ -255,32 +264,76 @@ export default function HideAndSeekBoard(props: HideAndSeekBoardProps) {
       }
     };
     const onUp = (e: KeyboardEvent) => {
+      if (e.key === "Shift") inp.run = false;
       down.delete(e.key.toLowerCase());
       sync();
     };
+    const onBlur = () => {
+      down.clear();
+      inp.run = false;
+      sync();
+    };
+    window.addEventListener("blur", onBlur);
     window.addEventListener("keydown", onDown);
     window.addEventListener("keyup", onUp);
     return () => {
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
+      window.removeEventListener("blur", onBlur);
       inp.x = 0;
       inp.z = 0;
+      inp.run = false;
     };
   }, [walkMode]);
+
+  // 마우스·손가락으로 화면을 끌면 시점이 돈다 (변신 숨바꼭질처럼) — 조이스틱·버튼 위는 제외
+  const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  function onStageDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (!walkMode || (e.target as HTMLElement).closest("button, [data-hud]")) return;
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+  }
+  function onStageMove(e: React.PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 5) return;
+    d.moved = true;
+    const k = e.pointerType === "touch" ? 1.5 : 1.1;
+    walkInput.current.lookDX += dx * k;
+    walkInput.current.lookDY += dy * k;
+    d.x = e.clientX;
+    d.y = e.clientY;
+  }
+  function onStageUp(e: React.PointerEvent<HTMLDivElement>) {
+    if (drag.current?.id === e.pointerId) drag.current = null;
+  }
 
   const figuresRaw = useMemo(() => figuresFor(state, me, fresh, prevMine, props.committedMove, names), [state, me, fresh, prevMine, props.committedMove, names]);
   const figures = useMemo(() => {
     if (!walked || walked.tag !== turnTag || showing) return figuresRaw;
-    return figuresRaw.map((f) => (f.seat === me ? { ...f, path: [walked.t.snap], pathKey: `walk:${walked.t.key}`, pose: walked.t.pose, faceTo: walked.t.pose === "search" ? walked.t.at : null } : f));
+    const t = walked.t;
+    const into = t.move.kind === "hide" || t.move.kind === "sneak" || t.move.kind === "stay" ? entryPath(t.move.kind === "stay" ? t.spot! : t.move.spot!) : [];
+    // 가구 앞까지 와서 → (문을 열고) 안·뒤로 쏙 들어간다
+    const path = into.length ? [into[0], ...into, t.snap] : [t.snap];
+    return figuresRaw.map((f) => (f.seat === me ? { ...f, path, pathKey: `walk:${t.key}`, pose: t.pose, faceTo: t.pose === "search" ? t.at : null, faceYaw: t.yaw ?? null, speed: 3.2 } : f));
   }, [figuresRaw, walked, turnTag, showing, me]);
   const clues = useMemo(() => cluesFor(state, fresh), [state, fresh]);
-  // 들썩이는 가구: 판정 때 뒤져지는 곳 + 내가 막 뒤지기로 고른 곳(판정 전까지 계속 뒤적뒤적)
+  // 가구 열림: 판정 때 뒤진 곳(덜컹 → 활짝, 찾았으면 열린 채) · 라운드 끝 · 내가 막 뒤지기로 고른 곳(문고리를 잡고 덜컹)
+  //            · 내가 숨으러 들어간 곳(잠깐 열렸다 닫힘)
   const committedSearch = !showing && props.committedMove?.kind === "search" ? props.committedMove.spot! : null;
-  const rummage = useMemo(() => {
-    const r = rummageFor(state, fresh);
-    if (committedSearch) r.push({ spot: committedSearch, at: -1e9, until: 1e9 });
-    return r;
-  }, [state, fresh, committedSearch]);
+  const fxAt = fxStart.at;
+  const opens = useMemo(() => {
+    const out: Record<string, PropOpenAbs[]> = {};
+    const add = (sp: string, o: PropOpenAbs) => (out[sp] ??= []).push(o);
+    for (const o of opensFor(state, fresh)) add(o.spot, { from: fxAt + o.at * 1000, until: fxAt + o.until * 1000, level: o.level, rattle: o.rattle });
+    if (committedSearch) add(committedSearch, { from: 0, until: Number.MAX_SAFE_INTEGER, level: 0.12, rattle: true });
+    if (walked && walked.tag === turnTag && !showing && walked.t.spot && walked.t.move.kind !== "search") add(walked.t.spot, { from: walked.at + 250, until: walked.at + 1500, level: 1 });
+    return out;
+  }, [state, fresh, fxAt, committedSearch, walked, turnTag, showing]);
+  // 내가 숨어 있는 가구는 나에게만 반투명 (안에 웅크린 내가 보인다)
+  const cm = props.committedMove;
+  const ghostSpot = state.phase === "ended" || state.roundOver ? null : (cm && (cm.kind === "hide" || cm.kind === "sneak") && !showing ? cm.spot! : mine.status === "hiding" ? mine.spot : null);
   const myRoom: RoomId | null = mine.status === "hiding" ? (mine.spot ? mine.room : props.committedMove?.spot ? spot(props.committedMove.spot)!.room : null) : mine.room;
   const seekerRoom = state.seats[state.seeker].room;
 
@@ -335,6 +388,14 @@ export default function HideAndSeekBoard(props: HideAndSeekBoardProps) {
       {/* 저택 */}
       <div
         ref={stageRef}
+        onPointerDown={onStageDown}
+        onPointerMove={onStageMove}
+        onPointerUp={onStageUp}
+        onPointerCancel={onStageUp}
+        onContextMenu={(e) => walkMode && e.preventDefault()}
+        onWheel={(e) => {
+          if (walkMode) walkInput.current.zoom = Math.max(0.6, Math.min(1.6, walkInput.current.zoom * (e.deltaY > 0 ? 1.07 : 0.93)));
+        }}
         className={full ? "fixed inset-0 z-[80] h-[100dvh] w-screen overflow-hidden bg-[#0b1026]" : "relative h-[clamp(320px,62vw,540px)] overflow-hidden rounded-2xl border border-white/10 bg-[#0b1026]"}
       >
         {gl ? (
@@ -354,7 +415,9 @@ export default function HideAndSeekBoard(props: HideAndSeekBoardProps) {
             walk={{ spec: walkSpec, input: walkInput, drive, onNear: setNear }}
             nearTarget={nearTarget?.at ?? null}
             nearLabel={nearLabel}
-            rummage={rummage}
+            opens={opens}
+            ghostSpot={ghostSpot}
+            touchLook={walkMode}
           />
         ) : (
           <FloorPlan state={state} viewer={me} pickSpots={pickSpots} pickRooms={pickRooms} target={target} onSpot={(id) => setTarget({ spot: id })} onRoom={(id) => setTarget({ room: id })} />
@@ -365,10 +428,12 @@ export default function HideAndSeekBoard(props: HideAndSeekBoardProps) {
               <b className="text-cyan-200">🕹️ 직접 걸어서 고르기</b>
               <br />
               <span className="hidden sm:inline">
-                WASD·방향키 이동 · <Key k="E" /> 상호작용{Object.keys(walkSpec.stops).length > 0 ? <> · <Key k="Q" /> 여기서 멈추기</> : null}
+                WASD 이동 · <Key k="Shift" /> 달리기 · <Key k="Space" /> 점프 · 드래그 시점 · <Key k="R" /> 뒤돌기
+                <br />
+                <Key k="E" /> 숨기·뒤지기{Object.keys(walkSpec.stops).length > 0 ? <> · <Key k="Q" /> 여기서 멈추기</> : null}
                 {walkSpec.flashes.length > 0 ? <> · 문 앞에서 <Key k="F" /> 손전등</> : null}
               </span>
-              <span className="sm:hidden">왼쪽 조이스틱으로 걸어요</span>
+              <span className="sm:hidden">왼쪽 조이스틱(끝까지 = 달리기) · 화면을 끌어 시점</span>
               <br />
               {state.step === "hide" ? "금빛 고리 가구 앞에 가서 숨으세요" : mine.status === "hiding" ? "이번 턴엔 이 방과 옆방까지 갈 수 있어요" : "금빛 고리 = 뒤질 수 있는 곳"}
             </div>
@@ -462,7 +527,7 @@ export default function HideAndSeekBoard(props: HideAndSeekBoardProps) {
           {choosing && walkMode ? (
             <div className="flex flex-col gap-2 rounded-xl border border-cyan-300/30 bg-cyan-400/10 px-3 py-2 text-sm text-cyan-50 light:text-cyan-900">
               <span className="break-keep">
-                {nearTarget ? `${nearTarget.label} — E/스페이스 또는 오른쪽 아래 버튼` : state.step === "hide" ? "🙈 술래가 세는 동안 저택을 돌아다니며 숨을 곳을 찾으세요." : mine.status === "hiding" ? "🤫 지금 자리에서 고르면 숨죽이기, 다른 가구 앞으로 가면 살금살금, 기둥까지 가면 찜!" : "🔍 가구 앞에서 뒤지기, 방 안에서 Q(멈추기)로 이동만 할 수도 있어요."}
+                {nearTarget ? `${nearTarget.label} — E 또는 오른쪽 아래 버튼` : state.step === "hide" ? "🙈 술래가 세는 동안 저택을 돌아다니며 숨을 곳을 찾으세요." : mine.status === "hiding" ? "🤫 지금 자리에서 고르면 숨죽이기, 다른 가구 앞으로 가면 살금살금, 기둥까지 가면 찜!" : "🔍 가구 앞에서 뒤지기, 방 안에서 Q(멈추기)로 이동만 할 수도 있어요."}
               </span>
               {optionsFor("flash").length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -738,14 +803,18 @@ function Joystick({ inputRef }: { inputRef: React.RefObject<WalkInput> }) {
     setKnob({ x, y });
     inputRef.current.x = x / R;
     inputRef.current.z = y / R;
+    // 끝까지 밀면 달리기
+    inputRef.current.run = Math.hypot(x, y) >= R * 0.92;
   };
   const release = () => {
     setKnob(null);
     inputRef.current.x = 0;
     inputRef.current.z = 0;
+    inputRef.current.run = false;
   };
   return (
     <div
+      data-hud
       className="absolute bottom-3 left-3 grid h-28 w-28 touch-none select-none place-items-center rounded-full border border-white/25 bg-black/35 backdrop-blur"
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);

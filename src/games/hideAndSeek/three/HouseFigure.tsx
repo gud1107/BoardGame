@@ -15,7 +15,7 @@ import { toVrm0 } from "@/games/shared/three/vrmPose";
  * 목표 각도를 매 프레임 섞는다(프레임당 할당 없음). VRM이 아직 안 왔으면 자리 색 캡슐.
  */
 
-export type FigurePose = "stand" | "count" | "crouch" | "search" | "caught" | "cheer" | "flash" | "aimGun" | "holdGun" | "holdMelee";
+export type FigurePose = "stand" | "count" | "crouch" | "tuck" | "lie" | "hideStand" | "search" | "caught" | "cheer" | "flash" | "aimGun" | "holdGun" | "holdMelee";
 
 /** 공격 한 번 (변신 숨바꼭질 술래) — `at` = performance.now() ms */
 export interface Strike {
@@ -35,6 +35,8 @@ export interface HouseFigureProps {
   delay?: number;
   /** 도착 후 바라볼 곳 */
   faceTo: THREE.Vector3 | null;
+  /** 도착 후 이 방향(rotation.y)으로 선다 — 가구 안에 숨을 때 (faceTo보다 우선) */
+  faceYaw?: number | null;
   pose: FigurePose;
   lowDetail: boolean;
   speed?: number;
@@ -64,13 +66,22 @@ export interface Drive {
   z: number;
   yaw: number;
   moving: boolean;
+  /** 달리는 중 (걸음이 빨라진다) */
+  run?: boolean;
+  /**
+   * 한밤의 숨바꼭질: true = 아직 가구 안(멈춰 있으면 `pose`·`faceYaw` 그대로), false = 걸어 나옴(멈추면 선 자세).
+   * 없으면 예전처럼 멈췄을 때 `pose`를 쓴다 (변신 숨바꼭질).
+   */
+  hold?: boolean;
 }
 
 const BONES: VRMHumanBoneName[] = ["spine", "chest", "neck", "head", "rightUpperArm", "rightLowerArm", "leftUpperArm", "leftLowerArm", "rightUpperLeg", "rightLowerLeg", "leftUpperLeg", "leftLowerLeg"];
 const B = Object.fromEntries(BONES.map((b, i) => [b, i * 3])) as Record<(typeof BONES)[number], number>;
 const CROUCH = BONES.length * 3;
 const HOP = CROUCH + 1;
-const CHANNELS = HOP + 1;
+/** 엎드리기 (발끝을 축으로 몸 전체를 앞으로 눕힌다, 0~1) */
+const LIE = HOP + 1;
+const CHANNELS = LIE + 1;
 const HEAD_HEIGHT = 1.45;
 
 function set3(o: Float32Array, at: number, x: number, y: number, z: number) {
@@ -113,6 +124,38 @@ function poseTarget(o: Float32Array, pose: FigurePose, t: number, seed: number) 
       set3(o, B.rightLowerLeg, 2.0, 0, 0);
       set3(o, B.leftLowerLeg, 2.0, 0, 0);
       o[CROUCH] = 0.55;
+      return;
+    case "tuck":
+      // 무릎을 끌어안고 동그랗게 — 식탁·상자·싱크대 밑처럼 낮은 곳
+      set3(o, B.rightUpperArm, -1.1, 0.2, 0.5);
+      set3(o, B.leftUpperArm, -1.1, -0.2, -0.5);
+      set3(o, B.rightLowerArm, 0, 2.1, 0);
+      set3(o, B.leftLowerArm, 0, -2.1, 0);
+      set3(o, B.spine, 0.95, 0, 0);
+      set3(o, B.head, 0.45, Math.sin(t * 0.8 + seed) * 0.2, 0);
+      set3(o, B.rightUpperLeg, -1.9, 0, 0.12);
+      set3(o, B.leftUpperLeg, -1.9, 0, -0.12);
+      set3(o, B.rightLowerLeg, 2.4, 0, 0);
+      set3(o, B.leftLowerLeg, 2.4, 0, 0);
+      o[CROUCH] = 0.78;
+      return;
+    case "lie":
+      // 엎드려 납작 — 침대 밑·이불 속
+      set3(o, B.rightUpperArm, 0, 0, 0.35);
+      set3(o, B.leftUpperArm, 0, 0, -0.35);
+      set3(o, B.rightLowerArm, 0, 1.2, 0);
+      set3(o, B.leftLowerArm, 0, -1.2, 0);
+      set3(o, B.head, -0.5, Math.sin(t * 0.7 + seed) * 0.25, 0);
+      o[LIE] = 1;
+      return;
+    case "hideStand":
+      // 몸을 붙이고 숨죽여 선다 — 옷장·커튼 뒤
+      set3(o, B.rightUpperArm, -0.35, 0.3, 1.35);
+      set3(o, B.leftUpperArm, -0.35, -0.3, -1.35);
+      set3(o, B.rightLowerArm, 0, 1.7, 0);
+      set3(o, B.leftLowerArm, 0, -1.7, 0);
+      set3(o, B.spine, 0.12, 0, 0);
+      set3(o, B.head, 0.18, Math.sin(t * 0.9 + seed) * 0.3, 0);
       return;
     case "search": {
       // 허리를 숙여 가구 뒤를 뒤적인다
@@ -176,6 +219,9 @@ function face(pose: FigurePose): { surprised: number; happy: number; angry: numb
     case "count":
       return { surprised: 0, happy: 0, angry: 0, shut: true };
     case "crouch":
+    case "tuck":
+    case "lie":
+    case "hideStand":
       return { surprised: 0.35, happy: 0, angry: 0, shut: false };
     case "search":
     case "flash":
@@ -243,7 +289,7 @@ const OUTLINE_FAR = 16;
 const LOD_FAR = 26;
 
 export default function HouseFigure(props: HouseFigureProps) {
-  const { look, seed, color, path, pathKey, delay = 0, faceTo, pose, lowDetail, speed = 2.6, size = 1, drive, cull = false, strike } = props;
+  const { look, seed, color, path, pathKey, delay = 0, faceTo, faceYaw = null, pose, lowDetail, speed = 2.6, size = 1, drive, cull = false, strike } = props;
   const { vrm, morphs } = useVrmAvatar(look, seed, { lowDetail });
   const rootRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
@@ -317,7 +363,11 @@ export default function HouseFigure(props: HouseFigureProps) {
         }
       }
     }
-    if (!walking && faceTo) {
+    if (!walking && faceYaw !== null && (!d?.active || d.hold === true)) {
+      let dy = faceYaw - (s.yaw ?? faceYaw);
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      s.yaw = (s.yaw ?? faceYaw) + dy * (1 - Math.exp(-dt * 10));
+    } else if (!walking && faceTo) {
       const yawTo = Math.atan2(faceTo.x - root.position.x, faceTo.z - root.position.z);
       let dy = yawTo - (s.yaw ?? yawTo);
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -325,10 +375,12 @@ export default function HouseFigure(props: HouseFigureProps) {
     }
     root.rotation.y = s.yaw ?? 0;
 
-    poseTarget(s.want, walking ? "stand" : pose, t, seed);
+    const shown: FigurePose = walking || (d?.active && d.hold === false) ? "stand" : pose;
+    poseTarget(s.want, shown, t, seed);
     if (walking) {
-      s.walk += dt * 10;
-      const w = Math.sin(s.walk) * 0.55;
+      const running = !!d?.active && !!d.run;
+      s.walk += dt * (running ? 14 : 10);
+      const w = Math.sin(s.walk) * (running ? 0.75 : 0.55);
       s.want[B.rightUpperLeg] = w;
       s.want[B.leftUpperLeg] = -w;
       s.want[B.rightLowerLeg] = Math.max(0, -w) * 1.1;
@@ -347,7 +399,9 @@ export default function HouseFigure(props: HouseFigureProps) {
       strikeBuf.set(s.cur.subarray(0, strikeBuf.length));
       strikeW = strikeOverlay(strikeBuf, sk.kind, (performance.now() - sk.at) / 1000);
     }
-    body.position.y = s.cur[HOP] - s.cur[CROUCH] * size;
+    body.position.y = s.cur[HOP] - s.cur[CROUCH] * size + s.cur[LIE] * 0.16 * size;
+    // 엎드리기: 발끝을 축으로 앞으로 눕는다 (머리가 +z 쪽, 얼굴은 바닥)
+    body.rotation.x = s.cur[LIE] * (Math.PI / 2);
 
     if (!vrm || !fit) return;
     let tickDt = dt;
@@ -410,7 +464,7 @@ export default function HouseFigure(props: HouseFigureProps) {
     }
     const em = vrm.expressionManager;
     if (em) {
-      const f = face(walking ? "stand" : pose);
+      const f = face(shown);
       em.setValue("surprised", f.surprised);
       em.setValue("happy", f.happy);
       em.setValue("angry", f.angry);

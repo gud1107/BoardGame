@@ -1,6 +1,6 @@
-import { BASE, FLOOR_Y, NEIGHBORS, ROOMS, SPOTS, doorPoints, room, spot, type RoomId } from "./house";
+import { BASE, FLOOR_Y, FOOT, NEIGHBORS, ROOMS, SPOTS, doorPoints, room, spot, spotLocal, toSpotLocal, type RoomId, type SpotDef } from "./house";
 import { legalMoves, type GameState, type Move, type Seat } from "./engine";
-import { PILLAR, homeSlot, hunterPos, roomSlot, spotHide, spotStand, type P3 } from "./show";
+import { PILLAR, hidePose, homeSlot, hunterPos, roomSlot, spotHide, spotOut, spotStand, type FigurePoseKind, type P3 } from "./show";
 
 /**
  * 직접 걸어서 고르기 — 내 차례에 내 캐릭터를 키보드(WASD/화살표)나 조이스틱으로 움직여
@@ -16,6 +16,21 @@ export interface WalkInput {
   z: number;
   /** 사다리 오르내리기 요청 (Walker가 소비) */
   hop: boolean;
+  /** 달리기 (Shift · 조이스틱 끝까지) */
+  run: boolean;
+  /** 점프 요청 (Space, Walker가 소비) — 보기만 하는 깡충 */
+  jump: boolean;
+  /** 뒤돌기 요청 (R, Walker가 소비) */
+  turn: boolean;
+  /** 드래그로 쌓인 시점 이동 (픽셀, Walker가 소비) */
+  lookDX: number;
+  lookDY: number;
+  /** 휠 줌 배율 (0.7~1.6) */
+  zoom: number;
+}
+
+export function newWalkInput(): WalkInput {
+  return { x: 0, z: 0, hop: false, run: false, jump: false, turn: false, lookDX: 0, lookDY: 0, zoom: 1 };
 }
 
 /** Walker가 보드에 알리는 "지금 가까이 있는 것" */
@@ -41,18 +56,24 @@ export interface WalkTarget {
   key: string;
   /** 다가가면 프롬프트가 뜨는 기준점 */
   at: P3;
+  /** 가구 대상이면 그 가구 — 가까운지는 가구 둘레에서 잰다 */
+  spot?: string;
   zone: RoomId;
   label: string;
   move: Move;
   /** 고른 뒤 캐릭터가 자리 잡는 곳 */
   snap: P3;
-  pose: "crouch" | "stand" | "search";
+  pose: FigurePoseKind;
+  /** 고른 뒤 이 방향으로 (가구 안에 숨을 때) */
+  yaw?: number;
 }
 
 export interface WalkSpec {
   /** 바뀌면 시작 위치로 다시 놓는다 */
   key: string;
   start: WalkPos;
+  /** 처음엔 이 자리(가구 안)에 숨은 자세로 있다가, 움직이면 start에서 걷기 시작한다 */
+  startHidden?: { at: P3; pose: FigurePoseKind; yaw: number };
   rooms: RoomId[];
   targets: WalkTarget[];
   /** 방마다 "여기서 멈추기"(술래 이동) */
@@ -67,9 +88,11 @@ const STAIR = { x0: -1.8, x1: -0.8, z0: 0.45, z1: 2.85 } as const;
 const LADDER = { x: -0.6, z: -2.85 } as const;
 const BODY = 0.24;
 const DOOR_HALF = 0.55;
-const OBSTACLE_R = 0.4;
 export const REACH = 1.25;
-export const WALK_SPEED = 3.0;
+/** 가구 둘레에서 이만큼 안이면 상호작용 */
+export const REACH_EDGE = 0.62;
+export const WALK_SPEED = 3.2;
+export const RUN_SPEED = 5.4;
 
 function boxOf(r: RoomId) {
   return r === BASE ? YARD_BOX : room(r).box;
@@ -112,17 +135,43 @@ function wallOverlap(r: RoomId, x: number, z: number): number {
   return Math.max(0, x0 + BODY - x) + Math.max(0, x - (x1 - BODY)) + Math.max(0, z0 + BODY - z) + Math.max(0, z - (z1 - BODY));
 }
 
-/** 가구에 부딪히면 둘레 밖으로 밀어낸다 — 대각선으로 밀어도 가구를 따라 미끄러져 돈다 */
+/** 가구 바닥 상자까지 거리 (안에 있으면 0) — 가구 좌표의 반폭·반깊이로 잰다 */
+export function furnitureDist(sp: SpotDef, x: number, z: number): number {
+  const [hw, hd, cz] = FOOT[sp.prop];
+  const [lx, lz] = toSpotLocal(sp, x, z);
+  const ox = Math.max(0, Math.abs(lx) - hw);
+  const oz = Math.max(0, Math.abs(lz - cz) - hd);
+  return Math.hypot(ox, oz);
+}
+
+/** 가구에 부딪히면 상자 둘레 밖(몸 두께만큼)으로 밀어낸다 — 비스듬히 밀어도 모서리를 따라 미끄러진다 */
 function pushOutOfFurniture(x: number, z: number, floor: number): [number, number] {
   for (const sp of SPOTS) {
     if (room(sp.room).floor !== floor) continue;
-    const dx = x - sp.x;
-    const dz = z - sp.z;
+    const [hw, hd, cz] = FOOT[sp.prop];
+    const [lx, lz0] = toSpotLocal(sp, x, z);
+    const lz = lz0 - cz;
+    const cx = Math.max(-hw, Math.min(hw, lx));
+    const cc = Math.max(-hd, Math.min(hd, lz));
+    let nx = lx;
+    let nz = lz;
+    const dx = lx - cx;
+    const dz = lz - cc;
     const d = Math.hypot(dx, dz);
-    if (d >= OBSTACLE_R) continue;
-    if (d < 1e-6) return [sp.x + OBSTACLE_R, z];
-    x = sp.x + (dx / d) * OBSTACLE_R;
-    z = sp.z + (dz / d) * OBSTACLE_R;
+    if (d >= BODY) continue;
+    if (d < 1e-6) {
+      // 상자 안: 가장 얕은 면으로 나간다
+      const pen = [hw - lx, lx + hw, hd - lz, lz + hd];
+      const i = pen.indexOf(Math.min(...pen));
+      if (i === 0) nx = hw + BODY;
+      else if (i === 1) nx = -hw - BODY;
+      else if (i === 2) nz = hd + BODY;
+      else nz = -hd - BODY;
+    } else {
+      nx = cx + (dx / d) * BODY;
+      nz = cc + (dz / d) * BODY;
+    }
+    [x, z] = spotLocal(sp, nx, nz + cz);
   }
   return [x, z];
 }
@@ -201,15 +250,18 @@ export function nearestFlash(p: WalkPos, flashes: readonly WalkTarget[]): WalkTa
   return best;
 }
 
-/** 가장 가까운 대상 (같은 층, REACH 안) */
+/** 가장 가까운 대상 (같은 층, 가구는 둘레에서 REACH_EDGE · 나머지는 REACH 안) */
 export function nearestTarget(p: WalkPos, targets: readonly WalkTarget[]): WalkTarget | null {
   if (p.zone === "stairs") return null;
   const floor = floorOf(p.zone);
   let best: WalkTarget | null = null;
-  let bd = REACH;
+  let bd = Infinity;
   for (const t of targets) {
     if (room(t.zone).floor !== floor) continue;
-    const d = Math.hypot(t.at[0] - p.x, t.at[2] - p.z);
+    const sp = t.spot ? spot(t.spot) : undefined;
+    // 가구는 둘레까지 거리에 REACH와의 차이를 더해, 둘레 가까이 선 가구가 이긴다
+    const d = sp ? furnitureDist(sp, p.x, p.z) + (REACH - REACH_EDGE) : Math.hypot(t.at[0] - p.x, t.at[2] - p.z);
+    if (d > REACH) continue;
     if (d < bd) {
       bd = d;
       best = t;
@@ -230,19 +282,20 @@ export function walkSpecFor(state: GameState, me: Seat): WalkSpec | null {
   const key = `${state.seed}:${state.round}:${state.turn}:${me}`;
   const spotTarget = (id: string, label: string, move: Move, pose: WalkTarget["pose"], snap: P3): WalkTarget => {
     const sp = spot(id)!;
-    return { key: `${move.kind}:${id}`, at: [sp.x, FLOOR_Y[room(sp.room).floor], sp.z], zone: sp.room, label, move, snap, pose };
+    const hiding = move.kind !== "search";
+    return { key: `${move.kind}:${id}`, at: [sp.x, FLOOR_Y[room(sp.room).floor], sp.z], spot: id, zone: sp.room, label, move, snap, pose, yaw: hiding ? (sp.rot ?? 0) : undefined };
   };
   if (state.step === "hide") {
-    const targets = legal.map((m) => spotTarget(m.spot!, `🫣 ${spot(m.spot!)!.name}에 숨기`, m, "crouch", spotHide(m.spot!)));
+    const targets = legal.map((m) => spotTarget(m.spot!, `🫣 ${spot(m.spot!)!.name}에 숨기`, m, hidePose(m.spot!), spotHide(m.spot!)));
     return { key, start: posOf(homeSlot(me), BASE), rooms: ROOMS.map((r) => r.id), targets, stops: {}, flashes: [] };
   }
   if (s.status === "hiding" && s.spot) {
     const targets: WalkTarget[] = [];
     const rooms = new Set<RoomId>([s.room]);
     for (const m of legal) {
-      if (m.kind === "stay") targets.push(spotTarget(s.spot, `🤫 ${spot(s.spot)!.name} — 그대로 숨죽이기`, m, "crouch", spotHide(s.spot)));
+      if (m.kind === "stay") targets.push(spotTarget(s.spot, `🤫 ${spot(s.spot)!.name} — 그대로 숨죽이기`, m, hidePose(s.spot), spotHide(s.spot)));
       if (m.kind === "sneak") {
-        targets.push(spotTarget(m.spot!, `🐾 ${spot(m.spot!)!.name}(으)로 살금살금`, m, "crouch", spotHide(m.spot!)));
+        targets.push(spotTarget(m.spot!, `🐾 ${spot(m.spot!)!.name}(으)로 살금살금`, m, hidePose(m.spot!), spotHide(m.spot!)));
         rooms.add(spot(m.spot!)!.room);
       }
       if (m.kind === "home") {
@@ -250,7 +303,8 @@ export function walkSpecFor(state: GameState, me: Seat): WalkSpec | null {
         targets.push({ key: "home", at: PILLAR, zone: BASE, label: "🏃 찜!", move: m, snap: homeSlot(me), pose: "stand" });
       }
     }
-    return { key, start: posOf(spotHide(s.spot), s.room), rooms: [...rooms], targets, stops: {}, flashes: [] };
+    const out = spotOut(s.spot);
+    return { key, start: posOf([out[0], FLOOR_Y[room(s.room).floor], out[2]], s.room), startHidden: { at: spotHide(s.spot), pose: hidePose(s.spot), yaw: spot(s.spot)!.rot ?? 0 }, rooms: [...rooms], targets, stops: {}, flashes: [] };
   }
   // 술래 편
   const rooms = new Set<RoomId>([s.room]);

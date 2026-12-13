@@ -93,31 +93,31 @@ const DOORS: readonly [RoomId, RoomId][] = [
 ];
 
 export const SPOTS: readonly SpotDef[] = [
-  { id: "shelf", room: "garage", name: "공구 선반 뒤", icon: "🧰", x: -8.3, z: -2.6, prop: "shelf" },
-  { id: "bike", room: "garage", name: "자전거 뒤", icon: "🚲", x: -6.0, z: -1.2, prop: "bike", rot: Math.PI / 2 },
-  { id: "boxes", room: "garage", name: "상자 더미 속", icon: "📦", x: -7.6, z: 1.6, prop: "boxes" },
+  { id: "shelf", room: "garage", name: "공구 선반 뒤", icon: "🧰", x: -8.0, z: -2.35, prop: "shelf" },
+  { id: "bike", room: "garage", name: "자전거 뒤 방수포 밑", icon: "🚲", x: -6.0, z: -1.2, prop: "bike", rot: -Math.PI / 2 },
+  { id: "boxes", room: "garage", name: "상자 더미 속", icon: "📦", x: -8.1, z: 1.5, prop: "boxes" },
   { id: "shoecab", room: "hall", name: "신발장 안", icon: "👟", x: -4.3, z: 0.7, prop: "shoecab", rot: Math.PI / 2 },
-  { id: "coats", room: "hall", name: "코트 걸이 뒤", icon: "🧥", x: -3.3, z: 0.5, prop: "coats" },
-  { id: "sofa", room: "living", name: "소파 뒤", icon: "🛋️", x: 2.4, z: 1.3, prop: "sofa" },
-  { id: "curtain", room: "living", name: "커튼 뒤", icon: "🪟", x: 4.4, z: 2.2, prop: "curtain", rot: -Math.PI / 2 },
-  { id: "piano", room: "living", name: "피아노 밑", icon: "🎹", x: 0.9, z: 0.5, prop: "piano" },
+  { id: "coats", room: "hall", name: "코트 걸이 뒤", icon: "🧥", x: -3.3, z: 0.62, prop: "coats" },
+  { id: "sofa", room: "living", name: "소파 뒤", icon: "🛋️", x: 3.85, z: 1.05, prop: "sofa" },
+  { id: "curtain", room: "living", name: "커튼 뒤", icon: "🪟", x: 4.4, z: 2.4, prop: "curtain", rot: -Math.PI / 2 },
+  { id: "piano", room: "living", name: "피아노 덮개 밑", icon: "🎹", x: 0.95, z: 0.72, prop: "piano" },
   { id: "tub", room: "bath", name: "욕조 샤워 커튼 뒤", icon: "🛁", x: -3.6, z: -2.4, prop: "tub" },
-  { id: "washer", room: "bath", name: "세탁기 옆", icon: "🧺", x: -0.8, z: -2.8, prop: "washer" },
-  { id: "table", room: "kitchen", name: "식탁 밑", icon: "🍽️", x: 2.5, z: -1.4, prop: "table" },
+  { id: "washer", room: "bath", name: "세탁기 옆 빨래 건조대 뒤", icon: "🧺", x: -1.4, z: -2.85, prop: "washer" },
+  { id: "table", room: "kitchen", name: "식탁보 밑", icon: "🍽️", x: 2.5, z: -1.4, prop: "table" },
   { id: "pantry", room: "kitchen", name: "팬트리 안", icon: "🥫", x: 4.3, z: -2.8, prop: "pantry" },
   { id: "sink", room: "kitchen", name: "싱크대 아래", icon: "🚰", x: 0.9, z: -3.0, prop: "sink" },
   { id: "hamper", room: "landing", name: "빨래 바구니 속", icon: "🧺", x: -4.2, z: 0.8, prop: "hamper" },
-  { id: "plant", room: "landing", name: "큰 화분 뒤", icon: "🪴", x: -4.2, z: 2.9, prop: "plant" },
+  { id: "plant", room: "landing", name: "큰 화분 뒤", icon: "🪴", x: -4.0, z: 2.4, prop: "plant" },
   { id: "wardrobe", room: "master", name: "옷장 안", icon: "🚪", x: 0.8, z: 0.6, prop: "wardrobe" },
-  { id: "bed", room: "master", name: "침대 밑", icon: "🛏️", x: 3.1, z: 1.4, prop: "bed" },
-  { id: "vanity", room: "master", name: "화장대 옆", icon: "🪞", x: 4.5, z: 0.5, prop: "vanity" },
-  { id: "toybox", room: "kids", name: "장난감 상자 속", icon: "🧸", x: -1.0, z: -0.8, prop: "toybox" },
-  { id: "tent", room: "kids", name: "인디언 텐트 안", icon: "⛺", x: -3.4, z: -1.2, prop: "tent" },
-  { id: "bunk", room: "kids", name: "이층 침대 위", icon: "🪜", x: -4.0, z: -2.8, prop: "bunk" },
-  { id: "desk", room: "study", name: "책상 밑", icon: "🖋️", x: 2.6, z: -1.2, prop: "desk" },
-  { id: "bookcase", room: "study", name: "책장 뒤 비밀 공간", icon: "📚", x: 4.4, z: -2.6, prop: "bookcase", rot: -Math.PI / 2 },
+  { id: "bed", room: "master", name: "침대 밑", icon: "🛏️", x: 3.9, z: 2.2, prop: "bed", rot: -Math.PI / 2 },
+  { id: "vanity", room: "master", name: "화장대 천 밑", icon: "🪞", x: 4.5, z: 0.6, prop: "vanity", rot: -Math.PI / 2 },
+  { id: "toybox", room: "kids", name: "장난감 상자 속", icon: "🧸", x: -1.2, z: -1.2, prop: "toybox" },
+  { id: "tent", room: "kids", name: "인디언 텐트 안", icon: "⛺", x: -3.4, z: -1.5, prop: "tent" },
+  { id: "bunk", room: "kids", name: "이층 침대 이불 속", icon: "🪜", x: -3.8, z: -2.9, prop: "bunk", rot: Math.PI / 2 },
+  { id: "desk", room: "study", name: "책상 밑", icon: "🖋️", x: 2.0, z: -2.4, prop: "desk" },
+  { id: "bookcase", room: "study", name: "책장 뒤 비밀 공간", icon: "📚", x: 4.25, z: -2.6, prop: "bookcase", rot: -Math.PI / 2 },
   { id: "trunk", room: "attic", name: "낡은 트렁크 속", icon: "🧳", x: -3.6, z: -1.4, prop: "trunk" },
-  { id: "mannequin", room: "attic", name: "마네킹 사이", icon: "🕴️", x: -1.0, z: -2.6, prop: "mannequin" },
+  { id: "mannequin", room: "attic", name: "천 덮인 마네킹 사이", icon: "🕴️", x: -1.0, z: -2.6, prop: "mannequin" },
 ];
 
 export const BASE: RoomId = "yard";
@@ -225,4 +225,92 @@ export function routeVia(a: RoomId, b: RoomId): P3[] {
   const pts: P3[] = [];
   for (let i = 0; i + 1 < rooms.length; i++) pts.push(...doorPoints(rooms[i], rooms[i + 1]));
   return pts;
+}
+
+// ---------------------------------------------------------------------------
+// 숨는 자세 — 사람이 가구 "안·뒤"에 들어가 가구에 가려진다 (가구 앞에 웅크리는 게 아니라)
+
+export type HidePose = "crouch" | "tuck" | "lie" | "hideStand";
+
+export interface HideDef {
+  /** 가구 좌표(원점 = 가구 바닥 가운데, +z = 방 쪽 앞)에서 숨은 사람의 발 위치 */
+  at: readonly [number, number, number];
+  pose: HidePose;
+  /** 문·뚜껑·천이 있어 사방이 가려지는가 (false = 가구 뒤에 붙어 숨기) */
+  inside: boolean;
+}
+
+export const HIDE: Readonly<Record<PropKind, HideDef>> = {
+  shelf: { at: [0, 0, -0.6], pose: "crouch", inside: false },
+  bike: { at: [0, 0, -0.28], pose: "tuck", inside: true },
+  boxes: { at: [0, 0, 0], pose: "tuck", inside: true },
+  shoecab: { at: [0, 0, -0.02], pose: "hideStand", inside: true },
+  coats: { at: [0, 0, -0.22], pose: "hideStand", inside: false },
+  sofa: { at: [0, 0, -0.7], pose: "tuck", inside: false },
+  curtain: { at: [0, 0, -0.22], pose: "hideStand", inside: false },
+  piano: { at: [0, 0, 0], pose: "tuck", inside: true },
+  tub: { at: [0, 0.12, -0.02], pose: "crouch", inside: true },
+  washer: { at: [0.5, 0, -0.2], pose: "crouch", inside: false },
+  table: { at: [0, 0, 0], pose: "tuck", inside: true },
+  pantry: { at: [0, 0, 0], pose: "hideStand", inside: true },
+  sink: { at: [0, 0, 0.02], pose: "tuck", inside: true },
+  hamper: { at: [0, 0, 0], pose: "tuck", inside: true },
+  plant: { at: [0, 0, -0.42], pose: "crouch", inside: false },
+  wardrobe: { at: [0, 0, 0], pose: "hideStand", inside: true },
+  bed: { at: [0, 0, -0.62], pose: "lie", inside: true },
+  vanity: { at: [0, 0, 0], pose: "tuck", inside: true },
+  toybox: { at: [0, 0, 0], pose: "tuck", inside: true },
+  tent: { at: [0, 0, 0], pose: "crouch", inside: true },
+  bunk: { at: [0, 1.22, -0.62], pose: "lie", inside: true },
+  desk: { at: [0, 0, -0.05], pose: "tuck", inside: true },
+  bookcase: { at: [0, 0, -0.45], pose: "hideStand", inside: false },
+  trunk: { at: [0, 0, 0], pose: "tuck", inside: true },
+  mannequin: { at: [0, 0, 0.12], pose: "hideStand", inside: true },
+};
+
+/** 걸을 때 부딪히는 가구 바닥 넓이 (가구 좌표: 반폭 x, 반깊이 z, 가운데 z 어긋남) */
+export const FOOT: Readonly<Record<PropKind, readonly [number, number, number]>> = {
+  shelf: [0.7, 0.25, 0],
+  bike: [0.7, 0.75, -0.05],
+  boxes: [0.8, 0.55, 0],
+  shoecab: [0.5, 0.35, 0],
+  coats: [0.55, 0.2, 0.1],
+  sofa: [1.0, 0.45, 0],
+  curtain: [0.75, 0.12, 0.05],
+  piano: [0.6, 0.6, 0],
+  tub: [0.85, 0.43, 0],
+  washer: [0.85, 0.38, 0],
+  table: [0.8, 0.48, 0],
+  pantry: [0.5, 0.35, 0],
+  sink: [0.8, 0.33, 0],
+  hamper: [0.48, 0.48, 0],
+  plant: [0.65, 0.3, 0.1],
+  wardrobe: [0.65, 0.35, 0],
+  bed: [0.75, 1.05, 0],
+  vanity: [0.55, 0.35, 0],
+  toybox: [0.55, 0.38, 0],
+  tent: [0.7, 0.7, 0],
+  bunk: [0.5, 1.0, 0],
+  desk: [0.7, 0.35, 0],
+  bookcase: [0.65, 0.23, 0],
+  trunk: [0.6, 0.38, 0],
+  mannequin: [0.8, 0.45, 0],
+};
+
+/** 가구 좌표 (lx, lz) → 월드 (x, z) — 가구는 rotation-y = rot 으로 돈다 */
+export function spotLocal(sp: SpotDef, lx: number, lz: number): [number, number] {
+  const r = sp.rot ?? 0;
+  const c = Math.cos(r);
+  const s = Math.sin(r);
+  return [sp.x + lx * c + lz * s, sp.z - lx * s + lz * c];
+}
+
+/** 월드 (x, z) → 가구 좌표 */
+export function toSpotLocal(sp: SpotDef, x: number, z: number): [number, number] {
+  const r = sp.rot ?? 0;
+  const c = Math.cos(r);
+  const s = Math.sin(r);
+  const dx = x - sp.x;
+  const dz = z - sp.z;
+  return [dx * c - dz * s, dx * s + dz * c];
 }

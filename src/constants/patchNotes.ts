@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.284.0",
+    releaseDate: "2026-12-13",
+    title: "🫣 한밤의 숨바꼭질 — 진짜 가려지는 숨을 곳 · 변신 숨바꼭질식 움직임",
+    changes: [
+      { game: "hide-and-seek", type: "FEAT", desc: "🚪 옷장·상자 안, 식탁보·침대 밑, 커튼·흰 천 속으로 쏙 들어가 몸이 가려져요 (내가 숨은 가구는 나에게만 반투명)" },
+      { game: "hide-and-seek", type: "IMPROVE", desc: "🔍 뒤지기가 빨라졌어요 — 문이 덜컹 활짝 열리고 숨은 사람이 튀어나와요, 판정 화면 4.8초 → 3.3초" },
+      { game: "hide-and-seek", type: "IMPROVE", desc: "🕹️ 변신 숨바꼭질처럼 걸어요 — 드래그 시점, Shift 달리기, Space 점프, 어깨 너머 카메라, 부드러운 가속·감속" },
+    ],
+  },
+  {
     version: "v1.283.0",
     releaseDate: "2026-12-13",
     title: "⚫ 오목 2D 판 + 착수 이펙트",

@@ -10,9 +10,9 @@ import { labelTexture } from "@/games/shared/three/tableKit";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { DOOR_LIST, FLOOR_Y, ROOMS, SPOTS, WALL_H, doorPoints, room, roomCenter, type RoomId } from "../house";
 import { PILLAR, SEAT_COLORS, type ClueSpec, type FigureSpec, type P3 } from "../show";
-import { ladderHop, nearestFlash, nearestTarget, roomOf, stepWalk, WALK_SPEED, type WalkInput, type WalkNear, type WalkPos, type WalkSpec } from "../walk";
+import { ladderHop, nearestFlash, nearestTarget, roomOf, RUN_SPEED, stepWalk, WALK_SPEED, type WalkInput, type WalkNear, type WalkPos, type WalkSpec } from "../walk";
 import HouseFigure, { type Drive } from "./HouseFigure";
-import Prop from "./Props";
+import HideProp, { PropRig, type PropOpenAbs } from "./HideProps";
 import { fastShaders } from "@/games/shared/three/glSetup";
 
 /**
@@ -49,11 +49,17 @@ export interface HouseScene3DProps {
   nearTarget?: P3 | null;
   /** 배그식 상호작용 표시: 가까운 대상 위에 "[E] 뒤지기" */
   nearLabel?: { at: P3; text: string } | null;
-  /** 들썩이는 가구 (판정 연출 시각 기준 초, 내가 막 뒤지기로 고른 곳은 계속) */
-  rummage?: { spot: string; at: number; until: number }[];
+  /** 가구 열림 (문·뚜껑·천) — 가구 id별, 절대 시각(ms) */
+  opens?: Record<string, PropOpenAbs[]>;
+  /** 내가 숨어 있는 가구 — 나에게만 반투명 */
+  ghostSpot?: string | null;
+  /** 걷는 중: 화면을 끌어 시점을 돌린다 (터치 스크롤 끔) */
+  touchLook?: boolean;
 }
 
 const v3 = (p: P3) => new THREE.Vector3(p[0], p[1], p[2]);
+
+const NO_OPENS: PropOpenAbs[] = [];
 
 function fxClock(fxStart: number) {
   return (Date.now() - fxStart) / 1000;
@@ -405,22 +411,6 @@ function Beam({ from, to, at, fxStart }: { from: P3; to: P3; at: number; fxStart
   );
 }
 
-/** 뒤지는 동안 가구가 들썩들썩 */
-function Wiggle({ spec, fxStart, children }: { spec?: { at: number; until: number }; fxStart: number; children: ReactNode }) {
-  const ref = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    const g = ref.current;
-    if (!g) return;
-    const e = fxClock(fxStart);
-    const on = !!spec && e >= spec.at && e <= spec.until;
-    const t = clock.elapsedTime;
-    g.rotation.z = on ? Math.sin(t * 38) * 0.05 : 0;
-    g.rotation.x = on ? Math.sin(t * 29 + 1) * 0.03 : 0;
-    g.position.y = on ? Math.abs(Math.sin(t * 22)) * 0.07 : 0;
-  });
-  return <group ref={ref}>{children}</group>;
-}
-
 /** 뒤진 곳 바닥에서 퍼지는 고리 */
 function Ping({ pos, color, at, big, fxStart }: { pos: P3; color: string; at: number; big: boolean; fxStart: number }) {
   const ref = useRef<THREE.Mesh>(null);
@@ -463,42 +453,129 @@ function Mark({ pos }: { pos: P3 }) {
 }
 
 // ---------------------------------------------------------------------------
-// 카메라
+// 걷기 + 카메라 — 변신 숨바꼭질처럼: 드래그로 시점(목표값에 바로, 실제 시점은 부드럽게 따라감),
+// 시점 기준 WASD, 가속·감속, Shift 달리기, Space 깡충, R 뒤돌기, 어깨 너머 3인칭 + 벽·천장에 닿으면 당겨지는 카메라
+
+/** 내 시점 (Walker가 입력으로 바꾸고 CameraRig가 따라 찍는다). yaw π = 집 안쪽(-z)을 본다 */
+interface View {
+  yaw: number;
+  pitch: number;
+  tYaw: number;
+  tPitch: number;
+  slowUntil: number;
+  zoom: number;
+}
+
+const PITCH_MIN = -0.3;
+const PITCH_MAX = 1.05;
+const JUMP_V = 3.4;
+const GRAVITY = 11;
+
+function angDiff(a: number, b: number) {
+  return Math.atan2(Math.sin(a - b), Math.cos(a - b));
+}
 
 /** 이번 턴 직접 걷기: 매 프레임 입력을 읽어 `drive`를 움직이고, 가까운 대상이 바뀌면 알린다 */
-function Walker({ spec, inputRef, driveRef, onNear }: { spec: WalkSpec | null; inputRef: RefObject<WalkInput>; driveRef: RefObject<Drive>; onNear: (n: WalkNear) => void }) {
-  const st = useRef<{ key: string; pos: WalkPos; allowed: Set<RoomId>; near: string } | null>(null);
-  useFrame((_, dtRaw) => {
+function Walker({ spec, inputRef, driveRef, viewRef, onNear }: { spec: WalkSpec | null; inputRef: RefObject<WalkInput>; driveRef: RefObject<Drive>; viewRef: RefObject<View>; onNear: (n: WalkNear) => void }) {
+  const st = useRef<{ key: string; pos: WalkPos; allowed: Set<RoomId>; near: string; vx: number; vz: number; dx: number; dy: number; dz: number; hidden: boolean; hop: number; vy: number } | null>(null);
+  useFrame(({ clock }, dtRaw) => {
     const d = driveRef.current;
+    const v = viewRef.current;
+    const inp = inputRef.current;
+    // 시점: 드래그는 목표값에 바로, 실제 시점은 지수 감쇠로 따라간다 (뒤돌기 직후엔 천천히)
+    const now = clock.elapsedTime;
+    if (inp.turn) {
+      inp.turn = false;
+      v.tYaw += Math.PI;
+      v.slowUntil = now + 0.45;
+    }
+    v.tYaw -= inp.lookDX * 0.0042;
+    v.tPitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, v.tPitch + inp.lookDY * 0.0032));
+    inp.lookDX = 0;
+    inp.lookDY = 0;
+    v.zoom = inp.zoom;
+    const dt = Math.min(dtRaw, 0.1);
+    const kLook = 1 - Math.exp(-dt * (now < v.slowUntil ? 11 : 24));
+    v.yaw += angDiff(v.tYaw, v.yaw) * kLook;
+    v.pitch += (v.tPitch - v.pitch) * kLook;
     if (!spec) {
       d.active = false;
+      d.hold = undefined;
       st.current = null;
+      inp.jump = false;
       return;
     }
-    if (!st.current || st.current.key !== spec.key) st.current = { key: spec.key, pos: spec.start, allowed: new Set(spec.rooms), near: "" };
+    if (!st.current || st.current.key !== spec.key) {
+      const h = spec.startHidden;
+      st.current = { key: spec.key, pos: spec.start, allowed: new Set(spec.rooms), near: "", vx: 0, vz: 0, dx: h ? h.at[0] : spec.start.x, dy: h ? h.at[1] : spec.start.y, dz: h ? h.at[2] : spec.start.z, hidden: !!h, hop: 0, vy: 0 };
+      if (h) d.yaw = h.yaw;
+    }
     const s = st.current;
     s.allowed = new Set(spec.rooms);
-    // 느린 기기에서도 제 속도로 걷게 프레임당 최대 0.1초 (벽·문 판정은 칸 단위라 뚫고 지나가지 않는다)
-    const dt = Math.min(dtRaw, 0.1);
-    const inp = inputRef.current;
-    let vx = inp.x;
-    let vz = inp.z;
-    const len = Math.hypot(vx, vz);
+    // 시점 기준 이동: 앞 = 카메라가 보는 쪽, 오른쪽 = 화면 오른쪽
+    let ix = inp.x;
+    let iz = inp.z;
+    const len = Math.hypot(ix, iz);
     if (len > 1) {
-      vx /= len;
-      vz /= len;
+      ix /= len;
+      iz /= len;
     }
+    const fx = Math.sin(v.yaw);
+    const fz = Math.cos(v.yaw);
+    const wantX = -Math.cos(v.yaw) * ix - fx * iz;
+    const wantZ = Math.sin(v.yaw) * ix - fz * iz;
+    const run = inp.run && len > 0.1;
+    const speed = (run ? RUN_SPEED : WALK_SPEED) * Math.min(1, len);
+    // 가속·감속 (출발은 살짝 붙고, 멈출 땐 미끄러지지 않게 빨리)
+    const kv = 1 - Math.exp(-dt * (len > 0.05 ? 10 : 16));
+    s.vx += (wantX * speed - s.vx) * kv;
+    s.vz += (wantZ * speed - s.vz) * kv;
     if (inp.hop) {
       inp.hop = false;
-      s.pos = ladderHop(s.pos, s.allowed) ?? s.pos;
+      const up = ladderHop(s.pos, s.allowed);
+      if (up) {
+        s.pos = up;
+        s.hidden = false;
+      }
     }
-    s.pos = stepWalk(s.pos, vx * WALK_SPEED * dt, vz * WALK_SPEED * dt, s.allowed);
+    const sp = Math.hypot(s.vx, s.vz);
+    if (sp > 0.02) {
+      s.hidden = false;
+      const before = s.pos;
+      s.pos = stepWalk(s.pos, s.vx * dt, s.vz * dt, s.allowed);
+      // 벽·가구에 막힌 만큼 속도도 깎는다 (막힌 채 속도가 쌓였다가 튀어 나가지 않게)
+      const moved = Math.hypot(s.pos.x - before.x, s.pos.z - before.z);
+      if (moved < sp * dt * 0.5) {
+        s.vx *= 0.5;
+        s.vz *= 0.5;
+      }
+    }
+    // 깡충 (보기만 — 벽·문 판정은 그대로)
+    if (inp.jump) {
+      inp.jump = false;
+      if (s.hop === 0 && !s.hidden) s.vy = JUMP_V;
+    }
+    if (s.vy !== 0 || s.hop > 0) {
+      s.vy -= GRAVITY * dt;
+      s.hop = Math.max(0, s.hop + s.vy * dt);
+      if (s.hop === 0) s.vy = 0;
+    }
+    // 보이는 몸은 물리 위치를 바짝 따라간다 (가구에서 나올 때·사다리에서 부드럽게)
+    const tx = s.hidden && spec.startHidden ? spec.startHidden.at[0] : s.pos.x;
+    const ty = s.hidden && spec.startHidden ? spec.startHidden.at[1] : s.pos.y;
+    const tz = s.hidden && spec.startHidden ? spec.startHidden.at[2] : s.pos.z;
+    const kp = 1 - Math.exp(-dt * 16);
+    s.dx += (tx - s.dx) * kp;
+    s.dy += (ty - s.dy) * (1 - Math.exp(-dt * 12));
+    s.dz += (tz - s.dz) * kp;
     d.active = true;
-    d.x = s.pos.x;
-    d.y = s.pos.y;
-    d.z = s.pos.z;
-    d.moving = len > 0.08;
-    if (d.moving) d.yaw = Math.atan2(vx, vz);
+    d.x = s.dx;
+    d.y = s.dy + s.hop;
+    d.z = s.dz;
+    d.moving = sp > 0.35;
+    d.run = run && d.moving;
+    d.hold = s.hidden;
+    if (d.moving) d.yaw = Math.atan2(s.vx, s.vz);
     const target = nearestTarget(s.pos, spec.targets);
     const fl = nearestFlash(s.pos, spec.flashes);
     const n: WalkNear = { target: target?.key ?? null, room: roomOf(s.pos), ladder: ladderHop(s.pos, s.allowed) !== null, flash: fl?.key ?? null };
@@ -511,10 +588,38 @@ function Walker({ spec, inputRef, driveRef, onNear }: { spec: WalkSpec | null; i
   return null;
 }
 
-function CameraRig({ focus, follow }: { focus: CameraFocus; follow?: RefObject<Drive> }) {
-  const { camera, size } = useThree();
+/** 이 층에서 카메라가 머물 수 있는 상자 (벽 안쪽, 천장 밑) — 앞은 인형의 집처럼 트여 있다 */
+function camBounds(x: number, y: number, z: number): { x0: number; x1: number; y0: number; y1: number; z0: number } | null {
+  const pad = 0.22;
+  if (y > FLOOR_Y[2] - 0.5) return { x0: -5 + pad, x1: 0 - pad, y0: FLOOR_Y[2] + 0.3, y1: FLOOR_Y[2] + 2.2, z0: -3.5 + pad };
+  if (y > FLOOR_Y[1] - 0.6) return { x0: -5 + pad, x1: 5 - pad, y0: FLOOR_Y[1] + 0.3, y1: FLOOR_Y[2] - 0.25, z0: -3.5 + pad };
+  if (z > 3.5) return { x0: -40, x1: 40, y0: 0.3, y1: 2.85, z0: -3.5 + pad };
+  return { x0: -9 + pad, x1: 5 - pad, y0: 0.3, y1: FLOOR_Y[1] - 0.32, z0: -3.5 + pad };
+}
+
+/** `o`에서 `d` 방향으로 상자 안에 머물 수 있는 거리 */
+function boxRay(o: THREE.Vector3, d: THREE.Vector3, b: NonNullable<ReturnType<typeof camBounds>>, max: number) {
+  let t = max;
+  const slab = (p: number, v: number, lo: number, hi: number) => {
+    if (v > 1e-6) t = Math.min(t, (hi - p) / v);
+    else if (v < -1e-6) t = Math.min(t, (lo - p) / v);
+  };
+  slab(o.x, d.x, b.x0, b.x1);
+  slab(o.y, d.y, b.y0, b.y1);
+  if (d.z < -1e-6) t = Math.min(t, (b.z0 - o.z) / d.z);
+  return Math.max(0, t);
+}
+
+const vFwd = new THREE.Vector3();
+const vRight = new THREE.Vector3();
+const vOrigin = new THREE.Vector3();
+const vBack = new THREE.Vector3();
+const vLook = new THREE.Vector3();
+
+function CameraRig({ focus, follow, viewRef }: { focus: CameraFocus; follow?: RefObject<Drive>; viewRef: RefObject<View> }) {
+  const size = useThree((st) => st.size);
   const goal = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3() });
-  const cur = useRef<{ look: THREE.Vector3 } | null>(null);
+  const cur = useRef<{ look: THREE.Vector3; pivot: THREE.Vector3; dist: number; following: boolean } | null>(null);
   useEffect(() => {
     const aspect = size.width / Math.max(1, size.height);
     // 가로로 맞춰 거리를 잡는다 (fov 40°: tan 20° ≈ 0.364). 낮게 내려다봐야 2층 바닥 밑 1층 뒷방까지 보인다
@@ -533,32 +638,68 @@ function CameraRig({ focus, follow }: { focus: CameraFocus; follow?: RefObject<D
       goal.current.look.set(c.x, c.y + 0.7, c.z - 0.4);
     }
   }, [focus, size]);
-  useFrame((_, dt) => {
+  useFrame(({ camera }, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.05);
     const f = follow?.current;
-    if (f?.active) {
-      // 직접 걷는 중: 내 캐릭터 뒤 위에서 따라간다 (화면 위 = 집 안쪽)
-      const aspect = size.width / Math.max(1, size.height);
-      const back = aspect < 1 ? 7.4 : 5.8;
-      // 카메라는 위층 바닥(천장) 밑에 머문다 — 위로 올라가면 천장에 가려 화면이 까매진다.
-      // 마당·다락(위가 트임)에서만 더 높이 올라가 내려다본다
-      const floorY = f.y < FLOOR_Y[1] - 0.5 ? FLOOR_Y[0] : f.y < FLOOR_Y[2] - 0.5 ? FLOOR_Y[1] : FLOOR_Y[2];
-      const open = f.z > 3.5 || floorY === FLOOR_Y[2];
-      const lift = open ? back * 0.6 : Math.min(back * 0.6, FLOOR_Y[1] - 0.45 - (f.y - floorY));
-      goal.current.pos.set(f.x, f.y + lift, f.z + back);
-      goal.current.look.set(f.x, f.y + 0.8, f.z - (open ? 0.8 : 1.6));
-    }
-    const k = 1 - Math.exp(-Math.min(dt, 0.05) * (f?.active ? 6 : 4));
+    const pc = camera as THREE.PerspectiveCamera;
+    const aspect = size.width / Math.max(1, size.height);
     if (!cur.current) {
       camera.position.copy(goal.current.pos);
-      cur.current = { look: goal.current.look.clone() };
+      cur.current = { look: goal.current.look.clone(), pivot: new THREE.Vector3(), dist: 3, following: false };
     }
-    camera.position.lerp(goal.current.pos, k);
-    cur.current.look.lerp(goal.current.look, k);
-    camera.lookAt(cur.current.look);
+    const c = cur.current;
+    let wantFov = 40;
+    if (f?.active) {
+      // 어깨 너머 3인칭: 몸을 부드럽게 따라가는 피벗(수평은 빠르게, 높이는 천천히) 오른쪽 뒤에서 본다
+      const v = viewRef.current;
+      const eye = f.hold ? 0.95 : 1.3;
+      if (!c.following) {
+        c.pivot.set(f.x, f.y + eye, f.z);
+        c.following = true;
+      } else {
+        const kh = 1 - Math.exp(-dt * 18);
+        const kv = 1 - Math.exp(-dt * 8);
+        c.pivot.x += (f.x - c.pivot.x) * kh;
+        c.pivot.z += (f.z - c.pivot.z) * kh;
+        c.pivot.y += (f.y + eye - c.pivot.y) * kv;
+      }
+      vFwd.set(Math.sin(v.yaw) * Math.cos(v.pitch), -Math.sin(v.pitch), Math.cos(v.yaw) * Math.cos(v.pitch));
+      vRight.set(-Math.cos(v.yaw), 0, Math.sin(v.yaw));
+      const phone = aspect < 1;
+      const shoulder = phone ? 0.3 : 0.45;
+      const want = (phone ? 3.9 : 3.3) * v.zoom;
+      const b = camBounds(f.x, f.y, f.z);
+      vOrigin.copy(c.pivot).addScaledVector(vRight, shoulder);
+      let free = want;
+      if (b) {
+        // 어깨가 옆벽에 닿으면 어깨를 줄이고, 뒤로 빼는 줄이 벽·천장에 닿으면 그 앞까지
+        const side = boxRay(c.pivot, vRight, b, shoulder + 0.1);
+        if (side < shoulder + 0.1) vOrigin.copy(c.pivot).addScaledVector(vRight, Math.max(0, side - 0.1));
+        vBack.copy(vFwd).negate();
+        free = Math.max(0.35, Math.min(want, boxRay(vOrigin, vBack, b, want + 0.2) - 0.15));
+      }
+      if (free < c.dist) c.dist = free;
+      else c.dist += (free - c.dist) * (1 - Math.exp(-dt * 3.2));
+      camera.position.copy(vOrigin).addScaledVector(vFwd, -c.dist);
+      vLook.copy(vOrigin).add(vFwd);
+      c.look.copy(vLook);
+      camera.lookAt(vLook);
+      // 시야각: 가로 ≈ 80° 를 화면 비율에 맞춘 세로로 (배그·변신 숨바꼭질과 같은 넓이)
+      wantFov = Math.min(74, Math.max(44, (2 * Math.atan(Math.tan((80 * Math.PI) / 360) / aspect) * 180) / Math.PI));
+    } else {
+      c.following = false;
+      const k = 1 - Math.exp(-dt * 4);
+      camera.position.lerp(goal.current.pos, k);
+      c.look.lerp(goal.current.look, k);
+      camera.lookAt(c.look);
+    }
+    if (Math.abs(pc.fov - wantFov) > 0.05) {
+      pc.fov += (wantFov - pc.fov) * (1 - Math.exp(-dt * 8));
+      pc.updateProjectionMatrix();
+    }
   });
   return null;
 }
-
 // ---------------------------------------------------------------------------
 
 function Appear({ at, fxStart, children }: { at: number | null; fxStart: number; children: ReactNode }) {
@@ -587,6 +728,7 @@ function SceneContents(props: HouseScene3DProps) {
     [nameKey, chars],
   );
   const pickSpots = new Set(props.pickSpots);
+  const view = useRef<View>({ yaw: Math.PI, pitch: 0.32, tYaw: Math.PI, tPitch: 0.32, slowUntil: 0, zoom: 1 });
   return (
     <>
       <color attach="background" args={["#0b1026"]} />
@@ -601,9 +743,9 @@ function SceneContents(props: HouseScene3DProps) {
         const y = FLOOR_Y[room(sp.room).floor];
         return (
           <group key={sp.id} position={[sp.x, y, sp.z]} rotation-y={sp.rot ?? 0}>
-            <Wiggle spec={props.rummage?.find((r) => r.spot === sp.id)} fxStart={fxStart}>
-              <Prop kind={sp.prop} />
-            </Wiggle>
+            <PropRig opens={props.opens?.[sp.id] ?? NO_OPENS} ghost={props.ghostSpot === sp.id}>
+              <HideProp kind={sp.prop} />
+            </PropRig>
           </group>
         );
       })}
@@ -625,6 +767,8 @@ function SceneContents(props: HouseScene3DProps) {
               pathKey={f.pathKey}
               delay={f.delay}
               faceTo={f.faceTo ? v3(f.faceTo) : null}
+              faceYaw={f.faceYaw ?? null}
+              speed={f.speed}
               pose={f.pose}
               lowDetail={lowDetail}
               size={0.9}
@@ -651,8 +795,8 @@ function SceneContents(props: HouseScene3DProps) {
       {props.walk?.spec?.targets.map((t) => (
         <TargetGlow key={t.key} at={t.at} near={!!props.nearTarget && props.nearTarget[0] === t.at[0] && props.nearTarget[2] === t.at[2] && props.nearTarget[1] === t.at[1]} />
       ))}
-      {props.walk && <Walker spec={props.walk.spec} inputRef={props.walk.input} driveRef={props.walk.drive} onNear={props.walk.onNear} />}
-      <CameraRig focus={props.focus} follow={props.walk?.drive} />
+      {props.walk && <Walker spec={props.walk.spec} inputRef={props.walk.input} driveRef={props.walk.drive} viewRef={view} onNear={props.walk.onNear} />}
+      <CameraRig focus={props.focus} follow={props.walk?.drive} viewRef={view} />
       <AdaptiveResolution max={lowDetail ? 1.5 : 2} />
     </>
   );
@@ -660,7 +804,7 @@ function SceneContents(props: HouseScene3DProps) {
 
 export default function HouseScene3D(props: HouseScene3DProps) {
   return (
-    <Canvas onCreated={fastShaders} dpr={props.lowDetail ? [1, 1.5] : [1, 2]} gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 40, position: [-2, 10, 22], near: 0.1, far: 120 }} style={{ touchAction: "pan-y" }}>
+    <Canvas onCreated={fastShaders} dpr={props.lowDetail ? [1, 1.5] : [1, 2]} gl={{ antialias: !props.lowDetail, powerPreference: "high-performance" }} camera={{ fov: 40, position: [-2, 10, 22], near: 0.1, far: 120 }} style={{ touchAction: props.touchLook ? "none" : "pan-y" }}>
       <SceneContents {...props} />
     </Canvas>
   );

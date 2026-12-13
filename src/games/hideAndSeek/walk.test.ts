@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ROOMS, SPOTS, roomPath, doorPoints, type RoomId } from "./house";
+import { DOOR_LIST, FOOT, HIDE, ROOMS, SPOTS, roomPath, doorPoints, spotLocal, type RoomId } from "./house";
 import { applyAction, moveHash, pendingSeats, startGame, type GameState, type Move } from "./engine";
-import { ladderHop, nearestTarget, stepWalk, walkSpecFor, type WalkPos } from "./walk";
+import { furnitureDist, ladderHop, nearestTarget, stepWalk, walkSpecFor, type WalkPos } from "./walk";
+import { spotHide, spotOut } from "./show";
 import type { P3 } from "./show";
 
 const ALL = new Set<RoomId>(ROOMS.map((r) => r.id));
@@ -86,8 +87,8 @@ function walkRoute(start: WalkPos, dest: RoomId, at: P3, allowed: ReadonlySet<Ro
     }
     if (p.zone !== b) return null;
   }
-  const r = walkTo(p, at, allowed, 0.9);
-  return r.ok || Math.hypot(at[0] - r.p.x, at[2] - r.p.z) < 1.2 ? r.p : null;
+  // 가구 쪽으로 걸어가 둘레에 닿으면 멈춘다 (닿았는지는 테스트가 nearestTarget으로 확인)
+  return walkTo(p, at, allowed, 0.3).p;
 }
 
 function hidden(): GameState {
@@ -127,5 +128,50 @@ describe("walking the house", () => {
     // the seeker's stops cover every room within two doors
     const seek = walkSpecFor(s, 0)!;
     expect(Object.keys(seek.stops).sort()).toEqual(["garage", "hall", "landing", "living", "bath", "kitchen", "yard"].sort());
+  });
+});
+
+describe("hiding furniture", () => {
+  const corners = (id: string) => {
+    const sp = SPOTS.find((s) => s.id === id)!;
+    const [hw, hd, cz] = FOOT[sp.prop];
+    return [
+      [-hw, cz - hd],
+      [hw, cz - hd],
+      [-hw, cz + hd],
+      [hw, cz + hd],
+    ].map(([x, z]) => spotLocal(sp, x, z));
+  };
+
+  it("every piece fits inside its room, keeps clear of doors and of other furniture", () => {
+    const bad: string[] = [];
+    for (const sp of SPOTS) {
+      const [x0, x1, z0, z1] = ROOMS.find((r) => r.id === sp.room)!.box;
+      for (const [x, z] of corners(sp.id)) if (x < x0 - 0.01 || x > x1 + 0.01 || z < z0 - 0.01 || z > z1 + 0.01) bad.push(`${sp.id} sticks out of ${sp.room} at ${x.toFixed(2)},${z.toFixed(2)}`);
+      for (const [a, b] of DOOR_LIST) {
+        const pts = doorPoints(a, b);
+        if (pts.length !== 1 || (a !== sp.room && b !== sp.room)) continue;
+        if (furnitureDist(sp, pts[0][0], pts[0][2]) < 0.5) bad.push(`${sp.id} blocks the ${a}|${b} door`);
+      }
+      for (const o of SPOTS) {
+        if (o.id <= sp.id || ROOMS.find((r) => r.id === o.room)!.floor !== ROOMS.find((r) => r.id === sp.room)!.floor) continue;
+        if (corners(o.id).some(([x, z]) => furnitureDist(sp, x, z) < 0.01) || corners(sp.id).some(([x, z]) => furnitureDist(o, x, z) < 0.01)) bad.push(`${sp.id} overlaps ${o.id}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("a hider sits inside or right behind the furniture, and pops out in front of it within the room", () => {
+    const bad: string[] = [];
+    for (const sp of SPOTS) {
+      const h = spotHide(sp.id);
+      const out = spotOut(sp.id);
+      const [x0, x1, z0, z1] = ROOMS.find((r) => r.id === sp.room)!.box;
+      if (h[0] < x0 || h[0] > x1 || h[2] < z0 || h[2] > z1) bad.push(`${sp.id} hide point outside room`);
+      if (out[0] < x0 + 0.2 || out[0] > x1 - 0.2 || out[2] < z0 + 0.2 || out[2] > z1 - 0.2) bad.push(`${sp.id} out point at the wall`);
+      if (furnitureDist(sp, h[0], h[2]) > 0.6) bad.push(`${sp.id} hide point too far from the furniture`);
+      if (HIDE[sp.prop].inside && furnitureDist(sp, h[0], h[2]) > 0) bad.push(`${sp.id} should be inside`);
+    }
+    expect(bad).toEqual([]);
   });
 });
