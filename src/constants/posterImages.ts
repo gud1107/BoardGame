@@ -120,6 +120,7 @@ const POSTER_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "split-clue-escape",
   "spot-difference",
   "star-rummy",
+  "strange-corridor",
   "summoners-rift",
   "tagger-among-us",
   "tavern-brawl",
