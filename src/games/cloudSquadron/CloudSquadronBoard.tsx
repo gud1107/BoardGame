@@ -153,6 +153,7 @@ export default function CloudSquadronBoard({ snap, buf, fresh, mySeat, names, on
 
   /* ── 이벤트 → 소리·배너 ── */
   const namesRef = useRef(names);
+  const hurtSoundAt = useRef(-99999);
   useEffect(() => {
     namesRef.current = names;
   }, [names]);
@@ -172,7 +173,9 @@ export default function CloudSquadronBoard({ snap, buf, fresh, mySeat, names, on
           s.play("bossDown");
           break;
         case "hit":
-          s.play(e.s === mySeat ? "hit" : "allyHit");
+          // 내 피격음은 내 화면이 맞았다고 본 순간 이미 울렸다 (아래 onReport)
+          if (e.s !== mySeat) s.play("allyHit");
+          else if (performance.now() - hurtSoundAt.current > 800) s.play("hit");
           break;
         case "phase":
           s.play("phase");
@@ -248,7 +251,15 @@ export default function CloudSquadronBoard({ snap, buf, fresh, mySeat, names, on
       inp.x = r.x;
       inp.y = r.y;
       inp.focus = controls.current.focus;
-      if (r.hit) inp.hits++;
+      if (r.hit) {
+        inp.hits++;
+        const me = selfRef.current;
+        const shadowSaves = !!me && buf.simNow(performance.now()) < me.stealthUntil && !me.stealthUsed;
+        if (!shadowSaves) {
+          hurtSoundAt.current = performance.now();
+          sound().play("hit");
+        }
+      }
       if (r.grazes) {
         inp.grazes += r.grazes;
         const now = performance.now();
@@ -259,7 +270,7 @@ export default function CloudSquadronBoard({ snap, buf, fresh, mySeat, names, on
       }
       send(r.hit);
     },
-    [send, sound],
+    [send, sound, buf],
   );
 
   /* ── 스킬·궁극기 (내 화면에서 바로 예측) ── */

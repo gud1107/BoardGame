@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { bulletSprite, cloudSprite, drawEnemy, drawEngines, drawSprite, itemSprite, planeShadow, planeSprite, rgba, shotSprite, SHOT_KIND, type Ctx } from "./art";
 import { ENEMIES, GRAZE_R, H, INVULN_MS, PILOTS, REVIVE_MS, REVIVE_R, SEAT_SYMBOLS, W, type PilotId } from "./data";
+import { getCloudSquadronSound } from "./cloudSquadronSound";
 import type { SnapBuffer } from "./net";
 import {
   activeZones,
@@ -58,7 +59,7 @@ export interface SkyProps {
 }
 
 interface Particle {
-  k: "spark" | "debris" | "smoke" | "ring" | "flash" | "text" | "bolt" | "boom";
+  k: "spark" | "debris" | "smoke" | "ring" | "flash" | "text" | "bolt" | "boom" | "puff";
   x: number;
   y: number;
   vx: number;
@@ -80,6 +81,21 @@ interface FxShot {
   until: number;
   homing: boolean;
   pierce: boolean;
+  /** 내가 쏜 탄 — 맞힐 때 손맛(틱 소리·더 큰 불꽃) */
+  mine: boolean;
+}
+
+/** 피격 순간 기체에서 터지는 불꽃 (빨강·하양 파편 + 고리) */
+function hurtBurst(P: Particle[], x: number, y: number, low: boolean, scale: number) {
+  P.push({ k: "flash", x, y, vx: 0, vy: 0, t: 0, life: 0.18, c: "#ffffff", s: 26 * scale });
+  P.push({ k: "ring", x, y, vx: 0, vy: 0, t: 0, life: 0.4, c: "#ff3b5c", s: 52 * scale });
+  P.push({ k: "ring", x, y, vx: 0, vy: 0, t: 0, life: 0.26, c: "#ffffff", s: 30 * scale });
+  const n = Math.round((low ? 8 : 18) * scale);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const v = (120 + Math.random() * 220) * scale;
+    P.push({ k: i % 4 === 0 ? "debris" : "spark", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.35 + Math.random() * 0.35, c: i % 2 ? "#ff5a6e" : "#ffffff", s: 1.8 + Math.random() * 2.4 });
+  }
 }
 
 const STAGE_LOOK = [
@@ -109,6 +125,13 @@ export default function Sky({ buf, mySeat, selfRef, controls, fresh, onReport, n
   const hidden = useRef(new Set<number>());
   const grazed = useRef(new Set<number>());
   const lastHit = useRef(-99999);
+  /** 화면이 순간 확 다가오는 펀치 (0~1) */
+  const punch = useRef(0);
+  /** 내가 다친 시각 — 붉은 가장자리 */
+  const hurtAt = useRef(-99999);
+  /** 내 화면에서 탄이 적에 닿은 시각 (적 id별) — 하얗게 번쩍·살짝 밀림 */
+  const enemyHitAt = useRef(new Map<number, number>());
+  const lastTick = useRef(0);
   const propsRef = useRef({ buf, mySeat, onReport, names, low, reduceMotion });
   useEffect(() => {
     propsRef.current = { buf, mySeat, onReport, names, low, reduceMotion };
@@ -129,14 +152,20 @@ export default function Sky({ buf, mySeat, selfRef, controls, fresh, onReport, n
       }
       for (let i = 0; i < (low ? 2 : 5) * Math.min(2, scale); i++) P.push({ k: "smoke", x: x + (Math.random() - 0.5) * 20, y: y + (Math.random() - 0.5) * 20, vx: (Math.random() - 0.5) * 20, vy: 30, t: 0, life: 1 + Math.random() * 0.6, c: "#3a4256", s: 10 + Math.random() * 12 * scale });
     };
-    const txt = (x: number, y: number, s: string, c: string) => P.push({ k: "text", x, y, vx: 0, vy: -30, t: 0, life: 1.1, c, s: 13, txt: s });
+    const txt = (x: number, y: number, s: string, c: string, size = 13) => P.push({ k: "text", x, y, vx: 0, vy: -30, t: 0, life: 1.1, c, s: size, txt: s });
     for (const e of fresh.events) {
       switch (e.k) {
         case "kill": {
           const info = ENEMIES[e.kind];
           big(e.x, e.y, info.r / 16);
-          if (info.score >= 500) txt(e.x, e.y - 10, `+${info.score}`, "#ffe27a");
-          if (e.kind === "frigate") shake.current = Math.max(shake.current, 0.5);
+          if (e.by === mySeat) {
+            // 내 격추 — 점수 팝업·흰 고리·흔들림으로 손맛
+            txt(e.x, e.y - 10, `+${info.score}`, info.score >= 500 ? "#ffe27a" : "#fff6c8", info.score >= 500 ? 15 : 11);
+            P.push({ k: "ring", x: e.x, y: e.y, vx: 0, vy: 0, t: 0, life: 0.3, c: "#ffffff", s: info.r * 2.6 });
+            shake.current = Math.max(shake.current, info.score >= 500 ? 0.45 : 0.16);
+            if (info.score >= 500) punch.current = Math.max(punch.current, 0.6);
+          } else if (info.score >= 500) txt(e.x, e.y - 10, `+${info.score}`, "#ffe27a");
+          if (e.kind === "frigate") shake.current = Math.max(shake.current, 0.6);
           break;
         }
         case "bossDown":
@@ -145,12 +174,25 @@ export default function Sky({ buf, mySeat, selfRef, controls, fresh, onReport, n
           shake.current = 1.2;
           flashScreen.current = { c: "#ffffff", until: performance.now() + 900, dur: 900 };
           break;
-        case "hit":
+        case "hit": {
+          const p = buf.latest()?.players[e.s];
           if (e.s === mySeat) {
-            shake.current = Math.max(shake.current, 0.45);
-            flashScreen.current = { c: "#ff3b5c", until: performance.now() + 260, dur: 260 };
+            // 내 화면이 이미 바로 보여 줬으면(아래 '내 판정') 텍스트만
+            if (performance.now() - hurtAt.current > 700) {
+              hurtAt.current = performance.now();
+              shake.current = Math.max(shake.current, 0.9);
+              punch.current = 1;
+              flashScreen.current = { c: "#ff3b5c", until: performance.now() + 380, dur: 380 };
+              if (p) hurtBurst(P, p.x, p.y, low, 1);
+            }
+            if (p) txt(p.x, p.y - 28, p.hp > 0 ? `-1 ❤ (${p.hp})` : "-1 ❤", "#ff5a6e", 14);
+          } else if (p) {
+            const q = buf.player(e.s, performance.now()) ?? p;
+            hurtBurst(P, q.x, q.y, low, 0.6);
+            txt(q.x, q.y - 26, "-1 ❤", "#ff8f9a", 11);
           }
           break;
+        }
         case "down": {
           const p = buf.latest()?.players[e.s];
           if (p) big(p.x, p.y, 1.4, "#ff6b4a");
@@ -295,6 +337,15 @@ export default function Sky({ buf, mySeat, selfRef, controls, fresh, onReport, n
         if (hit) {
           lastHit.current = now;
           pendingHit = true;
+          // 방장 확인을 기다리지 않고 바로 아픈 느낌 (은신이 막아 줄 땐 제외 — 그건 '스침!')
+          if (!(t < me.stealthUntil && !me.stealthUsed)) {
+            hurtAt.current = now;
+            shake.current = Math.max(shake.current, 0.9);
+            punch.current = 1;
+            flashScreen.current = { c: "#ff3b5c", until: now + 380, dur: 380 };
+            hurtBurst(parts.current, me.x, me.y, low, 1);
+            if (!reduceMotion) navigator.vibrate?.([45, 35, 70]);
+          }
         }
         if (grazed.current.size > 2000) grazed.current.clear();
       }
@@ -312,6 +363,13 @@ export default function Sky({ buf, mySeat, selfRef, controls, fresh, onReport, n
       g.save();
       if (shake.current > 0 && !reduceMotion) g.translate((Math.random() - 0.5) * 10 * shake.current, (Math.random() - 0.5) * 10 * shake.current);
       shake.current = Math.max(0, shake.current - dt * 2.2);
+      if (punch.current > 0 && !reduceMotion) {
+        const z = 1 + 0.045 * punch.current * punch.current;
+        g.translate(W / 2, H / 2);
+        g.scale(z, z);
+        g.translate(-W / 2, -H / 2);
+      }
+      punch.current = Math.max(0, punch.current - dt * 6);
       drawBackground(g, snap.stage, t, look, low, now - lightning.current);
 
       // 네이팜 불길
@@ -393,11 +451,15 @@ export default function Sky({ buf, mySeat, selfRef, controls, fresh, onReport, n
         return Math.atan2(best.y - y, best.x - x);
       };
       for (const e of enemies) {
-        const flash = Math.max(0, 1 - (t - e.hitAt) / 90);
+        const info = ENEMIES[e.kind];
+        const big = !!(info.boss || info.mid);
+        // 내 화면에서 막 맞은 적: 하얗게 번쩍 + 탄 방향(위)으로 살짝 밀림. 보스는 계속 맞으니 번쩍은 방장 값만(하얗게 질리지 않게)
+        const lk = Math.max(0, 1 - (now - (enemyHitAt.current.get(e.id) ?? -9999)) / 85);
+        const flash = Math.max(Math.max(0, 1 - (t - e.hitAt) / 90) * 0.8, big ? 0 : lk * 0.75);
+        const recoil = lk * (big ? 0.8 : 2.4);
         const desc = (e.ty - e.y0) / 150;
         const chargingL = e.kind === "lancer" && e.age / 1000 >= desc && e.age / 1000 < desc + 0.85;
-        drawEnemy(g, e.kind, e.rx, e.ry, now, aimFrom(e.rx, e.ry), flash * 0.8, e.hp / e.max, chargingL);
-        const info = ENEMIES[e.kind];
+        drawEnemy(g, e.kind, e.rx + (Math.random() - 0.5) * recoil, e.ry - recoil, now, aimFrom(e.rx, e.ry), flash, e.hp / e.max, chargingL);
         if (!info.boss && !info.mid && e.max >= 50 && e.hp < e.max) {
           g.fillStyle = "rgba(0,0,0,.5)";
           g.fillRect(e.rx - 16, e.ry - info.r - 8, 32, 3);
@@ -417,11 +479,11 @@ export default function Sky({ buf, mySeat, selfRef, controls, fresh, onReport, n
         while (fireAcc.current[p.seat] >= iv) {
           fireAcc.current[p.seat] -= iv;
           if (low && p.seat !== mySeat && Math.random() < 0.5) continue;
-          for (const v of fireVolley(p.pilot, p.power, pos.x, pos.y)) S.push({ pilot: p.pilot, x: v.x, y: v.y, vx: v.vx, vy: v.vy, until: now + v.life * 1000, homing: v.homing, pierce: v.pierce });
+          for (const v of fireVolley(p.pilot, p.power, pos.x, pos.y)) S.push({ pilot: p.pilot, x: v.x, y: v.y, vx: v.vx, vy: v.vy, until: now + v.life * 1000, homing: v.homing, pierce: v.pierce, mine: p.seat === mySeat });
         }
         if (t < p.droneUntil && Math.floor(now / 200) !== Math.floor((now - dt * 1000) / 200)) {
           const d = dronePos({ ...p, x: pos.x, y: pos.y }, t);
-          S.push({ pilot: "firefly", x: d.x, y: d.y, vx: 0, vy: -620, until: now + 1500, homing: true, pierce: false });
+          S.push({ pilot: "firefly", x: d.x, y: d.y, vx: 0, vy: -620, until: now + 1500, homing: true, pierce: false, mine: p.seat === mySeat });
         }
       }
       if (S.length > 500) S.splice(0, S.length - 500);
@@ -458,7 +520,19 @@ export default function Sky({ buf, mySeat, selfRef, controls, fresh, onReport, n
             const rr = ENEMIES[e.kind].r;
             if ((e.rx - s.x) ** 2 + (e.ry - s.y) ** 2 < rr * rr) {
               dead = true;
-              if (!low && Math.random() < 0.35) parts.current.push({ k: "spark", x: s.x, y: s.y, vx: (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 80, t: 0, life: 0.22, c: PILOTS[s.pilot].color, s: 1.6 });
+              // 탄착: 조종사 색 섬광 + 위로 튀는 불꽃 (내 탄은 더 크고 틱 소리)
+              const col = PILOTS[s.pilot].color;
+              parts.current.push({ k: "puff", x: s.x, y: s.y - 2, vx: 0, vy: 0, t: 0, life: s.mine ? 0.13 : 0.09, c: col, s: s.mine ? 9 : 6 });
+              const ns = low ? (s.mine ? 1 : 0) : s.mine ? 3 : 1;
+              for (let k = 0; k < ns; k++) parts.current.push({ k: "spark", x: s.x, y: s.y, vx: (Math.random() - 0.5) * 200, vy: -50 - Math.random() * 150, t: 0, life: 0.18 + Math.random() * 0.14, c: k === 0 ? "#ffffff" : col, s: 1.4 + Math.random() * 1.2 });
+              if (s.mine) {
+                enemyHitAt.current.set(e.id, now);
+                if (enemyHitAt.current.size > 200) enemyHitAt.current.clear();
+                if (now - lastTick.current > 65) {
+                  lastTick.current = now;
+                  getCloudSquadronSound().play("tick");
+                }
+              }
               break;
             }
           }
@@ -534,6 +608,15 @@ export default function Sky({ buf, mySeat, selfRef, controls, fresh, onReport, n
       const fl = flashScreen.current;
       if (fl && now < fl.until) {
         g.fillStyle = rgba(fl.c, ((fl.until - now) / fl.dur) * 0.4);
+        g.fillRect(0, 0, W, H);
+      }
+      // 다쳤을 때 붉은 가장자리 (0.7초)
+      const hk = (now - hurtAt.current) / 700;
+      if (hk >= 0 && hk < 1) {
+        const rv = g.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.72);
+        rv.addColorStop(0, "rgba(255,40,70,0)");
+        rv.addColorStop(1, `rgba(255,40,70,${0.55 * (1 - hk) * (1 - hk)})`);
+        g.fillStyle = rv;
         g.fillRect(0, 0, W, H);
       }
       // 가장자리 어둡게
@@ -915,6 +998,19 @@ function drawParticles(g: Ctx, P: Particle[], dt: number) {
         gr.addColorStop(0, `rgba(255,250,230,${1 - k})`);
         gr.addColorStop(0.35, rgba(q.c, 0.85 * (1 - k)));
         gr.addColorStop(1, "rgba(255,60,30,0)");
+        g.fillStyle = gr;
+        g.beginPath();
+        g.arc(q.x, q.y, r, 0, Math.PI * 2);
+        g.fill();
+        break;
+      }
+      case "puff": {
+        g.globalCompositeOperation = "lighter";
+        const r = q.s * (0.5 + k * 0.8);
+        const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+        gr.addColorStop(0, `rgba(255,255,255,${0.95 * (1 - k)})`);
+        gr.addColorStop(0.4, rgba(q.c, 0.7 * (1 - k)));
+        gr.addColorStop(1, rgba(q.c, 0));
         g.fillStyle = gr;
         g.beginPath();
         g.arc(q.x, q.y, r, 0, Math.PI * 2);

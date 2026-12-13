@@ -22,7 +22,14 @@ const SFX = {
     { inst: "timpani", note: "D2", at: 0.5, dur: 1.2, gain: 0.7 },
   ],
   /** 내가 맞음 */
-  hit: [{ wave: "square", freq: 420, to: 120, glide: 0.22, dur: 0.25, peak: 0.12, attack: 0.002, filter: { type: "lowpass", freq: 2000 } }, fx.thud(130, 0.2, 0.35)],
+  hit: [
+    { wave: "square", freq: 420, to: 120, glide: 0.22, dur: 0.25, peak: 0.12, attack: 0.002, filter: { type: "lowpass", freq: 2000 } },
+    fx.thud(110, 0.3, 0.5),
+    { wave: "noise", dur: 0.22, peak: 0.13, attack: 0.001, filter: { type: "lowpass", freq: 3200, to: 350 } },
+    { wave: "sawtooth", freq: 900, to: 240, glide: 0.12, dur: 0.12, peak: 0.05, attack: 0.001, at: 0.02, filter: { type: "bandpass", freq: 1400, q: 2 } },
+  ],
+  /** 내 탄이 적에 꽂힘 (짧고 작게, 연사로 겹쳐도 안 시끄럽게) */
+  tick: [{ wave: "noise", dur: 0.035, peak: 0.045, attack: 0.001, filter: { type: "bandpass", freq: 3400, q: 1.6 } }, { wave: "square", freq: 1500, to: 700, glide: 0.03, dur: 0.035, peak: 0.018, attack: 0.001, filter: { type: "lowpass", freq: 3000 } }],
   /** 동료가 맞음 (작게) */
   allyHit: [{ wave: "square", freq: 360, to: 160, glide: 0.15, dur: 0.15, peak: 0.05, attack: 0.002, filter: { type: "lowpass", freq: 1600 } }],
   /** 은신이 한 번 막아 줌 */

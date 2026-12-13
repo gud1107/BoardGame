@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.286.0",
+    releaseDate: "2026-12-13",
+    title: "☁️ 구름 편대 — 맞을 때 아프고 맞힐 때 시원하게",
+    changes: [
+      { game: "cloud-squadron", type: "IMPROVE", desc: "💢 맞으면 바로 화면이 쿵 다가오며 흔들리고, 붉은 가장자리·기체 파편·−1 ❤ 표시·묵직한 피격음 (폰은 진동)" },
+      { game: "cloud-squadron", type: "IMPROVE", desc: "🎯 내 탄이 꽂히면 섬광·불꽃이 튀고 적이 하얗게 번쩍이며 움찔, 연사엔 탁탁 타격음 · 내 격추엔 점수 팝업과 반동" },
+    ],
+  },
+  {
     version: "v1.285.0",
     releaseDate: "2026-12-13",
     title: "🪢 줄다리기 레이스 — 두 손 영차 · 호흡 착착 · 살아 있는 운동장",
