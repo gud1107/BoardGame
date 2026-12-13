@@ -136,7 +136,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
           <h3 className={H3}>화면에서 두는 법</h3>
           <ul className="list-disc space-y-1 pl-5 text-xs">
             <li>점을 누르면 착수. 휴대폰은 기본이 <b>👆 두 번 눌러 착수</b>(한 번은 미리보기, 한 번 더 또는 ✅ 버튼) — 설정에서 끄고 켤 수 있어요. PC는 Enter 착수 · Esc 취소.</li>
-            <li>🧊 3D: 드래그로 회전, 두 손가락/휠로 확대, 더블클릭으로 원래 시점. 백이면 백 쪽에서 봐요. 🖼️ 2D는 🔢 수순 번호를 켤 수 있어요.</li>
+            <li>🔢 수순 번호를 켜면 돌마다 몇 번째 수인지 보여요.</li>
             <li>
               <span className="text-orange-400">🟠 주황 고리</span> = 상대가 두면 바로 5목인 자리, <span className="text-sky-400">💡 파란 고리</span> = 추천 수(Lv.8 봇의 생각), 빨간 점 = 마지막 수.
             </li>

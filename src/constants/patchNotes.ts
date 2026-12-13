@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.283.0",
+    releaseDate: "2026-12-13",
+    title: "⚫ 오목 2D 판 + 착수 이펙트",
+    changes: [
+      { game: "omok", type: "IMPROVE", desc: "🖼️ 오목은 이제 한눈에 보기 좋은 2D 바둑판으로만 둬요 (3D 전환 버튼 제거, 🔢 수순 번호 항상 사용 가능)" },
+      { game: "omok", type: "FEAT", desc: "💥 돌을 두면 살짝 떨어지며 튕기고, 물결 고리와 나뭇결 먼지가 퍼지는 착수 이펙트가 생겼어요" },
+    ],
+  },
+  {
     version: "v1.282.0",
     releaseDate: "2026-12-13",
     title: "🎬 로비 카드 호버 영상 58개 추가",

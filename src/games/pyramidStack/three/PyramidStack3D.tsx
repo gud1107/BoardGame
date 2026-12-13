@@ -22,7 +22,7 @@ import { BALLS, CELLS, CX, CY, LV, TOP } from "../engine";
  * flies along an arc; every other ball is static. Highlights share a few
  * materials whose glow pulses in one useFrame.
  *
- * Lint rules this file follows (React Compiler, see omok/three): no ref
+ * Lint rules this file follows (React Compiler): no ref
  * reads during render; camera, positions and materials touched only in
  * effects or useFrame.
  */

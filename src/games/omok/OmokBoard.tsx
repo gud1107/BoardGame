@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import {
   BLACK,
   boardAtPly,
@@ -34,7 +32,6 @@ import {
 import { hintMove } from "./bot";
 import { getOmokSound, omokIntensity, omokSoundCues } from "./omokSound";
 
-const Omok3D = dynamic(() => import("./three/Omok3D"), { ssr: false, loading: () => <Loading3D label="🪵 바둑판을 펴는 중…" /> });
 
 export interface OmokBoardProps {
   state: OmokState;
@@ -129,9 +126,6 @@ export default function OmokBoard({ state, viewerSeat, names, connectedSeats, is
   const [review, setReview] = useState<number | null>(null);
   const reviewing = state.phase === "gameOver" && review !== null;
 
-  // ── view ──
-  const view = useBoardView("omok-view");
-  const [quality] = useState<"high" | "low">(() => (preferLowDetail() ? "low" : "high"));
 
   // ── coach card ──
   const [coach, setCoach] = useState(() => {
@@ -243,14 +237,7 @@ export default function OmokBoard({ state, viewerSeat, names, connectedSeats, is
   })();
 
   const boardProps = { size: N, board: shownBoard, last: shownLast, winLine: shownWin, forbidden: live && !reviewing ? forbiddenCells : [], threats, hint: hintNow, pending, ghost: (myTurn ? myColor : 0) as 0 | 1 | 2 };
-  const boardNode =
-    view.view === "3d" ? (
-      <Frame3D hint={myTurn ? (twoTap ? "탭해서 고르고 한 번 더 탭하면 착수 · 드래그로 회전" : "클릭하면 착수 · 드래그로 회전 · 휠로 확대") : "드래그로 회전 · 두 번 탭/더블클릭하면 원래 시점"}>
-        <Omok3D {...boardProps} flip={myColor === WHITE} quality={quality} onCell={onCell} />
-      </Frame3D>
-    ) : (
-      <Board2D {...boardProps} moves={state.moves} numbersUpTo={numbers ? (reviewing ? review! : state.moves.length) : 0} onCell={onCell} canHover={myTurn} />
-    );
+  const boardNode = <Board2D {...boardProps} moves={state.moves} numbersUpTo={numbers ? (reviewing ? review! : state.moves.length) : 0} onCell={onCell} canHover={myTurn} />;
 
   const takebacksLeft = MAX_TAKEBACKS - state.takebacksUsed[viewerSeat];
   const drawsLeft = MAX_DRAW_OFFERS - state.drawOffersUsed[viewerSeat];
@@ -270,7 +257,6 @@ export default function OmokBoard({ state, viewerSeat, names, connectedSeats, is
         </div>
         <div className="flex items-center gap-1.5">
           {state.phase !== "gameOver" && <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${seconds <= 5 && (myTurn || iRespond) ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {seconds}s</span>}
-          <ViewToggle board={view} />
           <SuiteSoundHud suite={sound} icon="⚫" label="솔바람 기원" preview="black" />
           <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
@@ -419,7 +405,7 @@ export default function OmokBoard({ state, viewerSeat, names, connectedSeats, is
           {/* settings */}
           <div className={`${PANEL} flex flex-wrap gap-1.5 text-[11px]`}>
             <Toggle on={twoTap} label="👆 두 번 눌러 착수" onClick={() => (setTwoTap(!twoTap), writeFlag(TAP_KEY, !twoTap), setPending(null))} />
-            {view.view === "2d" && <Toggle on={numbers} label="🔢 수순 번호" onClick={() => (setNumbers(!numbers), writeFlag(NUM_KEY, !numbers))} />}
+            <Toggle on={numbers} label="🔢 수순 번호" onClick={() => (setNumbers(!numbers), writeFlag(NUM_KEY, !numbers))} />
             <Toggle on={showThreats} label="🟠 위협 표시" onClick={() => (setShowThreats(!showThreats), writeFlag(THREAT_KEY, !showThreats))} />
           </div>
 
@@ -569,11 +555,59 @@ interface Board2DProps {
   onCell: (cell: number) => void;
 }
 
+/** Stone-drop FX for the 2D board: the stone falls in with a small bounce, its
+ *  shadow tightens on impact, two ripple rings spread and a few wood-dust specks
+ *  scatter. Pure CSS, plays once on mount; off under prefers-reduced-motion. */
+const STONE_FX_CSS = `
+.omok-fx-drop{transform-box:fill-box;transform-origin:center;animation:omok-drop .28s cubic-bezier(.3,.7,.4,1) both}
+.omok-fx-shadow{transform-box:fill-box;transform-origin:center;animation:omok-shadow .28s ease-out both}
+.omok-fx-ring{transform-box:fill-box;transform-origin:center;animation:omok-ring .6s cubic-bezier(.2,.7,.3,1) .16s both}
+.omok-fx-ring2{animation-delay:.26s;animation-duration:.7s}
+.omok-fx-dust{transform-box:fill-box;transform-origin:center;animation:omok-dust .5s cubic-bezier(.15,.8,.3,1) .17s both}
+.omok-fx-flash{transform-box:fill-box;transform-origin:center;animation:omok-flash .35s ease-out .16s both}
+@keyframes omok-drop{0%{transform:translate(-3px,-9px) scale(1.4);opacity:0}45%{opacity:1}58%{transform:translate(0,0) scale(.93)}78%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes omok-shadow{0%{transform:translate(4px,7px) scale(1.25);opacity:0}58%{transform:none;opacity:1}100%{transform:none;opacity:1}}
+@keyframes omok-ring{0%{transform:scale(.95);opacity:.75}100%{transform:scale(2.3);opacity:0}}
+@keyframes omok-dust{0%{transform:translate(0,0) scale(1);opacity:.9}100%{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+@keyframes omok-flash{0%{transform:scale(.6);opacity:.55}100%{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){.omok-fx-drop,.omok-fx-shadow{animation:none}.omok-fx-ring,.omok-fx-dust,.omok-fx-flash{display:none}}
+`;
+
+const DUST_DIRS = [20, 75, 130, 195, 250, 310].map((deg, i) => {
+  const a = (deg * Math.PI) / 180;
+  const d = U * (0.85 + (i % 3) * 0.18);
+  return { x: Math.cos(a) * U * 0.5, y: Math.sin(a) * U * 0.5, dx: Math.cos(a) * d, dy: Math.sin(a) * d, r: 1.6 + (i % 2) * 0.8 };
+});
+
+function StoneImpact({ x, y, black }: { x: number; y: number; black: boolean }) {
+  const ring = black ? "#2a1708" : "#fff8e8";
+  return (
+    <g style={{ pointerEvents: "none" }} aria-hidden>
+      <circle cx={x} cy={y} r={U * 0.5} fill={black ? "rgba(255,236,200,.55)" : "rgba(255,255,255,.7)"} className="omok-fx-flash" />
+      <circle cx={x} cy={y} r={U * 0.48} fill="none" stroke={ring} strokeWidth={2.2} className="omok-fx-ring" />
+      <circle cx={x} cy={y} r={U * 0.48} fill="none" stroke={ring} strokeOpacity={0.6} strokeWidth={1.4} className="omok-fx-ring omok-fx-ring2" />
+      {DUST_DIRS.map((d, i) => (
+        <circle key={i} cx={x + d.x} cy={y + d.y} r={d.r} fill="#7a4a1c" className="omok-fx-dust" style={{ ["--dx" as string]: `${d.dx - d.x}px`, ["--dy" as string]: `${d.dy - d.y}px` }} />
+      ))}
+    </g>
+  );
+}
+
 function Board2D({ size: N, board, moves, last, winLine, forbidden, threats, hint, pending, ghost, numbersUpTo, canHover, onCell }: Board2DProps) {
   const W = (N + 1) * U;
   const pos = (cell: number) => [U + (cell % N) * U, U + Math.floor(cell / N) * U] as const;
   const [hover, setHover] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  // The stone that just landed: set only when the move list grows, so review
+  // scrubbing and takebacks don't replay the drop.
+  const [seenLen, setSeenLen] = useState(moves.length);
+  const [drop, setDrop] = useState<{ cell: number; color: number; n: number } | null>(null);
+  if (moves.length !== seenLen) {
+    setSeenLen(moves.length);
+    const cell = moves[moves.length - 1];
+    setDrop(moves.length > seenLen && cell !== undefined ? { cell, color: board[cell] ?? 0, n: moves.length } : null);
+  }
+  const dropCell = drop && board[drop.cell] !== 0 ? drop.cell : null;
   const cols = "ABCDEFGHJKLMNOPQRST";
   const moveNo = useMemo(() => {
     const m = new Map<number, number>();
@@ -611,6 +645,7 @@ function Board2D({ size: N, board, moves, last, winLine, forbidden, threats, hin
         role="grid"
         aria-label={`${N}×${N} 오목판`}
       >
+        <style>{STONE_FX_CSS}</style>
         <defs>
           <linearGradient id="omok-wood" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#e9bd74" />
@@ -677,10 +712,11 @@ function Board2D({ size: N, board, moves, last, winLine, forbidden, threats, hin
           if (!v) return null;
           const [x, y] = pos(c);
           const no = moveNo.get(c);
+          const fresh = c === dropCell;
           return (
             <g key={c}>
-              <circle cx={x + 1.2} cy={y + 2} r={U * 0.46} fill="rgba(0,0,0,.35)" />
-              <circle cx={x} cy={y} r={U * 0.46} fill={v === BLACK ? "url(#omok-b)" : "url(#omok-w)"} />
+              <circle cx={x + 1.2} cy={y + 2} r={U * 0.46} fill="rgba(0,0,0,.35)" className={fresh ? "omok-fx-shadow" : undefined} />
+              <circle cx={x} cy={y} r={U * 0.46} fill={v === BLACK ? "url(#omok-b)" : "url(#omok-w)"} className={fresh ? "omok-fx-drop" : undefined} />
               {no !== undefined && (
                 <text x={x} y={y + 0.5} fontSize={no > 99 ? 11 : 14} fontWeight={800} textAnchor="middle" dominantBaseline="middle" fill={v === BLACK ? "#f8fafc" : "#111827"} style={{ pointerEvents: "none" }}>
                   {no}
@@ -689,6 +725,8 @@ function Board2D({ size: N, board, moves, last, winLine, forbidden, threats, hin
             </g>
           );
         })}
+        {/* landing FX: ripple rings + wood dust, keyed per move so each placement replays */}
+        {drop && dropCell !== null && <StoneImpact key={`fx${drop.n}`} x={pos(dropCell)[0]} y={pos(dropCell)[1]} black={drop.color === BLACK} />}
         {/* last move */}
         {last !== null && board[last] !== 0 && !moveNo.has(last) && <circle cx={pos(last)[0]} cy={pos(last)[1]} r={5} fill="#ef4444" />}
         {last !== null && board[last] !== 0 && moveNo.has(last) && <circle cx={pos(last)[0]} cy={pos(last)[1]} r={U * 0.47} fill="none" stroke="#ef4444" strokeWidth={2.5} />}
