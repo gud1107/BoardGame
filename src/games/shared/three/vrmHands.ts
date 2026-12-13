@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
+import { toVrm0 } from "./vrmPose";
 
 /**
  * Human hands for the VRoid table characters, on top of the channel pose (vrmPose.ts):
@@ -150,14 +151,34 @@ export function reach(rig: HandRig, grip: Grip, w: number, seat: THREE.Matrix4, 
   if (w <= 0.001) return;
   const g = GRIPS[grip];
   const mirror = rig.side === "l" ? 1 : -1;
+  // target wrist, elbow pole and hand orientation, from the seat frame into world space
+  const wrist = tWrist.set(pivot[0] + g.wrist[0] * mirror, pivot[1] + g.wrist[1], pivot[2] + g.wrist[2]).applyMatrix4(seat);
+  const pole = tPole.set(g.pole[0] * mirror, g.pole[1], g.pole[2]).transformDirection(seat);
+  const fingers = tFingers.set(g.fingers[0] * mirror, g.fingers[1], g.fingers[2]).transformDirection(seat);
+  const thumb = tThumb.set(g.thumbSide * mirror, 0, 0).transformDirection(seat);
+  reachTo(rig, wrist, fingers, thumb, pole, w);
+}
+
+const tWrist = new THREE.Vector3();
+const tPole = new THREE.Vector3();
+const tFingers = new THREE.Vector3();
+const tThumb = new THREE.Vector3();
+
+/**
+ * Two-bone IK in world space: the wrist onto `wristAt`, the elbow bending toward `poleDir`,
+ * then the hand turned so the fingers run along `fingersDir` with the thumb side toward
+ * `thumbDir`. Blended by `w` (0 = keep the channel pose, 1 = full IK). The rig's ancestors
+ * must already carry this frame's world matrices.
+ */
+export function reachTo(rig: HandRig, wristAt: THREE.Vector3, fingersDir: THREE.Vector3, thumbDir: THREE.Vector3, poleDir: THREE.Vector3, w: number) {
+  if (w <= 0.001) return;
   saved[0].copy(rig.upper.quaternion);
   saved[1].copy(rig.lower.quaternion);
   saved[2].copy(rig.hand.quaternion);
   refresh(rig.chain);
 
-  // target wrist and elbow pole, from the seat frame into world space
-  vT.set(pivot[0] + g.wrist[0] * mirror, pivot[1] + g.wrist[1], pivot[2] + g.wrist[2]).applyMatrix4(seat);
-  const pole = vBend.set(g.pole[0] * mirror, g.pole[1], g.pole[2]).transformDirection(seat);
+  vT.copy(wristAt);
+  const pole = vBend.copy(poleDir);
 
   vS.setFromMatrixPosition(rig.upper.matrixWorld);
   vE.setFromMatrixPosition(rig.lower.matrixWorld);
@@ -185,8 +206,8 @@ export function reach(rig: HandRig, grip: Grip, w: number, seat: THREE.Matrix4, 
   const xCur = vB.setFromMatrixPosition(rig.index.matrixWorld).sub(vE.setFromMatrixPosition(rig.little.matrixWorld));
   xCur.addScaledVector(fCur, -xCur.dot(fCur)).normalize();
   mCur.makeBasis(fCur, xCur, vC.crossVectors(fCur, xCur));
-  const fDes = vDir.set(g.fingers[0] * mirror, g.fingers[1], g.fingers[2]).transformDirection(seat);
-  const xDes = vH.set(g.thumbSide * mirror, 0, 0).transformDirection(seat);
+  const fDes = vDir.copy(fingersDir).normalize();
+  const xDes = vH.copy(thumbDir);
   xDes.addScaledVector(fDes, -xDes.dot(fDes)).normalize();
   mDes.makeBasis(fDes, xDes, vT.crossVectors(fDes, xDes));
   qW.setFromRotationMatrix(mDes.multiply(mCur.transpose()));
@@ -199,3 +220,16 @@ export function reach(rig: HandRig, grip: Grip, w: number, seat: THREE.Matrix4, 
   }
   refresh(rig.chain);
 }
+
+/** Curl one hand's fingers and thumb (0 = relaxed, 1 = a tight fist) — normalized bones, any VRM version. */
+export function curlHand(vrm: VRM, side: Side, curl: number) {
+  const vrm0 = vrm.meta.metaVersion === "0";
+  for (const [name, y, z] of [...fingerAngles(side, curl), ...thumbAngles(side, curl)]) {
+    const n = vrm.humanoid.getNormalizedBoneNode(name);
+    if (!n) continue;
+    qCurl.setFromEuler(eCurl.set(0, y, z));
+    n.quaternion.copy(vrm0 ? toVrm0(qCurl) : qCurl);
+  }
+}
+const qCurl = new THREE.Quaternion();
+const eCurl = new THREE.Euler();

@@ -342,7 +342,13 @@ function tint(vrm: VRM, key: ModelKey, look: PersonLook, out: boolean) {
     const iris = isIris(m.name);
     const seedEyes = key === "seed-san" && n === "eye";
     const face = PAINTABLE(key) && isFaceSkin(m.name);
-    if ((hair || iris || face || seedEyes) && !("map" in ud)) {
+    // borrowed parts keep their donor's material names, so match both spellings
+    const top = M.tops.some((k) => n.includes(k)) || CLASSIC.tops.some((k) => n.includes(k));
+    const kit = look.kit;
+    const bottoms = !top && n.includes("bottoms");
+    const shoes = n.includes("shoes");
+    const clothes = top || bottoms || shoes;
+    if ((hair || iris || face || seedEyes || (clothes && kit)) && !("map" in ud)) {
       ud.map = m.map ?? null;
       ud.shadeTex = m.shadeMultiplyTexture ?? null;
     }
@@ -352,6 +358,7 @@ function tint(vrm: VRM, key: ModelKey, look: PersonLook, out: boolean) {
       if ("shadeMultiplyTexture" in m) m.shadeMultiplyTexture = on && ud.shadeTex ? (ud.shadeTex === ud.map ? m.map : to(ud.shadeTex)) : (ud.shadeTex ?? null);
     };
     if (hair) swap(lifted, dyeHair);
+    if (clothes && "map" in ud) swap(lifted, !!kit); // a kit dyes the clothes like hair: over a grey-lifted texture
     if (iris) swap(greyIris, !!look.iris);
     if ((face || seedEyes) && ud.map) {
       const prev = ud.paintId;
@@ -360,10 +367,25 @@ function tint(vrm: VRM, key: ModelKey, look: PersonLook, out: boolean) {
       swap(() => got?.tex ?? ud.map!, !!got);
       releasePaintedFace(prev);
     }
-    // borrowed parts keep their donor's material names, so match both spellings
     const skin = M.skin.some((k) => (k.length > 4 ? n.includes(k) : n === k)) || CLASSIC.skin.some((k) => n.includes(k));
-    const top = M.tops.some((k) => n.includes(k)) || CLASSIC.tops.some((k) => n.includes(k));
-    const hex = hair || isBrow(m.name) ? (dyeHair ? look.hair : null) : iris ? (look.iris ?? null) : top ? (dyeTop ? look.coat : null) : skin ? look.skin : null;
+    const hex =
+      hair || isBrow(m.name)
+        ? dyeHair
+          ? look.hair
+          : null
+        : iris
+          ? (look.iris ?? null)
+          : top
+            ? dyeTop || kit
+              ? look.coat
+              : null
+            : bottoms && kit
+              ? kit.pants
+              : shoes && kit
+                ? kit.shoes
+                : skin
+                  ? look.skin
+                  : null;
     const c = hex ? new THREE.Color(hex) : ud.base.clone();
     if (skin) c.lerp(WHITE, 0.55);
     if (out) c.lerp(GREY, 0.55);

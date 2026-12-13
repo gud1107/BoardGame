@@ -171,6 +171,12 @@ export interface PersonLook {
   blushStyle?: BlushStyle;
   lipStyle?: LipStyle;
   glow?: boolean;
+  /**
+   * A team kit a game dresses the character in (never from a profile): the top takes `coat`
+   * and the bottoms / shoes these colours, each over a grey-lifted copy of its texture so any
+   * colour reads (a navy skirt can still turn into white uniform pants).
+   */
+  kit?: { pants: string; shoes: string };
 }
 
 /** The part of a look a player can choose in their profile (+ which preset it started from, for the list's highlight). */

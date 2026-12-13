@@ -64,6 +64,18 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.288.0",
+    releaseDate: "2026-12-13",
+    title: "⚾ 야구 수싸움 — 손에 쥔 배트 · 한눈에 보이는 타구 · 상대팀 유니폼",
+    changes: [
+      { game: "diamond-duel", type: "FIX", desc: "🏏 배트가 머리 뒤에 떠 있던 문제 — 이제 두 손이 손잡이를 꽉 쥐고 준비 자세·스윙·팔로스루·번트까지 그대로 따라가요" },
+      { game: "diamond-duel", type: "FEAT", desc: "👀 타구가 어떻게 됐는지 바로 보여요 — 날아간 길이 금색(안타)·빨강(아웃)으로 남고, 수비수가 달려가 잡아 1루로 송구, 안타는 빈틈에 뚝" },
+      { game: "diamond-duel", type: "FEAT", desc: "📣 스트라이크·볼·파울·헛스윙·삼진·볼넷·아웃·홈런을 공이 닿는 순간 큰 글씨와 효과음으로 — 미트 소리, 심판 콜, 관중 함성, 홈런 불꽃놀이" },
+      { game: "diamond-duel", type: "FEAT", desc: "👕 상대팀 선수는 야구 유니폼 차림 — 원정은 파란 상의, 홈은 흰 유니폼에 팀색 모자와 등번호" },
+      { game: "diamond-duel", type: "FIX", desc: "🎵 배경음악 점검 — 접전 때 오르간 응원 리프가 화음과 부딪히던 문제를 고치고, 평소엔 8마디 오르간 멜로디를 더했어요" },
+    ],
+  },
+  {
     version: "v1.287.0",
     releaseDate: "2026-12-13",
     title: "🐶 멍냥 방어선 — 더 예쁜 보드 · 진짜 같은 KO와 CLEAR",

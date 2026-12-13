@@ -134,6 +134,8 @@ export interface VrmBodyProps {
   /** Drawn while the model loads (or if it fails) — keep it a silhouette, never a cartoon stand-in. */
   fallback?: ReactNode;
   onReady?: () => void;
+  /** After the channels are on the bones and before the VRM ticks: IK / hand shapes on the normalized bones (a held bat…). */
+  ik?: (vrm: VRM, dt: number) => void;
 }
 
 const fQ = new THREE.Quaternion();
@@ -363,6 +365,11 @@ export default function VrmBody(props: VrmBodyProps) {
         m.opacity = a;
         if (m.uniforms?.opacity) m.uniforms.opacity.value = a;
       }
+    }
+    if (p.ik) {
+      // this frame's pose into the world matrices the IK reads
+      vrm.scene.updateWorldMatrix(true, true);
+      p.ik(vrm, dt);
     }
     tickVrm(vrm, dt, morphs.current, s.springs, lowDetail || !!p.ghost, { t, seed });
   });

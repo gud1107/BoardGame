@@ -21,7 +21,8 @@ import {
 import { chooseBotAction } from "./bot";
 import { duelSecure } from "./secure";
 import { duelStats } from "./stats";
-import { duelSoundCues } from "./diamondDuelSound";
+import { DIAMOND_DUEL_SUITE, duelReplayCues, duelSoundCues } from "./diamondDuelSound";
+import { replayBeats } from "./replayTiming";
 import { playOut } from "./selfPlay";
 
 function pitch(s: GameState, pc: PitchChoice, bc: BatChoice): GameState {
@@ -250,6 +251,20 @@ describe("full games (invariants)", () => {
         const occupied = n.bases.filter((b) => b !== null) as number[];
         for (const r of occupied) expect(r % 2).toBe(n.half); // runners belong to the batting team
         duelSoundCues(prev, n);
+        if (n.last && n.last.no !== s.last?.no) {
+          // every revealed pitch: a call at the plate, its sounds exist, a verdict only once a ball comes down
+          const r = n.last;
+          const cues = duelReplayCues(r);
+          const beats = replayBeats(r, true);
+          expect(cues.some((c) => c.beat === "plate")).toBe(true);
+          for (const c of cues) {
+            for (const f of c.sfx) expect(DIAMOND_DUEL_SUITE.sfx[f]).toBeDefined();
+            if (c.beat === "land") expect(beats.land).not.toBeNull();
+          }
+          if (r.play && r.kind !== "foul") expect(cues.some((c) => c.text)).toBe(true);
+          expect(beats.release).toBeLessThan(beats.plate);
+          expect(beats.plate).toBeLessThanOrEqual(beats.settle);
+        }
         prev = s;
         s = n;
         steps++;

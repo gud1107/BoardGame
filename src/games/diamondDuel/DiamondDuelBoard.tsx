@@ -38,7 +38,8 @@ import {
   type Seat,
   type Team,
 } from "./engine";
-import { duelIntensity, duelSoundCues, getDiamondDuelSound } from "./diamondDuelSound";
+import { duelIntensity, duelReplayCues, duelSoundCues, getDiamondDuelSound, type CalloutTone } from "./diamondDuelSound";
+import { replayBeats } from "./replayTiming";
 
 /**
  * 야구 수싸움 board. Always renders the viewer's own `duelView` — during a
@@ -554,17 +555,81 @@ function choiceSummary(c: PitchChoice | BatChoice | null): string {
 
 /* ── result ───────────────────────────────────────────────────────── */
 
-function bigWord(r: PitchResult): string | null {
-  if (r.gameOver && r.half === 1 && r.runs > 0) return "🎉 끝내기!";
-  if (r.play === "HR") return r.before.bases.every((b) => b !== null) ? "🎆 만루 홈런!!" : "🎆 홈런!!";
-  if (r.play === "K") return r.kind === "called" ? "🧊 루킹 삼진!" : "🔥 삼진!";
-  if (r.play === "DP") return "✌️ 병살!";
-  if (r.play === "3B") return "⚡ 3루타!";
-  if (r.play === "2B") return "💥 2루타!";
-  if (r.play === "1B" || r.play === "BH") return "🏏 안타!";
-  if (r.steal && !r.steal.ok) return "🚫 도루 저지!";
-  if (r.steal?.ok) return "🏃 도루 성공!";
-  return null;
+/* ── call-outs on the replay clock ───────────────────────────────── */
+
+interface Callout {
+  id: number;
+  text: string;
+  sub?: string;
+  tone: CalloutTone;
+}
+
+const TONE_CLASS: Record<CalloutTone, string> = {
+  strike: "border-yellow-300 text-yellow-100",
+  ball: "border-sky-300 text-sky-100",
+  foul: "border-slate-200 text-white",
+  hit: "border-amber-300 text-amber-100",
+  out: "border-rose-400 text-rose-100",
+  homer: "border-fuchsia-300 text-amber-100 bg-gradient-to-br from-fuchsia-900/90 to-amber-900/90",
+  info: "border-emerald-300 text-emerald-100",
+};
+
+/**
+ * Plays each revealed pitch's sounds and call-outs (`duelReplayCues`) on the replay's clock:
+ * the call when the ball reaches the plate, the verdict when a batted ball comes down — in step
+ * with the 3D replay, or with the 2D result panel's quicker trace.
+ */
+function useReplayCallouts(v: GameState, three: boolean, sound: typeof getDiamondDuelSound): Callout | null {
+  const [callout, setCallout] = useState<Callout | null>(null);
+  const live = useRef({ v, three });
+  useEffect(() => {
+    live.current = { v, three };
+  });
+  const resultNo = v.phase === "result" ? (v.last?.no ?? null) : null;
+  // the result already on screen when we mount (a reload / late join) is not replayed
+  const seen = useRef(resultNo);
+  const timers = useRef<number[]>([]);
+  useEffect(() => {
+    const r = live.current.v.last;
+    if (resultNo === null || !r || r.no !== resultNo || seen.current === resultNo) return;
+    seen.current = resultNo;
+    timers.current.forEach((t) => window.clearTimeout(t));
+    const beats = replayBeats(r, live.current.three);
+    timers.current = duelReplayCues(r).map((cue, i) =>
+      window.setTimeout(
+        () => {
+          for (const f of cue.sfx) sound().play(f);
+          if (cue.text) setCallout({ id: r.no * 100 + i, text: cue.text, sub: cue.sub, tone: cue.tone ?? "info" });
+        },
+        ((beats[cue.beat] ?? beats.plate) + (cue.delay ?? 0)) * 1000,
+      ),
+    );
+  }, [resultNo, sound]);
+  useEffect(() => {
+    const list = timers;
+    return () => list.current.forEach((t) => window.clearTimeout(t));
+  }, []);
+  useEffect(() => {
+    if (!callout) return;
+    const id = window.setTimeout(() => setCallout(null), callout.tone === "homer" ? 2200 : callout.tone === "ball" ? 1000 : 1400);
+    return () => window.clearTimeout(id);
+  }, [callout]);
+  return callout;
+}
+
+function CalloutBadge({ c, inScene }: { c: Callout; inScene: boolean }) {
+  const big = c.tone === "homer" || c.tone === "hit" || c.tone === "out";
+  return (
+    <div className={`pointer-events-none absolute inset-x-0 z-30 flex justify-center ${inScene ? "top-[18%]" : "inset-y-0 items-center bg-black/20"}`} role="status" aria-live="polite">
+      <span
+        key={c.id}
+        className={`flex animate-[dd-stamp_0.3s_ease-out] flex-col items-center rounded-2xl border-4 bg-black/75 px-5 py-2 text-center font-black shadow-2xl ${TONE_CLASS[c.tone]} ${big ? "text-2xl sm:text-4xl" : "text-xl sm:text-2xl"}`}
+      >
+        <span className="break-keep">{c.text}</span>
+        {c.sub && <span className="text-xs font-bold tabular-nums opacity-80 sm:text-sm">{c.sub}</span>}
+      </span>
+    </div>
+  );
 }
 
 function ResultPanel({ v, r, me, nameOf, onReady }: { v: GameState; r: PitchResult; me: Seat; nameOf: (s: Seat) => string; onReady: () => void }) {
@@ -782,30 +847,17 @@ export default function DiamondDuelBoard({ state: v, viewerSeat: me, names, dead
     sound().play("tick");
   }, [myTurn, secLeft, sound, v.phase]);
 
-  // a stamp for the big moments
-  const [stamp, setStamp] = useState<string | null>(null);
-  const [seenNo, setSeenNo] = useState(v.last?.no ?? 0);
-  if (v.last && seenNo !== v.last.no) {
-    setSeenNo(v.last.no);
-    if (v.phase === "result") setStamp(bigWord(v.last));
-  }
-  useEffect(() => {
-    if (!stamp) return;
-    const id = window.setTimeout(() => setStamp(null), 1600);
-    return () => window.clearTimeout(id);
-  }, [stamp]);
+  // the call at the plate and the verdict, in step with the replay
+  const callout = useReplayCallouts(v, board3d.view === "3d", sound);
+  const calloutInScene = board3d.view === "3d";
 
   const bl = battingLine(v, v.batter);
   const pt = v.tally?.[v.pitcher] ?? {};
 
   return (
     <div className="relative flex flex-col gap-2 overflow-hidden rounded-3xl bg-gradient-to-b from-[#0d1b2e] via-[#0f2a1c] to-[#0a1a10] p-2 text-white sm:p-3">
-      <style>{`@keyframes dd-stamp{0%{transform:scale(1.9) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(-3deg);opacity:1}}@keyframes dd-trace{to{stroke-dashoffset:0}}@keyframes dd-pop{to{opacity:1}}@keyframes dd-ball{0%{transform:scale(0.2);opacity:0}100%{transform:scale(1);opacity:1}}`}</style>
-      {stamp && (
-        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/25">
-          <span className="animate-[dd-stamp_0.35s_ease-out] rounded-2xl border-4 border-amber-300 bg-black/80 px-5 py-3 text-2xl font-black text-amber-100 shadow-2xl sm:text-3xl">{stamp}</span>
-        </div>
-      )}
+      <style>{`@keyframes dd-stamp{0%{transform:scale(1.7) rotate(-6deg);opacity:0}100%{transform:scale(1) rotate(-2deg);opacity:1}}@keyframes dd-trace{to{stroke-dashoffset:0}}@keyframes dd-pop{to{opacity:1}}@keyframes dd-ball{0%{transform:scale(0.2);opacity:0}100%{transform:scale(1);opacity:1}}`}</style>
+      {callout && !ended && !calloutInScene && <CalloutBadge c={callout} inScene={false} />}
 
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -841,6 +893,7 @@ export default function DiamondDuelBoard({ state: v, viewerSeat: me, names, dead
           {board3d.view === "3d" && (
             <div className="relative h-[clamp(230px,38svh,340px)] w-full overflow-hidden rounded-2xl border border-black/50 bg-[#0b1530] sm:h-[clamp(280px,48svh,460px)] [html[data-game-full]_&]:h-[400px]">
               <Ballpark3D state={v} names={names} lowDetail={lowDetail} />
+              {callout && <CalloutBadge c={callout} inScene />}
               {v.phase === "pitch" && (
                 <span className="pointer-events-none absolute bottom-2 left-1/2 max-w-[92%] -translate-x-1/2 truncate rounded-full bg-black/55 px-3 py-1 text-[11px] whitespace-nowrap text-white/75">
                   포수 시점 · 왼쪽이 우타자 몸쪽 — 공개되면 투구가 재생돼요
