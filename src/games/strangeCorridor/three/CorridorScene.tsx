@@ -82,6 +82,14 @@ const CAM_SHOULDER = 0.48;
 const CAM_PAD = 0.14;
 const LOOK_X = 0.0032;
 const LOOK_Y = 0.0026;
+/** How fast A/D (or the stick pushed sideways) swings the view toward where you're stepping, rad/s. */
+const STRAFE_TURN = 1.5;
+/** Touch motion (s): the arm reaches out, the pick lands at REACH_HIT, then the arm comes back. */
+const REACH_HIT = 0.36;
+const REACH_HOLD = 0.62;
+const REACH_END = 0.95;
+/** Shoulder height of the player's VRM (where the reaching arm starts). */
+const SHOULDER_Y = 1.3;
 
 export type CorridorCam = "third" | "first";
 const CAM_KEY = "strange-corridor:cam";
@@ -772,12 +780,12 @@ function CheckBadge({ p }: { p: ShownProp }) {
   );
 }
 
-function PropNode({ p, theme, selected, revealed, onPick }: { p: ShownProp; theme: CorridorTheme; selected: boolean; revealed: boolean; onPick: ((id: string) => void) | null }) {
+function PropNode({ p, theme, selected, revealed, onPick }: { p: ShownProp; theme: CorridorTheme; selected: boolean; revealed: boolean; onPick: ((id: string, at: THREE.Vector3) => void) | null }) {
   const { pos, rotY, rotX } = placement(p);
   const click = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     if (!onPick || e.delta > 8) return; // a drag to look around, not a tap
-    onPick(p.id);
+    onPick(p.id, e.point);
   };
   return (
     <group position={pos} rotation={[rotX, rotY, 0]}>
@@ -1084,6 +1092,14 @@ interface Walker {
   /** Footfall counter (stride phase / π) and whether the last frame walked into something. */
   foot: number;
   blocked: boolean;
+  /** Mouse locked — then the mouse owns the view and A/D strafe straight. */
+  locked: boolean;
+  /** The touch motion in progress: what you reached for and where (t0 = scene clock, −1 = starts next frame). */
+  reach: { id: string; x: number; y: number; z: number; t0: number; hit: boolean } | null;
+  /** 0..1 how far the arm is out (the VRM pose and the first-person lean read it). */
+  reachK: number;
+  /** A prop id whose touch just landed — CameraRig hands it to onPick. */
+  commit: string | null;
 }
 
 interface Blocker {
@@ -1142,12 +1158,22 @@ function axis(keys: Set<string>, plus: string[], minus: string[]) {
   return (plus.some((k) => keys.has(k)) ? 1 : 0) - (minus.some((k) => keys.has(k)) ? 1 : 0);
 }
 
-function CameraRig({ walker, blocks, mode, body }: { walker: RefObject<Walker>; blocks: Blocker[]; mode: CorridorCam; body: RefObject<THREE.Group | null> }) {
+function CameraRig({ walker, blocks, mode, body, onPick }: { walker: RefObject<Walker>; blocks: Blocker[]; mode: CorridorCam; body: RefObject<THREE.Group | null>; onPick: RefObject<((id: string) => void) | null> }) {
   useFrame(({ camera, clock, size }, dt) => {
-    rigFrame(camera as THREE.PerspectiveCamera, walker.current, blocks, mode, body.current, Math.min(dt, 0.1), clock.elapsedTime, size.width / Math.max(1, size.height));
-    playQueued(walker.current);
+    const w = walker.current;
+    rigFrame(camera as THREE.PerspectiveCamera, w, blocks, mode, body.current, Math.min(dt, 0.1), clock.elapsedTime, size.width / Math.max(1, size.height));
+    playQueued(w);
+    landTouch(w, onPick.current);
   });
   return null;
+}
+
+/** The hand got there: hand the pick over (onPick is null if answering closed mid-reach). */
+function landTouch(w: Walker, onPick: ((id: string) => void) | null) {
+  if (!w.commit) return;
+  const id = w.commit;
+  w.commit = null;
+  onPick?.(id);
 }
 
 function playQueued(w: Walker) {
@@ -1192,6 +1218,12 @@ function rigFrame(camera: THREE.PerspectiveCamera, w: Walker, blocks: Blocker[],
 
   const f = axis(w.keys, KEY_FWD, KEY_BACK) + w.sz;
   const s = axis(w.keys, KEY_RIGHT, KEY_LEFT) + w.sx;
+  // stepping sideways swings the view that way (변신 숨바꼭질 feel) — unless the mouse is steering
+  if (!w.locked && Math.abs(s) > 0.15) {
+    const turn = Math.max(-1, Math.min(1, s)) * STRAFE_TURN * dt;
+    w.tYaw -= turn;
+    w.yaw -= turn; // swing together with the target, so the ease doesn't lag behind the walk
+  }
   const sin = Math.sin(w.yaw);
   const cos = Math.cos(w.yaw);
   let mx = -sin * f + cos * s;
@@ -1239,6 +1271,7 @@ function rigFrame(camera: THREE.PerspectiveCamera, w: Walker, blocks: Blocker[],
       w.face += wrapAngle(Math.atan2(w.x - ox, w.z - oz) - w.face) * (1 - Math.exp(-dt * 13));
     }
   }
+  reachFrame(w, now, dt);
   // jump
   if (w.jump && w.grounded) {
     w.vy = JUMP_V;
@@ -1288,7 +1321,13 @@ function rigFrame(camera: THREE.PerspectiveCamera, w: Walker, blocks: Blocker[],
     if (body) body.visible = false;
     const bob = moving && w.grounded ? Math.sin(w.bobT) * 0.018 : 0;
     camera.position.set(w.x, w.py + 0.06 + bob, w.z);
-    camera.rotation.set(w.pitch, w.yaw, 0, "YXZ");
+    // reaching for something: lean in toward it and dip the head a touch
+    if (w.reach && w.reachK > 0) {
+      vBack.set(w.reach.x - w.x, w.reach.y - camera.position.y, w.reach.z - w.z);
+      const d = vBack.length();
+      if (d > 1e-3) camera.position.addScaledVector(vBack, (Math.min(0.16, d * 0.25) * w.reachK) / d);
+    }
+    camera.rotation.set(w.pitch - w.reachK * 0.05, w.yaw, 0, "YXZ");
     return;
   }
   // over the right shoulder: pull in at once when a wall / the ceiling is in the way, ease back out
@@ -1304,6 +1343,43 @@ function rigFrame(camera: THREE.PerspectiveCamera, w: Walker, blocks: Blocker[],
   if (body) body.visible = w.dist > 0.55;
   camera.position.copy(vOrigin).addScaledVector(vFwd, -w.dist);
   camera.rotation.set(w.pitch, w.yaw, 0, "YXZ");
+}
+
+/** Arm-out amount (0..1) at `t` seconds into the touch motion. */
+function reachCurve(t: number) {
+  if (t <= 0) return 0;
+  if (t < REACH_HIT) {
+    const u = t / REACH_HIT;
+    return u * u * (3 - 2 * u);
+  }
+  if (t < REACH_HOLD) return 1;
+  if (t < REACH_END) {
+    const u = (t - REACH_HOLD) / (REACH_END - REACH_HOLD);
+    return 1 - u * u * (3 - 2 * u);
+  }
+  return 0;
+}
+
+/** Runs the touch motion: the body turns to the spot, the arm goes out, and the pick lands when the hand gets there. */
+function reachFrame(w: Walker, now: number, dt: number) {
+  const r = w.reach;
+  if (!r) {
+    w.reachK = 0;
+    return;
+  }
+  if (r.t0 < 0) r.t0 = now;
+  const t = now - r.t0;
+  w.reachK = reachCurve(t);
+  // face what you're touching (VRM faces +z → rotation.y = atan2(x, z))
+  if (t < REACH_HOLD) w.face += wrapAngle(Math.atan2(r.x - w.x, r.z - w.z) - w.face) * (1 - Math.exp(-dt * 16));
+  if (!r.hit && t >= REACH_HIT) {
+    r.hit = true;
+    w.commit = r.id;
+  }
+  if (t >= REACH_END) {
+    w.reach = null;
+    w.reachK = 0;
+  }
 }
 
 function freshWalker(keys: Set<string>, zoom = 1): Walker {
@@ -1340,6 +1416,10 @@ function freshWalker(keys: Set<string>, zoom = 1): Walker {
     sfx: [],
     foot: 0,
     blocked: false,
+    locked: false,
+    reach: null,
+    reachK: 0,
+    commit: null,
   };
 }
 
@@ -1360,6 +1440,19 @@ function Player({ walker, body, seat, lowDetail }: { walker: RefObject<Walker>; 
       if (w.hurry) o[BODY.spine] += 0.1;
     } else {
       o[BODY.spine] += Math.sin(t * 1.7) * 0.025;
+    }
+    const r = w.reach;
+    if (r && w.reachK > 0) {
+      // the right arm swings forward-up to point at / touch the spot (−π/2 = straight ahead)
+      const k = w.reachK;
+      const flat = Math.hypot(r.x - w.x, r.z - w.z);
+      const elev = Math.atan2(r.y - (w.y + SHOULDER_Y), Math.max(0.2, flat));
+      const armX = Math.max(-2.9, Math.min(-0.35, -Math.PI / 2 - elev));
+      setBone(o, "rightUpperArm", -0.05 + (armX + 0.05) * k, 0, -0.12 + 0.1 * k);
+      setBone(o, "rightLowerArm", -0.25 * k, 0, 0);
+      o[BODY.spine] += 0.06 * k * (flat < 1.2 ? 2 : 1); // lean in when it's close
+      o[BODY.head] += Math.max(-0.4, Math.min(0.4, -elev * 0.6)) * k;
+      return;
     }
     // the head turns a little toward where the camera looks
     const turn = wrapAngle(w.yaw + Math.PI - w.face);
@@ -1388,7 +1481,7 @@ function Player({ walker, body, seat, lowDetail }: { walker: RefObject<Walker>; 
 }
 
 /** While the mouse is locked, a left click picks whatever the crosshair (screen centre) is on. */
-function CenterPicker({ pickRef }: { pickRef: RefObject<(() => string | null) | null> }) {
+function CenterPicker({ pickRef }: { pickRef: RefObject<(() => { id: string; at: THREE.Vector3 } | null) | null> }) {
   const get = useThree((s) => s.get);
   useEffect(() => {
     const ray = new THREE.Raycaster();
@@ -1400,7 +1493,7 @@ function CenterPicker({ pickRef }: { pickRef: RefObject<(() => string | null) | 
         let o: THREE.Object3D | null = hit.object;
         let player = false;
         while (o) {
-          if (o.userData?.pickId) return String(o.userData.pickId);
+          if (o.userData?.pickId) return { id: String(o.userData.pickId), at: hit.point.clone() };
           if (o.userData?.player) player = true;
           o = o.parent;
         }
@@ -1499,14 +1592,21 @@ export default function CorridorScene(p: CorridorSceneProps) {
   const drag = useRef<{ x: number; y: number; id: number; moved: boolean; touch: boolean } | null>(null);
   const body = useRef<THREE.Group>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const pickAtCentre = useRef<(() => string | null) | null>(null);
+  const pickAtCentre = useRef<(() => { id: string; at: THREE.Vector3 } | null) | null>(null);
   const onPickRef = useRef(p.onPick);
   const [cam, setCam] = useState<CorridorCam>(readCam);
   const [locked, setLocked] = useState(false);
   const [touch] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches);
   const lamps = p.props.filter((x) => x.kind === "lamp");
   const blocks = useMemo(() => blockersOf(p.props), [p.props]);
-  const nodes: ReactNode[] = p.props.map((x) => <PropNode key={x.id} p={x} theme={p.theme} selected={x.id === p.selectedId} revealed={x.id === p.revealId} onPick={p.onPick} />);
+  // touching a prop: the character reaches for it first; the pick lands when the hand gets there (rigFrame → CameraRig)
+  const reachFor = (id: string, at: THREE.Vector3) => {
+    const w = walker.current;
+    if (w.reach && !w.reach.hit) w.reach = { ...w.reach, id, x: at.x, y: at.y, z: at.z }; // changed your mind mid-reach
+    else w.reach = { id, x: at.x, y: at.y, z: at.z, t0: -1, hit: false };
+    getStrangeCorridorSound().play("reach");
+  };
+  const nodes: ReactNode[] = p.props.map((x) => <PropNode key={x.id} p={x} theme={p.theme} selected={x.id === p.selectedId} revealed={x.id === p.revealId} onPick={p.onPick ? reachFor : null} />);
   const high = !p.lowDetail;
   const L = LOOKS[p.theme];
 
@@ -1516,7 +1616,9 @@ export default function CorridorScene(p: CorridorSceneProps) {
 
   // back to the entrance for every new corridor (the zoom stays)
   useEffect(() => {
-    walker.current = freshWalker(walker.current.keys, walker.current.zoom);
+    const old = walker.current;
+    walker.current = freshWalker(old.keys, old.zoom);
+    walker.current.locked = old.locked;
   }, [p.resetKey]);
 
   useEffect(() => {
@@ -1558,6 +1660,7 @@ export default function CorridorScene(p: CorridorSceneProps) {
       const now = document.pointerLockElement === el;
       if (now !== was) getStrangeCorridorSound().play(now ? "lock" : "unlock");
       was = now;
+      walker.current.locked = now;
       setLocked(now);
     };
     let zoomAt = 0;
@@ -1609,8 +1712,8 @@ export default function CorridorScene(p: CorridorSceneProps) {
           return;
         }
         if (locked && e.pointerType === "mouse" && e.button === 0) {
-          const id = pickAtCentre.current?.();
-          if (id && onPickRef.current) onPickRef.current(id);
+          const hit = pickAtCentre.current?.();
+          if (hit && onPickRef.current) reachFor(hit.id, hit.at);
           return;
         }
         if (drag.current) return;
@@ -1643,7 +1746,7 @@ export default function CorridorScene(p: CorridorSceneProps) {
         <color attach="background" args={[L.fog]} />
         <fog attach="fog" args={[L.fog, 7, 19 - p.dread * 4]} />
         <AdaptiveResolution max={1.75} />
-        <CameraRig walker={walker} blocks={blocks} mode={cam} body={body} />
+        <CameraRig walker={walker} blocks={blocks} mode={cam} body={body} onPick={onPickRef} />
         <CenterPicker pickRef={pickAtCentre} />
         <Player walker={walker} body={body} seat={p.seat} lowDetail={p.lowDetail} />
         <StudioEnvironment intensity={0.12 - p.dread * 0.05} />

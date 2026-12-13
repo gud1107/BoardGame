@@ -43,6 +43,8 @@ const SFX = {
   zoom: (out: number) => [{ wave: "sine", freq: out ? 900 : 1300, to: out ? 700 : 1600, glide: 0.04, dur: 0.05, peak: 0.05, attack: 0.002 }],
   /** 👤 / 👁️ camera switch. */
   cam: [fx.click(1400, 0.1), fx.whoosh(800, 2200, 0.18, 0.06, 0.02)],
+  /** The arm swings out to touch something (the pick lands with "select" a beat later). */
+  reach: [fx.whoosh(600, 1500, 0.16, 0.05), { wave: "noise", dur: 0.07, peak: 0.025, attack: 0.01, filter: { type: "bandpass", freq: 2400 } }],
   /** Right-click mouse lock on / off. */
   lock: [fx.click(900, 0.12), fx.click(1600, 0.1, 0.05)],
   unlock: [fx.click(1600, 0.1), fx.click(900, 0.1, 0.05)],
@@ -94,6 +96,7 @@ export function strangeCorridorCues(viewer: number) {
     const cues: SoundCue[] = [];
     if (next.step !== prev.step) {
       if (next.phase === "look") cues.push("steps");
+      if (next.phase === "study" && (next.zone ?? 0) !== (prev.zone ?? 0)) cues.push("ready");
       if (next.phase === "reveal") {
         const r = next.results[next.results.length - 1];
         cues.push(r.anomaly ? "reveal" : "clear");

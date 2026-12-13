@@ -4,6 +4,8 @@ import {
   applyAction,
   buildLayout,
   computeRankings,
+  currentTheme,
+  layoutForRound,
   correctPick,
   currentAnomaly,
   LOOK_MS,
@@ -37,7 +39,9 @@ describe("layout and script", () => {
       expect(normals).toBeLessThanOrEqual(8);
       // never three normal halls in a row
       for (let r = 3; r <= 12; r++) expect([s.script[r - 2], s.script[r - 1], s.script[r]].every((a) => a === null)).toBe(false);
-      for (const an of s.script) if (an && an.kind !== "extra") expect(s.layout.some((p) => p.id === an.target)).toBe(true);
+      s.script.forEach((an, r) => {
+        if (an && an.kind !== "extra") expect(layoutForRound(s, r).some((p) => p.id === an.target)).toBe(true);
+      });
     }
   });
 
@@ -143,5 +147,54 @@ describe("bots", () => {
     const hi = acc(10);
     expect(hi).toBeGreaterThan(0.85);
     expect(lo).toBeLessThan(0.65);
+  });
+});
+
+describe("zones: a new building every few rounds", () => {
+  it("8 rounds = 2 corridors in different buildings, 12 rounds = 3", () => {
+    for (const seed of [1, 7, 42, 99]) {
+      const s8 = startGame(1, seed, { rounds: 8 });
+      expect(s8.zones).toHaveLength(2);
+      const s12 = startGame(1, seed, { rounds: 12 });
+      const themes = s12.zones!.map((z) => z.theme);
+      expect(new Set(themes).size).toBe(3);
+      // the first corridor is unchanged from the one-map game
+      expect(s12.zones![0].layout).toEqual(buildLayout(seed));
+      // every anomaly targets a prop of the corridor its round is played in
+      s12.script.forEach((an, r) => {
+        if (r === 0 || !an || an.kind === "extra") return;
+        expect(layoutForRound(s12, r).some((p) => p.id === an.target)).toBe(true);
+      });
+    }
+  });
+
+  it("after round 4's reveal the game moves on with a fresh study walk, then continues at round 5", () => {
+    let s = adv(startGame(2, 5, { rounds: 8 }));
+    for (let r = 1; r <= 4; r++) {
+      expect(s.phase).toBe("look");
+      expect(s.round).toBe(r);
+      s = adv(adv(s)); // look → reveal → next
+    }
+    expect(s.phase).toBe("study");
+    expect(s.zone).toBe(1);
+    expect(s.layout).toBe(s.zones![1].layout);
+    expect(currentTheme(s)).toBe(s.zones![1].theme);
+    expect(s.ready).toEqual([false, false]);
+    s = applyAction(s, { type: "ready", seat: 0, step: s.step });
+    s = applyAction(s, { type: "ready", seat: 1, step: s.step });
+    expect(s.phase).toBe("look");
+    expect(s.round).toBe(5);
+    for (let r = 5; r <= 8; r++) s = adv(adv(s));
+    expect(s.phase).toBe("ended");
+    expect(s.results).toHaveLength(8);
+  });
+
+  it("an old saved game without zones keeps its one corridor", () => {
+    const s = startGame(1, 3, { rounds: 8 });
+    let old: CorridorState = { ...s, zones: undefined, zone: undefined };
+    old = adv(old);
+    for (let r = 1; r <= 4; r++) old = adv(adv(old));
+    expect(old.phase).toBe("look");
+    expect(old.round).toBe(5);
   });
 });

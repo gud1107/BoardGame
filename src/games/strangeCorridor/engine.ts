@@ -6,6 +6,8 @@ import { tallyAdd, tallyMax, type StatTally } from "@/games/shared/statTally";
  *
  * Everyone walks the same night corridor. Round 0 is the study walk: the
  * corridor as it should be. Every later round shows the same corridor again,
+ * until the game moves on to another building every ZONE_ROUNDS rounds (a new
+ * study walk first) — 8 rounds = 2 corridors, 12 = 3, each in a different building;
  * either unchanged or with exactly one anomaly (a missing / recoloured /
  * enlarged / moved / tilted / swapped prop, or something that shouldn't be
  * there at all). All players answer at once: tap the odd thing, or say
@@ -135,6 +137,37 @@ export function corridorTheme(seed: number): CorridorTheme {
   return THEMES[Math.floor(rng() * THEMES.length)];
 }
 
+/* ── zones: the game moves to a new building every few rounds ──────── */
+
+/** Look rounds spent in one corridor before moving to the next building. */
+export const ZONE_ROUNDS = 4;
+
+export interface Zone {
+  theme: CorridorTheme;
+  layout: Prop[];
+}
+
+/** Which zone (0-based) a look round (1..rounds) is in; the study walk (0) is zone 0. */
+export const zoneOf = (round: number): number => Math.max(0, Math.floor((round - 1) / ZONE_ROUNDS));
+
+/** Seed for zone i — zone 0 is the game seed itself (the first corridor matches the old one-map game). */
+const zoneSeed = (seed: number, i: number) => (i === 0 ? seed : (seed + Math.imul(i, 0x9e3779b1)) | 0);
+
+/** Every corridor of the game: a different building each time (zone 0 keeps corridorTheme(seed)). */
+export function buildZones(seed: number, rounds: number): Zone[] {
+  const n = Math.max(1, Math.ceil(rounds / ZONE_ROUNDS));
+  const first = corridorTheme(seed);
+  const rest = shuffle(
+    THEMES.filter((t) => t !== first),
+    seededRng((seed ^ 0x2b07e5) | 0),
+  );
+  const order = [first, ...rest];
+  return Array.from({ length: n }, (_, i) => {
+    const theme = order[i % order.length];
+    return { theme, layout: buildLayout(zoneSeed(seed, i), theme) };
+  });
+}
+
 /** The building floor, read back from the door numbers (a swapped number keeps its hundreds). */
 export function floorOf(props: Prop[]): number {
   const n = props.filter((p) => p.kind === "door").map((p) => Math.floor(Number(p.label) / 100)).filter((v) => Number.isFinite(v) && v > 0);
@@ -153,10 +186,10 @@ const POSTERS: [string, string][] = [
 ];
 
 /** The normal corridor for this game — doors, wall props, ceiling lamps, the end wall. */
-export function buildLayout(seed: number): Prop[] {
+export function buildLayout(seed: number, theme: CorridorTheme = corridorTheme(seed)): Prop[] {
   const rng = seededRng((seed ^ 0xc0441d0) | 0);
   const floor = 2 + Math.floor(rng() * 7);
-  const doorColor = THEME_INFO[corridorTheme(seed)].door;
+  const doorColor = THEME_INFO[theme].door;
   const props: Prop[] = [];
   // doors alternate down both walls
   const doorZ = [2.5, 6.5, 10.5];
@@ -259,8 +292,12 @@ function makeAnomaly(layout: Prop[], rng: () => number, opts: GameOptions, avoid
   return { kind: "missing", target: layout[0].id };
 }
 
-/** Round 0 is always the study walk (null); later rounds: ~65% one anomaly. */
-export function buildScript(seed: number, layout: Prop[], opts: GameOptions): (Anomaly | null)[] {
+/**
+ * Round 0 is always the study walk (null); later rounds: ~65% one anomaly.
+ * `layout` is one corridor for the whole game, or one per zone (round r uses zone zoneOf(r)).
+ */
+export function buildScript(seed: number, layout: Prop[] | Prop[][], opts: GameOptions): (Anomaly | null)[] {
+  const layouts: Prop[][] = Array.isArray(layout[0]) ? (layout as Prop[][]) : [layout as Prop[]];
   const rng = seededRng((seed ^ 0x5c41f7) | 0);
   const out: (Anomaly | null)[] = [null];
   let prev: string | null = null;
@@ -272,7 +309,9 @@ export function buildScript(seed: number, layout: Prop[], opts: GameOptions): (A
     const forceNormal = left <= needNormals;
     const anomaly = !forceNormal && (normals >= 2 || rng() < ANOMALY_RATE);
     if (anomaly) {
-      const a = makeAnomaly(layout, rng, opts, prev);
+      const z = zoneOf(r);
+      if (z > 0 && zoneOf(r - 1) !== z) prev = null; // a fresh corridor
+      const a = makeAnomaly(layouts[Math.min(z, layouts.length - 1)], rng, opts, prev);
       out.push(a);
       prev = a.target;
       normals = 0;
@@ -323,7 +362,12 @@ export interface CorridorState {
   seed: number;
   playerCount: number;
   options: GameOptions;
+  /** The corridor being walked now (= zones[zone].layout). */
   layout: Prop[];
+  /** Every corridor of the game, in order (older saved games lack it: one corridor). */
+  zones?: Zone[];
+  /** Index into zones of the current corridor. */
+  zone?: number;
   script: (Anomaly | null)[];
   /** 0 = study, 1..rounds = look rounds. */
   round: number;
@@ -347,13 +391,19 @@ export type EngineAction =
 export function startGame(playerCount: number, seed: number, options: Partial<GameOptions> = DEFAULT_OPTIONS): CorridorState {
   const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Math.floor(playerCount)));
   const opts = sanitizeOptions(options);
-  const layout = buildLayout(seed);
+  const zones = buildZones(seed, opts.rounds);
   return {
     seed,
     playerCount: n,
     options: opts,
-    layout,
-    script: buildScript(seed, layout, opts),
+    layout: zones[0].layout,
+    zones,
+    zone: 0,
+    script: buildScript(
+      seed,
+      zones.map((z) => z.layout),
+      opts,
+    ),
     round: 0,
     phase: "study",
     step: 0,
@@ -367,6 +417,15 @@ export function startGame(playerCount: number, seed: number, options: Partial<Ga
 }
 
 export const currentAnomaly = (s: CorridorState): Anomaly | null => s.script[s.round] ?? null;
+
+/** The building of the corridor being walked now. */
+export const currentTheme = (s: CorridorState): CorridorTheme => s.zones?.[s.zone ?? 0]?.theme ?? corridorTheme(s.seed);
+
+/** The corridor a (past) round was played in — for the round history. */
+export const layoutForRound = (s: CorridorState, round: number): Prop[] => s.zones?.[Math.min(zoneOf(round), s.zones.length - 1)]?.layout ?? s.layout;
+
+/** How many corridors this game has, and which one (1-based) is on now. */
+export const zoneCount = (s: CorridorState): number => s.zones?.length ?? 1;
 export const correctPick = (a: Anomaly | null): Pick => (a ? a.target : "none");
 
 /** Points for one answer (rulebook §5). */
@@ -402,6 +461,14 @@ function toReveal(s: CorridorState): CorridorState {
   return { ...s, phase: "reveal", step: s.step + 1, scores, streaks, results: [...s.results, { round: s.round, anomaly, answers: s.answers, points }], statTally: t };
 }
 
+/** Off to the next building: a fresh study walk of the new corridor before round `next`. */
+function toStudy(s: CorridorState, next: number): CorridorState {
+  const zone = zoneOf(next);
+  const z = s.zones?.[zone];
+  if (!z) return toLook(s, next);
+  return { ...s, zone, layout: z.layout, phase: "study", step: s.step + 1, ready: Array(s.playerCount).fill(false), answers: Array(s.playerCount).fill(null) };
+}
+
 function finish(s: CorridorState): CorridorState {
   let t = s.statTally;
   const total = s.options.rounds;
@@ -418,7 +485,7 @@ export function applyAction(s: CorridorState, a: EngineAction): CorridorState {
     if (s.phase !== "study" || a.seat < 0 || a.seat >= s.playerCount || s.ready[a.seat]) return s;
     const ready = s.ready.map((v, i) => v || i === a.seat);
     const next = { ...s, ready };
-    return ready.every(Boolean) ? toLook(next, 1) : next;
+    return ready.every(Boolean) ? toLook(next, s.round + 1) : next;
   }
   if (a.type === "answer") {
     if (s.phase !== "look" || a.seat < 0 || a.seat >= s.playerCount || s.answers[a.seat]) return s;
@@ -428,9 +495,11 @@ export function applyAction(s: CorridorState, a: EngineAction): CorridorState {
     return answers.every(Boolean) ? toReveal(next) : next;
   }
   // advance: the phase's timer ran out
-  if (s.phase === "study") return toLook(s, 1);
+  if (s.phase === "study") return toLook(s, s.round + 1);
   if (s.phase === "look") return toReveal(s);
-  return s.round >= s.options.rounds ? finish(s) : toLook(s, s.round + 1);
+  if (s.round >= s.options.rounds) return finish(s);
+  const next = s.round + 1;
+  return s.zones && zoneOf(next) !== zoneOf(s.round) ? toStudy(s, next) : toLook(s, next);
 }
 
 /** How long the current phase lasts before the driving client sends `advance`. */

@@ -8,9 +8,12 @@ import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/sh
 import {
   ANOMALY_TEXT,
   computeRankings,
-  corridorTheme,
   correctPick,
   currentAnomaly,
+  currentTheme,
+  layoutForRound,
+  THEME_INFO,
+  zoneCount,
   KIND_LABEL,
   LOOK_MS,
   phaseMs,
@@ -141,7 +144,11 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
   const myLast = lastResult && playing ? lastResult.answers[viewerSeat] : null;
   const myRight = lastResult && myLast ? myLast.pick === correctPick(lastResult.anomaly) : false;
   const flash = state.phase === "reveal" && state.options.scare && playing && !myRight;
-  const hint = state.phase === "study" ? "👀 평범한 복도예요 — 잘 기억하세요" : state.phase === "look" ? (canAnswer ? "이상한 곳을 눌러 고르거나, 이상 없음!" : "답을 냈어요 · 다른 사람을 기다리는 중") : state.phase === "reveal" ? anomalyText(state.layout, lastResult?.anomaly ?? null) : "끝";
+  const zones = zoneCount(state);
+  const zoneNo = (state.zone ?? 0) + 1;
+  const theme = currentTheme(state);
+  const movedOn = state.phase === "study" && zoneNo > 1;
+  const hint = state.phase === "study" ? (movedOn ? `🛗 ${THEME_INFO[theme].icon} ${THEME_INFO[theme].name}(으)로 이동! 새 복도를 기억하세요` : "👀 평범한 복도예요 — 잘 기억하세요") : state.phase === "look" ? (canAnswer ? "이상한 곳을 눌러 고르거나, 이상 없음!" : "답을 냈어요 · 다른 사람을 기다리는 중") : state.phase === "reveal" ? anomalyText(lastResult ? layoutForRound(state, lastResult.round) : state.layout, lastResult?.anomaly ?? null) : "끝";
 
   return (
     <div className="flex flex-col gap-3">
@@ -149,6 +156,7 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
         <span className="rounded-full bg-emerald-950/70 px-2.5 py-1 text-xs font-black text-emerald-100 light:bg-emerald-100 light:text-emerald-800">🚪 이상한 복도</span>
         <span className="text-xs text-white/60 light:text-slate-500">
           {state.phase === "study" ? "기억하기" : `${state.round} / ${state.options.rounds}번째 복도`}
+          {zones > 1 && <span className="ml-1 text-white/45 light:text-slate-400">· {THEME_INFO[theme].icon} {zoneNo}/{zones} 건물</span>}
           {left !== null && state.phase !== "reveal" && <b className={`ml-1 tabular-nums ${left <= 5 ? "text-rose-300 light:text-rose-600" : ""}`}>⏱ {left}초</b>}
         </span>
         <div className="ml-auto flex items-center gap-1.5">
@@ -182,7 +190,7 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
             lowDetail={lowDetail}
             onPick={canAnswer ? pick : null}
             seat={viewerSeat}
-            theme={corridorTheme(state.seed)}
+            theme={theme}
           />
         ) : (
           <Corridor2D props={shown} selectedId={sel} revealId={revealId} onPick={canAnswer ? pick : null} />
@@ -216,7 +224,7 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
         )}
         {state.phase === "reveal" && lastResult && (
           <p className={`rounded-xl px-3 py-2 text-center text-sm font-bold ${myRight ? "bg-emerald-600/20 text-emerald-100 light:text-emerald-800" : "bg-rose-600/20 text-rose-100 light:text-rose-800"}`} aria-live="polite">
-            {!playing ? anomalyText(state.layout, lastResult.anomaly) : myRight ? `⭕ 맞았어요! +${lastResult.points[viewerSeat]}` : myLast ? "❌ 틀렸어요 — 연속 기록이 끊겼어요" : "⏰ 시간 안에 답하지 못했어요"}
+            {!playing ? anomalyText(layoutForRound(state, lastResult.round), lastResult.anomaly) : myRight ? `⭕ 맞았어요! +${lastResult.points[viewerSeat]}` : myLast ? "❌ 틀렸어요 — 연속 기록이 끊겼어요" : "⏰ 시간 안에 답하지 못했어요"}
           </p>
         )}
 
@@ -266,7 +274,7 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
           <ul className="mt-2 flex flex-col gap-1">
             {state.results.map((r) => (
               <li key={r.round}>
-                {r.round}. {anomalyText(state.layout, r.anomaly)} · 맞힌 사람 {r.points.filter((p) => p > 0).length}명
+                {r.round}. {anomalyText(layoutForRound(state, r.round), r.anomaly)} · 맞힌 사람 {r.points.filter((p) => p > 0).length}명
               </li>
             ))}
           </ul>
