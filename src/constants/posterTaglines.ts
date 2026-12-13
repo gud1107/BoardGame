@@ -27,6 +27,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "parcel-panic": "라벨 보고, 던지고, 실어라!",
   "finders-keepers": "만지면 내 꺼, 뒤를 조심해!",
   "thin-ice-party": "오래 서 있으면 쩍— 첨벙!",
+  "pin-panic": "이번엔 내가 핀이다, 피해라!",
   "crumble-climb": "아래가 무너진다, 위로 뛰어라!",
   "noon-draw": "먼저 뽑는 자가, 살아남는다",
   "tug-race": "빨리 누르지 마라, 박자에 맞춰라 — 영차!",

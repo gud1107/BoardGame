@@ -63,6 +63,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "parcel-panic": dynamic(() => import("./parcelPanic/ParcelPanicGame"), { ssr: false }),
   "finders-keepers": dynamic(() => import("./findersKeepers/FindersKeepersGame"), { ssr: false }),
   "thin-ice-party": dynamic(() => import("./thinIce/ThinIceGame"), { ssr: false }),
+  "pin-panic": dynamic(() => import("./pinPanic/PinPanicGame"), { ssr: false }),
   "crumble-climb": dynamic(() => import("./crumbleClimb/CrumbleClimbGame"), { ssr: false }),
   "noon-draw": dynamic(() => import("./noonDraw/NoonDrawGame"), { ssr: false }),
   "tug-race": dynamic(() => import("./tugRace/TugRaceGame"), { ssr: false }),

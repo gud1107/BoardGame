@@ -1989,6 +1989,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "pin-panic",
+    name: "핀의 반격",
+    nameEn: "Pin Panic",
+    description:
+      "이번엔 내가 볼링핀! 거대한 볼링 레인의 핀 데크 위에서, 저 끝에서 굴러오는 볼링공을 피해 최대한 오래 버티는 실시간 3D 서바이벌. ⤴ 점프로 작은 공을 넘고 💨 대시로 빠져나가요. 바닥에 그려지는 점선이 공이 지나갈 길 — 시간이 갈수록 공이 잦아지고 빨라지며 ⚡ 총알 공 · 🌀 훅 볼 · 🌕 왕 볼 · 🧱 볼 벽 · 🏀 통통 볼 · 💥 분열 볼이 차례로 나와요. 🏆 혼자 기록 도전은 몇 초 버텼는지 공개 랭킹으로 겨루고, 🎉 2~6인 파티 생존은 마지막까지 선 핀이 라운드 1등 — 쓰러지면 😈 볼러가 되어 남은 핀에게 공을 굴려요. 🛡️ 방패 · ⏳ 슬로모션 · ⭐ 별 아이템, 뒤에서/1인칭/위에서 카메라, AI 봇 Lv.1~10.",
+    players: { min: 1, max: 6 },
+    playTime: { minMinutes: 1, maxMinutes: 8 },
+    category: "party",
+    thumbnail: { emoji: "🎳", gradient: ["#f59e0b", "#1e0b2e"] },
+    tags: ["볼링", "피하기", "서바이벌", "기록도전", "실시간", "액션", "혼자", "3D", "AI봇"],
+    genres: ["action", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "memory-feast",
     name: "기억의 만찬",
     nameEn: "Memory's Feast",

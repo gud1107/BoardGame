@@ -110,7 +110,8 @@ describe("game sound suites", () => {
     // + hanyang walls (한양 성곽 잇기).
     // + cipher words (암호 단어 작전).
     // + peddler road (보부상 장돌림).
-    expect(suites.length).toBe(105);
+    // + pin panic (핀의 반격).
+    expect(suites.length).toBe(106);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

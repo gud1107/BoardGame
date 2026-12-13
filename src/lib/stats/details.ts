@@ -375,6 +375,13 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "👊 밀치기 (맞힘) · 🛡 막음", value: (d) => `${n(d.shoves)} (${n(d.shoveHits)}) · ${n(d.blocks)}` },
     { label: "🧱 방해 카드 · 🪨 낙석에 맞은 사람 · 🎁 아이템", value: (d) => `${n(d.cards)} · ${n(d.sabHits)} · ${n(d.items)}` },
   ],
+  "pin-panic": [
+    { label: "🏆 혼자 기록 도전 최고 / 판", value: (d) => `${n(d.maxSoloSec)}초 / ${n(d.soloRuns)}판` },
+    { label: "🎉 파티 라운드 1등 / 3등 안 / 판", value: (d) => `${n(d.roundWins)} / ${n(d.podiums)} / ${n(d.partyGames)}판` },
+    { label: "💨 아슬 · 🦘 넘기 · 🛡️ 막기 · 🎳 맞음", value: (d) => `${n(d.close)} · ${n(d.hurdles)} · ${n(d.blocks)} · ${n(d.hits)}` },
+    { label: "⏱ 버틴 시간 합 · 한 번 최장", value: (d) => `${n(d.surviveSec)}초 · ${n(d.maxSurviveSec)}초` },
+    { label: "😈 굴린 공 / 쓰러뜨림 · 💨 밀어서 쓰러뜨림", value: (d) => `${n(d.rolls)} / ${n(d.bowlHits)} · ${n(d.pushKos)}` },
+  ],
   "thin-ice-party": [
     { label: "💥 KO / 🌊 빠짐 (혼자)", value: (d) => `${n(d.kos)} / ${n(d.falls)} (${n(d.selfFalls)})` },
     { label: "🏆 라운드 1등 / 3등 안", value: (d) => `${n(d.roundWins)} / ${n(d.podiums)}` },

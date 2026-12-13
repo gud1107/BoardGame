@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.289.0",
+    releaseDate: "2026-12-13",
+    title: "🎳 새 게임 핀의 반격",
+    changes: [
+      { game: "pin-panic", type: "FEAT", desc: "🎳 새 게임 — 내가 볼링핀이 되어 굴러오는 볼링공을 피하는 실시간 3D 서바이벌 · 점프로 넘고 대시로 빠져나가기 · AI 봇 Lv.1~10" },
+      { game: "pin-panic", type: "FEAT", desc: "🏆 혼자 기록 도전(몇 초 버텼나 · 공개 랭킹) + 🎉 2~6인 파티 생존 — 쓰러지면 😈 볼러가 되어 남은 핀에게 공을 굴려요" },
+      { game: "pin-panic", type: "FEAT", desc: "🌀 공 7종(총알·훅·왕 볼·볼 벽·통통·분열)과 바닥에 그려지는 지나갈 길 · 🛡️⏳⭐ 아이템 · 카메라 3종 · BGM “Strike Alley” · 업적 7종" },
+    ],
+  },
+  {
     version: "v1.288.0",
     releaseDate: "2026-12-13",
     title: "⚾ 야구 수싸움 — 손에 쥔 배트 · 한눈에 보이는 타구 · 상대팀 유니폼",

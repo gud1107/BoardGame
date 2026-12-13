@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 120종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 278개 |
-| 최신 패치노트 | v1.282.0 |
-| 세션 기록 (`docs/sessions/`) | 111개 |
+| `GAME_REGISTRY` 게임 | 121종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 280개 |
+| 최신 패치노트 | v1.289.0 |
+| 세션 기록 (`docs/sessions/`) | 112개 |
 | 주요 버전 | Next.js 16.2.12 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-13 [🎳 핀의 반격 (새 게임)](./docs/sessions/2026-12/2026-12-13-pin-panic.md)
 - 2026-12-13 [🎬 로비 호버 영상 58개 · 키 아트 26개](./docs/sessions/2026-12/2026-12-13-poster-clips-58.md)
 - 2026-12-13 [📚 게임 도감 · 첫 판 안내](./docs/sessions/2026-12/2026-12-13-game-guide.md)
 - 2026-12-13 [🎒 보부상 장돌림 (새 게임)](./docs/sessions/2026-12/2026-12-13-peddler-road.md)

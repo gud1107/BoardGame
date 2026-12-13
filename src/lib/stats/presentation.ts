@@ -367,6 +367,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "가장 높이", key: "maxHeight", unit: "m" },
     { label: "최고 점수", key: "maxScore", unit: "점" },
   ],
+  "pin-panic": [
+    { label: "최장 버티기", key: "maxSurviveSec", unit: "초" },
+    { label: "아슬아슬", key: "close", unit: "번" },
+    { label: "점프로 넘기", key: "hurdles", unit: "번" },
+    { label: "라운드 1등", key: "roundWins", unit: "번" },
+  ],
   "thin-ice-party": [
     { label: "KO", key: "kos", unit: "번" },
     { label: "라운드 1등", key: "roundWins", unit: "번" },
@@ -807,6 +813,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "crumble-climb": [
     { id: "cc-finishes", label: "👑 등정", num: "finishes", format: "count", unit: "번" },
     { id: "cc-wins", label: "🥇 라운드 1등", num: "roundWins", format: "count", unit: "번" },
+  ],
+  "pin-panic": [
+    { id: "pp-solo", label: "🏆 혼자 최고 기록", num: "maxSoloSec", format: "count", unit: "초" },
+    { id: "pp-wins", label: "🎳 라운드 1등", num: "roundWins", format: "count", unit: "번" },
   ],
   "thin-ice-party": [
     { id: "ti-kos", label: "💥 KO", num: "kos", format: "count", unit: "번" },
