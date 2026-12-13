@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { getGameMeta } from "@/games/registry";
 import { PLAYABLE_GAME_COMPONENTS } from "@/games/playableGames";
@@ -21,6 +21,21 @@ import MatchRecordCard, { type MatchRecord } from "@/components/stats/MatchRecor
 import GameChampionChip from "@/components/stats/GameChampionChip";
 import RewardTracker from "@/components/skins/RewardTracker";
 import { FirstPlayCoachCard, RulesButton, RulesOverlay } from "@/components/guide/FirstPlayCoach";
+import GameLeaveGuardModal from "@/components/GameLeaveGuardModal";
+import SoundToggleButton from "@/components/audio/SoundToggleButton";
+import { GameMoreMenu } from "@/components/common/GameMoreMenu";
+import {
+  applyReduceMotionPref,
+  isMatchLive,
+  readReduceMotionPref,
+  useIdle,
+  useLandscapeLock,
+  useScreenWakeLock,
+  useTurnTitleAlert,
+  useUnloadWarning,
+} from "@/components/common/GameImmersive";
+import { useAudioSettingsStore } from "@/lib/audio/audioSettings";
+import { getSoundEngine } from "@/lib/audio/soundEngine";
 
 type Stage = "select" | "playing" | "record" | "done";
 /** Frozen once per page load right after the subscription store hydrates — see the entitlement gate below. */
@@ -96,6 +111,24 @@ export default function GamePlayPage() {
   // in place of this page's local participant-selection step.
   const [stage, setStage] = useState<Stage>(game?.onlineMultiplayer ? "playing" : "select");
   const [rulesOpen, setRulesOpen] = useState(false);
+  // 🚪 나가기 확인창 — 온라인 대전 중이면 "봇이 이어서 해요" 안내
+  const router = useRouter();
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [leaveLive, setLeaveLive] = useState(false);
+  const openLeave = () => {
+    setLeaveLive(isMatchLive());
+    setLeaveOpen(true);
+  };
+  // 게임 소리는 처음엔 꺼져 있다 — 전체화면 시작 안내에 한 번에 켜는 버튼
+  const soundOff = useAudioSettingsStore((s) => s.masterMuted);
+  const turnSoundOn = () => {
+    const store = useAudioSettingsStore.getState();
+    store.markUiPromptSeen();
+    getSoundEngine().unlock();
+    store.setMasterMuted(false);
+    store.setUiMuted(false);
+    getSoundEngine().playWoodTap();
+  };
   const [result, setResult] = useState<GameCompletionResult | null>(null);
   const [matchRecord, setMatchRecord] = useState<MatchRecord | null>(null);
   const closeMatchRecord = useCallback(() => setMatchRecord(null), []);
@@ -354,11 +387,13 @@ export default function GamePlayPage() {
           : "max-w-2xl";
 
   return (
-    <GamePageFrame pageMaxWidth={pageMaxWidth} playing={stage === "playing"}>
+    <GamePageFrame pageMaxWidth={pageMaxWidth} playing={stage === "playing"} realtime={!!game.tags?.includes("실시간")}>
       {(fs) => (
     <>
       {/* 전체화면에선 이 줄이 화면 위에 붙어 있어 '작게'·'나가기'가 항상 보인다 */}
       <div
+        data-fs-bar={fs.full ? "" : undefined}
+        data-idle={fs.idle && !fs.autoHint ? "" : undefined}
         className={`flex items-center justify-between gap-3 ${
           fs.full
             ? "sticky top-0 z-40 -mx-2 mb-2 bg-slate-950/70 px-2 py-1 backdrop-blur-sm sm:-mx-4 sm:px-4 light:bg-white/75"
@@ -391,20 +426,55 @@ export default function GamePlayPage() {
             GamePlayPage 셸)을 거치므로 게임별로 따로 배치할 필요 없음. 이미
             SiteHeader에도 있지만(로비/모든 페이지 공통), 턴 진행 중 손이 가는
             위치인 게임 제목 바로 옆에도 하나 더 노출해 달라는 요청 사항. */}
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        {/* 전체화면 폰: 줄이 넘치면 잘리지 않고 두 줄로(끄기·나가기가 화면 밖으로 밀리지 않게) */}
+        <div className={`ml-auto flex items-center gap-2 ${fs.full ? "min-w-0 flex-wrap justify-end" : "shrink-0"}`}>
           {/* ⛶ 전체화면 — 모든 게임 공통(화면 해상도에 맞춰 확대/확장) */}
           {stage === "playing" && fs.full && fs.autoHint && (
-            <span role="status" className="hidden text-xs text-white/60 md:inline light:text-slate-500">
-              전체화면으로 시작했어요 · 끄려면 →
+            <span role="status" className="flex items-center gap-2 text-xs text-white/60 light:text-slate-500">
+              {soundOff && (
+                <button
+                  type="button"
+                  onClick={turnSoundOn}
+                  className="rounded-full bg-amber-400/20 px-3 py-1.5 font-semibold text-amber-100 hover:bg-amber-400/30 light:bg-amber-100 light:text-amber-800"
+                >
+                  🔊 소리 켜기
+                </button>
+              )}
+              <span className="hidden md:inline">전체화면으로 시작했어요 · 끄려면 →</span>
             </span>
           )}
+          {stage === "playing" && fs.full && !(fs.autoHint && soundOff) && <SoundToggleButton />}
+          {stage === "playing" && fs.full && <GameMoreMenu gameId={game.id} gameName={game.name} />}
           {stage === "playing" && <GameFullscreenButton full={fs.full} onToggle={fs.toggle} />}
-          {stage === "playing" && fs.full && <GameLeaveButton />}
+          {stage === "playing" && fs.full && <GameLeaveButton onClick={openLeave} />}
           {/* 📖 30초 룰 — 방이 시작된 뒤에도 언제든(룸 화면의 룰북 탭은 시작하면 사라짐) */}
           <RulesButton gameId={game.id} onOpen={() => setRulesOpen(true)} />
-          <ThemeToggle />
+          {/* 전체화면 폰에선 테마는 ⋯ 메뉴 안으로 */}
+          <span className={fs.full && stage === "playing" ? "hidden sm:inline-flex" : "contents"}>
+            <ThemeToggle />
+          </span>
         </div>
       </div>
+
+      {/* 📱 실시간 게임을 세로로 든 폰 — 가로 고정이 안 되는 기기(아이폰 등)에 한 줄 안내 */}
+      {stage === "playing" && fs.portraitHint && (
+        <p role="status" className="mb-2 rounded-xl border border-sky-300/30 bg-sky-500/10 px-3 py-2 text-center text-xs text-sky-100 light:border-sky-300 light:bg-sky-50 light:text-sky-800">
+          📱 폰을 가로로 돌리면 더 넓게 볼 수 있어요
+        </p>
+      )}
+      <GameLeaveGuardModal
+        open={leaveOpen}
+        onCancel={() => setLeaveOpen(false)}
+        onConfirm={() => {
+          setLeaveOpen(false);
+          router.push("/");
+        }}
+        message={
+          leaveLive
+            ? "지금 나가면 봇이 내 자리를 이어서 해요. 로비로 돌아갈까요?"
+            : "로비로 돌아갈까요? 진행 중인 판은 저장되지 않아요."
+        }
+      />
 
       {/* 첫 방문 안내 — 이 기기에서 이 게임을 처음 열 때 한 번만. 전체화면에선 숨김 */}
       {!fs.full && <FirstPlayCoachCard gameId={game.id} onOpenRules={() => setRulesOpen(true)} />}
@@ -558,16 +628,27 @@ export default function GamePlayPage() {
  * Page column + shared fullscreen state. Immersive mode drops the fixed
  * column width (the board itself is scaled/widened by `useGameFullscreen`).
  */
+type PageFs = ReturnType<typeof useGameFullscreen> & { idle: boolean; portraitHint: boolean };
+
 function GamePageFrame({
   pageMaxWidth,
   playing,
+  realtime,
   children,
 }: {
   pageMaxWidth: string;
   playing: boolean;
-  children: (fs: ReturnType<typeof useGameFullscreen>) => ReactNode;
+  realtime: boolean;
+  children: (fs: PageFs) => ReactNode;
 }) {
   const fs = useGameFullscreen(MAX_W_PX[pageMaxWidth] ?? 672);
+  // 몰입 도우미(GameImmersive.tsx): 화면 꺼짐 방지 · 대전 중 새로고침 경고 · 다른 탭이면 🔔 내 차례 · 실시간 게임 가로 고정
+  useScreenWakeLock(playing);
+  useUnloadWarning(playing);
+  useTurnTitleAlert(fs.contentRef, playing);
+  const portraitHint = useLandscapeLock(playing && fs.full && realtime);
+  const idle = useIdle(fs.full);
+  useEffect(() => applyReduceMotionPref(readReduceMotionPref(), false), []);
   const { full, enter, exit } = fs;
   // 게임 화면은 전체화면이 기본(2026-12-14). '작게'/Esc로 끈 기기는 ⛶를 다시 누를 때까지 일반 화면.
   const autoTriedRef = useRef(false);
@@ -586,7 +667,7 @@ function GamePageFrame({
   }, [playing, full, exit]);
   return (
     <div data-game-column="" className={full ? "mx-auto w-full max-w-none px-2 pt-2 pb-24 sm:px-4 sm:pb-6" : `mx-auto ${pageMaxWidth} px-4 pt-8 pb-24 sm:px-6 sm:pb-8`}>
-      {children(fs)}
+      {children({ ...fs, idle, portraitHint })}
     </div>
   );
 }

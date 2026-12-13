@@ -12,17 +12,19 @@ export default function GameLeaveGuardModal({
   open,
   onCancel,
   onConfirm,
+  message = "진행 중인 게임에서 나가면 다시 들어오기 전까지 참여할 수 없어요.",
 }: {
   open: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  message?: string;
 }) {
   if (!open) return null;
 
   return (
     <Overlay title="게임을 나가시겠습니까?" onClose={onCancel}>
       <div className="flex flex-col gap-4 text-sm text-white/80 light:text-slate-700">
-        <p>진행 중인 게임에서 나가면 다시 들어오기 전까지 참여할 수 없어요.</p>
+        <p>{message}</p>
         <div className="flex gap-2">
           <button
             onClick={onCancel}

@@ -6582,6 +6582,56 @@ html {
 html[data-game-full] [data-site-chrome] {
   display: none !important;
 }
+/* 떠 있는 🐛 버그 제보 · 🎲 내기 버튼은 전체화면에서 윗줄 ⋯ 메뉴로 옮겨간다 (GameMoreMenu) */
+html[data-game-full] [data-float-chrome] {
+  display: none !important;
+}
+/* 전체화면 윗줄: 3초간 조작이 없으면 흐려지고(완전히 숨기지는 않음), 움직이면 바로 돌아온다 */
+[data-fs-bar] {
+  transition: opacity 400ms ease, background-color 400ms ease;
+}
+[data-fs-bar][data-idle] {
+  opacity: 0.35;
+  background-color: transparent;
+  backdrop-filter: none;
+}
+[data-fs-bar][data-idle]:hover,
+[data-fs-bar][data-idle]:focus-within {
+  opacity: 1;
+}
+/* 노치·둥근 모서리 기기 대비(viewport-fit=cover가 아니면 0) */
+html[data-game-full] [data-fs-bar] {
+  padding-top: max(0.25rem, env(safe-area-inset-top));
+}
+/* 게임 코드 받는 중 (GameLoading) */
+.game-loading-poster {
+  animation: game-loading-float 2.4s ease-in-out infinite alternate;
+}
+@keyframes game-loading-float {
+  from { transform: translateY(0) rotate(-1.5deg); }
+  to { transform: translateY(-8px) rotate(1.5deg); }
+}
+.game-loading-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: game-loading-dot 900ms ease-in-out infinite;
+}
+@keyframes game-loading-dot {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-3px); }
+}
+/* 🌀 움직임 줄이기 — OS 설정 또는 앱 설정(html[data-reduce-motion]):
+   장식용 반복 애니메이션(통통·깜빡·퍼짐)을 멈춘다. 게임 로직이 기다리는 일회성 전환은 그대로 둔다. */
+html[data-reduce-motion] :is(.animate-bounce, .animate-ping, .animate-pulse, .game-loading-poster, .poster-float, .poster-rays) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.animate-bounce, .animate-ping, .game-loading-poster) {
+    animation: none !important;
+  }
+}
 
 /* 3D table games (TableScene / Coyote, 2026-12-05 "캐릭터·카드를 더 크게"): the table view is
    bound by the frame's width, so on a desktop window the game column widens to 64rem while a 3D

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { useRouter } from "next/navigation";
 
 /**
  * Page-level "⛶ 전체화면" for every game (the shared GamePlayPage shell).
@@ -494,15 +493,12 @@ export function GameFullscreenButton({ full, onToggle }: { full: boolean; onTogg
   );
 }
 
-/** 🚪 나가기 — 사이트 헤더가 숨는 전체화면에서도 로비로 돌아갈 수 있게(확인 후). */
-export function GameLeaveButton() {
-  const router = useRouter();
+/** 🚪 나가기 — 사이트 헤더가 숨는 전체화면에서도 로비로 돌아갈 수 있게(게임 안 확인창을 연다). */
+export function GameLeaveButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       type="button"
-      onClick={() => {
-        if (window.confirm("게임에서 나가 로비로 돌아갈까요?")) router.push("/");
-      }}
+      onClick={onClick}
       aria-label="게임 나가기"
       title="게임에서 나가 로비로"
       className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-rose-300/30 px-3 text-xs font-semibold text-rose-200/90 transition hover:border-rose-300/60 hover:text-rose-100 light:border-rose-300 light:text-rose-600 light:hover:border-rose-400 light:hover:text-rose-700"

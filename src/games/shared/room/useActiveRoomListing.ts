@@ -13,6 +13,7 @@ import { trackGameEvent } from "@/lib/analytics/gameEvents";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
 import { pushRoomToast } from "@/lib/activeRooms/roomToasts";
 import { useRoomCharacterSync } from "@/lib/character/roomCharacters";
+import { setMatchLive } from "@/components/common/GameImmersive";
 
 /**
  * Re-upsert cadence while a room stays in its waiting lobby. Comfortably
@@ -79,6 +80,13 @@ export function useActiveRoomListing({
   occupants,
 }: UseActiveRoomListingInput): void {
   useRoomFunnelEvents({ gameId, roomCode, isHost, isWaiting, isPlaying });
+  // html[data-match-live] → refresh/close asks first (GamePageFrame's useUnloadWarning)
+  const matchLive = isPlaying && !!roomCode;
+  useEffect(() => {
+    if (!matchLive) return;
+    setMatchLive(true);
+    return () => setMatchLive(false);
+  }, [matchLive]);
   useWaitingRoomArrivals({ roomCode, isWaiting, playerCount, occupants });
   // everyone's chosen 3D character, shared for the tables (see roomCharacters.ts)
   useRoomCharacterSync({ gameId, roomCode, occupants, isHost });

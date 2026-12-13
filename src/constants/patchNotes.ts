@@ -77,6 +77,19 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     ],
   },
   {
+    version: "v1.295.0",
+    releaseDate: "2026-12-14",
+    title: "🎮 더 몰입되게 — 화면 꺼짐 방지, 🔔 내 차례 알림, 입장 화면",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "📱 게임 중엔 폰 화면이 꺼지지 않아요 · 대전 중 새로고침·탭 닫기는 한 번 물어봐요" },
+      { game: "common", type: "FEAT", desc: "🔔 다른 탭에 가 있어도 내 차례가 오면 탭 제목이 깜빡여요" },
+      { game: "common", type: "IMPROVE", desc: "⋯ 전체화면에선 떠 있던 🐛·🎲 버튼이 윗줄 메뉴로 · 🔊 소리 버튼도 윗줄에 · 가만히 있으면 윗줄이 흐려져요" },
+      { game: "common", type: "IMPROVE", desc: "🚪 나가기는 게임 안 확인창으로 — 대전 중이면 봇이 이어서 한다고 알려 줘요 · 시작 안내에 🔊 소리 켜기" },
+      { game: "common", type: "FEAT", desc: "🌀 움직임 줄이기(⋯ 메뉴) — 흔들림·번쩍임·통통 튀는 효과를 줄여요 · 기기의 동작 줄이기 설정도 따라요" },
+      { game: "common", type: "IMPROVE", desc: "🎬 게임을 불러오는 동안 포스터와 한 줄 소개가 나와요 · 실시간 게임은 폰에서 가로로 고정(안 되면 안내)" },
+    ],
+  },
+  {
     version: "v1.294.0",
     releaseDate: "2026-12-14",
     title: "🏦 멍냥 방어선 금고 모드 — 처음 받은 코인으로 6라운드를 계획해요",

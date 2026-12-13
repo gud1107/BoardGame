@@ -212,7 +212,8 @@ function reducedMotion(): boolean {
     reducedCache = !!mq?.matches;
     mq?.addEventListener?.("change", (e) => (reducedCache = e.matches));
   }
-  return !!reducedCache;
+  // 🌀 움직임 줄이기 (GameMoreMenu) on top of the OS setting
+  return !!reducedCache || (typeof document !== "undefined" && !!document.documentElement.dataset.reduceMotion);
 }
 
 /**
