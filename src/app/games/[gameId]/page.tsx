@@ -15,7 +15,7 @@ import RoundResultEntry from "@/components/betting/RoundResultEntry";
 import GameThumbnail from "@/components/GameThumbnail";
 import BugReportFloatingButton from "@/components/bugReport/BugReportFloatingButton";
 import ThemeToggle from "@/components/theme/ThemeToggle";
-import { GameFullscreenButton, MAX_W_PX, useGameFullscreen } from "@/components/common/GameFullscreen";
+import { GameFullscreenButton, GameLeaveButton, MAX_W_PX, readFullscreenPref, useGameFullscreen } from "@/components/common/GameFullscreen";
 import { recordMatchStat } from "@/lib/stats/playerStats";
 import MatchRecordCard, { type MatchRecord } from "@/components/stats/MatchRecordCard";
 import GameChampionChip from "@/components/stats/GameChampionChip";
@@ -357,7 +357,14 @@ export default function GamePlayPage() {
     <GamePageFrame pageMaxWidth={pageMaxWidth} playing={stage === "playing"}>
       {(fs) => (
     <>
-      <div className={`flex items-center justify-between gap-3 ${fs.full ? "mb-2" : "mb-6"}`}>
+      {/* 전체화면에선 이 줄이 화면 위에 붙어 있어 '작게'·'나가기'가 항상 보인다 */}
+      <div
+        className={`flex items-center justify-between gap-3 ${
+          fs.full
+            ? "sticky top-0 z-40 -mx-2 mb-2 bg-slate-950/70 px-2 py-1 backdrop-blur-sm sm:-mx-4 sm:px-4 light:bg-white/75"
+            : "mb-6"
+        }`}
+      >
         {/* 전체화면에선 제목 영역을 접는다(좌상단 🎁 보상 배지와 겹침 방지) */}
         <div className={`min-w-0 items-center gap-3 ${fs.full ? "hidden" : "flex"}`}>
           <div className="relative flex h-14 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white/5 light:bg-slate-100">
@@ -386,7 +393,13 @@ export default function GamePlayPage() {
             위치인 게임 제목 바로 옆에도 하나 더 노출해 달라는 요청 사항. */}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {/* ⛶ 전체화면 — 모든 게임 공통(화면 해상도에 맞춰 확대/확장) */}
+          {stage === "playing" && fs.full && fs.autoHint && (
+            <span role="status" className="hidden text-xs text-white/60 md:inline light:text-slate-500">
+              전체화면으로 시작했어요 · 끄려면 →
+            </span>
+          )}
           {stage === "playing" && <GameFullscreenButton full={fs.full} onToggle={fs.toggle} />}
+          {stage === "playing" && fs.full && <GameLeaveButton />}
           {/* 📖 30초 룰 — 방이 시작된 뒤에도 언제든(룸 화면의 룰북 탭은 시작하면 사라짐) */}
           <RulesButton gameId={game.id} onOpen={() => setRulesOpen(true)} />
           <ThemeToggle />
@@ -555,11 +568,22 @@ function GamePageFrame({
   children: (fs: ReturnType<typeof useGameFullscreen>) => ReactNode;
 }) {
   const fs = useGameFullscreen(MAX_W_PX[pageMaxWidth] ?? 672);
-  const { full, toggle } = fs;
-  // 게임이 끝나 결과 화면으로 넘어가면 전체화면도 정리
+  const { full, enter, exit } = fs;
+  // 게임 화면은 전체화면이 기본(2026-12-14). '작게'/Esc로 끈 기기는 ⛶를 다시 누를 때까지 일반 화면.
+  const autoTriedRef = useRef(false);
   useEffect(() => {
-    if (!playing && full) toggle();
-  }, [playing, full, toggle]);
+    if (!playing) {
+      autoTriedRef.current = false;
+      return;
+    }
+    if (autoTriedRef.current) return;
+    autoTriedRef.current = true;
+    if (!full && readFullscreenPref()) enter(true);
+  }, [playing, full, enter]);
+  // 게임이 끝나 결과 화면으로 넘어가면 전체화면도 정리(설정은 그대로)
+  useEffect(() => {
+    if (!playing && full) exit(false);
+  }, [playing, full, exit]);
   return (
     <div data-game-column="" className={full ? "mx-auto w-full max-w-none px-2 pt-2 pb-24 sm:px-4 sm:pb-6" : `mx-auto ${pageMaxWidth} px-4 pt-8 pb-24 sm:px-6 sm:pb-8`}>
       {children(fs)}

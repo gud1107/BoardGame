@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
 
 /**
  * Page-level "⛶ 전체화면" for every game (the shared GamePlayPage shell).
@@ -193,6 +194,28 @@ type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void
 
 const fsElement = () => document.fullscreenElement ?? (document as FsDoc).webkitFullscreenElement ?? null;
 
+/**
+ * Games open in fullscreen by default (2026-12-14). Turning it off with
+ * "작게"/Esc is remembered on this device until ⛶ is pressed again.
+ */
+const PREF_KEY = "game-fullscreen-pref";
+
+export function readFullscreenPref(): boolean {
+  try {
+    return localStorage.getItem(PREF_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+function writeFullscreenPref(on: boolean) {
+  try {
+    localStorage.setItem(PREF_KEY, on ? "on" : "off");
+  } catch {
+    /* private mode */
+  }
+}
+
 export function useGameFullscreen(basePx: number) {
   const [full, setFull] = useState(false);
   const [vp, setVp] = useState({ w: 0, h: 0 });
@@ -220,7 +243,9 @@ export function useGameFullscreen(basePx: number) {
         return; // a game's own stage fullscreen nested inside ours
       }
       if (nativeRef.current) {
+        // Esc / system gesture = the player chose the normal view
         nativeRef.current = false;
+        writeFullscreenPref(false);
         setFull(false);
       }
     };
@@ -285,26 +310,69 @@ export function useGameFullscreen(basePx: number) {
     [],
   );
 
-  const toggle = useCallback(() => {
-    if (full) {
+  // "전체화면으로 시작했어요" note shown briefly after an automatic start
+  const [autoHint, setAutoHint] = useState(false);
+  useEffect(() => {
+    if (!autoHint) return;
+    const t = setTimeout(() => setAutoHint(false), 6000);
+    return () => clearTimeout(t);
+  }, [autoHint]);
+  const disarmRef = useRef<(() => void) | null>(null);
+  const disarm = useCallback(() => {
+    disarmRef.current?.();
+    disarmRef.current = null;
+  }, []);
+  useEffect(() => disarm, [disarm]);
+
+  const enter = useCallback(
+    (auto: boolean) => {
+      if (!auto) writeFullscreenPref(true);
+      setAutoHint(auto);
+      setFull(true);
+      const root = document.documentElement as FsEl;
+      if (fsElement() || !(root.requestFullscreen || root.webkitRequestFullscreen)) return; // iPhone → CSS immersive only
+      const request = () => {
+        try {
+          const p = root.requestFullscreen ? root.requestFullscreen({ navigationUI: "hide" }) : root.webkitRequestFullscreen?.();
+          return Promise.resolve(p);
+        } catch (e) {
+          return Promise.reject(e);
+        }
+      };
+      // An auto-entered page usually still has the lobby click's user activation;
+      // if not, go native on the next tap (not one that focuses a text field).
+      request().catch(() => {
+        if (!auto || disarmRef.current) return;
+        const onTap = (e: Event) => {
+          const t = e.target as HTMLElement | null;
+          if (t?.closest("input, textarea, select, [contenteditable='true']")) return;
+          disarm();
+          if (!fsElement()) void request().catch(() => {});
+        };
+        document.addEventListener("click", onTap, true);
+        disarmRef.current = () => document.removeEventListener("click", onTap, true);
+      });
+    },
+    [disarm],
+  );
+
+  /** `byUser` remembers the choice: the next game starts in the normal view. */
+  const exit = useCallback(
+    (byUser: boolean) => {
+      if (byUser) writeFullscreenPref(false);
+      disarm();
+      setAutoHint(false);
       setFull(false);
       if (fsElement()) {
         nativeRef.current = false;
         const d = document as FsDoc;
         void Promise.resolve(d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen?.()).catch(() => {});
       }
-      return;
-    }
-    setFull(true);
-    const root = document.documentElement as FsEl;
-    if (fsElement()) return;
-    try {
-      const p = root.requestFullscreen ? root.requestFullscreen({ navigationUI: "hide" }) : root.webkitRequestFullscreen?.();
-      void Promise.resolve(p).catch(() => {}); // unsupported (iPhone) → CSS immersive only
-    } catch {
-      /* CSS immersive only */
-    }
-  }, [full]);
+    },
+    [disarm],
+  );
+
+  const toggle = useCallback(() => (full ? exit(true) : enter(false)), [full, enter, exit]);
 
   const baseZoom = full ? fullscreenZoom(vp.w, vp.h, basePx) : 1;
   const zoom = full && !hasCanvas && fit ? fit.z : baseZoom;
@@ -399,7 +467,7 @@ export function useGameFullscreen(basePx: number) {
       ? { width: "100%", maxWidth: "none" }
       : { width: `${fullscreenColumnPx(vp.w, layoutZoom)}px`, maxWidth: "none", marginInline: "auto", zoom };
 
-  return { full, toggle, contentRef, contentStyle, zoom: hasCanvas ? 1 : zoom };
+  return { full, toggle, enter, exit, autoHint: full && autoHint, contentRef, contentStyle, zoom: hasCanvas ? 1 : zoom };
 }
 
 export function GameFullscreenButton({ full, onToggle }: { full: boolean; onToggle: () => void }) {
@@ -408,12 +476,39 @@ export function GameFullscreenButton({ full, onToggle }: { full: boolean; onTogg
       type="button"
       onClick={onToggle}
       aria-pressed={full}
-      aria-label={full ? "전체화면 끝내기" : "전체화면"}
-      title={full ? "전체화면 끝내기 (Esc)" : "화면에 꽉 차게 보기"}
+      aria-label={full ? "전체화면 끄기" : "전체화면"}
+      title={full ? "전체화면 끄기 (Esc) — 다음 게임부터 일반 화면으로 시작" : "화면에 꽉 차게 보기 — 다음 게임부터 전체화면으로 시작"}
       className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-white/15 px-3 text-xs font-semibold text-white/75 transition hover:border-white/35 hover:text-white light:border-slate-300 light:text-slate-600 light:hover:border-slate-400 light:hover:text-slate-900"
     >
       <span aria-hidden>{full ? "↙" : "⛶"}</span>
-      <span className="hidden sm:inline">{full ? "작게" : "전체화면"}</span>
+      {full ? (
+        // 전체화면에선 폰에서도 글자로 — 어떻게 끄는지 늘 보이게
+        <span>
+          <span className="sm:hidden">끄기</span>
+          <span className="hidden sm:inline">전체화면 끄기</span>
+        </span>
+      ) : (
+        <span className="hidden sm:inline">전체화면</span>
+      )}
+    </button>
+  );
+}
+
+/** 🚪 나가기 — 사이트 헤더가 숨는 전체화면에서도 로비로 돌아갈 수 있게(확인 후). */
+export function GameLeaveButton() {
+  const router = useRouter();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (window.confirm("게임에서 나가 로비로 돌아갈까요?")) router.push("/");
+      }}
+      aria-label="게임 나가기"
+      title="게임에서 나가 로비로"
+      className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-rose-300/30 px-3 text-xs font-semibold text-rose-200/90 transition hover:border-rose-300/60 hover:text-rose-100 light:border-rose-300 light:text-rose-600 light:hover:border-rose-400 light:hover:text-rose-700"
+    >
+      <span aria-hidden>🚪</span>
+      <span>나가기</span>
     </button>
   );
 }

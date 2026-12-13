@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.293.0",
+    releaseDate: "2026-12-14",
+    title: "⛶ 게임은 전체화면으로 시작 — 끄기·나가기는 늘 위에",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "⛶ 게임 화면이 전체화면으로 열려요 · '전체화면 끄기'를 누르면 이 기기에선 다음 게임부터 일반 화면으로, ⛶로 다시 켜요" },
+      { game: "common", type: "FEAT", desc: "📌 전체화면에선 맨 위 줄에 ↙ 끄기 · 🚪 나가기가 고정돼 스크롤해도 늘 보여요 · 나가기는 한 번 더 묻고 로비로" },
+    ],
+  },
+  {
     version: "v1.292.0",
     releaseDate: "2026-12-13",
     title: "🪢 엉킨 줄 풀기 다듬기 — 꼰 밧줄, 안 가려지는 매듭, 옮길 때 손맛",
