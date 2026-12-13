@@ -367,6 +367,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "가장 높이", key: "maxHeight", unit: "m" },
     { label: "최고 점수", key: "maxScore", unit: "점" },
   ],
+  "rope-untangle": [
+    { label: "푼 판", key: "solved", unit: "판" },
+    { label: "기준 수 이하", key: "cleanSolves", unit: "판" },
+    { label: "가장 먼저", key: "firsts", unit: "번" },
+    { label: "최고 별", key: "maxStars", unit: "개" },
+  ],
   "pin-panic": [
     { label: "최장 버티기", key: "maxSurviveSec", unit: "초" },
     { label: "아슬아슬", key: "close", unit: "번" },
@@ -813,6 +819,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "crumble-climb": [
     { id: "cc-finishes", label: "👑 등정", num: "finishes", format: "count", unit: "번" },
     { id: "cc-wins", label: "🥇 라운드 1등", num: "roundWins", format: "count", unit: "번" },
+  ],
+  "rope-untangle": [
+    { id: "ru-solved", label: "🪢 푼 판", num: "solved", format: "count", unit: "판" },
+    { id: "ru-clean", label: "💎 기준 수 이하", num: "cleanSolves", format: "count", unit: "판" },
   ],
   "pin-panic": [
     { id: "pp-solo", label: "🏆 혼자 최고 기록", num: "maxSoloSec", format: "count", unit: "초" },

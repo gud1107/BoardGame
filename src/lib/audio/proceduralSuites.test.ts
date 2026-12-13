@@ -111,7 +111,8 @@ describe("game sound suites", () => {
     // + cipher words (암호 단어 작전).
     // + peddler road (보부상 장돌림).
     // + pin panic (핀의 반격).
-    expect(suites.length).toBe(106);
+    // + rope untangle (엉킨 줄 풀기).
+    expect(suites.length).toBe(107);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

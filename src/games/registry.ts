@@ -2006,6 +2006,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "rope-untangle",
+    name: "엉킨 줄 풀기",
+    nameEn: "Rope Untangle",
+    description:
+      "나무 못판 위에 색색의 줄이 엉켜 있어요! 위에 덮인 줄이 없는 줄만 집을 수 있고, 줄 끝 매듭을 길이에 맞는 빈 구멍으로 옮기면 그 줄은 맨 위로 올라가요. 어떤 줄도 서로 겹치지 않게 풀면 성공. 모두 똑같은 판을 동시에 풀어서 빨리 푼 순서대로 5·4·3·2점, 기준 수 이하로 풀면 💎 +2. 4×4 줄 5개에서 5×6 줄 10개까지 판마다 커져요. 끌어서 놓기·눌러서 고르기, 무르기 자유, 꼬인 자리 빨간 ✕, 들 수 있는 줄 흰 테두리, 줄마다 글자 표시. 혼자 연습(💡 힌트 · ⭐ 별 기록)부터 8명까지 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 1, max: 8 },
+    playTime: { minMinutes: 3, maxMinutes: 8 },
+    category: "party",
+    thumbnail: { emoji: "🪢", gradient: ["#d97706", "#1c1208"] },
+    tags: ["퍼즐", "줄풀기", "동시진행", "스피드", "혼자연습", "초보환영", "대인원", "AI봇", "색각배려"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "memory-feast",
     name: "기억의 만찬",
     nameEn: "Memory's Feast",

@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.291.0",
+    releaseDate: "2026-12-13",
+    title: "🪢 새 게임 엉킨 줄 풀기 — 같은 판을 누가 먼저 푸나",
+    changes: [
+      { game: "rope-untangle", type: "FEAT", desc: "🪢 새 게임 — 못판 위 엉킨 줄을 옮겨 하나도 안 겹치게 푸는 1~8인 동시 레이스 · 위에 덮인 줄부터, 옮긴 줄은 맨 위로" },
+      { game: "rope-untangle", type: "FEAT", desc: "🏁 빨리 푼 순서대로 점수 + 기준 수 이하 💎 보너스 · 판마다 커지는 5판 · 혼자 연습(💡 힌트·⭐ 별) · AI 봇 Lv.1~10" },
+    ],
+  },
+  {
     version: "v1.290.0",
     releaseDate: "2026-12-13",
     title: "💥 액션 게임 타격감 강화 — 맞으면 아프고 때리면 시원하게",
