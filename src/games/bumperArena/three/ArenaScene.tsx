@@ -364,8 +364,7 @@ function RiderSlot({ seat, names, shared, lowDetail }: { seat: number; names: Re
     }
     const now = performance.now();
     const pose = seat === sh.mySeat ? sh.buf.ahead(seat, now) : sh.buf.body(seat, now);
-    if (!pose || (seat === sh.mySeat && sh.fpvBlend > 0.3)) {
-      // 1인칭일 땐 내 몸이 카메라를 가리지 않게 숨긴다
+    if (!pose) {
       f.visible = false;
       return f;
     }
@@ -452,7 +451,7 @@ function decayShake(sh: SceneShared, dt: number): number {
 type RigState = { cx: number; cz: number; ext: number; init: boolean; blend: number };
 
 const OVER_FOV = 42;
-const FPV_FOV = 72;
+const FPV_FOV = 64;
 const fpvEye = new THREE.Vector3();
 const fpvLook = new THREE.Vector3();
 const overLook = new THREE.Vector3();
@@ -536,8 +535,11 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
       const big = snap.t < mine.bigUntil;
       const fx = Math.cos(sh.yaw);
       const fz = Math.sin(sh.yaw);
-      fpvEye.set(myPose.x - fx * 0.45 + jx * 0.6, Math.max(0, myPose.y) + (big ? 2.35 : 1.7) + jy, myPose.z - fz * 0.45);
-      fpvLook.set(myPose.x + fx * 7, 0.15, myPose.z + fz * 7);
+      // 살짝 뒤·위에서 내려다보는 시점: 내 캐릭터가 화면 아래쪽에 보이고, 앞쪽 섬도 잘 보인다
+      const back = big ? 4.2 : 3.4;
+      const up = big ? 3.9 : 3.1;
+      fpvEye.set(myPose.x - fx * back + jx * 0.6, Math.max(0, myPose.y) + up + jy, myPose.z - fz * back);
+      fpvLook.set(myPose.x + fx * 4.5, 0.3, myPose.z + fz * 4.5);
       camera.position.lerp(fpvEye, e);
       overLook.lerp(fpvLook, e);
     } else if (e > 0 && mine) {
