@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.287.0",
+    releaseDate: "2026-12-13",
+    title: "🐶 멍냥 방어선 — 더 예쁜 보드 · 진짜 같은 KO와 CLEAR",
+    changes: [
+      { game: "pet-guard", type: "IMPROVE", desc: "🎨 보드가 더 예뻐졌어요 — 원근감 있는 언덕·햇살, 입체 블록과 그림자, 출렁이는 물, 빛나는 용암 불씨, 날개 퍼덕이는 벌, 불꽃 꼬리 운석, 폭발 화염구" },
+      { game: "pet-guard", type: "FEAT", desc: "💥 펫이 맞는 순간 — 화면 흔들림·충격파·재난별 파편(물방울/불씨/모래…), 펫이 픽 쓰러지고 머리 위 별 · 유령이 둥실, 원인별 피격음 + 슬라이드 휘슬 뒤 FAIL" },
+      { game: "pet-guard", type: "FEAT", desc: "🛡️ 끝까지 지키면 — 금빛 섬광·후광·충격파, 폭죽과 꽃가루, 왕관 쓴 펫이 콩콩, 팡파르 + 불꽃놀이 효과음" },
+    ],
+  },
+  {
     version: "v1.286.0",
     releaseDate: "2026-12-13",
     title: "☁️ 구름 편대 — 맞을 때 아프고 맞힐 때 시원하게",

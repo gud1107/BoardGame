@@ -1,4 +1,5 @@
 import { canBuild, H, M, petOf, W, type Emitter, type Frame, type Scenario } from "./sim";
+import { drawBackdrop, drawClearOver, drawClearUnder, drawGrade, drawKnockoutPet, drawKnockoutScreen, drawKnockoutUnder, glow, hitShake, rnd } from "./renderFx";
 
 /** Canvas drawing for 멍냥 방어선 boards (design + replay share it). */
 
@@ -271,7 +272,24 @@ export interface DrawOpts {
   time: number;
   /** Replay finished and the pet is safe → golden halo. */
   safe?: boolean;
+  /** ms since this board's pet was hit (knock-out sequence). */
+  hitAge?: number;
+  /** ms since the board turned safe (CLEAR celebration). */
+  safeAge?: number;
 }
+
+/** Light top/left + dark bottom/right edge so built blocks read as solid. */
+function bevel(ctx: CanvasRenderingContext2D, px: number, py: number, c: number, light = "rgba(255,255,255,0.28)", dark = "rgba(0,0,0,0.3)") {
+  const b = Math.max(1.5, c * 0.09);
+  ctx.fillStyle = light;
+  ctx.fillRect(px + 1, py + 1, c - 2, b);
+  ctx.fillRect(px + 1, py + 1, b, c - 2);
+  ctx.fillStyle = dark;
+  ctx.fillRect(px + 1, py + c - 1 - b, c - 2, b);
+  ctx.fillRect(px + c - 1 - b, py + 1, b, c - 2);
+}
+
+const BUILT = new Set<number>([M.WOOD, M.STONE, M.DAM, M.OBSIDIAN, M.DRAIN, M.BAIT, M.FAN_L, M.FAN_R, M.FAN_U, M.ROD, M.BUSH]);
 
 function emoji(ctx: CanvasRenderingContext2D, ch: string, cx: number, cy: number, size: number) {
   ctx.font = `${Math.round(size)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
@@ -290,7 +308,21 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
   g.addColorStop(1, bottom);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, wpx, hpx);
+  // camera shake: knock-out, or a fresh explosion
+  const freshBoom = (o.booms ?? []).some((b) => b.age === 0);
+  let [shx, shy] = hitShake(o.hitAge, c, o.time);
+  if (freshBoom && !shx) {
+    shx = Math.sin(o.time * 0.11) * c * 0.07;
+    shy = Math.cos(o.time * 0.13) * c * 0.07;
+  }
+  ctx.save();
+  ctx.translate(shx, shy);
+  if (shx || shy) {
+    ctx.fillStyle = g;
+    ctx.fillRect(-c, -c, wpx + 2 * c, hpx + 2 * c);
+  }
   drawScenery(ctx, sc.sky, wpx, hpx, c, o.time);
+  drawBackdrop(ctx, sc.sky, wpx, hpx, c, o.time);
 
   // faint grid (design only — the replay reads cleaner without it)
   if (o.design) {
@@ -325,6 +357,20 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
   }
 
   const t = o.time;
+  // contact shadows under built pieces and overhangs
+  for (let y = 0; y < H - 1; y++) {
+    for (let x = 0; x < W; x++) {
+      const m = f.cells[y * W + x];
+      if (m === M.EMPTY || m === M.PET || !(BUILT.has(m) || m === M.ROCK)) continue;
+      const below = f.cells[(y + 1) * W + x];
+      if (below !== M.EMPTY && below !== M.PET) continue;
+      const sg = ctx.createLinearGradient(0, (y + 1) * c, 0, (y + 1) * c + c * 0.45);
+      sg.addColorStop(0, "rgba(0,0,0,0.3)");
+      sg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sg;
+      ctx.fillRect(x * c, (y + 1) * c, c, c * 0.45);
+    }
+  }
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
@@ -363,6 +409,14 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
             ctx.fillStyle = "rgba(0,0,0,0.25)";
             ctx.fillRect(px, py + c * 0.82, c, c * 0.18);
           }
+          if (x > 0 && f.cells[i - 1] !== M.ROCK) {
+            ctx.fillStyle = "rgba(255,255,255,0.1)";
+            ctx.fillRect(px, py, c * 0.1, c);
+          }
+          if (x < W - 1 && f.cells[i + 1] !== M.ROCK) {
+            ctx.fillStyle = "rgba(0,0,0,0.2)";
+            ctx.fillRect(px + c * 0.9, py, c * 0.1, c);
+          }
           break;
         }
         case M.BUSH:
@@ -378,21 +432,33 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
             ctx.arc(px + c * ox, py + c * oy, c * r, 0, Math.PI * 2);
             ctx.fill();
           }
+          ctx.fillStyle = "rgba(220,252,231,0.45)";
+          ctx.beginPath();
+          ctx.arc(px + c * 0.6, py + c * 0.3, c * 0.09, 0, Math.PI * 2);
+          ctx.arc(px + c * 0.25, py + c * 0.36, c * 0.07, 0, Math.PI * 2);
+          ctx.fill();
           break;
         case M.DAM:
           ctx.fillStyle = "#78716c";
           ctx.fillRect(px, py, c, c);
           ctx.strokeStyle = "#44403c";
           ctx.strokeRect(px + 2, py + 2, c - 4, c - 4);
+          bevel(ctx, px, py, c);
           break;
         case M.OBSIDIAN:
           ctx.fillStyle = "#2e1065";
           ctx.fillRect(px, py, c, c);
           ctx.fillStyle = "rgba(196,181,253,0.25)";
           ctx.fillRect(px + c * 0.2, py + c * 0.2, c * 0.25, c * 0.25);
+          ctx.fillStyle = `rgba(233,213,255,${0.25 + 0.25 * Math.sin((t + i * 90) / 400)})`;
+          ctx.fillRect(px + c * 0.6, py + c * 0.55, c * 0.12, c * 0.12);
+          bevel(ctx, px, py, c, "rgba(196,181,253,0.3)", "rgba(0,0,0,0.4)");
           break;
-        case M.WOOD:
-          ctx.fillStyle = "#b7834a";
+        case M.WOOD: {
+          const wg = ctx.createLinearGradient(px, py, px, py + c);
+          wg.addColorStop(0, "#c99a5e");
+          wg.addColorStop(1, "#a06c37");
+          ctx.fillStyle = wg;
           ctx.fillRect(px + 1, py + 1, c - 2, c - 2);
           ctx.strokeStyle = "#7c4f24";
           ctx.lineWidth = Math.max(1, c / 18);
@@ -402,10 +468,29 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
             ctx.lineTo(px + c - 2, py + c * k);
             ctx.stroke();
           }
+          // grain + nails
+          ctx.strokeStyle = "rgba(124,79,36,0.35)";
           ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(px + c * 0.15, py + c * 0.5);
+          ctx.quadraticCurveTo(px + c * 0.5, py + c * (0.42 + 0.1 * rnd(x, y)), px + c * 0.85, py + c * 0.5);
+          ctx.stroke();
+          ctx.fillStyle = "#57391c";
+          for (const [nx, ny] of [
+            [0.18, 0.16],
+            [0.82, 0.16],
+            [0.18, 0.84],
+            [0.82, 0.84],
+          ])
+            ctx.fillRect(px + c * nx - 1, py + c * ny - 1, 2, 2);
+          bevel(ctx, px, py, c, "rgba(255,237,213,0.3)", "rgba(69,26,3,0.3)");
           break;
-        case M.STONE:
-          ctx.fillStyle = "#9ca3af";
+        }
+        case M.STONE: {
+          const sg = ctx.createLinearGradient(px, py, px + c, py + c);
+          sg.addColorStop(0, "#b8bec8");
+          sg.addColorStop(1, "#858d99");
+          ctx.fillStyle = sg;
           ctx.fillRect(px + 1, py + 1, c - 2, c - 2);
           ctx.strokeStyle = "#4b5563";
           ctx.lineWidth = Math.max(1, c / 20);
@@ -420,7 +505,9 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
           ctx.lineTo(px + (3 * c) / 4, py + c - 1);
           ctx.stroke();
           ctx.lineWidth = 1;
+          bevel(ctx, px, py, c);
           break;
+        }
         case M.DRAIN:
           ctx.fillStyle = "#111827";
           ctx.fillRect(px + 1, py + 1, c - 2, c - 2);
@@ -431,6 +518,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
             ctx.lineTo(px + (c * k) / 4, py + c - 3);
             ctx.stroke();
           }
+          bevel(ctx, px, py, c, "rgba(255,255,255,0.18)", "rgba(0,0,0,0.4)");
           break;
         case M.BAIT:
           ctx.fillStyle = "rgba(250,204,21,0.25)";
@@ -477,15 +565,36 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
           break;
         case M.WATER: {
           const deep = y > 0 && f.cells[i - W] === M.WATER;
-          ctx.fillStyle = deep ? "rgba(29,78,216,0.9)" : "rgba(59,130,246,0.88)";
-          ctx.fillRect(px, py, c + 0.5, c + 0.5);
           if (!deep) {
+            // rippling surface: the body starts a little below the cell top
             const wv = Math.sin((t + x * 220) / 180) * c * 0.06;
-            ctx.fillStyle = "rgba(219,234,254,0.85)";
-            ctx.fillRect(px, py + c * 0.08 + wv, c + 0.5, c * 0.1);
+            const top = py + c * 0.12 + wv;
+            const wg = ctx.createLinearGradient(0, top, 0, py + c);
+            wg.addColorStop(0, "rgba(96,165,250,0.92)");
+            wg.addColorStop(1, "rgba(37,99,235,0.9)");
+            ctx.fillStyle = wg;
+            ctx.fillRect(px, top, c + 0.5, py + c + 0.5 - top);
+            ctx.fillStyle = "rgba(224,242,254,0.9)";
+            ctx.fillRect(px, top, c + 0.5, Math.max(1.5, c * 0.08));
+            if (rnd(x, Math.floor(t / 700)) > 0.75) {
+              ctx.fillStyle = "rgba(255,255,255,0.85)";
+              ctx.fillRect(px + c * 0.3, top + c * 0.16, c * 0.22, Math.max(1, c * 0.04));
+            }
           } else {
-            ctx.fillStyle = "rgba(191,219,254,0.22)";
-            ctx.fillRect(px + c * (0.2 + 0.15 * Math.sin((t + i * 97) / 260)), py + c * 0.45, c * 0.25, c * 0.06);
+            const wg = ctx.createLinearGradient(0, py, 0, py + c);
+            wg.addColorStop(0, "rgba(30,90,220,0.9)");
+            wg.addColorStop(1, "rgba(23,64,175,0.92)");
+            ctx.fillStyle = wg;
+            ctx.fillRect(px, py, c + 0.5, c + 0.5);
+            // caustics
+            ctx.strokeStyle = "rgba(191,219,254,0.22)";
+            ctx.lineWidth = Math.max(1, c * 0.05);
+            ctx.beginPath();
+            const cy = py + c * (0.35 + 0.2 * Math.sin((t + i * 97) / 420));
+            ctx.moveTo(px, cy);
+            ctx.quadraticCurveTo(px + c * 0.5, cy + c * 0.2 * Math.sin((t + x * 300) / 300), px + c, cy);
+            ctx.stroke();
+            ctx.lineWidth = 1;
           }
           break;
         }
@@ -493,7 +602,10 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
           const fl = 0.75 + 0.25 * Math.sin((t + i * 53) / 120);
           ctx.fillStyle = `rgb(${Math.round(234 * fl + 20)},${Math.round(88 * fl)},12)`;
           ctx.fillRect(px, py, c, c);
-          ctx.fillStyle = "rgba(253,224,71,0.6)";
+          // dark crust + glowing cracks
+          ctx.fillStyle = "rgba(69,10,10,0.35)";
+          ctx.fillRect(px + c * (0.1 + 0.3 * rnd(x, y)), py + c * 0.6, c * 0.35, c * 0.2);
+          ctx.fillStyle = "rgba(253,224,71,0.7)";
           ctx.beginPath();
           ctx.arc(px + c * 0.5, py + c * 0.45, c * 0.18 * fl, 0, Math.PI * 2);
           ctx.fill();
@@ -531,9 +643,13 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
           ctx.fill();
           break;
         case M.GAS:
-          ctx.fillStyle = `rgba(147,51,234,${0.45 + 0.1 * Math.sin((t + i * 31) / 180)})`;
+          ctx.fillStyle = `rgba(147,51,234,${0.38 + 0.1 * Math.sin((t + i * 31) / 180)})`;
           ctx.beginPath();
-          ctx.arc(px + c / 2, py + c / 2, c * 0.55, 0, Math.PI * 2);
+          ctx.arc(px + c / 2 + Math.sin((t + i * 50) / 500) * c * 0.1, py + c / 2, c * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(216,180,254,0.25)";
+          ctx.beginPath();
+          ctx.arc(px + c * 0.38, py + c * 0.4, c * 0.2, 0, Math.PI * 2);
           ctx.fill();
           break;
         case M.STEAM:
@@ -548,6 +664,31 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
         ctx.fillRect(px, py, c, c);
         emoji(ctx, "🔥", px + c / 2, py + c * 0.42, c * (0.75 + 0.1 * Math.sin((t + i * 13) / 90)));
       }
+    }
+  }
+
+  // light pass: lava / acid / fire glow + rising embers
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const m = f.cells[i];
+      const cx = x * c + c / 2;
+      const cy = y * c + c / 2;
+      const surface = y === 0 || f.cells[i - W] !== m;
+      if (m === M.LAVA) {
+        glow(ctx, "249,115,22", cx, cy, c * (surface ? 1.15 : 0.8), surface ? 0.42 : 0.18);
+        if (surface)
+          for (let k = 0; k < 2; k++) {
+            const ph = ((t / (900 + 300 * rnd(i, k)) + rnd(i, k + 9)) % 1 + 1) % 1;
+            ctx.globalAlpha = 1 - ph;
+            ctx.fillStyle = k ? "#fde047" : "#fb923c";
+            ctx.fillRect(cx + (rnd(i, k + 3) - 0.5) * c * 0.8 + Math.sin(t / 200 + k) * c * 0.1, cy - c * 0.4 - ph * c * 1.3, Math.max(1.5, c * 0.07), Math.max(1.5, c * 0.07));
+          }
+        ctx.globalAlpha = 1;
+      } else if (m === M.ACID && surface) {
+        glow(ctx, "163,230,53", cx, cy, c * 0.9, 0.25);
+      }
+      if (f.burn[i] > 0) glow(ctx, "251,146,60", cx, cy - c * 0.1, c * 1.3, 0.5 + 0.15 * Math.sin((t + i * 13) / 80));
     }
   }
 
@@ -581,13 +722,28 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
     const cx = a.x * c + c / 2;
     const bob = a.kind === "rat" || a.kind === "meteor" ? 0 : Math.sin((t + a.id * 140) / 110) * c * 0.08;
     if (a.kind === "meteor") {
-      ctx.fillStyle = "rgba(251,146,60,0.45)";
-      ctx.beginPath();
-      ctx.arc(cx - c * 0.3, a.y * c + c * 0.2, c * 0.28, 0, Math.PI * 2);
-      ctx.fill();
+      // fiery trail
+      for (let k = 1; k <= 4; k++) glow(ctx, k < 3 ? "253,186,116" : "120,113,108", cx - c * 0.22 * k, a.y * c + c / 2 - c * 0.38 * k, c * (0.55 - k * 0.07), 0.55 - k * 0.1, k < 3);
+      glow(ctx, "251,146,60", cx, a.y * c + c / 2, c * 1.1, 0.6);
       emoji(ctx, "☄️", cx, a.y * c + c / 2, c * 0.95);
       continue;
     }
+    if (a.kind === "bee" || a.kind === "hornet" || a.kind === "bat") {
+      // flapping wing blur
+      const flap = Math.abs(Math.sin((t + a.id * 37) / 30));
+      ctx.fillStyle = a.kind === "bat" ? "rgba(76,29,149,0.45)" : "rgba(255,255,255,0.55)";
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(cx + side * c * 0.3, a.y * c + c * 0.32 + bob, c * 0.2, c * (0.06 + 0.1 * flap), side * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.beginPath();
+      ctx.ellipse(cx, a.y * c + c * 0.9, c * 0.3, c * 0.07, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (a.kind === "hornet") glow(ctx, "234,88,12", cx, a.y * c + c / 2 + bob, c * 0.8, 0.35);
     // colour disc so creatures read even where colour emoji are missing
     ctx.fillStyle = a.kind === "bee" ? "rgba(250,204,21,0.75)" : a.kind === "hornet" ? "rgba(234,88,12,0.8)" : a.kind === "bat" ? "rgba(76,29,149,0.75)" : "rgba(87,83,78,0.8)";
     ctx.beginPath();
@@ -608,11 +764,13 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
   {
     const px = f.petX * c + c / 2;
     const py = f.petY * c + c / 2;
+    const em = (ch: string, x: number, y: number, size: number) => emoji(ctx, ch, x, y, size);
     ctx.fillStyle = "rgba(0,0,0,0.28)";
     ctx.beginPath();
     ctx.ellipse(px, py + c * 0.42, c * 0.38, c * 0.1, 0, 0, Math.PI * 2);
     ctx.fill();
     if (f.hit) {
+      const age = o.hitAge ?? 10_000;
       const pulse = 0.5 + 0.5 * Math.sin(t / 90);
       const r = c * (0.9 + 0.25 * pulse);
       const rg = ctx.createRadialGradient(px, py, c * 0.1, px, py, r);
@@ -622,14 +780,15 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
       ctx.beginPath();
       ctx.arc(px, py, r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.rotate(0.35);
-      emoji(ctx, o.petEmoji, 0, 0, c * 0.9);
-      ctx.restore();
-      emoji(ctx, "💥", px + c * 0.32, py - c * 0.38, c * (0.55 + 0.15 * pulse));
+      drawKnockoutUnder(ctx, f.hit.cause, px, py, c, age);
+      drawKnockoutPet(ctx, em, f.hit.cause, o.petEmoji, px, py, c, age, t);
+      if (age > 200) emoji(ctx, "💥", px + c * 0.32, py - c * 0.38, c * (0.55 + 0.15 * pulse));
+      else emoji(ctx, "💥", px, py, c * (0.6 + (age / 200) * 1.2));
     } else {
-      const hop = Math.abs(Math.sin(t / (o.design ? 260 : 180))) * c * 0.08;
+      const celebrating = o.safe && o.safeAge !== undefined;
+      if (celebrating) drawClearUnder(ctx, px, py, c, o.safeAge!, t);
+      const big = celebrating && o.safeAge! < 1600;
+      const hop = Math.abs(Math.sin(t / (o.design ? 260 : big ? 150 : 180))) * c * (big ? 0.32 : 0.08);
       const rg = ctx.createRadialGradient(px, py, c * 0.1, px, py, c * 0.75);
       rg.addColorStop(0, o.safe ? "rgba(253,224,71,0.85)" : "rgba(255,255,255,0.6)");
       rg.addColorStop(1, "rgba(255,255,255,0)");
@@ -637,13 +796,32 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
       ctx.beginPath();
       ctx.arc(px, py, c * 0.75, 0, Math.PI * 2);
       ctx.fill();
-      emoji(ctx, o.petEmoji, px, py - hop, c * 0.92);
-      if (o.safe) emoji(ctx, "✨", px + c * 0.38, py - c * 0.42 - hop, c * 0.42);
+      // squash on landing
+      const land = 1 - Math.min(1, hop / (c * 0.05 + 0.01));
+      ctx.save();
+      ctx.translate(px, py + c * 0.4 - hop);
+      ctx.scale(1 + 0.08 * land, 1 - 0.08 * land);
+      emoji(ctx, o.petEmoji, 0, -c * 0.4, c * 0.92);
+      ctx.restore();
+      if (o.safe) {
+        for (let k = 0; k < 3; k++) {
+          const ang = t / 500 + (k * Math.PI * 2) / 3;
+          ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t / 150 + k);
+          emoji(ctx, "✨", px + Math.cos(ang) * c * 0.55, py - hop - c * 0.1 + Math.sin(ang) * c * 0.4, c * 0.34);
+        }
+        ctx.globalAlpha = 1;
+        if (celebrating) emoji(ctx, "👑", px, py - hop - c * 0.62, c * 0.5 * Math.min(1, o.safeAge! / 300));
+      }
     }
   }
 
   // bolts
+  if (o.bolts?.length) {
+    ctx.fillStyle = `rgba(255,255,240,${0.12 + 0.1 * Math.abs(Math.sin(t / 40))})`;
+    ctx.fillRect(0, 0, wpx, hpx);
+  }
   for (const b of o.bolts ?? []) {
+    glow(ctx, "253,224,71", b.x * c + c / 2, b.y * c + c / 2, c * 1.6, 0.8);
     ctx.strokeStyle = b.rod ? "#fde047" : "#fef9c3";
     ctx.lineWidth = Math.max(2, c / 8);
     ctx.shadowColor = "#facc15";
@@ -661,12 +839,30 @@ export function drawFrame(ctx: CanvasRenderingContext2D, sc: Scenario, f: Frame,
     ctx.lineWidth = 1;
   }
   for (const b of o.booms ?? []) {
+    const bx = b.x * c + c / 2;
+    const by = b.y * c + c / 2;
     const r = c * (0.8 + b.age * 0.35);
-    ctx.fillStyle = `rgba(251,146,60,${Math.max(0, 0.6 - b.age * 0.15)})`;
+    const fade = Math.max(0, 1 - b.age * 0.25);
+    // smoke ring, fireball, hot core
+    ctx.fillStyle = `rgba(68,64,60,${0.35 * fade})`;
     ctx.beginPath();
-    ctx.arc(b.x * c + c / 2, b.y * c + c / 2, r, 0, Math.PI * 2);
+    ctx.arc(bx, by - b.age * c * 0.2, r * 1.15, 0, Math.PI * 2);
     ctx.fill();
+    const fg = ctx.createRadialGradient(bx, by, 0, bx, by, r);
+    fg.addColorStop(0, `rgba(254,240,138,${0.9 * fade})`);
+    fg.addColorStop(0.45, `rgba(251,146,60,${0.75 * fade})`);
+    fg.addColorStop(1, "rgba(220,38,38,0)");
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.arc(bx, by, r, 0, Math.PI * 2);
+    ctx.fill();
+    glow(ctx, "251,146,60", bx, by, r * 1.6, 0.5 * fade);
   }
+
+  drawGrade(ctx, sc.sky, wpx, hpx);
+  if (f.hit && o.hitAge !== undefined) drawKnockoutScreen(ctx, wpx, hpx, o.hitAge);
+  if (o.safe && o.safeAge !== undefined) drawClearOver(ctx, wpx, hpx, c, o.safeAge);
+  ctx.restore();
 
   // soft vignette
   const vg = ctx.createRadialGradient(wpx / 2, hpx / 2, Math.min(wpx, hpx) * 0.45, wpx / 2, hpx / 2, Math.max(wpx, hpx) * 0.75);

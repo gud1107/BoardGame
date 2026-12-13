@@ -19,7 +19,7 @@ import {
 } from "./engine";
 import { canBuild, H, HIT_LABEL, layoutCost, PIECES, recordSim, twistedEmitters, TWISTS, W, type Frame, type Piece, type Scenario } from "./sim";
 import { designFrame, drawFrame, PET_EMOJI, type DrawOpts } from "./render";
-import { eventCues, getPetGuardSound, petSoundCues } from "./petGuardSound";
+import { eventCues, getPetGuardSound, HIT_CAUSES, petSoundCues } from "./petGuardSound";
 import { forecastOf } from "./forecast";
 import { FinalBanner, ForecastPanel, MiniStamp, OutcomeBurst, PetFxStyles, RoundIntro } from "./PetFx";
 
@@ -162,10 +162,19 @@ function BoardCanvas({
   });
   useEffect(() => {
     let raf = 0;
+    // when the knock-out / CLEAR started on this canvas (drives the FX timelines)
+    const since = { hitFrame: null as Frame | null, hitT: 0, safe: false, safeT: 0 };
     const loop = (t: number) => {
       const cv = ref.current;
       if (cv) {
         const { sc: s, frame: f, cell: c, opts: o } = latest.current;
+        if (f.hit && since.hitFrame !== f) {
+          since.hitFrame = f;
+          since.hitT = t;
+        } else if (!f.hit) since.hitFrame = null;
+        if (o.safe && !since.safe) since.safeT = t;
+        since.safe = !!o.safe;
+        const fxTimes = { hitAge: f.hit ? t - since.hitT : undefined, safeAge: o.safe ? t - since.safeT : undefined };
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         const wpx = W * c;
         const hpx = H * c;
@@ -176,7 +185,7 @@ function BoardCanvas({
         const ctx = cv.getContext("2d");
         if (ctx) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          drawFrame(ctx, s, f, { ...o, cell: c, time: t });
+          drawFrame(ctx, s, f, { ...o, ...fxTimes, cell: c, time: t });
         }
       }
       raf = requestAnimationFrame(loop);
@@ -518,7 +527,12 @@ function ReplayPanel({
     const id = window.setTimeout(() => {
       const next = Math.min(maxLen - 1, fi + speed);
       const mine = allFrames[me];
-      for (let k = fi + 1; k <= next; k++) if (k < mine.length) for (const c of eventCues(mine[k].events)) sound().play(c);
+      for (let k = fi + 1; k <= next; k++) {
+        if (k >= mine.length) continue;
+        for (const c of eventCues(mine[k].events)) if (c !== "hit") sound().play(c);
+        // the real knock-out: a cause-specific death hit instead of the light preview "hit"
+        for (const e of mine[k].events) if (e.k === "hit") sound().play("death", Math.max(0, HIT_CAUSES.indexOf(e.cause)));
+      }
       setFi(next);
     }, 1000 / TPS);
     return () => window.clearTimeout(id);
@@ -578,7 +592,9 @@ function ReplayPanel({
   const endedOf = (seat: number) => fi >= allFrames[seat].length - 1;
   const myTwist = myRes.twistIn >= 0 ? TWISTS[myRes.twistIn] : null;
   const order = [me, ...rec.results.map((r) => r.seat).filter((s) => s !== me)];
-  const showBurst = myEndAt !== null && now - myEndAt < BURST_MS;
+  // FAIL waits a beat so the on-canvas knock-out (shockwave, debris, dizzy pet) reads first
+  const burstDelay = myRes.survived ? 250 : 1100;
+  const showBurst = myEndAt !== null && now - myEndAt >= burstDelay && now - myEndAt < BURST_MS + burstDelay;
   const readyCount = (state.ready ?? []).filter(Boolean).length;
   const readLeft = doneAt ? Math.max(0, Math.ceil((READ_MS - (now - doneAt)) / 1000)) : null;
   const sorted = [...rec.results].sort((a, b) => b.score - a.score || a.seat - b.seat);
@@ -607,7 +623,7 @@ function ReplayPanel({
               opts={{ petEmoji: PET_EMOJI[me % PET_EMOJI.length], safe: myEnded && myRes.survived, ...fxAt(allFrames[me], Math.min(fi, myLen - 1)) }}
             />
             {showBurst && <OutcomeBurst survived={myRes.survived} sub={myRes.survived ? "펫을 지켜냈어요!" : HIT_LABEL[myRes.cause!]} score={myRes.score} />}
-            {myEnded && !showBurst && <MiniStamp survived={myRes.survived} />}
+            {myEnded && !showBurst && myEndAt !== null && now - myEndAt >= burstDelay && <MiniStamp survived={myRes.survived} />}
           </div>
           <div className="relative h-2 w-full overflow-hidden rounded-full bg-black/35 light:bg-slate-200">
             <div
