@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beatAt, GRADE_INFO, gradeOf, INTRO_MS, isHeaveBeat, nearestBeat, SET_BEATS, SET_END_MS, teamOf, WIN_LINE } from "./data";
+import { beatAt, GRADE_INFO, gradeOf, HEAVE_MULT, HEAVE_ONE_HAND, INTRO_MS, isHeaveBeat, nearestBeat, SET_BEATS, SET_END_MS, SYNC_BONUS, teamOf, WIN_LINE } from "./data";
 import { applyAction, computeRanking, createGame, tick, type TugState } from "./engine";
 import { createBotMemory, runBots } from "./bots";
 import { tugRaceDetails } from "./stats";
@@ -153,6 +153,49 @@ describe("줄다리기 레이스 — 당기기", () => {
       s = tick(s, s.phaseAt + SET_END_MS);
     }
     expect(s.phase).toBe("finished");
+  });
+});
+
+describe("줄다리기 레이스 — 두 손 영차 · 호흡 착착", () => {
+  it("영차 박자: 두 손이면 ×2, 한 손이면 ×1.25", () => {
+    const one = applyAction(toPull(2), { type: "pull", seat: 0, beat: 7, off: 0 }, toPull(2).pullAt + beatAt(7));
+    const s2 = toPull(2);
+    const two = applyAction(s2, { type: "pull", seat: 0, beat: 7, off: 0, both: true }, s2.pullAt + beatAt(7));
+    expect(one.rope).toBeCloseTo(-GRADE_INFO.perfect.power * HEAVE_ONE_HAND, 5);
+    expect(two.rope).toBeCloseTo(-GRADE_INFO.perfect.power * HEAVE_MULT, 5);
+    expect(two.stats[0].twoHands).toBe(1);
+    expect(one.stats[0].twoHands).toBe(0);
+  });
+
+  it("보통 박자의 both는 아무 효과 없다", () => {
+    const s = toPull(2);
+    const a = applyAction(s, { type: "pull", seat: 0, beat: 0, off: 0, both: true }, s.pullAt);
+    expect(a.rope).toBeCloseTo(-GRADE_INFO.perfect.power, 5);
+  });
+
+  it("4인: 팀 전원이 같은 박자에 좋아 이상이면 보너스 (마지막 팀원 도착 때 한 번)", () => {
+    let s = toPull(4);
+    s = pull(s, 0, 0);
+    expect(s.sync).toBeNull();
+    const before = s.rope;
+    s = pull(s, 2, 0, 60);
+    expect(s.sync).toMatchObject({ team: 0, beat: 0 });
+    // 팀 평균 힘(좋아 2 / 2명) + 보너스
+    expect(s.rope).toBeCloseTo(before - GRADE_INFO.great.power / 2 - SYNC_BONUS, 5);
+    expect(s.stats[0].syncs).toBe(1);
+    expect(s.stats[2].syncs).toBe(1);
+    expect(s.stats[1].syncs).toBe(0);
+  });
+
+  it("한 명이라도 괜찮아 이하면 호흡 착착 없음, 3인전(2:1)은 꺼져 있다", () => {
+    let s = toPull(4);
+    s = pull(s, 0, 0);
+    s = pull(s, 2, 0, 130); // 괜찮아
+    expect(s.sync).toBeNull();
+    let t = toPull(3);
+    t = pull(t, 0, 0);
+    t = pull(t, 2, 0);
+    expect(t.sync).toBeNull();
   });
 });
 

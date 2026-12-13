@@ -1,7 +1,7 @@
 "use client";
 
 import Overlay from "@/components/Overlay";
-import { BEAT_TIERS, COMBO_CAP, COMBO_STEP, COUNT_BEATS, GRADE_INFO, HEAVE_MULT, MAX_PLAYERS, MAX_SETS, MIN_PLAYERS, SET_BEATS, TIER_LEN } from "./data";
+import { BEAT_TIERS, COMBO_CAP, COMBO_STEP, COUNT_BEATS, GRADE_INFO, HEAVE_MULT, HEAVE_ONE_HAND, MAX_PLAYERS, MAX_SETS, MIN_PLAYERS, SET_BEATS, SYNC_BONUS, SYNC_MIN_PLAYERS, TIER_LEN } from "./data";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500";
 const P = "text-white/70 light:text-slate-600";
@@ -33,7 +33,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
               {SET_BEATS}박자(약 30초)가 지나면 줄이 기운 쪽이 이겨요. 정확히 가운데면 그 세트에서 더 세게 당긴 팀, 그것도 같으면 무승부(다시).
             </li>
           </ol>
-          <p className={`mt-2 text-xs ${P}`}>조작: 큰 💪 당겨! 버튼 · Space / Enter / J / F / K / D. 손가락이 닿는 순간을 재요.</p>
+          <p className={`mt-2 text-xs ${P}`}>조작: 🫲 왼손 버튼(F / D / Space) · 🫱 오른손 버튼(J / K / Enter). 평소엔 아무 손이나 한 번, 손가락이 닿는 순간을 재요.</p>
         </section>
 
         <section>
@@ -47,10 +47,13 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
               <b>콤보</b>: 박자를 빠짐없이 이어 맞히면 한 번마다 +{Math.round(COMBO_STEP * 100)}%, 최대 ×{(1 + COMBO_CAP * COMBO_STEP).toFixed(1)}. 빗나가거나 한 박자를 건너뛰면 끊겨요.
             </li>
             <li>
-              <b>영차!</b> {TIER_LEN}번째 박자마다 금색 동그라미 — 힘 ×{HEAVE_MULT}.
+              <b>영차!</b> {TIER_LEN}번째 박자마다 금색 동그라미 — <b>두 손을 같이</b>(두 엄지 / F+J) 누르면 힘 ×{HEAVE_MULT}, 한 손이면 ×{HEAVE_ONE_HAND}. 직전 박자부터 버튼이 금색으로 깜빡여요.
             </li>
             <li>
               <b style={{ color: GRADE_INFO.slip.color }}>헛손질</b>: 한 박자에 두 번 이상 누르면 줄이 우리 쪽에서 {-GRADE_INFO.slip.power}만큼 미끄러지고 콤보가 끊겨요. <b>연타는 오히려 손해!</b>
+            </li>
+            <li>
+              <b>🤝 호흡 착착</b> ({SYNC_MIN_PLAYERS}인 이상): 팀 <b>전원</b>이 같은 박자에 좋아 이상을 내면 줄이 {SYNC_BONUS}만큼 더 끌려와요. 혼자 잘하는 것보다 다 같이 맞추는 게 세요.
             </li>
             <li>팀 힘은 팀원 힘의 <b>평균</b>이라 인원이 달라도(1:2, 2:3) 공평해요.</li>
           </ul>

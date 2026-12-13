@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.285.0",
+    releaseDate: "2026-12-13",
+    title: "🪢 줄다리기 레이스 — 두 손 영차 · 호흡 착착 · 살아 있는 운동장",
+    changes: [
+      { game: "tug-race", type: "FEAT", desc: "🙌 당겨! 버튼이 🫲 왼손·오른손 🫱 둘로 — 금색 영차 박자엔 두 손 같이(두 엄지 / F+J) 누르면 힘 ×2, 한 손이면 ×1.25" },
+      { game: "tug-race", type: "FEAT", desc: "🤝 호흡 착착 (4인 이상) — 팀 전원이 같은 박자에 좋아 이상이면 줄이 한 번 더 끌려와요 · 업적 🤝 한마음 한뜻" },
+      { game: "tug-race", type: "IMPROVE", desc: "🎪 운동장이 살아나요 — 당길 때마다 몸을 젖히고 흙먼지, 줄이 튕기고, 관중·만국기가 박자에 들썩, 영차엔 화면이 쿵" },
+      { game: "tug-race", type: "IMPROVE", desc: "💦 세트가 끝나면 진 팀은 진흙탕으로 고꾸라지고 이긴 팀은 폴짝 · 끝선에 가까워지면 그 선이 번쩍여요" },
+    ],
+  },
+  {
     version: "v1.284.0",
     releaseDate: "2026-12-13",
     title: "🫣 한밤의 숨바꼭질 — 진짜 가려지는 숨을 곳 · 변신 숨바꼭질식 움직임",

@@ -255,6 +255,7 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🏆 승리 · 이긴 세트 / 세트 · 끝선까지 끌어옴", value: (d) => `${n(d.wins)} · ${n(d.setsWon)} / ${n(d.sets)} · ${n(d.pullOvers)}` },
     { label: "🎯 완벽 · 좋아 · 괜찮아 · 빗나감", value: (d) => `${n(d.perfect)} · ${n(d.great)} · ${n(d.good)} · ${n(d.misses)}` },
     { label: "🔥 최대 콤보 · 💪 영차 완벽 · 🙅 헛손질", value: (d) => `${n(d.maxCombo)} · ${n(d.heavePerfects)} · ${n(d.slips)}` },
+    { label: "🙌 두 손 영차 · 🤝 호흡 착착", value: (d) => `${n(d.twoHands)} · ${n(d.syncs)}` },
   ],
   "pet-guard": [
     { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },

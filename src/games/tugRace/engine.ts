@@ -6,6 +6,7 @@ import {
   GRADE_INFO,
   gradeOf,
   HEAVE_MULT,
+  HEAVE_ONE_HAND,
   INTRO_MS,
   isHeaveBeat,
   MAX_PLAYERS,
@@ -16,6 +17,8 @@ import {
   SET_BEATS,
   SET_END_MS,
   SETS_INFO,
+  SYNC_BONUS,
+  SYNC_MIN_PLAYERS,
   teamOf,
   WIN_LINE,
   type Grade,
@@ -32,6 +35,9 @@ import {
  * 가장 가까운 박자의 차이(ms)를 보낸다 → 방장과의 핑은 화면의 박자도 똑같이 늦추므로 승부에 들어가지 않는다.
  *
  * 연타 방지: 한 박자에 두 번째 입력부터는 "헛손질"(줄이 우리 쪽에서 미끄러짐 + 콤보 끊김).
+ *
+ * 두 손 영차: 영차 박자에 두 손을 같이 누르면(`both`) ×2, 한 손이면 ×1.25. 두 손을 합치는 건 각 기기가 한다.
+ * 호흡 착착: 4인 이상에서 한 팀 전원이 같은 박자에 좋아 이상 → 팀 보너스 (마지막 팀원 입력이 도착한 순간).
  */
 
 export type SeatIndex = number;
@@ -49,6 +55,10 @@ export interface SeatStats {
   force: number;
   /** 영차 박자에 완벽 */
   heavePerfects: number;
+  /** 영차 박자에 두 손으로 잡은 횟수 */
+  twoHands: number;
+  /** 우리 팀 호흡 착착에 함께한 횟수 */
+  syncs: number;
 }
 
 export interface SeatLive {
@@ -90,13 +100,16 @@ export interface TugState {
   sets: SetRecord[];
   /** 판 전체에 붙는 입력 일련번호 (팝업 구분용) */
   seq: number;
+  /** 마지막 호흡 착착 (화면 연출용) — seq로 새 것인지 안다 */
+  sync: { team: Team; beat: number; seq: number } | null;
   winner: Team | null;
 }
 
-export type TugAction = { type: "pull"; seat: SeatIndex; beat: number; off: number };
+/** `both`: 두 손으로 같이 잡음 (영차 박자에서만 의미가 있다). */
+export type TugAction = { type: "pull"; seat: SeatIndex; beat: number; off: number; both?: boolean };
 
 function emptyStats(): SeatStats {
-  return { perfect: 0, great: 0, good: 0, miss: 0, slips: 0, idle: 0, maxCombo: 0, force: 0, heavePerfects: 0 };
+  return { perfect: 0, great: 0, good: 0, miss: 0, slips: 0, idle: 0, maxCombo: 0, force: 0, heavePerfects: 0, twoHands: 0, syncs: 0 };
 }
 function freshLive(): SeatLive {
   return { combo: 0, lastBeat: -1, lastHit: -99, lastGrade: null, lastSeq: 0, pressed: 0 };
@@ -123,6 +136,7 @@ export function createGame(opts: { playerCount: number; sets?: SetsOption; now: 
     stats: Array.from({ length: n }, emptyStats),
     sets: [],
     seq: 0,
+    sync: null,
     winner: null,
   };
 }
@@ -142,6 +156,7 @@ function startCount(s: TugState, now: number): TugState {
     pullAt: now + COUNT_BEATS * beatAt(1),
     rope: 0,
     setForce: [0, 0],
+    sync: null,
     live: s.live.map(() => freshLive()),
   };
 }
@@ -227,7 +242,7 @@ export function applyAction(s: TugState, a: TugAction, now: number): TugState {
     } else {
       combo = lastHit === a.beat - 1 ? combo + 1 : 1;
       lastHit = a.beat;
-      force = GRADE_INFO[grade].power * comboMult(combo - 1) * (isHeaveBeat(a.beat) ? HEAVE_MULT : 1);
+      force = GRADE_INFO[grade].power * comboMult(combo - 1) * (isHeaveBeat(a.beat) ? (a.both === true ? HEAVE_MULT : HEAVE_ONE_HAND) : 1);
     }
   }
   force = Math.round(force * 100) / 100;
@@ -238,7 +253,8 @@ export function applyAction(s: TugState, a: TugAction, now: number): TugState {
   if (force > 0) st.force = Math.round((st.force + force) * 100) / 100;
   st.maxCombo = Math.max(st.maxCombo, combo);
   if (grade === "perfect" && isHeaveBeat(a.beat)) st.heavePerfects++;
-  const stats = [...s.stats];
+  if (force > 0 && isHeaveBeat(a.beat) && a.both === true) st.twoHands++;
+  let stats = [...s.stats];
   stats[seat] = st;
 
   const seq = s.seq + 1;
@@ -246,11 +262,24 @@ export function applyAction(s: TugState, a: TugAction, now: number): TugState {
   live[seat] = { combo, lastBeat: a.beat, lastHit, lastGrade: grade, lastSeq: seq, pressed: l.pressed + (grade === "slip" ? 0 : 1) };
 
   const dir = team === 0 ? -1 : 1;
-  const rope = Math.round((s.rope + (dir * force * ROPE_K) / size) * 100) / 100;
+  let rope = Math.round((s.rope + (dir * force * ROPE_K) / size) * 100) / 100;
   const setForce: [number, number] = [...s.setForce];
   if (force > 0) setForce[team] = Math.round((setForce[team] + force / size) * 100) / 100;
 
-  const next: TugState = { ...s, live, stats, seq, rope: Math.max(-WIN_LINE, Math.min(WIN_LINE, rope)), setForce };
+  // 호흡 착착 — 팀 전원이 이 박자에 좋아 이상
+  let sync = s.sync;
+  const strong = (g: Grade | null) => g === "perfect" || g === "great";
+  if (s.playerCount >= SYNC_MIN_PLAYERS && strong(grade) && !(sync && sync.team === team && sync.beat === a.beat)) {
+    const mates = live.map((_, p) => p).filter((p) => teamOf(p) === team);
+    if (mates.every((p) => live[p].lastHit === a.beat && strong(live[p].lastGrade))) {
+      sync = { team, beat: a.beat, seq };
+      rope = Math.round((rope + dir * SYNC_BONUS * ROPE_K) * 100) / 100;
+      setForce[team] = Math.round((setForce[team] + SYNC_BONUS) * 100) / 100;
+      stats = stats.map((x, p) => (teamOf(p) === team ? { ...x, syncs: x.syncs + 1 } : x));
+    }
+  }
+
+  const next: TugState = { ...s, live, stats, seq, sync, rope: Math.max(-WIN_LINE, Math.min(WIN_LINE, rope)), setForce };
   if (Math.abs(rope) >= WIN_LINE) return endSet(next, now, true);
   return next;
 }

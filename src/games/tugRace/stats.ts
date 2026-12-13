@@ -20,6 +20,8 @@ export function tugRaceDetails(s: TugState, seat: number, rank: number): Record<
     misses: st.miss + st.idle,
     slips: st.slips,
     heavePerfects: st.heavePerfects,
+    twoHands: st.twoHands ?? 0,
+    syncs: st.syncs ?? 0,
     force: Math.round(st.force),
     maxCombo: st.maxCombo,
     soloWins: won && s.playerCount === 2 ? 1 : 0,

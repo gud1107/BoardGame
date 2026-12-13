@@ -95,7 +95,18 @@ export function gradeOf(offMs: number): Grade {
 export const COMBO_STEP = 0.05;
 export const COMBO_CAP = 10;
 export const comboMult = (combo: number): number => 1 + Math.min(COMBO_CAP, combo) * COMBO_STEP;
+/** 영차 박자: 두 손으로 같이 잡으면 ×2, 한 손이면 ×1.25. */
 export const HEAVE_MULT = 2;
+export const HEAVE_ONE_HAND = 1.25;
+/** 두 손을 "같이" 눌렀다고 보는 간격 (ms). 이 안의 다른 손 입력은 헛손질이 아니라 한 번으로 합친다. */
+export const TWO_HAND_WINDOW_MS = 90;
+
+/**
+ * 호흡 착착: 한 팀 전원이 같은 박자에 좋아 이상을 내면 팀 보너스로 줄이 SYNC_BONUS만큼 더 끌려온다.
+ * 두 팀 모두 2명 이상일 때(4인 이상)만 — 1명 팀은 혼자라 늘 맞아 버리므로 3인전(2:1)은 꺼 둔다.
+ */
+export const SYNC_BONUS = 1.5;
+export const SYNC_MIN_PLAYERS = 4;
 
 /** 줄 위치: 홍팀 쪽이 −, 청팀 쪽이 +. ±WIN_LINE에 닿으면 세트 끝. */
 export const WIN_LINE = 100;

@@ -393,6 +393,7 @@ const GAME_SPECS: Record<string, Spec[]> = {
     ["heave-20", "💪", "영차 영차", "영차 박자에 완벽 누적 20번", 20, k("heavePerfects")],
     ["clean-1", "🧤", "깔끔한 손", "헛손질 없이 이기기", 1, k("cleanWins")],
     ["sweep-1", "🧹", "싹쓸이", "3판 2선승에서 한 세트도 안 내주고 이기기", 1, k("sweepWins")],
+    ["sync-30", "🤝", "한마음 한뜻", "팀 전원 호흡 착착 누적 30번 (4인 이상)", 30, k("syncs")],
   ],
   "pet-guard": [
     ["safe-1", "🛡️", "첫 구조", "재난에서 펫 지키기", 1, k("survived")],
