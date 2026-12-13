@@ -284,6 +284,8 @@ export interface SimpleCardSpec {
   caption?: string;
   /** Corner index (top-left). */
   corner?: string;
+  /** Corner index font px on the 256-wide face (default 34) — bigger for cards that sit stacked, where only the corner shows. */
+  cornerSize?: number;
   bg: [string, string];
   edge: string;
   fg?: string;
@@ -340,8 +342,13 @@ export function simpleCardTexture(key: string, c: SimpleCardSpec): THREE.CanvasT
     }
     if (c.corner) {
       ctx.fillStyle = c.edge;
-      ctx.font = `800 34px ${TEXT_FONT}`;
-      ctx.fillText(c.corner, 40, 44);
+      const cs = c.cornerSize ?? 34;
+      ctx.font = `800 ${cs}px ${TEXT_FONT}`;
+      if (c.cornerSize) {
+        // stacked-card index: left-aligned so two digits stay inside the border
+        ctx.textAlign = "left";
+        ctx.fillText(c.corner, 20, 18 + cs * 0.6);
+      } else ctx.fillText(c.corner, 40, 44);
     }
   });
 }

@@ -3,10 +3,11 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import ScreenSprite from "@/games/shared/three/ScreenSprite";
 import TableScene, { type TableSeat, type TableTheme } from "@/games/shared/three/TableScene";
 import { FlatCard, PopIn, StandingCard, TableSign } from "@/games/shared/three/tablePieces";
 import { IndoorRoom } from "@/games/shared/three/environments";
-import { simpleBackTexture, simpleCardTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
+import { labelTexture, simpleBackTexture, simpleCardTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
 
 /**
@@ -55,7 +56,7 @@ const ACTIONS: [string, string][] = [
 const back = () => simpleBackTexture("hanamikoji", "#3b0764", "#12001f", "#f0abfc", "🌸");
 const geishaTex = (g: GeishaInfo) => simpleCardTexture(`hana:g:${g.id}`, { icon: g.emoji, big: String(g.value), caption: g.name, bg: [g.color, "#1a0a1f"], edge: "#fde68a" });
 const itemTex = (g: GeishaInfo) => simpleCardTexture(`hana:i:${g.id}`, { icon: g.emoji, caption: g.name, bg: [g.color, "#2a1030"], edge: "#fbcfe8" });
-const actionTex = (icon: string, used: boolean) => simpleCardTexture(`hana:a:${icon}:${used}`, { icon, bg: used ? ["#27272a", "#09090b"] : ["#7c2d12", "#2a0d04"], edge: used ? "#52525b" : "#fde68a" });
+const actionTex = (icon: string, used: boolean) => simpleCardTexture(`hana:a:${icon}:${used}`, { icon, caption: used ? "사용함" : undefined, bg: used ? ["#27272a", "#09090b"] : ["#7c2d12", "#2a0d04"], edge: used ? "#52525b" : "#fde68a" });
 
 function Marker({ z }: { z: number }) {
   const ref = useRef<THREE.Group>(null);
@@ -108,19 +109,47 @@ function GeishaRow(p: HanamikojiTable3DProps) {
   );
 }
 
+const OFFER_W = 0.26;
+const OFFER_H = 0.36;
+const OFFER_STEP = 0.29;
+const SET_COLORS = ["#f0abfc", "#7dd3fc"];
+
+/**
+ * The offer being decided — the one moment of the round that matters — stands big over
+ * the geisha row, a little toward me. A compete offer's two sets sit well apart, each on
+ * its own coloured backing with an "묶음 A/B" chip, so which pair is which is never a guess.
+ */
 function Offer({ offer, geishas }: { offer: NonNullable<HanamikojiTable3DProps["offer"]>; geishas: GeishaInfo[] }) {
   const byId = Object.fromEntries(geishas.map((g) => [g.id, g]));
+  const compete = offer.kind === "compete";
+  const setW = (set: string[]) => OFFER_W + (set.length - 1) * OFFER_STEP;
+  const gap = compete ? 0.26 : 0;
+  const total = offer.cards.reduce((sum, set) => sum + setW(set), 0) + gap * (offer.cards.length - 1);
+  // each set's centre x, laid left to right (computed up front: no reassignment inside JSX)
+  const centres = offer.cards.map((_, si) => -total / 2 + offer.cards.slice(0, si).reduce((sum, set) => sum + setW(set) + gap, 0) + setW(offer.cards[si]) / 2);
   return (
-    <group position={[0, 0.42, 0]}>
-      {offer.cards.map((set, si) =>
-        set.map((id, k) => (
-          <group key={`${si}-${k}`} position={[(si - (offer.cards.length - 1) / 2) * 0.5 + (k - (set.length - 1) / 2) * 0.15, 0, 0.1]}>
-            <PopIn delay={(si * 2 + k) * 0.08}>
-              <StandingCard face={byId[id] ? itemTex(byId[id]) : back()} back={back()} w={0.13} h={0.18} tilt={0.1} />
-            </PopIn>
+    <group position={[0, 0.4, 0.18]}>
+      {offer.cards.map((set, si) => {
+        const width = setW(set);
+        const cx = centres[si];
+        const color = SET_COLORS[si % SET_COLORS.length];
+        return (
+          <group key={si} position={[cx, 0, 0]}>
+            <mesh position={[0, OFFER_H / 2, -0.012]} rotation-x={0.1}>
+              <planeGeometry args={[width + 0.07, OFFER_H + 0.07]} />
+              <meshBasicMaterial color={color} transparent opacity={0.85} />
+            </mesh>
+            {set.map((id, k) => (
+              <group key={`${si}-${k}`} position={[(k - (set.length - 1) / 2) * OFFER_STEP, 0, 0]}>
+                <PopIn delay={(si * 2 + k) * 0.08}>
+                  <StandingCard face={byId[id] ? itemTex(byId[id]) : back()} back={back()} w={OFFER_W} h={OFFER_H} tilt={0.1} />
+                </PopIn>
+              </group>
+            ))}
+            <ScreenSprite position={[0, -0.06, 0.04]} scale={[0.36, 0.09]} map={labelTexture(compete ? `묶음 ${si === 0 ? "A" : "B"}` : "1장 고르기", color)} />
           </group>
-        )),
-      )}
+        );
+      })}
     </group>
   );
 }
@@ -168,17 +197,17 @@ export default function HanamikojiTable3D(props: HanamikojiTable3DProps) {
       front: (
         <group position={[0, 0, 0.12]}>
           {ACTIONS.map(([id, icon], i) => (
-            <group key={id} position={[(i - 1.5) * 0.13 - 0.2, 0, 0]}>
-              <FlatCard face={actionTex(icon, used.includes(id))} back={back()} w={0.11} h={0.11} lift={0} />
+            <group key={id} position={[(i - 1.5) * 0.17 - 0.24, 0, 0]}>
+              <FlatCard face={actionTex(icon, used.includes(id))} back={back()} w={0.15} h={0.15} lift={0} />
             </group>
           ))}
           {props.hasSecret[seat] && (
-            <group position={[0.22, 0, 0]}>
+            <group position={[0.3, 0, 0]}>
               <FlatCard face={null} back={back()} w={0.12} h={0.17} glow="#f0abfc" />
             </group>
           )}
           {Array.from({ length: props.discardCount[seat] }, (_, k) => (
-            <group key={k} position={[0.38, 0.003 * k, 0]} rotation-y={0.3}>
+            <group key={k} position={[0.46, 0.003 * k, 0]} rotation-y={0.3}>
               <FlatCard face={null} back={back()} w={0.12} h={0.17} lift={0} />
             </group>
           ))}

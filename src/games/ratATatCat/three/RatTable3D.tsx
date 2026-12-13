@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
+import ScreenSprite from "@/games/shared/three/ScreenSprite";
 import TableScene, { type TableSeat, type TableTheme } from "@/games/shared/three/TableScene";
 import { DeckPile, FlatCard, PopIn, StandingCard, TableSign } from "@/games/shared/three/tablePieces";
 import { IndoorRoom } from "@/games/shared/three/environments";
-import { simpleBackTexture, simpleCardTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
+import { labelTexture, simpleBackTexture, simpleCardTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
 import type { Card } from "../engine";
 
@@ -31,6 +33,10 @@ export interface RatTable3DProps {
   /** 차례인 사람이 들고 있는 카드 — 버림 더미에서 가져온 공개 카드만 값이 있다. */
   held: { visible: Card | null } | null;
   discardTop: Card | null;
+  /** The card under the top one (shown half-covered, so a swap reads as "this replaced that"). */
+  discardUnder?: Card | null;
+  /** Discard pile size — lets the table tell a new discard from a take-back. */
+  discardCount?: number;
   deckCount: number;
   callerSeat: number | null;
   turnsLeft: number | null;
@@ -75,8 +81,30 @@ const THEME: TableTheme = {
 const CALL: BubbleStyle = { bg: "rgba(254,243,199,0.97)", fg: "#78350f", border: "#f59e0b", size: 52 };
 const SIGN: BubbleStyle = { bg: "rgba(20,12,30,0.9)", fg: "#fde68a", border: "#a78bfa" };
 
+/**
+ * Who put the top discard there. The engine doesn't record it, but a discard only ever
+ * happens on someone's turn: when the pile grows, the seat whose turn it was in the
+ * previous render did it. A shrinking pile (a take-back) uncovers an older card — unknown.
+ */
+function useDiscarder(topId: string | null, count: number, activeSeat: number | null): number | null {
+  const [t, setT] = useState({ topId, count, by: null as number | null, prevActive: activeSeat });
+  if (t.topId !== topId || t.count !== count) {
+    setT({ topId, count, by: count > t.count && topId !== null ? t.prevActive : null, prevActive: activeSeat });
+  } else if (t.prevActive !== activeSeat) {
+    setT({ ...t, prevActive: activeSeat });
+  }
+  return t.topId === topId ? t.by : null;
+}
+
+/** Top discard size — the card every turn starts by weighing, so it's the biggest thing on the felt. */
+const TOP_W = 0.38;
+const TOP_H = 0.53;
+
 export default function RatTable3D(props: RatTable3DProps) {
   const { viewerSeat, activeSeat } = props;
+  const discardBy = useDiscarder(props.discardTop?.id ?? null, props.discardCount ?? 0, activeSeat);
+  const byColor = discardBy !== null ? SEAT_COLORS[discardBy % SEAT_COLORS.length] : "#fde68a";
+  const byName = discardBy !== null ? (props.seats.find((s) => s.seat === discardBy)?.name ?? "") : "";
   const seats: TableSeat[] = props.seats.map((s) => {
     const revealed = s.slots.some((c) => c !== null);
     let mood: PersonMood = activeSeat === s.seat ? "think" : "rest";
@@ -109,7 +137,7 @@ export default function RatTable3D(props: RatTable3DProps) {
           ))}
           {activeSeat === s.seat && props.held && s.seat !== viewerSeat && (
             <group position={[0, 0.05, 0.22]}>
-              <StandingCard face={props.held.visible ? face(props.held.visible) : null} back={back()} w={0.18} h={0.26} tilt={-0.2} />
+              <StandingCard face={props.held.visible ? face(props.held.visible) : null} back={back()} w={0.22} h={0.31} tilt={-0.2} />
             </group>
           )}
         </group>
@@ -143,17 +171,25 @@ export default function RatTable3D(props: RatTable3DProps) {
       }
       center={
         <group>
-          <group position={[-0.2, 0, 0]} rotation-y={0.15}>
-            <DeckPile count={props.deckCount} back={back()} w={0.22} h={0.31} />
+          <group position={[-0.5, 0, -0.32]} rotation-y={0.15}>
+            <DeckPile count={props.deckCount} back={back()} w={0.2} h={0.28} />
           </group>
-          {props.discardTop && (
-            <group key={props.discardTop.id} position={[0.2, 0.004, 0]} rotation-y={-0.12}>
-              <PopIn>
-                <FlatCard face={face(props.discardTop)} back={back()} w={0.22} h={0.31} />
-              </PopIn>
+          {props.discardUnder && (
+            <group key={`u${props.discardUnder.id}`} position={[0.16, 0.002, -0.12]} rotation-y={-0.18}>
+              <FlatCard face={face(props.discardUnder)} back={back()} w={0.24} h={0.34} />
             </group>
           )}
-          <TableSign text={sign} style={SIGN} y={0.9} />
+          {props.discardTop && (
+            <group key={props.discardTop.id} position={[0, 0.006, 0.2]}>
+              <PopIn>
+                <FlatCard face={face(props.discardTop)} back={back()} w={TOP_W} h={TOP_H} glow={discardBy !== null ? byColor : null} />
+              </PopIn>
+              {discardBy !== null && <ScreenSprite position={[TOP_W / 2 + 0.34, 0.1, 0]} scale={[0.6, 0.15]} map={labelTexture(`${byName} 버림`, byColor)} />}
+            </group>
+          )}
+          <group position-z={-0.7}>
+            <TableSign text={sign} style={SIGN} y={0.9} />
+          </group>
         </group>
       }
       overview={props.overview}

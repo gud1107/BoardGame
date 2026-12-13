@@ -2,10 +2,11 @@
 
 import { useMemo } from "react";
 import * as THREE from "three";
-import TableScene, { type TableSeat, type TableTheme } from "@/games/shared/three/TableScene";
-import { HeldFan, CardRow, DeckPile, FlatCard, StandingCard, TableSign } from "@/games/shared/three/tablePieces";
+import ScreenSprite from "@/games/shared/three/ScreenSprite";
+import TableScene, { useTableGeo, type TableSeat, type TableTheme } from "@/games/shared/three/TableScene";
+import { HeldFan, CardRow, DeckPile, FlatCard, FlyIn, ImpactRing, StandingCard, TableSign } from "@/games/shared/three/tablePieces";
 import { IndoorRoom } from "@/games/shared/three/environments";
-import { imageCardTexture, simpleBackTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
+import { imageCardTexture, labelTexture, seatAngle, simpleBackTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
 import { CARD_IMAGES } from "../CardArt";
 import { CARD_NAMES, type CardNumber, type LastEvent } from "../engine";
@@ -141,22 +142,53 @@ function beat(e: LastEvent | null, names: Record<number, string>) {
   return { say, mood, look };
 }
 
-function Center({ deck, removed }: { deck: number; removed: CardNumber[] }) {
+/** The card each event type puts on the discard pile. */
+const PLAYED: Record<LastEvent["type"], CardNumber> = { guard: 1, priest: 2, baron: 3, handmaid: 4, prince: 5, king: 6, countess: 7, princess: 8 };
+
+/**
+ * The card just played lies big on my side of the centre, glowing in its player's seat
+ * colour, with a "who · card → target" chip beside it — the whole deduction game is
+ * reading what was played, so it shouldn't be a 0.1-wide card in someone's row.
+ * Deck, burned card and sign sit at the back of the felt, clear of it.
+ */
+function Center({ deck, removed, lastEvent, eventKey, names }: { deck: number; removed: CardNumber[]; lastEvent: LastEvent | null; eventKey: string; names: Record<number, string> }) {
+  const geo = useTableGeo();
+  const grow = Math.min(1.3, Math.max(0.75, geo.tableR / 1.6));
+  const backZ = -0.5 * Math.max(1, grow);
+  const played = lastEvent ? PLAYED[lastEvent.type] : null;
+  const actor = lastEvent?.actorSeat ?? 0;
+  const target = lastEvent && "targetSeat" in lastEvent ? lastEvent.targetSeat : null;
+  const color = SEAT_COLORS[actor % SEAT_COLORS.length];
+  const w = 0.42 * grow;
+  const h = w * 1.4;
+  const chipW = 0.95 * grow;
+  const chip = lastEvent && played ? `${names[actor] ?? ""} · ${CARD_NAMES[played]}${target !== null && target !== actor ? ` → ${names[target] ?? ""}` : ""}` : "";
   return (
     <group>
-      <group position={[-0.2, 0, 0]} rotation-y={0.2}>
-        <DeckPile count={deck} back={back()} w={0.22} h={0.31} />
+      <group position={[-0.22, 0, backZ]} rotation-y={0.2}>
+        <DeckPile count={deck} back={back()} w={0.2} h={0.28} />
       </group>
       {/* the burned card */}
-      <group position={[0.18, 0, 0.05]} rotation-y={-0.5}>
-        <FlatCard face={null} back={back()} w={0.2} h={0.28} />
+      <group position={[0.14, 0, backZ + 0.03]} rotation-y={-0.5}>
+        <FlatCard face={null} back={back()} w={0.18} h={0.25} />
       </group>
       {removed.map((n, i) => (
-        <group key={i} position={[(i - (removed.length - 1) / 2) * 0.2, 0, -0.38]}>
+        <group key={i} position={[(i - (removed.length - 1) / 2) * 0.2, 0, backZ - 0.32]}>
           <FlatCard face={face(n)} back={back()} w={0.17} h={0.24} />
         </group>
       ))}
-      <TableSign text={`덱 ${deck}장`} style={SIGN} y={0.9} width={0.75} />
+      {played !== null && (
+        <group key={eventKey} position={[0, 0.006, 0.22 * grow]}>
+          <FlyIn from={geo.spotOf(actor, 0.4).sub(new THREE.Vector3(0, geo.tableY, 0))} dur={0.5} arc={0.5}>
+            <FlatCard face={face(played)} back={back()} w={w} h={h} glow={color} />
+          </FlyIn>
+          <ScreenSprite position={[Math.min(w / 2 + chipW / 2 + 0.08, geo.tableR - chipW / 2), 0.1, 0]} scale={[chipW, 0.24 * grow]} map={labelTexture(chip, color)} />
+          <ImpactRing color="#fbcfe8" size={1.2 * grow} />
+        </group>
+      )}
+      <group position-z={backZ - 0.2}>
+        <TableSign text={`덱 ${deck}장`} style={SIGN} y={0.9} width={0.75} />
+      </group>
     </group>
   );
 }
@@ -166,8 +198,8 @@ function Hand({ s, isViewer }: { s: LoveLetterSeat3D; isViewer: boolean }) {
   return (
     <group>
       {cards.map((c, i) => (
-        <group key={i} position={[(i - (cards.length - 1) / 2) * 0.2 - 0.05, 0, 0.04]} rotation-y={(i - (cards.length - 1) / 2) * -0.15}>
-          <StandingCard face={c ? face(c) : null} back={back()} w={isViewer ? 0.2 : 0.18} h={isViewer ? 0.28 : 0.25} tilt={isViewer ? -0.5 : -0.25} />
+        <group key={i} position={[(i - (cards.length - 1) / 2) * (isViewer ? 0.26 : 0.2) - 0.05, 0, 0.04]} rotation-y={(i - (cards.length - 1) / 2) * -0.15}>
+          <StandingCard face={c ? face(c) : null} back={back()} w={isViewer ? 0.24 : 0.18} h={isViewer ? 0.34 : 0.25} tilt={isViewer ? -0.5 : -0.25} />
         </group>
       ))}
     </group>
@@ -209,9 +241,15 @@ export default function LoveLetterTable3D(props: LoveLetterTable3DProps & { name
           {/* my own hand, or one that's been revealed, lies face-up on the table; hidden hands are held */}
           {s.alive && (s.seat === viewerSeat || s.hand) && <Hand s={s} isViewer={s.seat === viewerSeat} />}
           {s.protectedNow && <Shield />}
-          <group position={[0, 0, -0.26]}>
-            <CardRow faces={s.discards.map(face)} back={back()} w={0.1} h={0.14} perRow={6} />
+          {/* older discards stay a small countable row; the latest one is bigger and turned to face me */}
+          <group position={[0, 0, -0.2]}>
+            <CardRow faces={s.discards.slice(0, -1).map(face)} back={back()} w={0.1} h={0.14} perRow={6} />
           </group>
+          {s.discards.length > 0 && (
+            <group position={[0, 0, -0.44]} rotation-y={-seatAngle(s.seat, viewerSeat, props.playerCount)}>
+              <FlatCard key={s.discards.length} face={face(s.discards[s.discards.length - 1])} back={back()} w={0.2} h={0.28} />
+            </group>
+          )}
         </group>
       ),
     };
@@ -236,7 +274,7 @@ export default function LoveLetterTable3D(props: LoveLetterTable3DProps & { name
           torches
         />
       }
-      center={<Center deck={props.deckCount} removed={props.visibleRemoved} />}
+      center={<Center deck={props.deckCount} removed={props.visibleRemoved} lastEvent={props.lastEvent} eventKey={props.eventKey} names={names} />}
       overview={props.overview}
       lowDetail={props.lowDetail}
       ringColor="#fb7185"

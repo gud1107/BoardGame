@@ -1,10 +1,11 @@
 "use client";
 
 import * as THREE from "three";
+import ScreenSprite from "@/games/shared/three/ScreenSprite";
 import TableScene, { useTableGeo, type TableSeat, type TableTheme } from "@/games/shared/three/TableScene";
-import { CardRow, ChipPouch, CoinStack, DeckPile, FlatCard, FlyIn, ImpactRing, PopIn, TableSign } from "@/games/shared/three/tablePieces";
+import { ChipPouch, CoinStack, DeckPile, FlatCard, FlyIn, ImpactRing, PopIn, TableSign } from "@/games/shared/three/tablePieces";
 import { IndoorRoom } from "@/games/shared/three/environments";
-import { simpleBackTexture, simpleCardTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
+import { labelTexture, simpleBackTexture, simpleCardTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
 
 /**
@@ -72,33 +73,89 @@ const PASS_STYLE: BubbleStyle = { bg: "rgba(255,247,237,0.97)", fg: "#7c2d12", b
 const TAKE_STYLE: BubbleStyle = { bg: "rgba(220,252,231,0.97)", fg: "#14532d", border: "#22c55e" };
 const SIGN: BubbleStyle = { bg: "rgba(20,12,4,0.9)", fg: "#fde68a", border: "#d4a52c" };
 
-function Auction({ card, chips, deck, lastEvent }: { card: number | null; chips: number; deck: number; lastEvent: NoThanksTable3DProps["lastEvent"] }) {
+const COIN_X = 0.46;
+const COIN_Z = 0.14;
+
+/**
+ * The card up for auction lies big on my side of the centre with its chip pile beside it and
+ * the count written out ("칩 7개") — a coin stack's height can't be counted from a seat. Who
+ * just passed or took sits on a chip at the back, by the deck and the sign.
+ */
+function Auction({ card, chips, deck, lastEvent, names }: { card: number | null; chips: number; deck: number; lastEvent: NoThanksTable3DProps["lastEvent"]; names: Record<number, string> }) {
   const geo = useTableGeo();
   const from = lastEvent ? geo.spotOf(lastEvent.seat, 0.4).sub(new THREE.Vector3(0, geo.tableY, 0)) : null;
+  const evColor = lastEvent ? SEAT_COLORS[lastEvent.seat % SEAT_COLORS.length] : "#fde68a";
   return (
     <group>
-      <group position={[-0.42, 0, 0.02]} rotation-y={0.15}>
-        <DeckPile count={deck} back={backTex()} w={0.24} h={0.34} />
+      <group position={[-0.6, 0, -0.32]} rotation-y={0.15}>
+        <DeckPile count={deck} back={backTex()} w={0.22} h={0.31} />
       </group>
       {card !== null && (
-        <group key={card}>
+        <group key={card} position={[0, 0, 0.1]}>
           <PopIn>
-            <FlatCard face={cardTex(card)} back={backTex()} w={0.38} h={0.54} lift={0.006} glow="#fde68a" />
+            <FlatCard face={cardTex(card)} back={backTex()} w={0.48} h={0.68} lift={0.006} glow="#fde68a" />
           </PopIn>
         </group>
       )}
-      <group position={[0.36, 0.01, 0.08]}>
+      <group position={[COIN_X, 0.01, COIN_Z]}>
         <CoinStack count={chips} />
       </group>
+      {card !== null && <ScreenSprite position={[COIN_X, 0.24, COIN_Z]} scale={[0.4, 0.1]} map={labelTexture(`칩 ${chips}개`, "#fbbf24")} />}
       {lastEvent?.kind === "pass" && from && (
-        <group key={lastEvent.id} position={[0.36, 0.2, 0.08]}>
-          <FlyIn from={from.clone().sub(new THREE.Vector3(0.36, 0.2, 0.08))} dur={0.45} arc={0.35}>
+        <group key={lastEvent.id} position={[COIN_X, 0.2, COIN_Z]}>
+          <FlyIn from={from.clone().sub(new THREE.Vector3(COIN_X, 0.2, COIN_Z))} dur={0.45} arc={0.35}>
             <CoinStack count={1} />
           </FlyIn>
           <ImpactRing color="#fbbf24" size={0.5} />
         </group>
       )}
-      <TableSign text={card !== null ? `${card}  ·  칩 ${chips}개` : "카드 소진"} style={SIGN} y={1.0} />
+      {lastEvent && (
+        <ScreenSprite
+          key={`ev${lastEvent.id}`}
+          position={[0.1, 0.1, -0.42]}
+          scale={[0.66, 0.165]}
+          map={labelTexture(`${names[lastEvent.seat] ?? ""} ${lastEvent.kind === "pass" ? "패스 −1" : "가져감"}`, evColor)}
+        />
+      )}
+      <group position-z={-0.75}>
+        <TableSign text={card !== null ? `${card}  ·  칩 ${chips}개` : "카드 소진"} style={SIGN} y={1.0} />
+      </group>
+    </group>
+  );
+}
+
+/**
+ * A seat's cards, consecutive runs pushed together with a gap between runs — so what
+ * actually scores (each run's lowest card, drawn bright) reads at a glance. Extra rows
+ * step toward the centre.
+ */
+function RunRows({ cards, faces, label }: { cards: number[]; faces: THREE.Texture[]; label: { text: string; color: string } | null }) {
+  const W = 0.12;
+  const STEP = 0.13;
+  const RUN_GAP = 0.07;
+  const MAX = 0.95;
+  const placed: { x: number; row: number; i: number }[] = [];
+  let x = 0;
+  let row = 0;
+  cards.forEach((c, i) => {
+    const newRun = i > 0 && c !== cards[i - 1] + 1;
+    if (i > 0) x += STEP + (newRun ? RUN_GAP : 0);
+    if (x + W > MAX) {
+      row += 1;
+      x = 0;
+    }
+    placed.push({ x, row, i });
+  });
+  const widths = new Map<number, number>();
+  for (const p of placed) widths.set(p.row, Math.max(widths.get(p.row) ?? 0, p.x + W));
+  return (
+    <group>
+      {label && placed.length > 0 && <ScreenSprite position={[0, 0.08, -row * 0.2 - 0.17]} scale={[0.4, 0.1]} map={labelTexture(label.text, label.color)} />}
+      {placed.map((p) => (
+        <group key={cards[p.i]} position={[p.x - (widths.get(p.row) ?? 0) / 2 + W / 2, 0.002, -p.row * 0.2]}>
+          <FlatCard face={faces[p.i]} back={backTex()} w={W} h={0.17} lift={0} />
+        </group>
+      ))}
     </group>
   );
 }
@@ -118,7 +175,9 @@ export default function NoThanksTable3D(props: NoThanksTable3DProps) {
     }
     if (props.overview && s.score !== null) mood = "clap";
     const pen = new Set(s.penaltyCards);
-    const faces = s.cards.map((c) => cardTex(c, !pen.has(c)));
+    const sorted = [...s.cards].sort((a, b) => a - b);
+    const faces = sorted.map((c) => cardTex(c, !pen.has(c)));
+    const cardPenalty = s.penaltyCards.reduce((a, b) => a + b, 0);
     return {
       seat: s.seat,
       name: s.name,
@@ -132,7 +191,8 @@ export default function NoThanksTable3D(props: NoThanksTable3DProps) {
       front: (
         <group>
           <group position={[-0.05, 0, 0.02]}>
-            <CardRow faces={faces} back={backTex()} w={0.11} h={0.155} perRow={7} />
+            {/* cards are public, so their penalty is too (chips stay hidden in secret mode) */}
+            <RunRows cards={sorted} faces={faces} label={{ text: `카드 −${cardPenalty}`, color: SEAT_COLORS[s.seat % SEAT_COLORS.length] }} />
           </group>
           <group position={[0.42, 0, 0.06]}>{s.chips === null ? <ChipPouch /> : <CoinStack count={s.chips} />}</group>
         </group>
@@ -158,7 +218,7 @@ export default function NoThanksTable3D(props: NoThanksTable3DProps) {
           frames={["#7c2d12", "#1e3a8a", "#14532d"]}
         />
       }
-      center={<Auction card={props.currentCard} chips={props.chipsOnCard} deck={props.deckCount} lastEvent={lastEvent} />}
+      center={<Auction card={props.currentCard} chips={props.chipsOnCard} deck={props.deckCount} lastEvent={lastEvent} names={Object.fromEntries(props.seats.map((s) => [s.seat, s.name]))} />}
       overview={props.overview}
       lowDetail={props.lowDetail}
     />

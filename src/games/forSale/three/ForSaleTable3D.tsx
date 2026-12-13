@@ -1,9 +1,10 @@
 "use client";
 
+import ScreenSprite from "@/games/shared/three/ScreenSprite";
 import TableScene, { type TableSeat, type TableTheme } from "@/games/shared/three/TableScene";
 import { ChipPouch, CoinStack, DeckPile, FlatCard, PopIn, StandingCard, TableSign } from "@/games/shared/three/tablePieces";
 import { OutdoorPlaza } from "@/games/shared/three/environments";
-import { imageCardTexture, simpleBackTexture, simpleCardTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
+import { imageCardTexture, labelTexture, simpleBackTexture, simpleCardTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
 import { propertyImageSrc } from "../CardArt";
 
@@ -83,9 +84,51 @@ const BID: BubbleStyle = { bg: "rgba(255,251,235,0.97)", fg: "#78350f", border: 
 const PASS: BubbleStyle = { bg: "rgba(241,245,249,0.96)", fg: "#334155", border: "#94a3b8" };
 const SIGN: BubbleStyle = { bg: "rgba(8,30,44,0.92)", fg: "#e0f2fe", border: "#38bdf8" };
 
+type RevealPair = { seat: number; property: number; check: number };
+
+/**
+ * The selling reveal, laid out as the rule reads: checks in a row from highest to lowest,
+ * and in front of each the property that won it, glowing in its seller's colour with their
+ * name — instead of a row of checks and "+$15,000" bubbles to match up by eye.
+ */
+function RevealPairs({ pairs, names }: { pairs: RevealPair[]; names: Record<number, string> }) {
+  const n = pairs.length;
+  const step = 0.36;
+  return (
+    <group>
+      {pairs.map((pr, i) => {
+        const x = (i - (n - 1) / 2) * step;
+        const color = SEAT_COLORS[pr.seat % SEAT_COLORS.length];
+        return (
+          <group key={`${pr.seat}-${pr.property}`} position={[x, 0, 0]}>
+            <group position={[0, 0, -0.26]}>
+              <PopIn delay={0.25 + i * 0.08}>
+                <StandingCard face={checkTex(pr.check)} back={propBack()} w={0.28} h={0.4} tilt={-0.45} />
+              </PopIn>
+            </group>
+            <group position={[0, 0, 0.2]}>
+              <PopIn delay={i * 0.08}>
+                <FlatCard face={propTex(pr.property)} back={propBack()} w={0.27} h={0.38} glow={color} />
+              </PopIn>
+            </group>
+            <ScreenSprite position={[0, 0.06, 0.48]} scale={[0.34, 0.085]} map={labelTexture(names[pr.seat] ?? "", color)} />
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 function Center(p: ForSaleTable3DProps) {
   const cards = p.phase === "buying" ? p.openCards : p.openChecks;
   const n = cards.length;
+  const reveal: RevealPair[] =
+    p.phase === "selling" && p.revealed
+      ? p.seats
+          .filter((s) => s.submittedValue !== null && s.wonCheck !== null)
+          .map((s) => ({ seat: s.seat, property: s.submittedValue!, check: s.wonCheck! }))
+          .sort((a, b) => b.property - a.property)
+      : [];
   const sign =
     p.phase === "buying"
       ? p.currentBid > 0 && p.highBidder !== null
@@ -96,24 +139,28 @@ function Center(p: ForSaleTable3DProps) {
         : "팔 부동산 1장을 비공개로 제출";
   return (
     <group>
-      <group position={[-0.62, 0, -0.3]} rotation-y={0.25}>
+      <group position={[-0.95, 0, -0.55]} rotation-y={0.25}>
         <DeckPile count={p.deckCount} back={p.phase === "buying" ? propBack() : simpleBackTexture("forsale-check", "#14532d", "#03140a", "#bbf7d0", "🧾")} w={0.2} h={0.28} max={16} />
       </group>
-      {cards.map((c, i) => (
-        <group key={`${p.phase}-${c}-${i}`} position={[(i - (n - 1) / 2) * 0.27, 0, -0.06]}>
-          <PopIn delay={i * 0.08}>
-            <group position={[0, 0, 0]} rotation-x={0}>
-              <StandingCard face={p.phase === "buying" ? propTex(c) : checkTex(c)} back={propBack()} w={0.24} h={0.34} tilt={-0.55} />
-            </group>
-          </PopIn>
-        </group>
-      ))}
+      {reveal.length > 0 ? (
+        <RevealPairs pairs={reveal} names={p.names} />
+      ) : (
+        cards.map((c, i) => (
+          <group key={`${p.phase}-${c}-${i}`} position={[(i - (n - 1) / 2) * 0.33, 0, -0.06]}>
+            <PopIn delay={i * 0.08}>
+              <StandingCard face={p.phase === "buying" ? propTex(c) : checkTex(c)} back={propBack()} w={0.28} h={0.4} tilt={-0.55} />
+            </PopIn>
+          </group>
+        ))
+      )}
       {p.phase === "buying" && (
         <group position={[0, 0.01, 0.32]}>
           <CoinStack count={Math.round(p.currentBid / 1000)} />
         </group>
       )}
-      <TableSign text={sign} style={SIGN} y={1.05} />
+      <group position-z={reveal.length > 0 ? -0.75 : 0}>
+        <TableSign text={sign} style={SIGN} y={1.05} />
+      </group>
     </group>
   );
 }

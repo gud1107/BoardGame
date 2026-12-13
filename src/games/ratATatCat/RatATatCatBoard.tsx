@@ -587,6 +587,8 @@ export default function RatATatCatBoard({ state, viewerSeat, names, connectedSea
             activeSeat={state.currentTurn}
             held={state.drawnCard ? { visible: state.drawSource === "discard" ? state.drawnCard : null } : null}
             discardTop={state.discardPile[state.discardPile.length - 1] ?? null}
+            discardUnder={state.discardPile[state.discardPile.length - 2] ?? null}
+            discardCount={state.discardPile.length}
             deckCount={state.deck.length}
             callerSeat={state.callerId}
             turnsLeft={state.finalRoundTurnsLeft}

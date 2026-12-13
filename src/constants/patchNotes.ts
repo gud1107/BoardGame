@@ -64,6 +64,19 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.296.0",
+    releaseDate: "2026-12-14",
+    title: "🃏 테이블 카드가 잘 보이게 — 달무티 방식을 6개 게임에",
+    changes: [
+      { game: "love-letter", type: "IMPROVE", desc: "💌 방금 낸 카드가 가운데에 크게 놓이고 '누가 · 무슨 카드 → 누구에게'가 붙어요 · 자리마다 마지막 버린 카드는 크게 내 쪽을 향해요" },
+      { game: "lost-cities", type: "IMPROVE", desc: "🧭 탐험 줄 카드가 더 크고 덜 겹쳐 숫자가 보여요 · 줄마다 지금 점수와 내 줄엔 다음에 낼 수 있는 숫자 · 버린 더미에 장수" },
+      { game: "hanamikoji", type: "IMPROVE", desc: "🌸 선물·경쟁 제안 카드가 2배로 커지고, 경쟁은 두 묶음을 떨어뜨려 '묶음 A/B' 색 띠로 구분해요 · 행동 토큰도 크게, 쓴 건 '사용함'" },
+      { game: "no-thanks", type: "IMPROVE", desc: "🙅 경매 카드가 커지고 옆에 '칩 7개'처럼 숫자로 · 마지막 행동(누구 패스/가져감) 표시 · 모은 카드는 연속 묶음끼리 붙이고 카드 점수 표시" },
+      { game: "rat-a-tat-cat", type: "IMPROVE", desc: "🐱 버린 더미 맨 위 카드가 크게 내 쪽에 놓이고 누가 버렸는지 이름이 붙어요 · 바로 아래 카드도 살짝 보여요" },
+      { game: "for-sale", type: "IMPROVE", desc: "🏠 판매 공개 때 수표 앞에 그 수표를 받은 부동산과 판 사람 이름이 짝지어 놓여요" },
+    ],
+  },
+  {
     version: "v1.294.0",
     releaseDate: "2026-12-14",
     title: "🏦 멍냥 방어선 금고 모드 — 처음 받은 코인으로 6라운드를 계획해요",

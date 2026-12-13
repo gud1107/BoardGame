@@ -1,11 +1,12 @@
 "use client";
 
+import ScreenSprite from "@/games/shared/three/ScreenSprite";
 import TableScene, { type TableSeat, type TableTheme } from "@/games/shared/three/TableScene";
 import { HeldFan, Clickable, DeckPile, FlatCard, GlowDisc, HitBox, PopIn, TableSign } from "@/games/shared/three/tablePieces";
 import { OutdoorPlaza } from "@/games/shared/three/environments";
-import { simpleBackTexture, simpleCardTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
+import { labelTexture, simpleBackTexture, simpleCardTexture, type BubbleStyle } from "@/games/shared/three/tableKit";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
-import { COLORS, EXPEDITION_THEME, type Card, type Color } from "../engine";
+import { calculateExpeditionBreakdown, COLORS, EXPEDITION_THEME, type Card, type Color } from "../engine";
 
 /**
  * 로스트 시티 3D — 해 질 녘 산악 베이스캠프의 탐험가 테이블. 두 사람이 마주
@@ -53,19 +54,34 @@ function face(c: Card) {
     icon: c.kind === "investment" ? "🤝" : t.emoji,
     big: c.kind === "investment" ? "×2" : String(c.value),
     caption: t.name,
-    corner: c.kind === "investment" ? "🤝" : String(c.value),
+    corner: c.kind === "investment" ? "×2" : String(c.value),
+    cornerSize: 64,
     bg: [a, b],
     edge: fg === "#ffffff" ? "#fde68a" : "#1c1917",
     fg,
   });
 }
 
-const LANE_GAP = 0.2;
-const CARD_W = 0.16;
-const CARD_H = 0.23;
+const LANE_GAP = 0.24;
+const CARD_W = 0.19;
+const CARD_H = 0.27;
+/** Stack offset — wide enough that each covered card still shows its corner number. */
+const STEP = 0.07;
+const PILE_GAP = 0.28;
+const PILE_W = 0.22;
+const PILE_H = 0.31;
+
+/** "+12" (and on my lanes, the lowest number I can still add: "9+", or "끝" after a 10). */
+function laneChip(cards: Card[], mine: boolean): string {
+  const s = calculateExpeditionBreakdown("white", cards).total;
+  const score = s > 0 ? `+${s}` : String(s);
+  if (!mine) return score;
+  const top = cards.reduce((m, c) => (c.kind === "number" ? Math.max(m, c.value!) : m), 0);
+  return `${score} · ${top >= 10 ? "끝" : `${top ? top + 1 : 2}+`}`;
+}
 
 /** One seat's five expedition columns, stacked toward the owner. */
-function Lanes({ lanes, target, onLane }: { lanes: Record<Color, Card[]>; target: Color | null; onLane: ((c: Color) => void) | null }) {
+function Lanes({ lanes, target, onLane, mine }: { lanes: Record<Color, Card[]>; target: Color | null; onLane: ((c: Color) => void) | null; mine: boolean }) {
   return (
     <group position={[0, 0, -0.42]}>
       {COLORS.map((color, i) => {
@@ -76,20 +92,22 @@ function Lanes({ lanes, target, onLane }: { lanes: Record<Color, Card[]>; target
           <group key={color} position={[x, 0, 0]}>
             <Clickable onClick={can ? () => onLane!(color) : null}>
               {/* lane slot */}
-              <mesh rotation-x={-Math.PI / 2} position={[0, 0.002, 0.12]}>
-                <planeGeometry args={[CARD_W + 0.02, 0.5]} />
+              <mesh rotation-x={-Math.PI / 2} position={[0, 0.002, 0.22]}>
+                <planeGeometry args={[CARD_W + 0.02, 0.7]} />
                 <meshBasicMaterial color={COLOR_BG[color][0]} transparent opacity={can ? 0.45 : 0.12} depthWrite={false} />
               </mesh>
               {can && <GlowDisc color="#fde68a" r={0.11} opacity={0.5} />}
               {cards.map((c, k) => (
-                <group key={c.id} position={[0, 0.003 + k * 0.002, k * 0.04]}>
+                <group key={c.id} position={[0, 0.003 + k * 0.002, k * STEP]}>
                   <PopIn>
                     <FlatCard face={face(c)} back={back()} w={CARD_W} h={CARD_H} lift={0} />
                   </PopIn>
                 </group>
               ))}
-              {can && <HitBox size={[CARD_W + 0.04, 0.2, 0.6]} />}
+              {can && <HitBox size={[CARD_W + 0.04, 0.2, 0.8]} />}
             </Clickable>
+            {/* at the owner's end of the lane, clear of the centre piles */}
+            {cards.length > 0 && <ScreenSprite position={[0, 0.08, (cards.length - 1) * STEP + CARD_H / 2 + 0.05]} scale={mine ? [0.3, 0.075] : [0.2, 0.05]} map={labelTexture(laneChip(cards, mine), COLOR_BG[color][0])} />}
           </group>
         );
       })}
@@ -107,24 +125,25 @@ function Center(p: LostCitiesTable3DProps) {
         const canDraw = p.drawableDiscards.includes(color) && pile.length > 0;
         const click = canDiscard ? () => p.onDiscard(color) : canDraw ? () => p.onDiscard(color) : null;
         return (
-          <group key={color} position={[(i - 2) * 0.24, 0, 0]}>
+          <group key={color} position={[(i - 2) * PILE_GAP, 0, 0]}>
             <Clickable onClick={click}>
               <mesh rotation-x={-Math.PI / 2} position={[0, 0.002, 0]}>
-                <planeGeometry args={[CARD_W + 0.03, CARD_H + 0.03]} />
+                <planeGeometry args={[PILE_W + 0.03, PILE_H + 0.03]} />
                 <meshBasicMaterial color={COLOR_BG[color][0]} transparent opacity={click ? 0.5 : 0.18} depthWrite={false} />
               </mesh>
               {pile.slice(-3).map((c, k) => (
                 <group key={c.id} position={[0, 0.003 + k * 0.004, 0]} rotation-y={Math.sin(k * 3.3) * 0.08}>
-                  <FlatCard face={face(c)} back={back()} w={CARD_W} h={CARD_H} lift={0} glow={k === Math.min(2, pile.length - 1) && click ? "#fde68a" : null} />
+                  <FlatCard face={face(c)} back={back()} w={PILE_W} h={PILE_H} lift={0} glow={k === Math.min(2, pile.length - 1) && click ? "#fde68a" : null} />
                 </group>
               ))}
-              {!top && <FlatCard face={simpleCardTexture(`lc:empty:${color}`, { icon: EXPEDITION_THEME[color].emoji, caption: "버림", bg: ["#1c1917", "#0c0a09"], edge: COLOR_BG[color][0] })} back={back()} w={CARD_W} h={CARD_H} lift={0} />}
-              {click && <HitBox size={[CARD_W + 0.05, 0.2, CARD_H + 0.05]} />}
+              {!top && <FlatCard face={simpleCardTexture(`lc:empty:${color}`, { icon: EXPEDITION_THEME[color].emoji, caption: "버림", bg: ["#1c1917", "#0c0a09"], edge: COLOR_BG[color][0] })} back={back()} w={PILE_W} h={PILE_H} lift={0} />}
+              {click && <HitBox size={[PILE_W + 0.05, 0.2, PILE_H + 0.05]} />}
             </Clickable>
+            {pile.length > 1 && <ScreenSprite position={[0, 0.04, PILE_H / 2 - 0.045]} scale={[0.18, 0.045]} map={labelTexture(`${pile.length}장`, COLOR_BG[color][0])} />}
           </group>
         );
       })}
-      <group position={[0.78, 0, 0]} rotation-y={-0.2}>
+      <group position={[0.86, 0, 0]} rotation-y={-0.2}>
         <Clickable onClick={p.canDrawDeck ? p.onDeck : null}>
           {p.canDrawDeck && <GlowDisc color="#fde68a" r={0.2} opacity={0.5} />}
           <DeckPile count={p.deckCount} back={back()} w={CARD_W + 0.02} h={CARD_H + 0.02} max={30} />
@@ -172,7 +191,7 @@ export default function LostCitiesTable3D(props: LostCitiesTable3DProps) {
       held: !isViewer && props.handCounts[seat] > 0 ? <HeldFan count={props.handCounts[seat]} back={back()} /> : null,
       front: (
         <group>
-          <Lanes lanes={props.expeditions[seat]} target={isViewer ? props.laneTarget : null} onLane={isViewer ? props.onLane : null} />
+          <Lanes lanes={props.expeditions[seat]} target={isViewer ? props.laneTarget : null} onLane={isViewer ? props.onLane : null} mine={isViewer} />
         </group>
       ),
     };
