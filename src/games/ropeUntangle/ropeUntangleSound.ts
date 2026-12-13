@@ -6,7 +6,7 @@ import { lastResult, type GameState, type Seat } from "./engine";
  * 96 BPM: guitar + harp picking over an upright bass, wood-block ticks and a
  * shaker. Intensity 1 (last round) adds strings and timpani.
  *
- * SFX: rope lifted, rope dropped on a peg, a crossing undone / made, pinned
+ * SFX: rope lifted, swing (end flying) + land (peg thunk), a crossing undone (untie sparkle) / made, pinned
  * rope tapped, board untangled, someone else finished, round start, reveal,
  * last-5-s tick, final fanfare.
  */
@@ -16,6 +16,9 @@ const SFX = {
   invalid: [fx.buzz(220, 150, 0.18, 0.09), fx.thud(120, 0.08, 0.12)],
   lift: [fx.whoosh(1800, 3600, 0.14, 0.12), fx.pop(420, 700, 0.14)],
   drop: [fx.thud(160, 0.16, 0.16), fx.click(2400, 0.1, 0.03), { inst: "marimba", note: "D5", at: 0.03, dur: 0.2, gain: 0.35 }],
+  swing: [fx.whoosh(700, 2400, 0.24, 0.15), fx.whoosh(2600, 1200, 0.18, 0.06, 0.08), { inst: "pizz", note: "D3", at: 0.02, dur: 0.18, gain: 0.22 }],
+  land: [fx.thud(170, 0.14, 0.34), fx.click(2600, 0.12), fx.click(1700, 0.07, 0.035), { inst: "marimba", note: "A4", at: 0.01, dur: 0.22, gain: 0.42 }],
+  untie: [...fx.arp("harp", ["A5", "D6", "F6"], 0.045, 0.4, 0.55), { inst: "glock", note: "A6", at: 0.12, dur: 0.35, gain: 0.3 }, fx.pop(600, 1400, 0.12, 0.02)],
   loosen: [...fx.arp("harp", ["D5", "A5"], 0.05, 0.3, 0.55)],
   tighten: [fx.buzz(300, 200, 0.16, 0.06), { inst: "pizz", note: "A3", at: 0, dur: 0.2, gain: 0.35 }],
   freed: fx.arp("glock", ["D6", "F6", "A6"], 0.05, 0.35, 0.45),

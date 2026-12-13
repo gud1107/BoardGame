@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type Ref } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
@@ -12,11 +12,13 @@ import {
   holeCount,
   holeXY,
   LEN_NAMES,
+  LEN_SPANS,
   lastResult,
   pendingSeats,
   pinnedRopes,
   placePoints,
   replay,
+  span2,
   starTimeMs,
   targetsFor,
   applyMove,
@@ -72,6 +74,16 @@ function SeatDot({ seat }: { seat: Seat }) {
   );
 }
 
+/** how far each rope length reaches, in words */
+export const LEN_REACH: Record<number, string> = {
+  1: "바로 옆이나 대각선 한 칸",
+  2: "두 칸(또는 두 칸 가고 옆으로 한 칸)",
+  3: "대각선 두 칸이나 세 칸(또는 세 칸 가고 옆으로 한 칸)",
+};
+
+/** how long one rope end takes to fly to its new hole */
+const MOVE_MS = 240;
+
 const sec = (ms: number) => `${(ms / 1000).toFixed(1)}초`;
 const starText = (n: number) => (n > 0 ? "⭐".repeat(n) : "—");
 
@@ -94,6 +106,24 @@ function meetPoint(b: Pick<Board, "cols">, p: readonly [number, number], q: read
 
 // ───────────────────────── the pegboard ─────────────────────────
 
+/** A one-shot board effect (CSS-animated, removed after it plays). */
+export interface BoardFx {
+  id: number;
+  kind: "land" | "untie" | "snag" | "freed" | "solved";
+  x: number;
+  y: number;
+  rope?: number;
+}
+
+/** A rope end flying from one spot to another (`t` 0 → 1). */
+export interface MoveAnim {
+  rope: number;
+  end: number;
+  from: [number, number];
+  to: [number, number];
+  t: number;
+}
+
 interface RopeSvgProps {
   board: Board;
   layout: Layout;
@@ -104,32 +134,92 @@ interface RopeSvgProps {
   targets?: number[];
   drag?: { x: number; y: number } | null;
   hint?: Move | null;
-  pulse?: number | null;
   shake?: { rope: number; k: number } | null;
+  anim?: MoveAnim | null;
+  fx?: BoardFx[];
+  /** hole-first picking: the chosen empty hole and the knobs that can reach it */
+  pick?: { hole: number; ends: { rope: number; end: number }[] } | null;
   onPointerDown?: (e: ReactPointerEvent<SVGSVGElement>) => void;
   onPointerMove?: (e: ReactPointerEvent<SVGSVGElement>) => void;
   onPointerUp?: (e: ReactPointerEvent<SVGSVGElement>) => void;
   svgRef?: Ref<SVGSVGElement>;
 }
 
-export function RopeSvg({ board: b, layout: l, className, label, sel, targets, drag, hint, pulse, shake, onPointerDown, onPointerMove, onPointerUp, svgRef }: RopeSvgProps) {
+/** rope thickness in hole units */
+const ROPE_W = 0.17;
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+
+const FX_CSS = `
+.ru-fx{transform-box:fill-box;transform-origin:center;pointer-events:none}
+.ru-ring{animation:ru-ring .5s cubic-bezier(.2,.7,.3,1) forwards}
+.ru-ring2{animation:ru-ring .7s cubic-bezier(.2,.7,.3,1) .08s forwards;opacity:0}
+.ru-part{animation:ru-part .6s cubic-bezier(.15,.75,.35,1) forwards}
+.ru-conf{animation:ru-part 1.25s cubic-bezier(.1,.7,.4,1) forwards}
+.ru-snag{animation:ru-snag .55s ease-out 2}
+.ru-glow{animation:ru-glow .9s ease-out forwards}
+.ru-pop{animation:ru-pop .28s ease-out forwards}
+.ru-shake{animation:ru-shake .38s ease-in-out}
+.ru-spark{animation:ru-spark .7s ease-out forwards}
+@keyframes ru-ring{0%{transform:scale(.5);opacity:.95}100%{transform:scale(2.7);opacity:0}}
+@keyframes ru-part{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.25);opacity:0}}
+@keyframes ru-snag{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.9);opacity:0}}
+@keyframes ru-glow{0%{opacity:.95}100%{opacity:0}}
+@keyframes ru-pop{0%{transform:scale(1)}45%{transform:scale(1.28)}100%{transform:scale(1.14)}}
+@keyframes ru-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(.08px)}40%{transform:translateX(-.08px)}60%{transform:translateX(.05px)}80%{transform:translateX(-.03px)}}
+@keyframes ru-spark{0%{transform:translateY(0) scale(.4);opacity:0}25%{opacity:1;transform:translateY(-.1px) scale(1.1)}100%{transform:translateY(-.42px) scale(.8);opacity:0}}
+`;
+
+const vars = (dx: number, dy: number) => ({ "--dx": `${dx.toFixed(3)}px`, "--dy": `${dy.toFixed(3)}px` }) as CSSProperties;
+
+/** One rope drawn along its own axis, so the twisted-strand texture and the cylinder shading follow the rope. */
+function RopeBody({ x1, y1, x2, y2, color, glow }: { x1: number; y1: number; x2: number; y2: number; color: string; glow?: string | null }) {
+  const len = Math.max(0.001, Math.hypot(x2 - x1, y2 - y1));
+  const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+  const W = ROPE_W;
+  return (
+    <g transform={`translate(${x1} ${y1}) rotate(${ang})`}>
+      {glow && <rect x={-0.07} y={-W / 2 - 0.07} width={len + 0.14} height={W + 0.14} rx={W / 2 + 0.07} fill={glow} fillOpacity={0.42} />}
+      <rect x={-0.015} y={-W / 2 - 0.015} width={len + 0.03} height={W + 0.03} rx={W / 2 + 0.015} fill="#1a0f08" fillOpacity={0.6} />
+      <rect x={0} y={-W / 2} width={len} height={W} rx={W / 2} fill={color} />
+      <rect x={0} y={-W / 2} width={len} height={W} rx={W / 2} fill="url(#ru-twist)" />
+      <rect x={0} y={-W / 2} width={len} height={W} rx={W / 2} fill="url(#ru-tube)" />
+    </g>
+  );
+}
+
+export function RopeSvg({ board: b, layout: l, className, label, sel, targets, drag, hint, shake, anim, fx, pick, onPointerDown, onPointerMove, onPointerUp, svgRef }: RopeSvgProps) {
   const pad = 0.75;
   const w = b.cols - 1 + pad * 2;
   const h = b.rows - 1 + pad * 2;
   const pinned = pinnedRopes(b, l);
   const free = freeRopes(b, l);
-  const meets = crossings(b, l).map(([lo, hi]) => meetPoint(b, l.ends[lo], l.ends[hi]));
-  const occ = new Map<number, { rope: number; end: number }>();
-  l.ends.forEach((e, rope) => {
-    occ.set(e[0], { rope, end: 0 });
-    occ.set(e[1], { rope, end: 1 });
+  const flying = anim && anim.t < 1 ? anim.rope : -1;
+  // a rope in flight shows its crossings once it lands
+  const meets = crossings(b, l)
+    .filter(([lo, hi]) => lo !== flying && hi !== flying)
+    .map(([lo, hi]) => meetPoint(b, l.ends[lo], l.ends[hi]));
+  const occ = new Set<number>();
+  l.ends.forEach((e) => {
+    occ.add(e[0]);
+    occ.add(e[1]);
   });
   const targetSet = new Set(targets ?? []);
   const pos = (rope: number, end: number): [number, number] => {
     if (drag && sel && sel.rope === rope && sel.end === end) return [drag.x, drag.y];
+    if (anim && anim.t < 1 && anim.rope === rope && anim.end === end) {
+      const e = easeOut(anim.t);
+      return [anim.from[0] + (anim.to[0] - anim.from[0]) * e, anim.from[1] + (anim.to[1] - anim.from[1]) * e];
+    }
     return holeXY(b, l.ends[rope][end]) as [number, number];
   };
   const interactive = !!onPointerDown;
+  const marked = (rope: number) => ROPE_MARKS[rope % ROPE_MARKS.length];
+  const darkText = (rope: number) => rope % ROPE_COLORS.length === 8 || rope % ROPE_COLORS.length === 2;
+  // knobs are drawn last (over every rope) so a letter is never covered; the lifted end on the very top
+  const knobOrder: { rope: number; end: number }[] = [];
+  for (const rope of l.order) for (const end of [0, 1]) knobOrder.push({ rope, end });
+  const isUp = (k: { rope: number; end: number }) => (sel && sel.rope === k.rope && sel.end === k.end) || (anim && anim.t < 1 && anim.rope === k.rope && anim.end === k.end);
+  knobOrder.sort((a, c) => Number(!!isUp(a)) - Number(!!isUp(c)));
   return (
     <svg
       ref={svgRef}
@@ -142,94 +232,235 @@ export function RopeSvg({ board: b, layout: l, className, label, sel, targets, d
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
+      <style>{FX_CSS}</style>
       <defs>
+        <clipPath id="ru-clip">
+          <rect x={-pad + 0.08} y={-pad + 0.08} width={w - 0.16} height={h - 0.16} rx={0.35} />
+        </clipPath>
         <linearGradient id="ru-wood" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#d6a46a" />
+          <stop offset="0" stopColor="#d9a86e" />
           <stop offset="0.55" stopColor="#b9814b" />
-          <stop offset="1" stopColor="#8f5d31" />
+          <stop offset="1" stopColor="#8a592e" />
         </linearGradient>
-        <radialGradient id="ru-knob" cx="0.35" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.65" />
-          <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
+        <radialGradient id="ru-vignette" cx="0.5" cy="0.45" r="0.75">
+          <stop offset="0.6" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.28" />
         </radialGradient>
+        <radialGradient id="ru-knob" cx="0.35" cy="0.3" r="0.75">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.75" />
+          <stop offset="0.45" stopColor="#fff" stopOpacity="0.08" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.28" />
+        </radialGradient>
+        <linearGradient id="ru-tube" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#000" stopOpacity="0.4" />
+          <stop offset="0.22" stopColor="#fff" stopOpacity="0.38" />
+          <stop offset="0.42" stopColor="#fff" stopOpacity="0.06" />
+          <stop offset="0.78" stopColor="#000" stopOpacity="0.12" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.5" />
+        </linearGradient>
+        {/* braided strands: diagonal dark grooves with a thin light edge */}
+        <pattern id="ru-twist" patternUnits="userSpaceOnUse" width={0.13} height={ROPE_W}>
+          <path d={`M -0.04 ${ROPE_W} L 0.09 0 M 0.09 ${ROPE_W} L 0.22 0`} stroke="#000" strokeOpacity={0.32} strokeWidth={0.034} />
+          <path d={`M -0.015 ${ROPE_W} L 0.115 0 M 0.115 ${ROPE_W} L 0.245 0`} stroke="#fff" strokeOpacity={0.18} strokeWidth={0.014} />
+        </pattern>
       </defs>
       <rect x={-pad + 0.08} y={-pad + 0.08} width={w - 0.16} height={h - 0.16} rx={0.35} fill="url(#ru-wood)" stroke="#5b3a1e" strokeWidth={0.06} />
-      {Array.from({ length: 6 }, (_, i) => (
-        <path key={i} d={`M ${-pad + 0.2} ${-pad + 0.4 + (i * h) / 6} q ${w / 3} 0.12 ${w - 0.4} -0.05`} stroke="#7a4b24" strokeOpacity={0.18} strokeWidth={0.03} fill="none" />
+      {Array.from({ length: 7 }, (_, i) => (
+        <path key={i} d={`M ${-pad + 0.2} ${-pad + 0.35 + (i * h) / 7} q ${w / 3} 0.12 ${w - 0.4} -0.05`} stroke="#6b4020" strokeOpacity={0.16} strokeWidth={0.025} fill="none" />
       ))}
+      <rect x={-pad + 0.08} y={-pad + 0.08} width={w - 0.16} height={h - 0.16} rx={0.35} fill="url(#ru-vignette)" />
       {/* holes */}
       {Array.from({ length: holeCount(b) }, (_, hole) => {
         const [x, y] = holeXY(b, hole);
-        const isTarget = targetSet.has(hole);
         return (
           <g key={hole}>
-            <circle cx={x} cy={y} r={0.12} fill="#3b2414" />
-            <circle cx={x} cy={y + 0.02} r={0.07} fill="#1d1109" />
-            {isTarget && (
-              <circle cx={x} cy={y} r={0.3} fill="#4ade80" fillOpacity={0.22} stroke="#bbf7d0" strokeWidth={0.04} strokeDasharray="0.09 0.06">
+            <circle cx={x} cy={y} r={0.125} fill="#e3b986" fillOpacity={0.35} />
+            <circle cx={x} cy={y} r={0.1} fill="#3b2414" />
+            <circle cx={x} cy={y + 0.02} r={0.065} fill="#140b05" />
+            {targetSet.has(hole) && (
+              <circle data-target="" cx={x} cy={y} r={0.3} fill="#4ade80" fillOpacity={0.22} stroke="#bbf7d0" strokeWidth={0.04} strokeDasharray="0.09 0.06">
                 <animate attributeName="r" values="0.26;0.32;0.26" dur="1.2s" repeatCount="indefinite" />
+              </circle>
+            )}
+            {pick && pick.hole === hole && (
+              <circle cx={x} cy={y} r={0.3} fill="#fde047" fillOpacity={0.25} stroke="#fde047" strokeWidth={0.05}>
+                <animate attributeName="r" values="0.26;0.33;0.26" dur="0.9s" repeatCount="indefinite" />
               </circle>
             )}
             {hint && hint.to === hole && <circle cx={x} cy={y} r={0.36} fill="none" stroke="#fde047" strokeWidth={0.06} strokeDasharray="0.12 0.06" />}
           </g>
         );
       })}
-      {/* ropes, bottom → top */}
+      {/* reach band: a taut rope keeps its length, so the lifted end can only land this far from the pinned end */}
+      {interactive && sel && (() => {
+        const anchorHole = l.ends[sel.rope][sel.end === 0 ? 1 : 0];
+        const [ax, ay] = holeXY(b, anchorHole);
+        const spans = LEN_SPANS[b.lens[sel.rope]];
+        const rMin = Math.sqrt(Math.min(...spans));
+        const rMax = Math.sqrt(Math.max(...spans));
+        const color = ROPE_COLORS[sel.rope % ROPE_COLORS.length];
+        return (
+          <g style={{ pointerEvents: "none" }} clipPath="url(#ru-clip)">
+            <circle cx={ax} cy={ay} r={(rMin + rMax) / 2} fill="none" stroke={color} strokeOpacity={0.2} strokeWidth={rMax - rMin + 0.3} />
+            <circle cx={ax} cy={ay} r={rMin - 0.15} fill="none" stroke="#fff" strokeOpacity={0.5} strokeWidth={0.025} strokeDasharray="0.07 0.07" />
+            <circle cx={ax} cy={ay} r={rMax + 0.15} fill="none" stroke="#fff" strokeOpacity={0.5} strokeWidth={0.025} strokeDasharray="0.07 0.07" />
+          </g>
+        );
+      })()}
+      {/* rope shadows, then ropes, bottom → top */}
       {l.order.map((rope, layer) => {
         const [x1, y1] = pos(rope, 0);
         const [x2, y2] = pos(rope, 1);
-        const color = ROPE_COLORS[rope % ROPE_COLORS.length];
-        const lift = 0.05 + layer * 0.014 + (sel?.rope === rope ? 0.08 : 0);
-        const isFree = free.has(rope);
-        const isPinned = pinned.has(rope);
+        const up = rope === flying ? 0.14 * Math.sin(Math.PI * (anim?.t ?? 0)) + 0.06 : sel?.rope === rope ? 0.09 : 0;
+        const lift = 0.045 + layer * 0.012 + up;
+        return <line key={rope} x1={x1 + lift} y1={y1 + lift * 1.4} x2={x2 + lift} y2={y2 + lift * 1.4} stroke="#000" strokeOpacity={0.3 - Math.min(0.12, up)} strokeWidth={ROPE_W + 0.03 + up * 0.4} strokeLinecap="round" />;
+      })}
+      {l.order.map((rope) => {
+        const [x1, y1] = pos(rope, 0);
+        const [x2, y2] = pos(rope, 1);
+        const glow = sel?.rope === rope || rope === flying ? "#fff7d6" : free.has(rope) ? "#86efac" : null;
         return (
-          <g key={rope} opacity={isPinned && interactive ? 0.92 : 1}>
-            <line x1={x1 + lift} y1={y1 + lift * 1.4} x2={x2 + lift} y2={y2 + lift * 1.4} stroke="#000" strokeOpacity={0.35} strokeWidth={0.2} strokeLinecap="round" />
-            {isFree && <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#bbf7d0" strokeOpacity={0.55} strokeWidth={0.3} strokeLinecap="round" />}
-            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={0.18} strokeLinecap="round" />
-            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#000" strokeOpacity={0.22} strokeWidth={0.18} strokeDasharray="0.05 0.09" strokeLinecap="butt" />
-            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#fff" strokeOpacity={0.28} strokeWidth={0.05} strokeLinecap="round" />
-            {pulse === rope && (
-              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#fff" strokeWidth={0.34} strokeLinecap="round" fill="none">
-                <animate attributeName="stroke-opacity" values="0.7;0" dur="0.5s" fill="freeze" />
-              </line>
-            )}
-            {[0, 1].map((end) => {
-              const [x, y] = pos(rope, end);
-              const selected = sel?.rope === rope && sel.end === end;
-              const hinted = hint && hint.rope === rope && hint.end === end;
-              const canLift = interactive && !isPinned;
-              return (
-                <g key={shake?.rope === rope ? `${end}-${shake.k}` : end}>
-                  {shake?.rope === rope && (
-                    <animateTransform attributeName="transform" type="translate" values="0 0;0.06 0;-0.06 0;0.04 0;0 0" dur="0.35s" fill="freeze" />
-                  )}
-                  {canLift && <circle cx={x} cy={y} r={0.27} fill="none" stroke="#fff" strokeOpacity={selected ? 0.95 : 0.6} strokeWidth={0.04} />}
-                  {hinted && <circle cx={x} cy={y} r={0.33} fill="none" stroke="#fde047" strokeWidth={0.06} />}
-                  <circle cx={x} cy={y} r={selected ? 0.24 : 0.2} fill={color} stroke="#2b1a0e" strokeWidth={0.035} />
-                  <circle cx={x} cy={y} r={selected ? 0.24 : 0.2} fill="url(#ru-knob)" />
-                  <text x={x} y={y + 0.075} textAnchor="middle" fontSize={0.21} fontWeight={900} fill={rope === 8 || rope === 2 ? "#1f2937" : "#fff"} style={{ pointerEvents: "none" }}>
-                    {ROPE_MARKS[rope % ROPE_MARKS.length]}
-                  </text>
-                  {isPinned && interactive && <text x={x + 0.2} y={y - 0.16} fontSize={0.16} style={{ pointerEvents: "none" }}>🔒</text>}
-                </g>
-              );
-            })}
+          <g key={rope} opacity={pinned.has(rope) && interactive ? 0.9 : 1}>
+            <RopeBody x1={x1} y1={y1} x2={x2} y2={y2} color={ROPE_COLORS[rope % ROPE_COLORS.length]} glow={glow} />
           </g>
         );
       })}
-      {/* crossing marks on top */}
+      {/* "freed" glow sweeps along a rope that just came loose */}
+      {fx
+        ?.filter((f) => f.kind === "freed" && f.rope !== undefined)
+        .map((f) => {
+          const [x1, y1] = pos(f.rope!, 0);
+          const [x2, y2] = pos(f.rope!, 1);
+          return <line key={f.id} className="ru-glow" x1={x1} y1={y1} x2={x2} y2={y2} stroke="#d9f99d" strokeWidth={0.36} strokeLinecap="round" style={{ pointerEvents: "none", mixBlendMode: "screen" }} />;
+        })}
+      {/* crossing marks (between two rope bodies) */}
       {meets.map(([x, y], i) => {
-        // a rope lying over a knob: ring the knob instead of hiding its letter
         const onKnob = Number.isInteger(x) && Number.isInteger(y) && occ.has(y * b.cols + x);
-        return onKnob ? (
-          <circle key={i} cx={x} cy={y} r={0.29} fill="none" stroke="#f87171" strokeWidth={0.05} strokeDasharray="0.08 0.05" style={{ pointerEvents: "none" }} />
-        ) : (
+        if (onKnob) return null; // drawn as a ring around the knob below
+        return (
           <g key={i} style={{ pointerEvents: "none" }}>
-            <circle cx={x} cy={y} r={0.1} fill="#7f1d1d" fillOpacity={0.55} stroke="#fecaca" strokeWidth={0.03} />
-            <path d={`M ${x - 0.045} ${y - 0.045} L ${x + 0.045} ${y + 0.045} M ${x + 0.045} ${y - 0.045} L ${x - 0.045} ${y + 0.045}`} stroke="#fff" strokeWidth={0.025} />
+            <circle cx={x} cy={y} r={0.105} fill="#7f1d1d" fillOpacity={0.7} stroke="#fecaca" strokeWidth={0.028} />
+            <path d={`M ${x - 0.045} ${y - 0.045} L ${x + 0.045} ${y + 0.045} M ${x + 0.045} ${y - 0.045} L ${x - 0.045} ${y + 0.045}`} stroke="#fff" strokeWidth={0.025} strokeLinecap="round" />
           </g>
         );
+      })}
+      {/* knobs — always on top, letters readable */}
+      {knobOrder.map(({ rope, end }) => {
+        const [x, y] = pos(rope, end);
+        const selected = sel?.rope === rope && sel.end === end;
+        const hinted = hint && hint.rope === rope && hint.end === end;
+        const isPinned = pinned.has(rope);
+        const canLift = interactive && !isPinned;
+        const color = ROPE_COLORS[rope % ROPE_COLORS.length];
+        const shaking = shake?.rope === rope;
+        return (
+          <g key={`${rope}-${end}-${shaking ? shake.k : 0}`} className={shaking ? "ru-fx ru-shake" : undefined}>
+            <circle cx={x + 0.035} cy={y + 0.055} r={0.205} fill="#000" fillOpacity={0.35} />
+            {canLift && <circle cx={x} cy={y} r={0.275} fill="none" stroke={selected ? "#fde68a" : "#fff"} strokeOpacity={selected ? 1 : 0.55} strokeWidth={selected ? 0.05 : 0.035} />}
+            {hinted && <circle cx={x} cy={y} r={0.34} fill="none" stroke="#fde047" strokeWidth={0.06} />}
+            {pick?.ends.some((e) => e.rope === rope && e.end === end) && (
+              <circle cx={x} cy={y} r={0.3} fill="none" stroke="#fde047" strokeWidth={0.06} strokeDasharray="0.1 0.05">
+                <animate attributeName="stroke-opacity" values="1;0.35;1" dur="0.9s" repeatCount="indefinite" />
+              </circle>
+            )}
+            <g className={selected ? "ru-fx ru-pop" : undefined}>
+              <circle cx={x} cy={y} r={0.205} fill={color} stroke="#24150a" strokeWidth={0.032} />
+              <circle cx={x} cy={y} r={0.205} fill="url(#ru-knob)" />
+              <circle cx={x} cy={y} r={0.145} fill="none" stroke="#000" strokeOpacity={0.18} strokeWidth={0.018} />
+              <text
+                x={x}
+                y={y + 0.072}
+                textAnchor="middle"
+                fontSize={0.2}
+                fontWeight={900}
+                fill={darkText(rope) ? "#1f2937" : "#fff"}
+                stroke={darkText(rope) ? "#fff" : "#1f2937"}
+                strokeOpacity={0.55}
+                strokeWidth={0.03}
+                paintOrder="stroke"
+                style={{ pointerEvents: "none" }}
+              >
+                {marked(rope)}
+              </text>
+            </g>
+            {interactive && sel && sel.rope === rope && sel.end !== end && (
+              <g style={{ pointerEvents: "none" }}>
+                <circle cx={x - 0.19} cy={y - 0.17} r={0.09} fill="#fef3c7" stroke="#92400e" strokeWidth={0.02} />
+                <text x={x - 0.19} y={y - 0.135} textAnchor="middle" fontSize={0.1}>
+                  📌
+                </text>
+              </g>
+            )}
+            {isPinned && interactive && (
+              <g style={{ pointerEvents: "none" }}>
+                <circle cx={x + 0.19} cy={y - 0.17} r={0.085} fill="#1f1308" fillOpacity={0.85} />
+                <text x={x + 0.19} y={y - 0.135} textAnchor="middle" fontSize={0.1}>
+                  🔒
+                </text>
+              </g>
+            )}
+          </g>
+        );
+      })}
+      {/* a rope lying over a knob: ring the knob instead of hiding its letter */}
+      {meets.map(([x, y], i) =>
+        Number.isInteger(x) && Number.isInteger(y) && occ.has(y * b.cols + x) ? (
+          <circle key={`r${i}`} cx={x} cy={y} r={0.29} fill="none" stroke="#f87171" strokeWidth={0.05} strokeDasharray="0.08 0.05" style={{ pointerEvents: "none" }} />
+        ) : null,
+      )}
+      {/* one-shot effects */}
+      {fx?.map((f) => {
+        if (f.kind === "land")
+          return (
+            <g key={f.id} style={{ pointerEvents: "none" }}>
+              <circle className="ru-fx ru-ring" cx={f.x} cy={f.y} r={0.2} fill="none" stroke="#fff8e1" strokeWidth={0.04} />
+              {Array.from({ length: 7 }, (_, i) => {
+                const a = (i / 7) * Math.PI * 2 + 0.4;
+                return <circle key={i} className="ru-fx ru-part" cx={f.x} cy={f.y} r={0.035} fill="#f3d9b1" style={vars(Math.cos(a) * 0.38, Math.sin(a) * 0.3 + 0.05)} />;
+              })}
+            </g>
+          );
+        if (f.kind === "untie")
+          return (
+            <g key={f.id} style={{ pointerEvents: "none" }}>
+              <circle className="ru-fx ru-ring" cx={f.x} cy={f.y} r={0.16} fill="#4ade80" fillOpacity={0.25} stroke="#bbf7d0" strokeWidth={0.04} />
+              <circle className="ru-fx ru-ring2" cx={f.x} cy={f.y} r={0.16} fill="none" stroke="#fde68a" strokeWidth={0.025} />
+              {Array.from({ length: 8 }, (_, i) => {
+                const a = (i / 8) * Math.PI * 2;
+                return <circle key={i} className="ru-fx ru-part" cx={f.x} cy={f.y} r={i % 2 ? 0.03 : 0.045} fill={i % 2 ? "#fde68a" : "#bbf7d0"} style={vars(Math.cos(a) * 0.48, Math.sin(a) * 0.48)} />;
+              })}
+              <text className="ru-fx ru-spark" x={f.x} y={f.y - 0.12} textAnchor="middle" fontSize={0.22}>
+                ✨
+              </text>
+            </g>
+          );
+        if (f.kind === "snag")
+          return <circle key={f.id} className="ru-fx ru-snag" cx={f.x} cy={f.y} r={0.17} fill="#ef4444" fillOpacity={0.3} stroke="#f87171" strokeWidth={0.045} style={{ pointerEvents: "none" }} />;
+        if (f.kind === "solved")
+          return (
+            <g key={f.id} style={{ pointerEvents: "none" }}>
+              <circle className="ru-fx ru-ring" cx={f.x} cy={f.y} r={0.5} fill="none" stroke="#fde68a" strokeWidth={0.06} />
+              {Array.from({ length: 30 }, (_, i) => {
+                const a = (i / 30) * Math.PI * 2 + (i % 3) * 0.2;
+                const d = 1.2 + (i % 5) * 0.35;
+                return (
+                  <rect
+                    key={i}
+                    className="ru-fx ru-conf"
+                    x={f.x - 0.05}
+                    y={f.y - 0.03}
+                    width={0.1}
+                    height={0.06}
+                    rx={0.015}
+                    fill={ROPE_COLORS[i % ROPE_COLORS.length]}
+                    transform={`rotate(${(i * 47) % 360} ${f.x} ${f.y})`}
+                    style={vars(Math.cos(a) * d, Math.sin(a) * d)}
+                  />
+                );
+              })}
+            </g>
+          );
+        return null;
       })}
     </svg>
   );
@@ -265,7 +496,12 @@ function SolvePane({
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [hint, setHint] = useState<Move | null>(null);
   const [hints, setHints] = useState(0);
-  const [pulse, setPulse] = useState<number | null>(null);
+  const [pick, setPick] = useState<{ hole: number; ends: { rope: number; end: number }[] } | null>(null);
+  const [anim, setAnim] = useState<(Omit<MoveAnim, "t"> & { k: number; t0: number }) | null>(null);
+  const [tick, setTick] = useState<{ k: number; t: number }>({ k: 0, t: 0 });
+  const [fx, setFx] = useState<BoardFx[]>([]);
+  const fxIdRef = useRef(0);
+  const timersRef = useRef<number[]>([]);
   const [shake, setShake] = useState<{ rope: number; k: number } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -292,26 +528,81 @@ function SolvePane({
     if (nowMs >= deadlineMs - 800) submit(moves, nowMs - start);
   });
 
+  // the flying rope end: one rAF loop per move
+  useEffect(() => {
+    if (!anim) return;
+    let raf = 0;
+    const step = () => {
+      const t = (performance.now() - anim.t0) / MOVE_MS;
+      if (t >= 1) {
+        setAnim(null);
+        return;
+      }
+      setTick({ k: anim.k, t });
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [anim]);
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, []);
+  function later(ms: number, fn: () => void) {
+    timersRef.current.push(window.setTimeout(fn, ms));
+  }
+  function spawn(items: Omit<BoardFx, "id">[], life = 1300) {
+    const made = items.map((it) => ({ ...it, id: ++fxIdRef.current }));
+    setFx((prev) => [...prev, ...made]);
+    const ids = new Set(made.map((x) => x.id));
+    later(life, () => setFx((prev) => prev.filter((x) => !ids.has(x.id))));
+  }
+
   function doMove(m: Move) {
-    const before = crossCount(p, layout);
-    const freeBefore = freeRopes(p, layout).size;
+    if (sentRef.current) return;
+    const pairKey = (a: number, c: number) => (a < c ? `${a}-${c}` : `${c}-${a}`);
+    const meetsOf = (l: Layout) => new Map(crossings(p, l).map(([lo, hi]) => [pairKey(lo, hi), meetPoint(p, l.ends[lo], l.ends[hi])] as const));
+    const beforeMeets = meetsOf(layout);
+    const freeBefore = freeRopes(p, layout);
     const next = applyMove(layout, m);
-    const after = crossCount(p, next);
+    const afterMeets = meetsOf(next);
+    const freeAfter = freeRopes(p, next);
+    const after = afterMeets.size;
     const list = [...moves, m];
+    const from = drag ? ([drag.x, drag.y] as [number, number]) : (holeXY(p, layout.ends[m.rope][m.end]) as [number, number]);
+    const to = holeXY(p, m.to) as [number, number];
+    const k = ++fxIdRef.current;
     setMoves(list);
+    setAnim({ rope: m.rope, end: m.end, from, to, k, t0: performance.now() });
     setSel(null);
+    setPick(null);
     setDrag(null);
     setHint(null);
-    setPulse(m.rope);
     setMsg(null);
-    sound().play("drop");
-    if (after === 0) {
-      sound().play("solved");
-      setSent(true);
-      submit(list, Date.now() - start);
-    } else if (after < before) sound().play(freeRopes(p, next).size > freeBefore ? "freed" : "loosen");
-    else if (after > before) sound().play("tighten");
+    sound().play("swing");
+    if (after === 0) submit(list, Date.now() - start);
     onProgress({ stage: v.stage, left: after, count: list.length });
+    // landing: sound + effects where crossings came undone / appeared
+    later(MOVE_MS, () => {
+      const untied = [...beforeMeets].filter(([key]) => !afterMeets.has(key)).map(([, pt]) => pt);
+      const snags = [...afterMeets].filter(([key]) => !beforeMeets.has(key)).map(([, pt]) => pt);
+      const freed = [...freeAfter].filter((r) => !freeBefore.has(r));
+      const items: Omit<BoardFx, "id">[] = [{ kind: "land", x: to[0], y: to[1] }];
+      for (const [x, y] of untied) items.push({ kind: "untie", x, y });
+      for (const [x, y] of snags) items.push({ kind: "snag", x, y });
+      for (const r of freed) items.push({ kind: "freed", x: 0, y: 0, rope: r });
+      if (after === 0) items.push({ kind: "solved", x: (p.cols - 1) / 2, y: (p.rows - 1) / 2 });
+      spawn(items);
+      sound().play("land");
+      if (typeof navigator !== "undefined") navigator.vibrate?.(after === 0 ? [30, 40, 60] : 12);
+      if (after === 0) {
+        sound().play("solved");
+        setSent(true);
+      } else if (untied.length) {
+        sound().play("untie");
+        if (freed.length) later(140, () => sound().play("freed"));
+      } else if (snags.length) sound().play("tighten");
+    });
   }
 
   function toSvg(e: { clientX: number; clientY: number }): { x: number; y: number } | null {
@@ -353,15 +644,28 @@ function SolvePane({
       return;
     }
     const rope = layout.ends.findIndex((en) => en[0] === hole || en[1] === hole);
+    // hole-first: a lit knob was tapped → it goes straight to the chosen hole
+    if (pick && rope >= 0) {
+      const end = layout.ends[rope][0] === hole ? 0 : 1;
+      if (pick.ends.some((e) => e.rope === rope && e.end === end)) {
+        doMove({ rope, end, to: pick.hole });
+        return;
+      }
+      setPick(null);
+    }
     if (rope < 0) {
-      setSel(null);
+      if (sel) {
+        explainMiss(hole);
+        return;
+      }
+      pickHole(hole);
       return;
     }
     if (pinned.has(rope)) {
       const over = crossings(p, layout)
         .filter(([lo]) => lo === rope)
         .map(([, hi]) => ROPE_MARKS[hi]);
-      setShake({ rope, k: Date.now() });
+      setShake({ rope, k: ++fxIdRef.current });
       setMsg(`🔒 ${ROPE_MARKS[rope]} 줄 위에 ${[...new Set(over)].join("·")} 줄이 덮여 있어요 — 위 줄부터 옮기세요`);
       sound().play("invalid");
       return;
@@ -372,7 +676,7 @@ function SolvePane({
     setMsg(null);
     if (fresh) sound().play("lift");
     downRef.current = { x: pt.x, y: pt.y, moved: false, fresh };
-    (e.target as Element).setPointerCapture?.(e.pointerId);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
   }
   function onMove(e: ReactPointerEvent<SVGSVGElement>) {
     const d = downRef.current;
@@ -396,6 +700,51 @@ function SolvePane({
     setDrag(null);
     const hole = pt ? nearestHole(pt.x, pt.y, 0.5) : null;
     if (hole !== null && targets.includes(hole)) doMove({ rope: sel.rope, end: sel.end, to: hole });
+    else if (hole !== null && !layout.ends.some((en) => en.includes(hole))) explainMiss(hole);
+  }
+
+  /** Hole first: light every knob that can reach this empty hole (one → pick it right away). */
+  function pickHole(hole: number) {
+    const pinnedNow = pinnedRopes(p, layout);
+    const ends: { rope: number; end: number }[] = [];
+    layout.ends.forEach((_, rope) => {
+      if (pinnedNow.has(rope)) return;
+      for (const end of [0, 1]) if (targetsFor(p, layout, rope, end).includes(hole)) ends.push({ rope, end });
+    });
+    setHint(null);
+    if (ends.length === 0) {
+      setPick(null);
+      setMsg("🕳️ 지금 이 구멍에 닿는 줄이 없어요 — 줄 길이가 안 맞거나, 닿는 줄이 위 줄에 눌려(🔒) 있어요");
+      sound().play("invalid");
+      return;
+    }
+    sound().play("lift");
+    if (ends.length === 1) {
+      setPick(null);
+      setSel(ends[0]);
+      setMsg(null);
+      return;
+    }
+    setSel(null);
+    setPick({ hole, ends });
+    setMsg(null);
+  }
+
+  /** Why the lifted end can't go to that empty hole: too far or too close for this rope. */
+  function explainMiss(hole: number) {
+    if (!sel) return;
+    const anchor = layout.ends[sel.rope][sel.end === 0 ? 1 : 0];
+    const d2 = span2(p, anchor, hole);
+    const spans = LEN_SPANS[p.lens[sel.rope]];
+    const far = d2 > Math.max(...spans);
+    const name = `${ROPE_MARKS[sel.rope]} 줄(${LEN_NAMES[p.lens[sel.rope]]})`;
+    setMsg(
+      far
+        ? `📏 너무 멀어요 — ${name}은 📌 반대쪽 끝에서 ${LEN_REACH[p.lens[sel.rope]]}까지만 닿아요`
+        : `📏 너무 가까워요 — 줄이 팽팽하게 걸려 있어서 ${name}은 📌 반대쪽 끝에서 ${LEN_REACH[p.lens[sel.rope]]} 떨어진 구멍에만 걸려요`,
+    );
+    setShake({ rope: sel.rope, k: ++fxIdRef.current });
+    sound().play("invalid");
   }
 
   function undo() {
@@ -403,6 +752,7 @@ function SolvePane({
     const list = moves.slice(0, -1);
     setMoves(list);
     setSel(null);
+    setPick(null);
     setHint(null);
     sound().play("ui");
     onProgress({ stage: v.stage, left: crossCount(p, replay(p, p.start, list) ?? p.start), count: list.length });
@@ -411,6 +761,7 @@ function SolvePane({
     if (locked || !moves.length) return;
     setMoves([]);
     setSel(null);
+    setPick(null);
     setHint(null);
     sound().play("ui");
     onProgress({ stage: v.stage, left: p.cross0, count: 0 });
@@ -450,8 +801,10 @@ function SolvePane({
           targets={targets}
           drag={drag}
           hint={hint}
-          pulse={pulse}
           shake={shake}
+          anim={anim ? { ...anim, t: tick.k === anim.k ? tick.t : 0 } : null}
+          pick={locked ? null : pick}
+          fx={fx}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
@@ -473,7 +826,21 @@ function SolvePane({
           </div>
         )}
       </div>
-      {msg && <p className="mt-1 rounded-lg bg-rose-500/15 px-2 py-1 text-center text-[11px] text-rose-100">{msg}</p>}
+      {msg ? (
+        <p className="mt-1 rounded-lg bg-rose-500/15 px-2 py-1 text-center text-[11px] text-rose-100">{msg}</p>
+      ) : pick && !locked ? (
+        <p className="mt-1 rounded-lg bg-yellow-400/10 px-2 py-1 text-center text-[11px] text-yellow-50">
+          🕳️ 이 구멍에 닿는 매듭 {pick.ends.length}개가 깜빡여요 ({[...new Set(pick.ends.map((e) => ROPE_MARKS[e.rope]))].join("·")} 줄) — 눌러서 바로 옮기기
+        </p>
+      ) : sel && !locked ? (
+        <p className="mt-1 rounded-lg bg-amber-400/10 px-2 py-1 text-center text-[11px] text-amber-50">
+          <b>
+            {ROPE_MARKS[sel.rope]} 줄 · {LEN_NAMES[p.lens[sel.rope]]}
+          </b>{" "}
+          — 📌 반대쪽 끝은 그대로, 들어 올린 끝은 {LEN_REACH[p.lens[sel.rope]]} 거리의 빈 구멍(초록)으로.
+          {targets.length === 0 ? " 이 끝은 지금 갈 곳이 없어요 — 📌 쪽 매듭을 잡아 보세요." : targetsFor(p, layout, sel.rope, sel.end === 0 ? 1 : 0).length > 0 ? " 반대쪽 매듭을 잡으면 다른 구멍이 열려요." : ""}
+        </p>
+      ) : null}
       {!locked && (
         <div className="mt-1.5 flex gap-1.5">
           <button onClick={undo} disabled={!moves.length} className="flex-1 rounded-xl border border-white/15 py-2 text-xs text-white/80 hover:border-white/35 disabled:opacity-40">
@@ -499,7 +866,7 @@ function SolvePane({
         </div>
       )}
       <p className="mt-1 text-[10px] leading-snug text-white/55">
-        흰 테두리 매듭 = 지금 들 수 있는 줄 · 🔒 = 위에 다른 줄이 덮여 있음 · 매듭을 끌어 초록 구멍에 놓거나, 눌러서 고른 뒤 구멍을 누르세요. 옮긴 줄은 맨 위로 올라가요.
+        흰 테두리 매듭 = 지금 들 수 있는 줄 · 🔒 = 위에 다른 줄이 덮여 있음 · 매듭을 끌어 초록 구멍에 놓거나, 눌러서 고른 뒤 구멍을 누르세요. 📌 반대쪽 끝은 그대로, 줄 길이만큼 떨어진 구멍으로만 · 빈 구멍을 먼저 누르면 거기 닿는 매듭이 깜빡여요 · 옮긴 줄은 맨 위로.
       </p>
     </div>
   );
@@ -673,7 +1040,9 @@ function CoachCard() {
         <li>
           <b>위에 아무 줄도 안 덮인 줄</b>만 들 수 있어요(흰 테두리). 매듭 하나를 빈 구멍으로 옮기면 그 줄은 <b>맨 위</b>로 올라가요.
         </li>
-        <li>줄 길이는 정해져 있어서 갈 수 있는 구멍만 초록으로 보여요. {Object.values(LEN_NAMES).join(" · ")}.</li>
+        <li>
+          줄은 <b>팽팽하게</b> 걸려 있어서 길이가 그대로예요({Object.values(LEN_NAMES).join(" · ")}). 매듭을 집으면 📌 반대쪽 끝을 중심으로 <b>닿는 띠</b>가 보이고, 그 위의 빈 구멍(초록)으로만 옮길 수 있어요. 갈 곳이 마땅치 않으면 반대쪽 매듭을 잡아 보세요. 거꾸로 <b>빈 구멍을 먼저 눌러도</b> 돼요 — 거기 닿는 매듭이 깜빡여요.
+        </li>
         <li>모두 같은 판을 동시에 풀어요. 빨리 풀수록 {PLACE_LABEL}, 기준 수 이하로 풀면 💎 +{CLEAN_BONUS}.</li>
       </ul>
     </div>

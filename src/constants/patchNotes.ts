@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.292.0",
+    releaseDate: "2026-12-13",
+    title: "🪢 엉킨 줄 풀기 다듬기 — 꼰 밧줄, 안 가려지는 매듭, 옮길 때 손맛",
+    changes: [
+      { game: "rope-untangle", type: "IMPROVE", desc: "🪢 줄을 꼰 밧줄처럼 입체적으로 · 겹쳐도 매듭 글자가 항상 맨 위에 보여요 · 옮길 때 휙 날아가 쿵 착지하는 소리와 물결·반짝임" },
+      { game: "rope-untangle", type: "FEAT", desc: "📏 매듭을 들면 📌 반대쪽 끝 둘레로 닿는 띠가 보여요 · 안 닿는 구멍을 누르면 너무 멀다/가깝다고 알려 줘요" },
+      { game: "rope-untangle", type: "FEAT", desc: "🕳️ 빈 구멍을 먼저 눌러도 돼요 — 거기 닿는 매듭이 깜빡이고, 하나뿐이면 바로 잡혀요" },
+    ],
+  },
+  {
     version: "v1.291.0",
     releaseDate: "2026-12-13",
     title: "🪢 새 게임 엉킨 줄 풀기 — 같은 판을 누가 먼저 푸나",

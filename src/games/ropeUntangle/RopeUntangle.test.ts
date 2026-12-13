@@ -302,7 +302,7 @@ describe("stats + sound", () => {
     expect(cues(s, after)).toEqual(["other"]);
     s = submit(after, 0, solveFor(after), 5000);
     expect(cues(after, s)).toEqual(["reveal"]);
-    for (const c of ["ui", "invalid", "lift", "drop", "loosen", "tighten", "freed", "solved", "other", "start", "reveal", "tick", "victory"]) {
+    for (const c of ["ui", "invalid", "lift", "drop", "swing", "land", "untie", "loosen", "tighten", "freed", "solved", "other", "start", "reveal", "tick", "victory"]) {
       expect(ROPE_UNTANGLE_SUITE.sfx[c]).toBeDefined();
     }
   });

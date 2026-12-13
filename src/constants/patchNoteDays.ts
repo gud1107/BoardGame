@@ -28,6 +28,7 @@ export const DAY_PREVIEW_ROWS = 4;
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-13": {
+    "rope-untangle": "🪢 새 게임 엉킨 줄 풀기 — 같은 판 동시 레이스 · 꼰 밧줄 · 안 가려지는 매듭 · 닿는 띠와 구멍 먼저 고르기",
     "pin-panic": "🎳 새 게임 핀의 반격 — 볼링공을 피하는 핀 서바이벌(혼자 기록 · 2~6인 볼러 복수) + 맞을 때 쾅·카메라 반동 타격감",
     "diamond-duel": "⚾ 야구 수싸움 — 두 손으로 쥔 배트, 타구 궤적·수비 송구로 결과가 한눈에, 모든 판정에 큰 글씨+효과음, 상대팀 유니폼",
     "tug-race": "🪢 줄다리기 레이스 — 영차엔 두 손 같이(×2), 4인 이상 🤝 호흡 착착 보너스, 들썩이는 관중·진흙탕 연출",

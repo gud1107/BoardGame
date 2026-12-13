@@ -34,7 +34,7 @@
 |---|---|
 | `GAME_REGISTRY` 게임 | 122종 (준비중 0) |
 | Vitest 테스트 파일 (`src/**/*.test.ts`) | 283개 |
-| 최신 패치노트 | v1.291.0 |
+| 최신 패치노트 | v1.292.0 |
 | 세션 기록 (`docs/sessions/`) | 113개 |
 | 주요 버전 | Next.js 16.2.12 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
