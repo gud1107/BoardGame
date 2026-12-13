@@ -41,6 +41,9 @@ const VW = 960, VH = 1200;
     page.on('dialog', (d) => d.accept().catch(() => {}));
     await page.goto(base + '/games/' + id, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await page.waitForTimeout(3500);
+    // Heavy pages (3D games) may still be hydrating at 3.5s; the "started"
+    // check below would then fire on an empty page. Wait for the room entry.
+    await page.locator('button:visible', { hasText: process.env.START_RE ? new RegExp(process.env.START_RE) : /방 만들기|게임 시작|시작하기/ }).first().waitFor({ timeout: 45000 }).catch(() => {});
     const clickFirst = async (re) => {
       const btns = page.locator('button:visible, a[role=button]:visible');
       const n = await btns.count();
@@ -88,6 +91,8 @@ const VW = 960, VH = 1200;
           continue;
         }
       }
+      // solo games name their own start button (START_RE='병장와 전투 시작', '1-1 첫 판'…)
+      if (process.env.START_RE && (await clickFirst(new RegExp(process.env.START_RE)))) { await page.waitForTimeout(2500); continue; }
       if (await clickFirst(/지금 시작|게임 시작|바로 시작|시작하기|^시작$/)) { await page.waitForTimeout(1500); continue; }
       if (await clickFirst(/^확인$|건너뛰기|스킵|닫기|^시작할게요|알겠어요|룰 확인/)) { await page.waitForTimeout(800); continue; }
       const body = (await page.locator('body').innerText().catch(() => '')) || '';
@@ -96,6 +101,16 @@ const VW = 960, VH = 1200;
     }
     const startedAt = (Date.now() - t0) / 1000;
     await page.addStyleTag({ content: 'body > header, header.sticky, nextjs-portal { display: none !important; }' });
+    // First-person games cover the scene with a "화면을 클릭하면 시작" pointer-lock
+    // prompt while the (bot-driven) seat never clicks; hide it so the clip shows play.
+    await page.evaluate(() => setInterval(() => {
+      for (const p of document.querySelectorAll('main p, main div')) {
+        if (p.childElementCount === 0 && /클릭하면 시작/.test(p.textContent || '')) {
+          const cover = p.closest('.absolute.inset-0');
+          if (cover) cover.style.display = 'none';
+        }
+      }
+    }, 500)).catch(() => {});
     await page.waitForTimeout(4000);
     // dismiss first-play tours / coach popups that appear right after start
     for (let i = 0; i < 4; i++) if (!(await clickFirst(/^확인$|건너뛰기|닫기|알겠어요|투어 건너뛰기|다음에|^✕$/))) break;

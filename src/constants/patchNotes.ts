@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.282.0",
+    releaseDate: "2026-12-13",
+    title: "🎬 로비 카드 호버 영상 58개 추가",
+    changes: [
+      { game: "common", type: "FEAT", desc: "🎬 PC 로비에서 카드에 마우스를 올리면 나오는 짧은 실제 플레이 영상이 58개 게임에 새로 생겼어요 (이제 112개)" },
+      { game: "common", type: "FEAT", desc: "🖼️ 이모지 그림뿐이던 25개 게임 카드에 실제 게임 장면으로 만든 키 아트가 생겼어요 (오목·산토리니·윷놀이·한양 성곽 등)" },
+      { game: "strange-corridor", type: "FIX", desc: "🚪 자리가 봇으로 넘어간 뒤 화면이 '페이지를 불러올 수 없음'으로 멈추던 문제를 고쳤어요" },
+    ],
+  },
+  {
     version: "v1.281.0",
     releaseDate: "2026-12-13",
     title: "📚 게임 도감 · 첫 판 안내",

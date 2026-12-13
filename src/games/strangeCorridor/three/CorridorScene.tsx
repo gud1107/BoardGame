@@ -1370,7 +1370,7 @@ function Player({ walker, body, seat, lowDetail }: { walker: RefObject<Walker>; 
     <group ref={body} position={[0, 0, START_Z]} rotation-y={Math.PI} userData={{ player: true }}>
       <VrmBody
         look={look}
-        seed={seat * 17 + 3}
+        seed={Math.max(0, seat) * 17 + 3}
         headY={HEAD_Y}
         pose={pose}
         face={() => ({ surprised: 0.15 })}

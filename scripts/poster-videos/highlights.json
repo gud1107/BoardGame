@@ -425,5 +425,407 @@
     "crop": [240, 300, 480, 600],
     "stillAt": 104.8,
     "moment": "바느질 줄이 차서 꿰맬 칸(+점수) 고르기"
+  },
+  "trick-shot": {
+    "from": 126,
+    "to": 142,
+    "crop": [180, 248, 600, 750],
+    "stillAt": 134,
+    "auto": true,
+    "speed": 2,
+    "moment": "매달린 과녁을 차례로 맞히는 사격 미니게임"
+  },
+  "color-recall": {
+    "from": 117.8,
+    "to": 141.8,
+    "crop": [70, 0, 820, 1025],
+    "stillAt": 173,
+    "auto": true,
+    "speed": 3
+  },
+  "everyone-choice": {
+    "from": 130,
+    "to": 154,
+    "crop": [70, 0, 820, 1025],
+    "auto": true,
+    "speed": 3
+  },
+  "rope-climbers": {
+    "from": 309,
+    "to": 317,
+    "crop": [240, 220, 480, 600],
+    "auto": true
+  },
+  "snowball-fort": {
+    "from": 242.8,
+    "to": 250.8,
+    "crop": [240, 171, 480, 600],
+    "auto": true
+  },
+  "parcel-panic": {
+    "from": 141.8,
+    "to": 149.8,
+    "crop": [240, 288, 480, 600],
+    "auto": true
+  },
+  "toy-room-race": {
+    "from": 197,
+    "to": 205,
+    "crop": [240, 205, 480, 600],
+    "auto": true
+  },
+  "finders-keepers": {
+    "from": 442.5,
+    "to": 450.5,
+    "crop": [240, 236, 480, 600],
+    "auto": true
+  },
+  "thin-ice-party": {
+    "from": 233.3,
+    "to": 241.3,
+    "crop": [240, 205, 480, 600],
+    "auto": true
+  },
+  "noon-draw": {
+    "from": 148.3,
+    "to": 156.3,
+    "crop": [240, 129, 480, 600],
+    "auto": true
+  },
+  "tug-race": {
+    "from": 158,
+    "to": 166,
+    "crop": [104, 0, 752, 940],
+    "stillAt": 162,
+    "auto": true
+  },
+  "camel-derby": {
+    "from": 1836.5,
+    "to": 1860.5,
+    "crop": [240, 300, 480, 600],
+    "stillAt": 1842.5,
+    "auto": true,
+    "speed": 3
+  },
+  "split-clue-escape": {
+    "from": 45.5,
+    "to": 69.5,
+    "crop": [116, 145, 728, 910],
+    "stillAt": 57.5,
+    "auto": true,
+    "speed": 3
+  },
+  "fruit-bell": {
+    "from": 191,
+    "to": 199,
+    "crop": [240, 350, 480, 600],
+    "stillAt": 195,
+    "auto": true
+  },
+  "omok": {
+    "from": 200,
+    "to": 280,
+    "crop": [240, 300, 480, 600],
+    "stillAt": 213.5,
+    "auto": true,
+    "speed": 10
+  },
+  "santorini": {
+    "from": 249,
+    "to": 257,
+    "crop": [240, 293, 480, 600],
+    "stillAt": 253,
+    "auto": true
+  },
+  "dokkaebi-cave": {
+    "from": 188.5,
+    "to": 204.5,
+    "crop": [70, 0, 820, 1025],
+    "stillAt": 196.5,
+    "auto": true,
+    "speed": 2
+  },
+  "herbal-brew": {
+    "from": 30.5,
+    "to": 54.5,
+    "crop": [127, 222, 706, 883],
+    "stillAt": 42.5,
+    "auto": true,
+    "speed": 3
+  },
+  "pyramid-stack": {
+    "from": 258.3,
+    "to": 282.3,
+    "crop": [240, 300, 480, 600],
+    "stillAt": 270.3,
+    "auto": true,
+    "speed": 3
+  },
+  "blindfold-band": {
+    "from": 77.8,
+    "to": 85.8,
+    "crop": [70, 0, 820, 1025],
+    "stillAt": 81.8,
+    "auto": true
+  },
+  "alchemy-workshop": {
+    "from": 73.8,
+    "to": 81.8,
+    "crop": [70, 0, 820, 1025],
+    "stillAt": 77.8,
+    "auto": true
+  },
+  "midnight-trick": {
+    "from": 131.3,
+    "to": 139.3,
+    "crop": [70, 0, 820, 1025],
+    "stillAt": 135.3,
+    "auto": true
+  },
+  "lunchbox-shop": {
+    "from": 38,
+    "to": 62,
+    "crop": [127, 0, 706, 883],
+    "stillAt": 50,
+    "auto": true,
+    "speed": 3
+  },
+  "dice-city": {
+    "from": 27.3,
+    "to": 51.3,
+    "crop": [127, 317, 706, 883],
+    "stillAt": 39.3,
+    "auto": true,
+    "speed": 3
+  },
+  "three-day-resolve": {
+    "from": 46.3,
+    "to": 54.3,
+    "crop": [70, 0, 820, 1025],
+    "auto": true
+  },
+  "magic-shop": {
+    "from": 93,
+    "to": 109,
+    "crop": [127, 0, 706, 883],
+    "auto": true,
+    "speed": 2
+  },
+  "lightning-pair": {
+    "from": 46,
+    "to": 54,
+    "crop": [70, 0, 820, 1025],
+    "auto": true
+  },
+  "crumble-climb": {
+    "from": 143.8,
+    "to": 151.8,
+    "crop": [240, 205, 480, 600],
+    "auto": true
+  },
+  "cloud-squadron": {
+    "from": 44,
+    "to": 52,
+    "crop": [180, 298, 600, 750],
+    "auto": true
+  },
+  "bomb-range": {
+    "from": 92,
+    "to": 105,
+    "crop": [240, 276, 480, 600],
+    "stillAt": 97,
+    "auto": true,
+    "speed": 1.6
+  },
+  "bowling-mayhem": {
+    "from": 253.3,
+    "to": 261.3,
+    "crop": [240, 193, 480, 600],
+    "auto": true
+  },
+  "life-skit": {
+    "from": 151.8,
+    "to": 159.8,
+    "crop": [104, 170, 752, 940],
+    "auto": true
+  },
+  "island-pioneers": {
+    "from": 90.5,
+    "to": 98.5,
+    "crop": [240, 300, 480, 600],
+    "auto": true
+  },
+  "mini-golf": {
+    "from": 241.5,
+    "to": 249.5,
+    "crop": [240, 193, 480, 600],
+    "auto": true
+  },
+  "cargo-stack": {
+    "from": 114.8,
+    "to": 122.8,
+    "crop": [240, 138, 480, 600],
+    "auto": true
+  },
+  "hundred-tales": {
+    "from": 850.5,
+    "to": 858.5,
+    "crop": [240, 223, 480, 600],
+    "auto": true
+  },
+  "morph-hide": {
+    "from": 387.8,
+    "to": 411.8,
+    "crop": [240, 266, 480, 600],
+    "auto": true,
+    "speed": 3
+  },
+  "lantern-keepers": {
+    "from": 224.3,
+    "to": 236.3,
+    "crop": [240, 300, 480, 600],
+    "auto": true,
+    "speed": 1.5
+  },
+  "cctv-alibi": {
+    "from": 58.3,
+    "to": 82.3,
+    "crop": [240, 300, 480, 600],
+    "auto": true,
+    "speed": 3
+  },
+  "cheat-exam": {
+    "from": 240.8,
+    "to": 248.8,
+    "crop": [240, 300, 480, 600],
+    "auto": true
+  },
+  "anchor-drop": {
+    "from": 185.5,
+    "to": 209.5,
+    "crop": [70, 0, 820, 1025],
+    "stillAt": 197.5,
+    "auto": true,
+    "speed": 3
+  },
+  "diamond-duel": {
+    "from": 256.8,
+    "to": 264.8,
+    "crop": [240, 276, 480, 600],
+    "stillAt": 239,
+    "auto": true
+  },
+  "one-letter-off": {
+    "from": 145,
+    "to": 153,
+    "crop": [240, 298, 480, 600],
+    "stillAt": 149,
+    "auto": true
+  },
+  "fog-manor": {
+    "from": 481,
+    "to": 505,
+    "crop": [240, 300, 480, 600],
+    "stillAt": 493,
+    "auto": true,
+    "speed": 3
+  },
+  "time-loop-heist": {
+    "from": 118,
+    "to": 126,
+    "crop": [240, 277, 480, 600],
+    "auto": true
+  },
+  "alley-map": {
+    "from": 75.8,
+    "to": 99.8,
+    "crop": [51, 75, 600, 750],
+    "stillAt": 87.8,
+    "auto": true,
+    "speed": 3
+  },
+  "hanyang-walls": {
+    "from": 28.5,
+    "to": 40.5,
+    "crop": [180, 49, 600, 750],
+    "stillAt": 52,
+    "auto": true,
+    "speed": 1.5
+  },
+  "peddler-road": {
+    "from": 24.5,
+    "to": 48.5,
+    "crop": [180, 107, 600, 750],
+    "stillAt": 36.5,
+    "auto": true,
+    "speed": 3
+  },
+  "billiards-party": {
+    "from": 172.5,
+    "to": 180.5,
+    "crop": [240, 247, 480, 600],
+    "auto": true
+  },
+  "domino-chain": {
+    "from": 222.8,
+    "to": 246.8,
+    "crop": [240, 263, 480, 600],
+    "auto": true,
+    "speed": 3
+  },
+  "crown-thief": {
+    "from": 174.8,
+    "to": 182.8,
+    "crop": [240, 205, 480, 600],
+    "auto": true
+  },
+  "pet-guard": {
+    "from": 180.3,
+    "to": 196.3,
+    "crop": [180, 225, 600, 750],
+    "auto": true,
+    "speed": 2
+  },
+  "yut-party": {
+    "from": 68.5,
+    "to": 92.5,
+    "crop": [180, 109, 600, 750],
+    "auto": true,
+    "speed": 3,
+    "stillAt": 80.5
+  },
+  "bumper-arena": {
+    "from": 147.3,
+    "to": 155.3,
+    "crop": [240, 237, 480, 600],
+    "auto": true
+  },
+  "hush-night": {
+    "from": 225.3,
+    "to": 249.3,
+    "crop": [240, 113, 480, 600],
+    "auto": true,
+    "speed": 3
+  },
+  "era-march": {
+    "from": 110,
+    "to": 126,
+    "crop": [173, 168, 614, 768],
+    "auto": true,
+    "speed": 2,
+    "moment": "수비 성에서 병사들이 나와 길 위에서 맞붙기"
+  },
+  "hide-and-seek": {
+    "from": 151,
+    "to": 159,
+    "crop": [240, 238, 480, 600],
+    "auto": true
+  },
+  "one-shot": {
+    "from": 107.3,
+    "to": 131.3,
+    "crop": [70, 0, 820, 1025],
+    "auto": true,
+    "speed": 3
   }
 }

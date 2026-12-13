@@ -77,7 +77,10 @@ const DEFAULT_CAST: Record<"f" | "m", ModelKey[]> = {
 export function modelFor(look: PersonLook, seed: number): ModelKey {
   if (look.model) return look.model;
   const cast = DEFAULT_CAST[look.gender];
-  return cast[Math.floor(seed / 2) % cast.length];
+  // A watcher's seat is -1, so the seed can be negative: JS `%` keeps the sign and
+  // cast[-2] is undefined (strange-corridor crashed on "reading 'skin'"). Wrap it.
+  const n = cast.length;
+  return cast[((Math.floor(seed / 2) % n) + n) % n] ?? cast[0];
 }
 
 /** Which wardrobe slot a material belongs to (the classic VRoid naming; three-vrm-girl's plain names match too). */
