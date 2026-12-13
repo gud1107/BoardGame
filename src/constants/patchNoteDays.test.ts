@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { PATCH_NOTES, PATCH_NOTE_DESC_MAX } from "./patchNotes";
-import { DAY_GROUP_COLLAPSE_AT, PATCH_NOTE_DAY_SUMMARIES, groupPatchNotesByDay } from "./patchNoteDays";
+import {
+  DAY_FOLD_OVER,
+  DAY_GROUP_COLLAPSE_AT,
+  DAY_PREVIEW_ROWS,
+  PATCH_NOTE_DAY_SUMMARIES,
+  groupPatchNotesByDay,
+} from "./patchNoteDays";
 
 describe("groupPatchNotesByDay", () => {
   const days = groupPatchNotesByDay();
@@ -18,6 +24,22 @@ describe("groupPatchNotesByDay", () => {
   it(`folds a game with ${DAY_GROUP_COLLAPSE_AT}+ lines on one date and nothing smaller`, () => {
     for (const group of days.flatMap((d) => d.groups)) {
       expect(group.collapsed).toBe(group.changes.length >= DAY_GROUP_COLLAPSE_AT);
+    }
+  });
+
+  it(`folds a day over ${DAY_FOLD_OVER} rows to a short preview that still hides something`, () => {
+    for (const day of days) {
+      const rows = (gs: typeof day.groups) => gs.reduce((n, g) => n + (g.collapsed ? 1 : g.changes.length), 0);
+      expect(day.rowCount).toBe(rows(day.groups));
+      expect(day.folded).toBe(day.rowCount > DAY_FOLD_OVER);
+      if (!day.folded) {
+        expect(day.previewGroups).toBe(day.groups.length);
+        continue;
+      }
+      expect(day.previewGroups).toBeGreaterThanOrEqual(1);
+      expect(day.previewGroups).toBeLessThan(day.groups.length);
+      const preview = day.groups.slice(0, day.previewGroups);
+      if (preview.length > 1) expect(rows(preview)).toBeLessThanOrEqual(DAY_PREVIEW_ROWS);
     }
   });
 

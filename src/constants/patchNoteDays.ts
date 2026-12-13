@@ -10,6 +10,16 @@ import { PATCH_NOTES, type PatchNoteChange, type PatchNoteEntry, type PatchNoteG
 export const DAY_GROUP_COLLAPSE_AT = 4;
 
 /**
+ * Whole-day fold (2026-12-13 user request: "most people don't read every
+ * line, it should feel like a by-date log"). A day card whose visible rows
+ * (a folded game group counts as one row) exceed `DAY_FOLD_OVER` shows only
+ * its first groups up to `DAY_PREVIEW_ROWS` rows; the rest sit behind a
+ * "더 보기" toggle. Short days are never folded.
+ */
+export const DAY_FOLD_OVER = 7;
+export const DAY_PREVIEW_ROWS = 4;
+
+/**
  * One-line summary shown for a folded day group, keyed by releaseDate then
  * game. **Required** for every group of `DAY_GROUP_COLLAPSE_AT`+ lines
  * (patchNoteDays.test.ts fails otherwise) — when you add patch-note lines
@@ -201,7 +211,15 @@ export interface PatchNoteDay {
   entries: PatchNoteEntry[];
   /** One group per game, in first-appearance order. */
   groups: PatchNoteDayGroup[];
+  /** Rows the card shows fully open (a folded group = 1 row). */
+  rowCount: number;
+  /** `rowCount > DAY_FOLD_OVER`: only `groups.slice(0, previewGroups)` show by default. */
+  folded: boolean;
+  /** Groups shown while folded (= groups.length when not folded). */
+  previewGroups: number;
 }
+
+const groupRows = (g: PatchNoteDayGroup) => (g.collapsed ? 1 : g.changes.length);
 
 const TYPE_LABEL = { FEAT: "새 기능", IMPROVE: "개선", FIX: "수정" } as const;
 
@@ -220,7 +238,15 @@ export function groupPatchNotesByDay(notes: PatchNoteEntry[] = PATCH_NOTES): Pat
   for (const entry of notes) {
     const last = days[days.length - 1];
     if (last && last.releaseDate === entry.releaseDate) last.entries.push(entry);
-    else days.push({ releaseDate: entry.releaseDate, entries: [entry], groups: [] });
+    else
+      days.push({
+        releaseDate: entry.releaseDate,
+        entries: [entry],
+        groups: [],
+        rowCount: 0,
+        folded: false,
+        previewGroups: 0,
+      });
   }
   for (const day of days) {
     const byGame = new Map<PatchNoteGameTag, PatchNoteChange[]>();
@@ -235,6 +261,16 @@ export function groupPatchNotesByDay(notes: PatchNoteEntry[] = PATCH_NOTES): Pat
       const summary = PATCH_NOTE_DAY_SUMMARIES[day.releaseDate]?.[game] ?? countSummary(changes);
       return { game, changes, collapsed, summary };
     });
+    day.rowCount = day.groups.reduce((n, g) => n + groupRows(g), 0);
+    day.folded = day.rowCount > DAY_FOLD_OVER;
+    if (!day.folded) day.previewGroups = day.groups.length;
+    else {
+      // Always at least one group; then add groups while they fit the budget.
+      let rows = groupRows(day.groups[0]);
+      let n = 1;
+      while (n < day.groups.length && rows + groupRows(day.groups[n]) <= DAY_PREVIEW_ROWS) rows += groupRows(day.groups[n++]);
+      day.previewGroups = n;
+    }
   }
   return days;
 }

@@ -45,38 +45,73 @@ function CollapsedGroup({ group }: { group: PatchNoteDayGroup }) {
   );
 }
 
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** "2026-12-13" → "12월 13일 (일)" — the date is the card's headline. */
+function formatDay(releaseDate: string) {
+  const [, m, d] = releaseDate.split("-").map(Number);
+  const weekday = WEEKDAYS[new Date(`${releaseDate}T00:00:00Z`).getUTCDay()];
+  return `${m}월 ${d}일 (${weekday})`;
+}
+
+function GameGroupRow({ group }: { group: PatchNoteDayGroup }) {
+  const gameMeta = getPatchNoteGameMeta(group.game);
+  return (
+    <li className="flex flex-wrap items-start gap-1.5 text-xs leading-relaxed text-white/70 sm:text-[13px] light:text-slate-600">
+      <span className="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-white/70 light:bg-slate-200 light:text-slate-600">
+        {gameMeta.emoji} {gameMeta.label}
+      </span>
+      <div className="flex-1 basis-60">
+        {group.collapsed ? <CollapsedGroup group={group} /> : <ChangeLines changes={group.changes} />}
+      </div>
+    </li>
+  );
+}
+
+function GroupRows({ groups, className = "" }: { groups: PatchNoteDayGroup[]; className?: string }) {
+  return (
+    <ul className={`flex flex-col gap-1.5 ${className}`}>
+      {groups.map((group) => (
+        <GameGroupRow key={group.game} group={group} />
+      ))}
+    </ul>
+  );
+}
+
 function DayCard({ day }: { day: PatchNoteDay }) {
   const newest = day.entries[0];
   const oldest = day.entries[day.entries.length - 1];
+  const changeCount = day.groups.reduce((n, g) => n + g.changes.length, 0);
+  const hidden = day.groups.slice(day.previewGroups);
+  const hiddenChanges = hidden.reduce((n, g) => n + g.changes.length, 0);
   return (
-    <li className="rounded-2xl border border-white/10 bg-white/5 p-4 light:border-slate-200 light:bg-slate-50">
-      <div className="mb-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-xs font-bold text-rose-200 light:bg-rose-100 light:text-rose-800">
+    <li className="group/day rounded-2xl border border-white/10 bg-white/5 p-4 light:border-slate-200 light:bg-slate-50">
+      <div className="mb-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <h2 className="text-base font-bold text-white light:text-slate-900">{formatDay(day.releaseDate)}</h2>
+        <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-200 light:bg-rose-100 light:text-rose-800">
           {day.entries.length > 1 ? `${oldest.version} ~ ${newest.version}` : newest.version}
         </span>
-        <span className="text-xs text-white/55 light:text-slate-400">{day.releaseDate}</span>
-        <span className="text-sm font-semibold text-white light:text-slate-900">
-          {day.entries.map((e) => e.title).join(" · ")}
-        </span>
+        <span className="text-xs text-white/45 light:text-slate-400">변경 {changeCount}개</span>
       </div>
-      <ul className="flex flex-col gap-1.5">
-        {day.groups.map((group) => {
-          const gameMeta = getPatchNoteGameMeta(group.game);
-          return (
-            <li
-              key={group.game}
-              className="flex flex-wrap items-start gap-1.5 text-xs leading-relaxed text-white/70 sm:text-[13px] light:text-slate-600"
-            >
-              <span className="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-white/70 light:bg-slate-200 light:text-slate-600">
-                {gameMeta.emoji} {gameMeta.label}
-              </span>
-              <div className="flex-1 basis-60">
-                {group.collapsed ? <CollapsedGroup group={group} /> : <ChangeLines changes={group.changes} />}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      {/* Busy days join 10+ titles — clamp until the day is expanded. */}
+      <p
+        className="mb-2.5 line-clamp-2 text-sm font-semibold text-white/80 group-has-[.day-more[open]]/day:line-clamp-none light:text-slate-700"
+        title={day.entries.map((e) => e.title).join(" · ")}
+      >
+        {day.entries.map((e) => e.title).join(" · ")}
+      </p>
+      <GroupRows groups={day.groups.slice(0, day.previewGroups)} />
+      {day.folded && (
+        <details className="day-more group/more mt-1.5">
+          <summary className="flex cursor-pointer list-none items-center justify-center gap-1 rounded-lg border border-dashed border-white/15 py-1.5 text-xs text-white/60 hover:bg-white/5 hover:text-white/85 light:border-slate-300 light:text-slate-500 light:hover:bg-slate-200/60 light:hover:text-slate-700 [&::-webkit-details-marker]:hidden">
+            <span className="group-open/more:hidden">
+              ▾ 게임 {hidden.length}개 · 변경 {hiddenChanges}개 더 보기
+            </span>
+            <span className="hidden group-open/more:inline">▴ 접기</span>
+          </summary>
+          <GroupRows groups={hidden} className="mt-1.5" />
+        </details>
+      )}
     </li>
   );
 }
@@ -89,8 +124,9 @@ function DayCard({ day }: { day: PatchNoteDay }) {
  * `/patch-notes` (the full page, for direct links) and the header
  * `PatchNoteButton`'s `Overlay` popup (2026-09-09 — a modal so opening it
  * in-game doesn't navigate away and unmount the current game room; see
- * `PatchNoteButton.tsx`'s doc comment). Native `<details>` keeps this a
- * server component.
+ * `PatchNoteButton.tsx`'s doc comment). A long day (2026-12-13) shows only
+ * its first few game rows behind a "더 보기" toggle so the list reads as a
+ * by-date log. Native `<details>` keeps this a server component.
  */
 export default function PatchNoteList() {
   return (
