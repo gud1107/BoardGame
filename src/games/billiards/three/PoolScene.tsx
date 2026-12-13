@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { applyCameraKick } from "@/games/shared/impact";
 import { CUE_ID, isPocket, rackCarom, rackPocket, type BilliardsState } from "../engine";
 import { HALF_H, HALF_W, POCKETS, R } from "../physics";
 import { aimGuide, type LiveAim } from "../live";
@@ -545,6 +546,7 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
     cam.fov = fov;
     cam.updateProjectionMatrix();
   }
+  applyCameraKick(cam, 0.06);
 }
 
 function CameraRig(props: PoolSceneProps) {

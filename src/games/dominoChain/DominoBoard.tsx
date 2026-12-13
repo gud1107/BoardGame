@@ -29,6 +29,7 @@ import { SEAT_COLORS, SEAT_SYMBOLS } from "./colors";
 import { dominoCues, getDominoSound } from "./dominoSound";
 import RulebookModal from "./RulebookModal";
 import type { SceneShared } from "./three/DominoScene";
+import { impact } from "@/games/shared/impact";
 
 const Loading3D = () => <div className="flex h-full items-center justify-center bg-[#1d1a26] text-xs text-amber-200/60">🁢 도미노 세우는 중…</div>;
 const DominoScene = dynamic(() => import("./three/DominoScene"), { ssr: false, loading: Loading3D });
@@ -300,7 +301,10 @@ export default function DominoBoard({ state, viewerSeat, names, connectedSeats, 
             if (e.was !== e.owner && e.was >= 0) sound.play("steal");
           }
         } else if (e.kind === "ring") sound.play("bell", state.cells[e.cell].feature?.value ?? 1);
-        else if (e.kind === "boom") sound.play("boom");
+        else if (e.kind === "boom") {
+          sound.play("boom");
+          impact("boom", { power: 0.9, dealt: true, camera: true });
+        }
       }
       if (ms < total) raf = window.requestAnimationFrame(tick);
       else {

@@ -12,6 +12,7 @@ import RulebookModal from "./RulebookModal";
 import Tower2D from "./Tower2D";
 import type { FxItem } from "./three/Fx";
 import { followSeat, screenToWorld, type SceneShared } from "./view";
+import { impact } from "@/games/shared/impact";
 
 const TowerScene = dynamic(() => import("./three/TowerScene"), { ssr: false, loading: () => null });
 
@@ -459,7 +460,10 @@ export default function CrumbleClimbBoard({ snap, buf, fresh, mySeat, names, onI
           const o = snap.players[ev.s];
           if (ev.s === mySeat) {
             s.play("land", Math.max(0.6, ev.drop));
-            if (ev.drop >= 3) shared.current.shake = Math.max(shared.current.shake, 0.4);
+            if (ev.drop >= 3) {
+              shared.current.shake = Math.max(shared.current.shake, 0.4);
+              impact("thump", { power: Math.min(1, ev.drop / 6), hurt: true, camera: true });
+            }
           } else if (o && near(o.x, o.y, o.z, 5)) s.play("landFar");
           if (ev.drop >= 1.5) add.push(o ? { ev, at: now, x: o.x, y: o.y, z: o.z } : { ev, at: now, ...platXYZ(ev.p) });
           break;
@@ -482,7 +486,9 @@ export default function CrumbleClimbBoard({ snap, buf, fresh, mySeat, names, onI
           if (ev.s === mySeat) {
             s.play("hit");
             shared.current.shake = Math.max(shared.current.shake, 0.6);
+            impact("smash", { power: 0.85, hurt: true, camera: true });
           } else if (near(ev.x, ev.y, ev.z, 6)) s.play("hit");
+          if (ev.by === mySeat && ev.s !== mySeat) impact("thump", { power: 0.8, dealt: true, camera: true, flash: "#fde68a" });
           if (ev.by >= 0 && ev.by !== ev.s)
             pushFeed(
               <>
@@ -505,7 +511,10 @@ export default function CrumbleClimbBoard({ snap, buf, fresh, mySeat, names, onI
           break;
         case "break":
           add.push({ ev, at: now, ...platXYZ(ev.p) });
-          if (near(platXYZ(ev.p).x, platXYZ(ev.p).y, platXYZ(ev.p).z, 8)) s.play("break");
+          if (near(platXYZ(ev.p).x, platXYZ(ev.p).y, platXYZ(ev.p).z, 8)) {
+            s.play("break");
+            impact("crack", { power: 0.55, silent: true, camera: true });
+          }
           break;
         case "respawn":
           if (near(platXYZ(ev.p).x, platXYZ(ev.p).y, platXYZ(ev.p).z, 6)) s.play("respawn");
@@ -540,6 +549,7 @@ export default function CrumbleClimbBoard({ snap, buf, fresh, mySeat, names, onI
           if (ev.s === mySeat) {
             s.play("myOut");
             shared.current.shake = 1;
+            impact("rumble", { power: 1, hurt: true, camera: true });
             showBanner("💨 붕괴에 휩쓸렸어요", "ko", snap.options.sabotage ? "🧱 이제 방해 카드로 선두를 괴롭혀요!" : "다른 사람을 구경해요", 2200);
           } else s.play("caught");
           pushFeed(
@@ -581,6 +591,7 @@ export default function CrumbleClimbBoard({ snap, buf, fresh, mySeat, names, onI
           if (near(ev.x, ev.y, ev.z, 8)) {
             s.play("rock", ev.n);
             shared.current.shake = Math.max(shared.current.shake, 0.35);
+            impact("crack", { power: 0.6, camera: true });
           }
           break;
         case "spawn":

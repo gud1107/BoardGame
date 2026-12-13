@@ -10,6 +10,7 @@ import type { SnapBuffer, Snap } from "./net";
 import { soloTimeMs, type GameEvent, type PlayerInput } from "./sim";
 import RulebookModal from "./RulebookModal";
 import type { CamMode, FxItem, SceneShared } from "./three/LaneScene";
+import { impact } from "@/games/shared/impact";
 
 const LaneScene = dynamic(() => import("./three/LaneScene"), { ssr: false, loading: () => null });
 
@@ -413,7 +414,11 @@ export default function PinPanicBoard({ snap, buf, fresh, mySeat, names, onInput
             s.play("myOut");
             setMyOut({ kind: ev.kind, by: ev.by, push: ev.push });
             shared.current.shake = 1;
-          } else shared.current.shake = Math.max(shared.current.shake, 0.25);
+            impact("smash", { power: 1, hurt: true, camera: true });
+          } else {
+            shared.current.shake = Math.max(shared.current.shake, 0.25);
+            impact(ev.by === mySeat ? "crit" : "clack", { power: ev.by === mySeat ? 1 : 0.6, dealt: ev.by === mySeat, camera: true, flash: ev.by === mySeat ? "#fde68a" : undefined });
+          }
           if (!solo)
             pushFeed(
               <>

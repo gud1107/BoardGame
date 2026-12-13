@@ -11,6 +11,7 @@ import Range from "./Range";
 import dynamic from "next/dynamic";
 import { Loading3D, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import type { RangeLink } from "./three/RangeScene3D";
+import { impact } from "@/games/shared/impact";
 
 const RangeScene3D = dynamic(() => import("./three/RangeScene3D"), { ssr: false, loading: () => <Loading3D label="사격장 무대 준비 중…" /> });
 
@@ -174,10 +175,12 @@ export default function BombRangeBoard({ snap, buf, fresh, mySeat, names, onInpu
           break;
         case "boom":
           s.play("boom");
+          impact("boom", { power: 0.85, hurt: true, flash: "#fb923c" });
           showBanner("💥 쾅!", "bad", `목숨 ${Math.max(0, e.lives)}개 남음`, 1300);
           break;
         case "civ":
           s.play("civ");
+          impact("thump", { power: 0.6, hurt: e.s === mySeat, silent: true });
           showBanner("🎈 풍선 친구를 쐈어요!", "bad", `${namesRef.current[e.s] ?? ""} · 목숨 −1`, 1600);
           break;
         case "twinPrime":
@@ -197,6 +200,7 @@ export default function BombRangeBoard({ snap, buf, fresh, mySeat, names, onInpu
           break;
         case "blastFx":
           s.play("blastFx");
+          impact("boom", { power: 0.45, dealt: e.s === mySeat });
           break;
         case "wire":
           s.play(e.ok ? "snip" : "wrong");
@@ -208,6 +212,7 @@ export default function BombRangeBoard({ snap, buf, fresh, mySeat, names, onInpu
           break;
         case "bossBoom":
           s.play("bossBoom");
+          impact("boom", { power: 1, hurt: true, flash: "#f97316" });
           showBanner("💥 대폭발!", "bad", `목숨 −2 · 전선이 새 순서로 다시 감겨요`, 2000);
           break;
         case "bossDefused":

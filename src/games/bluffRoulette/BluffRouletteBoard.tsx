@@ -24,6 +24,7 @@ import { EMOTE_COOLDOWN_MS, EMOTES, emoteIcon, type Avatar, type EmoteKind } fro
 import { getBluffSound } from "./bluffSound";
 import RulebookModal from "./RulebookModal";
 import type { Showdown } from "./Scene3D";
+import { impact } from "@/games/shared/impact";
 
 // three.js only loads when a 3D table is actually shown (rulebook §T: 2D fallback otherwise).
 const Scene3D = dynamic(() => import("./Scene3D"), {
@@ -392,8 +393,14 @@ export default function BluffRouletteBoard({ state, viewerSeat, names, connected
           else if (c.kind === "cock") sound.cock();
           else if (c.kind === "heartbeat") sound.heartbeat();
           else if (c.kind === "fire") {
-            if (res.pulls[c.index].hit) sound.bang();
-            else sound.click();
+            const mine = res.pulls[c.index].seat === viewerSeat;
+            if (res.pulls[c.index].hit) {
+              sound.bang();
+              impact("shot", { power: mine ? 1 : 0.75, hurt: mine, camera: true, flash: "#fff7ed" });
+            } else {
+              sound.click();
+              if (mine) impact("tick", { power: 0.5, dealt: true, silent: true });
+            }
           }
         }, Math.max(0, (c.at - elapsed) * 1000)),
       );

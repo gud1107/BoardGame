@@ -27,6 +27,7 @@ import { ReplayPlayer, type BallView, type ReplayEvent } from "./replay";
 import { billiardsCues, getBilliardsSound } from "./billiardsSound";
 import { BALL_COLORS, CAROM_COLORS } from "./three/ballTextures";
 import RulebookModal from "./RulebookModal";
+import { impact } from "@/games/shared/impact";
 
 const Loading3D = () => <div className="flex h-full items-center justify-center bg-[#140d0a] text-xs text-emerald-200/60">🎱 당구대 펴는 중…</div>;
 const PoolScene = dynamic(() => import("./three/PoolScene"), { ssr: false, loading: Loading3D });
@@ -568,9 +569,13 @@ export default function BilliardsBoard({ state, viewerSeat, names, connectedSeat
         if (now - lastClack.current < 30) return;
         lastClack.current = now;
         sound.play("clack", e.impulse);
+        if (e.impulse > 7) impact("clack", { power: Math.min(1, e.impulse / 14), dealt: e.impulse > 10, camera: e.impulse > 11 });
       } else if (e.kind === "rail") {
         if (e.impulse > 1.5) sound.play("rail", e.impulse);
-      } else if (e.kind === "pot") sound.play("pot");
+      } else if (e.kind === "pot") {
+        sound.play("pot");
+        impact("thump", { power: 0.45, dealt: true });
+      }
       else if (e.kind === "done") {
         const shot = e.shot;
         const who = shot.seat === viewerSeat ? "내" : `${names[shot.seat] ?? "상대"}님의`;

@@ -31,6 +31,7 @@ import { webglAvailable } from "./three/webgl";
 import { SEAT_COLORS, SEAT_LABELS } from "./three/materials";
 import type { LiveAim } from "./three/Scene3D";
 import { WORDS, wordTier } from "./three/fxWords";
+import { impact } from "@/games/shared/impact";
 
 const Loading3D = () => <div className="flex h-full items-center justify-center bg-[#1a120b] text-xs text-amber-200/60">⚫ 바둑판 펴는 중…</div>;
 const Scene3D = dynamic(() => import("./three/Scene3D"), { ssr: false, loading: Loading3D });
@@ -393,7 +394,10 @@ export default function AlkkagiBoard({ state, viewerSeat, names, connectedSeats,
         if (now - lastClack.current < 35) return;
         lastClack.current = now;
         sound.play("clack", e.impulse);
-        if (e.fatal) sound.play("smash");
+        if (e.fatal) {
+          sound.play("smash");
+          impact("thump", { power: 1, dealt: true, camera: true });
+        } else if (e.impulse > 4.5) impact("clack", { power: Math.min(1, e.impulse / 9), dealt: e.impulse > 6, camera: e.impulse > 6.5 });
       } else if (e.kind === "fall") sound.play("fall");
       else if (e.kind === "floor") sound.play("floor", e.strength);
       else if (e.kind === "done") {

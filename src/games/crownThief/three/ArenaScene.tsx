@@ -14,6 +14,7 @@ import CrownModel from "./CrownModel";
 import { FxLayer, type FxItem } from "./Fx";
 import Runner, { type RunnerFrame, type RunnerMode } from "./Runner";
 import { fastShaders } from "@/games/shared/three/glSetup";
+import { applyCameraKick } from "@/games/shared/impact";
 
 /**
  * 왕관 도둑 3D 무대 (룰북 §11): 구름 위에 뜬 둥근 왕궁 안뜰. 돌바닥(동심원 무늬) + 금 테두리,
@@ -548,6 +549,7 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
   const jy = shake > 0 ? Math.cos(now * 0.11) * 0.1 * shake : 0;
   camera.position.set(st.cx + jx, Math.sin(pitch) * dist + jy, st.cz + Math.cos(pitch) * dist);
   camera.lookAt(st.cx + jx * 0.5, 0, st.cz + 0.5);
+  applyCameraKick(camera, 0.3, now);
   for (let seat = 0; seat < sh.labels.length; seat++) {
     const el = sh.labels[seat];
     if (!el) continue;

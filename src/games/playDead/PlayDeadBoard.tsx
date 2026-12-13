@@ -41,6 +41,7 @@ import type { AugId } from "./augments";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { getPlayDeadSound, playDeadIntensity, playDeadSoundCues } from "./playDeadSound";
+import { impact } from "@/games/shared/impact";
 
 const PlayDeadArena3D = dynamic(() => import("./three/PlayDeadArena3D"), { ssr: false });
 
@@ -253,6 +254,7 @@ export default function PlayDeadBoard(props: PlayDeadBoardProps) {
     const kind = key.startsWith("r") ? "revive" : "death";
     setOverlay({ kind, key });
     getPlayDeadSound().play(kind === "death" ? "myDeath" : "myRevive");
+    if (kind === "death") impact("thump", { power: 1, hurt: true, silent: true });
     // 일부러 정리하지 않는다: 다음 라운드로 넘어가도 이 타이머가 닫아 줘야 한다
     window.setTimeout(() => setOverlay((o) => (o?.key === key ? null : o)), kind === "death" ? 7000 : 3800);
   }, [deathKey, reviveKey]);

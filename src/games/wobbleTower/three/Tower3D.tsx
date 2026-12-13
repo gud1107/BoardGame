@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import { applyCameraKick } from "@/games/shared/impact";
 import type { Block, Collapse, Coord, Level, TowerEvent } from "../engine";
 import { TowerSway, bendOffset, bendTilt } from "./sway";
 import { blockMaterials, ghostMaterial, tableTexture, VARIANTS, type BlockLook } from "./wood";
@@ -697,6 +698,7 @@ function CameraRig({ topY, focusY, closeUp }: { topY: number; focusY: number | n
       cam.fov = fov;
       cam.updateProjectionMatrix();
     }
+    applyCameraKick(cam, 0.3);
   });
   return null;
 }

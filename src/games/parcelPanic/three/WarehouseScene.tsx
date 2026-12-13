@@ -13,6 +13,7 @@ import { layoutOf, type Box, type MatchState, type PlayerState } from "../sim";
 import { FxLayer, type FxItem } from "./Fx";
 import Worker, { type WorkerFrame, type WorkerMode } from "./Worker";
 import { fastShaders } from "@/games/shared/three/glSetup";
+import { applyCameraKick } from "@/games/shared/impact";
 
 /**
  * 택배 대란 3D 창고 (룰북 §11): 콘크리트 바닥 + 노란 안전선, 벽, 윗벽 상하차 칸(롤업 문틀 + 목적지 색 트럭이 후진해
@@ -810,6 +811,7 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
   camera.position.set(st.cx + jx, Math.sin(pitch) * dist + jy, st.cz + Math.cos(pitch) * dist);
   // 트럭(윗벽 너머)이 화면에 들어오게 살짝 위쪽을 본다
   camera.lookAt(st.cx + jx * 0.5, 0, st.cz - 1.1);
+  applyCameraKick(camera, 0.3, now);
   for (let seat = 0; seat < sh.labels.length; seat++) {
     const el = sh.labels[seat];
     if (!el) continue;

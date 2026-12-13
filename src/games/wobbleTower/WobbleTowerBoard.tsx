@@ -27,6 +27,7 @@ import { webglAvailable } from "./three/webgl";
 import type { LivePull } from "./three/Tower3D";
 import { getWobbleSound, wobbleCues } from "./wobbleSound";
 import { groupReactions, predictionPoints, REACTION_EMOJI, REACTION_TTL_MS, REACTIONS, reactionLaneX, type Prediction, type PredictionBoard, type Reaction, type ReactionKind } from "./reactions";
+import { impact } from "@/games/shared/impact";
 
 const Loading3D = () => <div className="flex h-full items-center justify-center bg-[#160f0a] text-xs text-amber-200/60">🪵 탑 세우는 중…</div>;
 const Tower3D = dynamic(() => import("./three/Tower3D"), { ssr: false, loading: Loading3D });
@@ -541,7 +542,12 @@ export default function WobbleTowerBoard({
     if (now - lastClack.current < 60) return;
     lastClack.current = now;
     getWobbleSound().play("clack", k);
+    if (k > 0.55) impact("thump", { power: k, dealt: k > 0.7, camera: true });
   }, []);
+  const collapsedNow = state.phase === "collapsed";
+  useEffect(() => {
+    if (collapsedNow) impact("rumble", { power: 1, dealt: true, camera: true });
+  }, [collapsedNow]);
   const onCreak = useCallback((k: number) => getWobbleSound().play("creak", k), []);
 
   const remaining = deadlineMs === null ? null : Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000));

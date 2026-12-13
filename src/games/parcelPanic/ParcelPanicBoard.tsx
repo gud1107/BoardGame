@@ -30,6 +30,7 @@ import { boxOf, dockFor, grabTarget, isUnderdog, layoutOf, starsFor, type Box, t
 import RulebookModal from "./RulebookModal";
 import type { FxItem } from "./three/Fx";
 import type { SceneShared } from "./three/WarehouseScene";
+import { impact } from "@/games/shared/impact";
 
 const WarehouseScene = dynamic(() => import("./three/WarehouseScene"), { ssr: false, loading: () => null });
 
@@ -463,6 +464,7 @@ export default function ParcelPanicBoard({ snap, buf, fresh, mySeat, names, onIn
           add.push({ ev, at: now });
           if (ev.s === mySeat) {
             s.play(ev.steal ? "steal" : "catch");
+            if (ev.steal) impact("thump", { power: 0.55, dealt: true, silent: true });
             showBanner(ev.steal ? "✋ 가로챘다!" : "🙌 받았다!", ev.steal ? "gold" : "info", ev.steal ? `${nm(ev.from)}이 던진 상자` : undefined, 900);
           } else if (ev.from === mySeat) {
             s.play(ev.steal ? "hit" : "catch");
@@ -478,6 +480,7 @@ export default function ParcelPanicBoard({ snap, buf, fresh, mySeat, names, onIn
           if (ev.s === mySeat) {
             setFlash({ id: ev.id, tone: "bad" });
             shared.current.shake = Math.max(shared.current.shake, 0.35);
+            impact("crack", { power: 0.85, hurt: true, camera: true });
             showBanner("🥚 와장창!", "bad", ev.why === "throw" ? "깨지기 쉬운 상자는 던지면 깨져요 (🎯 투수만 괜찮아요)" : "부딪혀서 떨어뜨렸어요", 1500);
           }
           pushFeed(
@@ -519,8 +522,12 @@ export default function ParcelPanicBoard({ snap, buf, fresh, mySeat, names, onIn
           if (ev.b === mySeat) {
             setFlash({ id: ev.id, tone: "bad" });
             shared.current.shake = Math.max(shared.current.shake, 0.4);
+            impact("smash", { power: 0.85, hurt: true, camera: true });
             showBanner("💥 들이받혀 상자를 떨어뜨렸어요!", "bad", `${nm(ev.a)}에게`, 1200);
-          } else if (ev.a === mySeat) showBanner("💥 들이받기 성공!", "gold", `${nm(ev.b)}의 상자가 떨어졌어요`, 1000);
+          } else if (ev.a === mySeat) {
+            showBanner("💥 들이받기 성공!", "gold", `${nm(ev.b)}의 상자가 떨어졌어요`, 1000);
+            impact("thump", { power: 0.85, dealt: true, camera: true, flash: "#fde68a" });
+          }
           break;
         case "forkHit":
           add.push({ ev, at: now });
@@ -528,11 +535,15 @@ export default function ParcelPanicBoard({ snap, buf, fresh, mySeat, names, onIn
           if (ev.s === mySeat) {
             setFlash({ id: ev.id, tone: "bad" });
             shared.current.shake = Math.max(shared.current.shake, 0.5);
+            impact("smash", { power: 1, hurt: true, camera: true });
             showBanner("🚜 지게차에 부딪혔어요!", "bad", "노란 줄이 깜빡이면 비켜요", 1300);
           }
           break;
         case "bump":
-          if (ev.p > 4 && (ev.a === mySeat || ev.b === mySeat)) s.play("bump", ev.p);
+          if (ev.p > 4 && (ev.a === mySeat || ev.b === mySeat)) {
+            s.play("bump", ev.p);
+            impact("thump", { power: Math.min(1, ev.p / 10), hurt: ev.b === mySeat, dealt: ev.a === mySeat, camera: true });
+          }
           break;
         case "incident": {
           const info = INCIDENT_INFO[ev.e];

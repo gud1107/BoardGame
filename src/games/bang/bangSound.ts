@@ -1,6 +1,7 @@
 import { defineSuite, fx, INSTRUMENTS, type SfxRecipe, type SuiteConfig } from "@/lib/audio/proceduralSuite";
 import type { CenterPlayEvent } from "./BangEffects";
 import type { BangState } from "./engine";
+import { impactLayers } from "@/games/shared/impact";
 
 /**
  * 뱅! "Dusty Saloon" suite — a honky-tonk ragtime upright in C major at
@@ -16,15 +17,15 @@ const revolver = [
 ];
 
 const SFX = {
-  bang: revolver,
-  gatling: Array.from({ length: 6 }, (_, i) => fx.crack(i * 0.09, 0.32)).flat(),
+  bang: [...revolver, ...impactLayers("shot", 0.8, 0, 0.6)],
+  gatling: Array.from({ length: 6 }, (_, i) => [...fx.crack(i * 0.09, 0.32), ...impactLayers("shot", 0.5, i * 0.09, 0.35)]).flat(),
   missed: [fx.click(2600, 0.12), { wave: "sine", freq: 2800, to: 700, glide: 0.35, dur: 0.38, peak: 0.12, attack: 0.002 }],
   duel: [{ inst: "whistle", note: "A5", dur: 0.35 }, { inst: "whistle", note: "E5", at: 0.38, dur: 0.6 }, { inst: "bell", note: "A3", at: 0.1, gain: 0.8 }],
   indians: [0, 0.14, 0.28, 0.42, 0.5].map((at, i) => ({ inst: "tom", note: i % 2 ? 1 : 0.8, at, gain: 1 })),
   heal: [...fx.coin(0, 3200, 0.1), ...fx.coin(0.08, 2800, 0.08), ...[0.2, 0.3, 0.4].map((at, i) => ({ wave: "sine" as const, freq: 300 - i * 30, to: 160, glide: 0.08, dur: 0.09, peak: 0.12, at }))],
   saloon: [...fx.arp("honkytonk", ["C5", "E5", "G5", "C6"], 0.07, 0.5), ...fx.coin(0.3, 3200, 0.08)],
   dynamite: [{ wave: "noise", dur: 0.9, peak: 0.08, attack: 0.05, tremolo: 22, filter: { type: "highpass", freq: 4000 } }, fx.click(1200, 0.12)],
-  explosion: [{ wave: "noise", dur: 1.4, peak: 0.6, attack: 0.003, filter: { type: "lowpass", freq: 3000, to: 120 } }, fx.thud(90, 0.8, 0.7)],
+  explosion: [{ wave: "noise", dur: 1.4, peak: 0.6, attack: 0.003, filter: { type: "lowpass", freq: 3000, to: 120 } }, fx.thud(90, 0.8, 0.7), ...impactLayers("boom", 1, 0, 0.6)],
   equip: [fx.click(1400, 0.14), ...fx.coin(0.05, 1300, 0.08)],
   mustang: [0, 0.12, 0.3, 0.42].map((at, i) => ({ inst: "woodblock", note: i % 2 ? 0.75 : 1, at })),
   jail: [{ wave: "square", freq: 140, to: 120, glide: 0.2, dur: 0.5, peak: 0.12, filter: { type: "lowpass", freq: 900 } }, { wave: "noise", dur: 0.3, peak: 0.12, filter: { type: "bandpass", freq: 2200, q: 2 } }, fx.click(600, 0.2, 0.32)],
@@ -32,7 +33,7 @@ const SFX = {
   draw: [fx.cardSlide(0), fx.cardSlide(0.1)],
   store: [...fx.arp("bell", ["E6", "C6"], 0.14, 0.8, 0.6)],
   plain: [fx.cardSlide(0, 0.14)],
-  hit: [fx.thud(160, 0.22, 0.45), { wave: "noise", dur: 0.08, peak: 0.12, filter: { type: "lowpass", freq: 1200 } }],
+  hit: [fx.thud(160, 0.22, 0.45), { wave: "noise", dur: 0.08, peak: 0.12, filter: { type: "lowpass", freq: 1200 } }, ...impactLayers("thump", 0.8, 0, 0.7)],
   death: [{ wave: "sine", freq: 1400, to: 300, glide: 0.8, dur: 0.85, peak: 0.1 }, fx.thud(80, 0.5, 0.6, 0.85), ...fx.chord("honkytonk", ["C3", "Eb3", "Gb3"], 0.9, 0.8, 0.9)],
   turn: [{ wave: "noise", dur: 0.22, peak: 0.07, tremolo: 30, filter: { type: "highpass", freq: 6000 } }, ...fx.coin(0.04, 4200, 0.04)],
   lawWins: [...fx.arp("brass", ["C4", "E4", "G4", "C5"], 0.14, 0.4), ...fx.chord("brass", ["C4", "E4", "G4", "C5"], 1.6, 1.1, 0.56)],

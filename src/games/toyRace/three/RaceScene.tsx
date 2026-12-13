@@ -13,6 +13,7 @@ import { flagsOf, poseOf, type SceneShared } from "../view";
 import ToyCar, { type CarFrame } from "./Car";
 import { FxLayer, type FxItem } from "./Fx";
 import { fastShaders } from "@/games/shared/three/glSetup";
+import { applyCameraKick } from "@/games/shared/impact";
 
 /**
  * 장난감 방 레이스 3D 무대 (룰북 §11): 거인 시점의 방 바닥(마루·타일·카펫) 위 놀이 매트 도로와 러그,
@@ -1104,6 +1105,7 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
   const jy = shake > 0 ? Math.cos(t * 0.11) * 0.08 * shake : 0;
   camera.position.set(st.x + jx, st.y + jy, st.z);
   camera.lookAt(me.x + Math.cos(st.yaw) * 3.2, me.y + 0.7, me.z + Math.sin(st.yaw) * 3.2);
+  applyCameraKick(camera, 0.22);
   // 이름표 (남의 차만, 45u 안)
   for (let seat = 0; seat < sh.labels.length; seat++) {
     const el = sh.labels[seat];

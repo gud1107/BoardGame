@@ -13,6 +13,7 @@ import type { MatchState, PlayerState } from "../sim";
 import { FxLayer, sectorPoint, type FxItem } from "./Fx";
 import Skater, { type SkaterFrame, type SkaterMode } from "./Skater";
 import { fastShaders } from "@/games/shared/three/glSetup";
+import { applyCameraKick } from "@/games/shared/impact";
 
 /**
  * 살얼음 파티 3D 무대 (룰북 §11): 달밤의 얼어붙은 호수. 육각 얼음 칸(인스턴스) + 금 무늬 두 단계,
@@ -755,6 +756,7 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
   const jy = shake > 0 ? Math.cos(now * 0.11) * 0.1 * shake : 0;
   camera.position.set(st.cx + jx, Math.sin(pitch) * dist + jy, st.cz + Math.cos(pitch) * dist);
   camera.lookAt(st.cx + jx * 0.5, 0, st.cz + 0.5);
+  applyCameraKick(camera, 0.3, now);
   for (let seat = 0; seat < sh.labels.length; seat++) {
     const el = sh.labels[seat];
     if (!el) continue;

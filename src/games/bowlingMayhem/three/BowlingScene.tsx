@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import { applyCameraKick } from "@/games/shared/impact";
 import { resolveLook } from "@/games/shared/three/SeatedPerson";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { currentSetup, LANE_MODS, type BowlingState, type Hazard, type LaneMod, type Seat } from "../engine";
@@ -654,6 +655,7 @@ function World(props: SceneProps & { display: Display; setDisplay: (d: Display) 
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
+    applyCameraKick(camera, 0.18);
     camShake.v = Math.max(0, camShake.v - dt * 2.4);
   });
 

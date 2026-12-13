@@ -30,6 +30,7 @@ import { basketValue, bombOf, chainValue, cutCdOf, dashCdOf, isUnderdog, maxChai
 import RulebookModal from "./RulebookModal";
 import type { FxItem } from "./three/Fx";
 import type { SceneShared } from "./three/HallScene";
+import { impact } from "@/games/shared/impact";
 
 const HallScene = dynamic(() => import("./three/HallScene"), { ssr: false, loading: () => null });
 
@@ -417,11 +418,13 @@ export default function FindersKeepersBoard({ snap, buf, fresh, mySeat, names, o
             s.play("snatch");
             setFlash({ id: ev.id, tone: "gold" });
             shared.current.shake = Math.max(shared.current.shake, 0.25);
+            impact("thump", { power: 0.65, dealt: true, camera: true, flash: "#fde68a" });
             showBanner(`✂️ 가로챘다! +${ev.n}개`, "gold", `${nm(ev.from)}의 줄에서 값 ${ev.v} — 잠깐 🛡 보호`, 1300);
           } else if (ev.from === mySeat) {
             s.play("lost");
             setFlash({ id: ev.id, tone: "bad" });
             shared.current.shake = Math.max(shared.current.shake, 0.35);
+            impact("thump", { power: 0.8, hurt: true, camera: true });
             showBanner(`😱 가로채기 당함! −${ev.n}개`, "bad", `${nm(ev.s)}에게 값 ${ev.v} · ${REVENGE_MS / 1000}초 동안 그 줄은 못 건드려요`, 1600);
           } else s.play("snatchOther");
           pushFeed(
@@ -509,10 +512,12 @@ export default function FindersKeepersBoard({ snap, buf, fresh, mySeat, names, o
           add.push({ ev, at: now });
           if (ev.a === mySeat || ev.b === mySeat || near(ev.x, ev.z, 6)) s.play("dashHit");
           if (ev.b === mySeat) shared.current.shake = Math.max(shared.current.shake, 0.4);
+          if (ev.a === mySeat || ev.b === mySeat) impact("smash", { power: 0.8, hurt: ev.b === mySeat, dealt: ev.a === mySeat, camera: true, silent: true });
           break;
         case "bump":
           add.push({ ev, at: now });
           if (ev.p > 3.5 && (ev.a === mySeat || ev.b === mySeat || near(ev.x, ev.z, 5))) s.play("bump", ev.p);
+          if (ev.p > 3.5 && (ev.a === mySeat || ev.b === mySeat)) impact("thump", { power: Math.min(1, ev.p / 10), hurt: ev.b === mySeat, dealt: ev.a === mySeat, camera: true });
           break;
         case "dropWarn":
           if (near(ev.x, ev.z, 6)) s.play("dropWarn");
@@ -565,6 +570,7 @@ export default function FindersKeepersBoard({ snap, buf, fresh, mySeat, names, o
           add.push({ ev, at: now });
           s.play("boom");
           if (ev.s === mySeat || near(ev.x, ev.z, 5)) shared.current.shake = Math.max(shared.current.shake, ev.s === mySeat ? 0.9 : 0.5);
+          if (ev.s === mySeat || near(ev.x, ev.z, 5)) impact("boom", { power: ev.s === mySeat ? 1 : 0.6, hurt: ev.s === mySeat, camera: true, flash: ev.s === mySeat ? "#fb923c" : undefined });
           if (ev.s === mySeat) showBanner("💥 펑!", "bad", `줄 ${ev.n}개와 바구니 위 ${ev.lost}개가 흩어졌어요`, 1800);
           pushFeed(
             <>

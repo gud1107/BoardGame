@@ -14,6 +14,7 @@ import type { MatchState, PlayerState } from "../sim";
 import { FxLayer, type FxItem } from "./Fx";
 import Climber, { type ClimberFrame, type ClimberMode } from "./Climber";
 import { fastShaders } from "@/games/shared/three/glSetup";
+import { applyCameraKick } from "@/games/shared/impact";
 
 /**
  * 무너지는 탑 오르기 3D 무대 (룰북 §11): 노을 하늘 구름 바다 위에 솟은 돌기둥 탑. 둘레를 나선으로 도는
@@ -1161,6 +1162,7 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
   const sa = Math.sin(st.ang);
   camera.position.set(ca * R - sa * jx, st.y + lift + jy, sa * R + ca * jx);
   camera.lookAt(ca * 3.4, st.y + 1.1, sa * 3.4);
+  applyCameraKick(camera, 0.28, now);
   if (sun) {
     sun.position.set(ca * 8 + 6, st.y + 18, sa * 8 - 5);
     sun.target.position.set(ca * 5, st.y, sa * 5);

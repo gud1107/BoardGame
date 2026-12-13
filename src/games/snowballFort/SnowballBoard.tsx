@@ -28,6 +28,7 @@ import { getSnowballSound } from "./snowballSound";
 import Field2D from "./Field2D";
 import RulebookModal from "./RulebookModal";
 import type { FxItem, SceneShared } from "./three/FieldScene";
+import { impact } from "@/games/shared/impact";
 
 const FieldScene = dynamic(() => import("./three/FieldScene"), { ssr: false, loading: () => null });
 
@@ -599,19 +600,29 @@ export default function SnowballBoard({ snap, buf, fresh, mySeat, names, onInput
           if (ev.s === mySeat) {
             s.play("ouch");
             setShake(shared, 0.5);
+            impact("splat", { power: 0.75, hurt: true, camera: true });
           } else s.play("hit");
-          if (ev.by === mySeat) showBanner("퍽!", "good", undefined, 600);
+          if (ev.by === mySeat) {
+            showBanner("퍽!", "good", undefined, 600);
+            impact("splat", { power: 0.7, dealt: true });
+          }
           break;
         case "freeze":
           add.push({ ev, at: now });
           s.play(ev.s === mySeat ? "myFreeze" : "freeze");
-          if (ev.s === mySeat) setShake(shared, 1);
+          if (ev.s === mySeat) {
+            setShake(shared, 1);
+            impact("crack", { power: 1, hurt: true, camera: true, flash: "#e0f2fe" });
+          }
           pushFeed(
             <>
               <SeatTag seat={ev.by} names={names} me={mySeat} /> <span className="text-sky-300">❄️ 얼림</span> <SeatTag seat={ev.s} names={names} me={mySeat} />
             </>,
           );
-          if (ev.by === mySeat) showBanner("❄️ 꽁꽁!", "good", `${names[ev.s] ?? ""} 얼림 +2`, 1100);
+          if (ev.by === mySeat) {
+            showBanner("❄️ 꽁꽁!", "good", `${names[ev.s] ?? ""} 얼림 +2`, 1100);
+            impact("crit", { power: 0.9, dealt: true, camera: true, flash: "#bae6fd" });
+          }
           break;
         case "thaw":
           if (ev.s === mySeat) s.play("thaw");
@@ -627,7 +638,10 @@ export default function SnowballBoard({ snap, buf, fresh, mySeat, names, onInput
         case "wallBreak":
           add.push({ ev, at: now });
           s.play("wallBreak");
-          if (ev.by === mySeat) showBanner("🧱 벽 부숨!", "good", undefined, 900);
+          if (ev.by === mySeat) {
+            showBanner("🧱 벽 부숨!", "good", undefined, 900);
+            impact("crack", { power: 0.8, dealt: true, camera: true });
+          } else if (near(ev.x, ev.z, 8)) impact("crack", { power: 0.5, camera: true });
           break;
         case "wallUp":
           if (ev.s === mySeat || near(snap.players[ev.s]?.x ?? 99, snap.players[ev.s]?.z ?? 99, 8)) s.play("wallUp");
@@ -637,6 +651,7 @@ export default function SnowballBoard({ snap, buf, fresh, mySeat, names, onInput
           const minesHit = mine && ev.team === mine.team;
           s.play(minesHit ? "snowmanMine" : "snowman");
           if (minesHit) setShake(shared, 0.25);
+          if (ev.by === mySeat) impact(ev.hp === 0 ? "crit" : "splat", { power: ev.hp === 0 ? 1 : 0.6, dealt: true, camera: ev.hp === 0 });
           if (ev.hp === 0) pushFeed(<><SeatTag seat={ev.by} names={names} me={mySeat} /> ☃️ 눈사람 쓰러뜨림!</>);
           break;
         }

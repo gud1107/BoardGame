@@ -7,6 +7,7 @@ import { resolveLook } from "@/games/shared/three/SeatedPerson";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { AdaptiveResolution } from "@/games/shared/three/sceneFx";
 import { fastShaders } from "@/games/shared/three/glSetup";
+import { applyCameraKick } from "@/games/shared/impact";
 import { BALL_INFO, ITEM_INFO, PIN_H, PIT_Z, SEAT_COLORS, SPAWN_Z, ZONE_MAX_Z, ZONE_MIN_Z } from "../data";
 import type { SnapBuffer } from "../net";
 import { ballPos, type BallPos, type GameEvent, type MatchState, type PlayerState } from "../sim";
@@ -723,6 +724,7 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
   const jy = shake > 0 ? Math.cos(now * 0.11) * 0.08 * shake : 0;
   camera.position.set(st.x + jx, st.y + jy, st.z);
   camera.lookAt(st.lx + jx * 0.5, st.ly, st.lz);
+  applyCameraKick(camera, 0.3, now);
   for (let seat = 0; seat < sh.labels.length; seat++) {
     const el = sh.labels[seat];
     if (!el) continue;

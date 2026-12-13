@@ -32,6 +32,7 @@ import RulebookModal from "./RulebookModal";
 import { webglAvailable } from "./three/webgl";
 import { resultLabel } from "./labels";
 import { SEAT_COLORS, SEAT_MARKS, SEAT_NAMES } from "./three/textures";
+import { impact } from "@/games/shared/impact";
 
 const Loading3D = () => <div className="flex h-full items-center justify-center bg-[#0c0820] text-xs text-fuchsia-200/60">🎳 레인에 기름 바르는 중…</div>;
 const BowlingScene = dynamic(() => import("./three/BowlingScene"), { ssr: false, loading: Loading3D });
@@ -371,6 +372,7 @@ export default function BowlingBoard({ state, viewerSeat, names, connectedSeats,
         if (e.ev === "pin" && crashed.current !== rec?.turn && (rec?.setup.pins.length ?? 0) >= 6) {
           crashed.current = rec?.turn ?? null;
           sound.play("crash");
+          impact("smash", { power: 0.9, dealt: true, camera: true });
           return;
         }
         if (now - lastClack.current < 40) return;
@@ -385,7 +387,10 @@ export default function BowlingBoard({ state, viewerSeat, names, connectedSeats,
         const label = resultLabel(r);
         showBanner(label.text, label.tone, label.big);
         if (r.foul) sound.play("foul");
-        else if (r.strike) sound.play(r.streak >= 3 ? "turkey" : "strike");
+        else if (r.strike) {
+          sound.play(r.streak >= 3 ? "turkey" : "strike");
+          impact("crit", { power: 1, dealt: true, camera: true, flash: "#fde68a", silent: true });
+        }
         else if (r.spare) sound.play("spare");
         else if (r.split) sound.play("split");
         else if (r.down.length === 0) sound.play("miss");

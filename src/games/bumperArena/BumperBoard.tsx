@@ -6,6 +6,7 @@ import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { tileIndexAt, arenaGeo } from "./arena";
 import Arena2D from "./Arena2D";
 import { getBumperArenaSound } from "./bumperArenaSound";
+import { impact } from "@/games/shared/impact";
 import {
   BRACE_KNOCK,
   DASH_CD_MS,
@@ -481,6 +482,7 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
             const k = Math.min(1, ev.p / 10);
             shared.current.shake = Math.max(shared.current.shake, ev.b === mySeat ? k : k * 0.5);
             if (ev.b === mySeat && ev.p > 5) setFlash((f) => f + 1);
+            impact(k > 0.6 ? "smash" : "thump", { power: k, hurt: ev.b === mySeat, dealt: ev.a === mySeat && ev.b !== mySeat, camera: true });
           }
           break;
         }
@@ -514,7 +516,10 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
               </>
             ),
           );
-          if (ev.by === mySeat) showBanner("💥 KO!", "ko", `${names[ev.s] ?? ""} 떨어뜨림 +1점`, 1200);
+          if (ev.by === mySeat) {
+            showBanner("💥 KO!", "ko", `${names[ev.s] ?? ""} 떨어뜨림 +1점`, 1200);
+            impact("crit", { power: 1, dealt: true, camera: true, flash: "#fde68a" });
+          } else if (ev.s === mySeat) impact("smash", { power: 1, hurt: true, camera: true });
           break;
         }
         case "spawn":
@@ -534,6 +539,7 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
           addFx.push({ ev, at: now });
           s.play("shock");
           shared.current.shake = Math.max(shared.current.shake, 0.6);
+          impact("boom", { power: 0.7, camera: true });
           break;
         case "block":
           s.play("block");

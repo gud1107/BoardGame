@@ -8,6 +8,7 @@ import { DRAW_LIMIT_MS, FEINT_INFO, MIN_HUMAN_RT_MS, MODE_INFO, roundName, SEAT_
 import { activeParticipants, currentStage, matchIndexOf, type NoonAction, type NoonState, type PointReason } from "./engine";
 import { getNoonDrawSound } from "./noonDrawSound";
 import RulebookModal from "./RulebookModal";
+import { impact } from "@/games/shared/impact";
 
 const DuelScene = dynamic(() => import("./three/DuelScene"), { ssr: false, loading: () => null });
 
@@ -148,7 +149,13 @@ export default function NoonDrawBoard({ state, mySeat, names, botSeats, onAction
     }
     if (b.phase === "result" && (!same || pb?.phase !== "result") && b.result) {
       const r = b.result;
-      if (r.fastest !== null) s.play("slash");
+      if (r.fastest !== null) {
+        s.play("slash");
+        const iWon = r.fastest === mySeat;
+        const iGotHit = !!r.hits?.some((h) => h.seat === mySeat);
+        const watching = b.participants.includes(mySeat);
+        impact("slash", { power: watching ? 1 : 0.6, dealt: iWon, hurt: iGotHit && !iWon, camera: true, flash: iWon ? "#ffffff" : undefined, stopMs: 90 });
+      }
       if (state.mode === "tournament") {
         const idx = matchIndexOf(state, mySeat);
         const pt = r.points?.find((x) => x.match === idx);

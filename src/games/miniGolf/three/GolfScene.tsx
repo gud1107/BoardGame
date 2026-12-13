@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import { applyCameraKick } from "@/games/shared/impact";
 import { resolveLook } from "@/games/shared/three/SeatedPerson";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { HOLES, holeBounds, layoutFor, type ObstacleKind } from "../course";
@@ -995,6 +996,7 @@ function World(props: SceneProps & { setDisplay: (d: Display) => void; onGolfer:
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
+    applyCameraKick(camera, 0.15);
     camShake.v = Math.max(0, camShake.v - dt * 2.4);
   });
 

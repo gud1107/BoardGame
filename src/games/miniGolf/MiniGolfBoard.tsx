@@ -35,6 +35,7 @@ import { webglAvailable } from "./three/webgl";
 import { resultLabel } from "./labels";
 import { SEAT_COLORS, SEAT_MARKS, SEAT_NAMES } from "./three/textures";
 import type { CamMode } from "./three/GolfScene";
+import { impact } from "@/games/shared/impact";
 
 const Loading3D = () => <div className="flex h-full items-center justify-center bg-[#bfe3ff] text-xs text-sky-900/60">☁️ 섬을 띄우는 중…</div>;
 const GolfScene = dynamic(() => import("./three/GolfScene"), { ssr: false, loading: Loading3D });
@@ -414,7 +415,10 @@ export default function MiniGolfBoard({ state, viewerSeat, names, connectedSeats
           sound.play(e.ev === "post" ? "magnet" : "wall", e.impulse);
           if (e.ev === "post") sound.play("wall", e.impulse);
         } else if (e.ev === "bumper") sound.play("bumper");
-        else if (e.ev === "ball") sound.play("clack", e.impulse);
+        else if (e.ev === "ball") {
+          sound.play("clack", e.impulse);
+          impact("clack", { power: Math.min(1, e.impulse / 2), dealt: e.impulse > 1, camera: e.impulse > 1.2 });
+        }
         else if (e.ev === "cup") sound.play("cup");
         else if (e.ev === "out") sound.play("fall");
         else if (e.ev === "launch") sound.play("launch");
@@ -430,7 +434,10 @@ export default function MiniGolfBoard({ state, viewerSeat, names, connectedSeats
           const d = r.stroke - HOLES[r.holeId].par;
           sound.play(r.stroke === 1 ? "holeInOne" : d < 0 ? "birdie" : d === 0 ? "par" : "bogey");
         } else if (r.out) sound.play("splash");
-        else if (r.knockedOut.length > 0) sound.play("knock");
+        else if (r.knockedOut.length > 0) {
+          sound.play("knock");
+          impact("smash", { power: 0.9, dealt: true, camera: true });
+        }
         setShownTurn(r.turn);
       } else if (e.kind === "done") setShownTurn((t) => Math.max(t, e.rec.turn));
     },

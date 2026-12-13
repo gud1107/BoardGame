@@ -12,6 +12,7 @@ import { crownOn, crownSpeedMult, isUnderdog, type GameEvent, type PlayerInput, 
 import RulebookModal from "./RulebookModal";
 import type { FxItem } from "./three/Fx";
 import type { SceneShared } from "./three/ArenaScene";
+import { impact } from "@/games/shared/impact";
 
 const ArenaScene = dynamic(() => import("./three/ArenaScene"), { ssr: false, loading: () => null });
 
@@ -387,10 +388,14 @@ export default function CrownThiefBoard({ snap, buf, fresh, mySeat, names, onInp
             s.play(curse ? "cursed" : ev.from >= 0 ? "steal" : "pickup");
             setFlash({ id: ev.id, tone: curse ? "bad" : "gold" });
             shared.current.shake = Math.max(shared.current.shake, 0.35);
+            if (ev.from >= 0) impact("thump", { power: 0.7, dealt: true, camera: true, flash: curse ? undefined : "#fde68a" });
             showBanner(curse ? "💀 저주를 떠안았어요!" : ev.from >= 0 ? "👑 왕관을 뺏었어요!" : "👑 왕관을 주웠어요!", curse ? "curse" : "gold", curse ? `${INVULN_MS / 1000}초 뒤부터 다른 사람을 만져 떠넘겨요` : `${INVULN_MS / 1000}초 동안 무적 — 이제 도망쳐요!`, 1500);
           } else if (ev.from === mySeat) {
             s.play(curse ? "passed" : "lost");
-            if (!curse) setFlash({ id: ev.id, tone: "bad" });
+            if (!curse) {
+              setFlash({ id: ev.id, tone: "bad" });
+              impact("thump", { power: 0.8, hurt: true, camera: true });
+            }
             showBanner(curse ? "😮‍💨 저주를 떠넘겼어요" : "😱 왕관을 뺏겼어요", curse ? "gold" : "bad", curse ? `${nm(ev.s)}에게 · ${REVENGE_MS / 1000}초 동안은 다시 안 와요` : `${REVENGE_MS / 1000}초 동안은 ${nm(ev.s)}에게서 다시 못 뺏어요`, 1500);
           } else s.play("stealOther");
           pushFeed(
@@ -426,11 +431,15 @@ export default function CrownThiefBoard({ snap, buf, fresh, mySeat, names, onInp
           add.push({ ev, at: now });
           if (ev.a === mySeat || ev.b === mySeat || near(ev.x, ev.z, 6)) s.play("dashHit");
           if (ev.b === mySeat) shared.current.shake = Math.max(shared.current.shake, 0.4);
+          if (ev.a === mySeat || ev.b === mySeat) impact("smash", { power: 0.8, hurt: ev.b === mySeat, dealt: ev.a === mySeat, camera: true, silent: true });
           break;
         case "roar":
           add.push({ ev, at: now });
           s.play("roar");
-          if (near(ev.x, ev.z, 4)) shared.current.shake = Math.max(shared.current.shake, 0.5);
+          if (near(ev.x, ev.z, 4)) {
+            shared.current.shake = Math.max(shared.current.shake, 0.5);
+            impact("boom", { power: ev.s === mySeat ? 0.7 : 0.5, camera: true });
+          }
           pushFeed(
             <>
               <SeatTag seat={ev.s} names={names} me={mySeat} team={team} /> <span className="text-amber-300">📣 호령</span> {ev.n}명 밀침
@@ -449,6 +458,7 @@ export default function CrownThiefBoard({ snap, buf, fresh, mySeat, names, onInp
         case "bump":
           add.push({ ev, at: now });
           if (ev.p > 3.5 && (ev.a === mySeat || ev.b === mySeat || near(ev.x, ev.z, 5))) s.play("bump", ev.p);
+          if (ev.p > 3.5 && (ev.a === mySeat || ev.b === mySeat)) impact("thump", { power: Math.min(1, ev.p / 10), hurt: ev.b === mySeat, dealt: ev.a === mySeat, camera: true });
           break;
         case "fall":
           s.play("fall");
@@ -465,7 +475,10 @@ export default function CrownThiefBoard({ snap, buf, fresh, mySeat, names, onInp
               </>
             ),
           );
-          if (ev.s === mySeat) showBanner("☁️ 떨어졌어요!", "bad", "잠시 뒤 다시 나타나요", 1500);
+          if (ev.s === mySeat) {
+            showBanner("☁️ 떨어졌어요!", "bad", "잠시 뒤 다시 나타나요", 1500);
+            impact("smash", { power: 1, hurt: true, camera: true });
+          } else if (ev.by === mySeat) impact("crit", { power: 1, dealt: true, camera: true, flash: "#fde68a" });
           break;
         case "respawn":
           add.push({ ev, at: now });

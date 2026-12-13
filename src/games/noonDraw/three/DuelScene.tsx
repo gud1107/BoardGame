@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { applyCameraKick } from "@/games/shared/impact";
 import { resolveLook } from "@/games/shared/three/SeatedPerson";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { AdaptiveResolution } from "@/games/shared/three/sceneFx";
@@ -552,6 +553,7 @@ function Director({
     camera.position.z += (pz - camera.position.z) * lerp;
     look.set(0, duel ? 1.05 : 0.8, 0);
     camera.lookAt(look);
+    applyCameraKick(camera, 0.25);
 
     // 이름표
     for (const seat of focus) {

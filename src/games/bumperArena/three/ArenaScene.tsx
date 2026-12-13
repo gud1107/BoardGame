@@ -13,6 +13,7 @@ import { FallPuffs, FxLayer, type FxItem } from "./Fx";
 import Rider, { type RiderFrame, type RiderPose } from "./Rider";
 import { AdaptiveResolution } from "@/games/shared/three/sceneFx";
 import { fastShaders } from "@/games/shared/three/glSetup";
+import { applyCameraKick } from "@/games/shared/impact";
 
 /**
  * 범퍼 아레나 3D 무대 (룰북 §11): 구름 위 하늘섬(육각 타일 인스턴스), 범퍼 기둥, 아이템,
@@ -553,6 +554,7 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
       persp.fov = fov;
       persp.updateProjectionMatrix();
     }
+    applyCameraKick(camera, 0.3, now);
     sh.fpvBlend = s.blend;
     // 이름표 위치 (DOM)
     for (let seat = 0; seat < sh.labels.length; seat++) {

@@ -14,6 +14,7 @@ import { FxLayer, type FxItem } from "./Fx";
 import Runner, { type RunnerFrame, type RunnerMode } from "./Runner";
 import ToyModel from "./ToyModel";
 import { fastShaders } from "@/games/shared/three/glSetup";
+import { applyCameraKick } from "@/games/shared/impact";
 
 /**
  * 만지면 내 꺼! 3D 무대 (룰북 §11): 문 닫기 직전 장난감 백화점의 둥근 중앙 홀. 체크무늬 바닥 + 낮은 담,
@@ -560,6 +561,7 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
   const jy = shake > 0 ? Math.cos(now * 0.11) * 0.1 * shake : 0;
   camera.position.set(st.cx + jx, Math.sin(pitch) * dist + jy, st.cz + Math.cos(pitch) * dist);
   camera.lookAt(st.cx + jx * 0.5, 0, st.cz + 0.5);
+  applyCameraKick(camera, 0.3, now);
   for (let seat = 0; seat < sh.labels.length; seat++) {
     const el = sh.labels[seat];
     if (!el) continue;

@@ -2,6 +2,7 @@ import { defineSuite, fx, type Layer, type SfxPart, type SfxRecipe, type SuiteCo
 import type { ProceduralSuite } from "@/lib/audio/proceduralSuite";
 import { UNITS, type Era, type Fx } from "./data";
 import type { FxEvent, Side } from "./engine";
+import { impact, impactSound } from "@/games/shared/impact";
 
 /**
  * 시대의 진격 sound: one BGM per era (the board switches suites as the
@@ -254,17 +255,22 @@ export class EraMarchSound {
         case "hit": {
           if (e.base) {
             play("base_hit", e.side === viewer ? 1 : 0.6, "base_hit");
-            if (e.side === viewer) play("alarm", 0.8, "alarm");
+            if (e.side === viewer) {
+              play("alarm", 0.8, "alarm");
+              impact("smash", { power: 0.75, hurt: true });
+            } else impactSound("thump", 0.7, 200);
             break;
           }
           if (e.dmg <= 0) break;
           const n = MELEE[e.fx] ?? IMPACT[e.fx];
           if (n) play(n, near(e.x) * 0.7, n === "boom" ? "boom" : `hit-${n}`, true);
+          if (n === "boom" && near(e.x) > 0.6) impactSound("boom", 0.55, 160);
           if (e.mul > 1) play("counter", near(e.x) * 0.6, "counter");
           break;
         }
         case "death":
           play(UNITS[e.kind].size >= 1.35 ? "death_big" : "death", near(e.x) * 0.8, "death", true);
+          if (UNITS[e.kind].size >= 1.35 && near(e.x) > 0.6) impactSound("smash", 0.7, 250);
           break;
         case "bounty":
           if (e.side === viewer) play("gold", near(e.x) * 0.7, "gold");

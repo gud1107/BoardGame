@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import { applyCameraKick } from "@/games/shared/impact";
 import { colOf, DIRS, rowOf, sidesFor, type DominoState, type RoundResult } from "../engine";
 import { toppleAt, type CellAnim } from "../anim";
 import { SEAT_COLORS } from "../colors";
@@ -474,6 +475,7 @@ function CameraRig({ side, topView, size }: { side: number; topView: boolean; si
       cam.fov = fov;
       cam.updateProjectionMatrix();
     }
+    applyCameraKick(cam, 0.3);
   });
   return null;
 }

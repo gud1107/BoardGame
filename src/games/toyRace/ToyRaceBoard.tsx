@@ -12,6 +12,7 @@ import { getToyRaceSound } from "./toyRaceSound";
 import { trainState, trackFor } from "./track";
 import { drawTop, othersOf, type SceneShared } from "./view";
 import type { FxItem } from "./three/Fx";
+import { impact } from "@/games/shared/impact";
 
 const RaceScene = dynamic(() => import("./three/RaceScene"), { ssr: false, loading: () => null });
 
@@ -441,6 +442,7 @@ export default function ToyRaceBoard({ snap, buf, fresh, mySeat, names, onReport
         case "obstacle":
           s.play("wall", e.p);
           shared.current.shake = Math.max(shared.current.shake, Math.min(0.5, e.p / 16));
+          if (e.p > 4) impact(e.p > 12 ? "smash" : "thump", { power: Math.min(1, e.p / 16), hurt: true, camera: true });
           setFx((f) => [...f.slice(-40), { ev: { id: -now, at: 0, k: "wall", s: mySeat, p: e.p, x: e.x, z: e.z }, at: now }]);
           break;
         case "driftBoost":
@@ -472,6 +474,7 @@ export default function ToyRaceBoard({ snap, buf, fresh, mySeat, names, onReport
           } else {
             s.play("crash");
             shared.current.shake = 0.8;
+            impact("smash", { power: 1, hurt: true, camera: true });
             setFlash({ id: now, tone: "bad" });
             showBanner(e.what === "train" ? "🚂 기차에 쾅!" : "🧱 장난감 벽에 쾅!", "bad", undefined, 1000);
           }
@@ -480,6 +483,7 @@ export default function ToyRaceBoard({ snap, buf, fresh, mySeat, names, onReport
           if (e.what === "spin") {
             s.play("spun");
             shared.current.shake = 0.5;
+            impact("boom", { power: 0.75, hurt: true, camera: true });
             setFlash({ id: now, tone: "bad" });
           } else if (e.what === "boost") s.play("boost");
           else if (e.what === "top") s.play("top");
@@ -573,6 +577,7 @@ export default function ToyRaceBoard({ snap, buf, fresh, mySeat, names, onReport
           } else {
             if (ev.by === mySeat) {
               s.play("hitOther", 1);
+              impact("thump", { power: 0.7, dealt: true, silent: true });
               showBanner(`${ev.kind === "toy" ? "🧸" : ITEM_INFO[ev.kind as keyof typeof ITEM_INFO]?.emoji ?? "💥"} 맞혔어요!`, "gold", nm(ev.s), 900);
             } else if (near(ev.x, ev.z, 12)) s.play("hitOther", 0);
             pushFeed(
@@ -625,6 +630,7 @@ export default function ToyRaceBoard({ snap, buf, fresh, mySeat, names, onReport
           break;
         case "bump":
           if (near(ev.x, ev.z, 8)) s.play("bump", ev.p);
+          if (ev.a === mySeat || ev.b === mySeat) impact("thump", { power: Math.min(1, ev.p / 10), hurt: true, camera: true });
           add.push({ ev, at: now });
           break;
         case "wall":

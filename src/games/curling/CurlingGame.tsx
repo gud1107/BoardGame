@@ -71,6 +71,7 @@ import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { seatVoice } from "@/lib/audio/seatVoice";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
 import { reseatBots } from "@/games/shared/room/reseatBots";
+import { impact } from "@/games/shared/impact";
 
 /**
  * Online-room entry point for 컬링 파티 — the same lockstep room pattern as
@@ -1040,9 +1041,15 @@ export default function CurlingGame({ onComplete }: PlayableGameProps) {
 
   const handleEvent = useCallback((e: LiveEvent) => {
     const s = getCurlingSound();
-    if (e.kind === "hit") s.play("hit", Math.min(1, e.power / 5));
+    if (e.kind === "hit") {
+      s.play("hit", Math.min(1, e.power / 5));
+      if (e.power > 1.8) impact("clack", { power: Math.min(1, e.power / 5), dealt: e.power > 3 });
+    }
     else if (e.kind === "out") s.play("out");
-    else if (e.kind === "bomb") s.play("bomb");
+    else if (e.kind === "bomb") {
+      s.play("bomb");
+      impact("boom", { power: 1, dealt: true, flash: "#fb923c" });
+    }
     else if (e.kind === "stick") s.play("stick");
     else if (e.kind === "solid") s.play("solid");
   }, []);

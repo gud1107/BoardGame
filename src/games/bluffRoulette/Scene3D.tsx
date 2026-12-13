@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { applyCameraKick } from "@/games/shared/impact";
 import type { BluffRouletteState, CardKind, Resolution, SeatIndex } from "./engine";
 import { paintCard, type CardTheme } from "./cardArt";
 import Character from "./Character";
@@ -685,6 +686,7 @@ function CameraRig({ viewer, n, showdown }: { viewer: SeatIndex; n: number; show
       cam.fov += (fov - cam.fov) * 0.08;
       cam.updateProjectionMatrix();
     }
+    applyCameraKick(cam, 0.12);
   });
   return null;
 }

@@ -11,6 +11,7 @@ import { CardFace, CardBack } from "./CardFace";
 import { CARD_META, EQUIP_ORDER, ROLE_LABEL, TEAM_LABEL, type CardKind } from "./cardMeta";
 import { MyEquipmentRow } from "./EquipSlotCard";
 import { CenterPlayBanner, useLifeFlash, type CenterPlayEvent } from "./BangEffects";
+import { impact } from "@/games/shared/impact";
 import {
   canBang,
   effectiveDistance,
@@ -173,6 +174,9 @@ function HeartPips({ life, maxLife }: { life: number; maxLife: number }) {
  */
 function MyLifeAndRoleBadge({ viewer, viewerName }: { viewer: PlayerState; viewerName: string }) {
   const flash = useLifeFlash(viewer.life);
+  useEffect(() => {
+    if (flash === "hit") impact("thump", { power: 0.85, hurt: true, silent: true });
+  }, [flash]);
   const role = ROLE_LABEL[viewer.role];
   return (
     <div className="relative z-10 flex flex-wrap items-center justify-center gap-2 sm:gap-3">

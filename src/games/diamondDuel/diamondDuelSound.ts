@@ -1,6 +1,7 @@
 import { defineSuite, fx, type SfxPart, type SfxRecipe, type SuiteConfig } from "@/lib/audio/proceduralSuite";
 import type { GameState, PitchResult } from "./engine";
 import type { ReplayBeats } from "./replayTiming";
+import { impactLayers } from "@/games/shared/impact";
 
 /**
  * 야구 수싸움 "Ballpark Organ" suite — an original stadium-organ shuffle at
@@ -41,7 +42,7 @@ const SFX = {
   ball: [...mitt(0, 0.6), { wave: "sine", freq: 330, to: 300, glide: 0.2, dur: 0.22, peak: 0.07, at: 0.14, attack: 0.01 }],
   checkBall: [fx.whoosh(900, 1800, 0.12, 0.06), ...mitt(0.04, 0.6)],
   walk: [...fx.arp("organ", ["C4", "F4", "A4"], 0.13, 0.3, 0.35), cheer(0.1, 0.9, 0.05)],
-  crack: [...fx.crack(0, 0.35), fx.whoosh(1800, 5200, 0.35, 0.06, 0.05)],
+  crack: [...fx.crack(0, 0.35), fx.whoosh(1800, 5200, 0.35, 0.06, 0.05), ...impactLayers("clack", 1, 0, 0.9), ...impactLayers("thump", 0.7, 0, 0.5)],
   bunt: [fx.click(900, 0.2), fx.thud(320, 0.08, 0.28)],
   foul: [fx.click(2600, 0.12), fx.whoosh(3000, 1200, 0.25, 0.05, 0.03), ooh(0.15)],
   catch: [...mitt(0, 0.8)],

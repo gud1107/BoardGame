@@ -12,6 +12,7 @@ import type { GameEvent, PlayerInput } from "./sim";
 import RulebookModal from "./RulebookModal";
 import type { FxItem } from "./three/Fx";
 import type { SceneShared } from "./three/LakeScene";
+import { impact, impactSound } from "@/games/shared/impact";
 
 const LakeScene = dynamic(() => import("./three/LakeScene"), { ssr: false, loading: () => null });
 
@@ -455,6 +456,8 @@ export default function ThinIceBoard({ snap, buf, fresh, mySeat, names, onInput,
           s.play("slam", ev.n);
           if (ev.s !== mySeat && ev.n > 0 && mine?.alive && near(ev.x, ev.z, 2.7)) s.play("knocked");
           if (ev.s === mySeat || near(ev.x, ev.z, 3.5)) shared.current.shake = Math.max(shared.current.shake, ev.s === mySeat ? 0.45 : 0.3);
+          if (ev.s === mySeat) impact(ev.broke > 0 ? "crack" : "thump", { power: ev.n > 0 ? 0.9 : 0.6, dealt: true, camera: true });
+          else if (ev.n > 0 && mine?.alive && near(ev.x, ev.z, 2.7)) impact("thump", { power: 0.8, hurt: true, camera: true });
           if (ev.n > 0) pushFeed(
             <>
               <SeatTag seat={ev.s} names={names} me={mySeat} /> <span className="text-amber-300">💥 내려찍기</span> {ev.n}명 밀침
@@ -478,6 +481,7 @@ export default function ThinIceBoard({ snap, buf, fresh, mySeat, names, onInput,
         case "bump":
           add.push({ ev, at: now });
           if (ev.p > 3.5) s.play("bump", ev.p);
+          if (ev.p > 3.5 && (ev.a === mySeat || ev.b === mySeat)) impact("thump", { power: Math.min(1, ev.p / 10), hurt: ev.b === mySeat, dealt: ev.a === mySeat, camera: true });
           break;
         case "break": {
           const t = geo.tiles[ev.i];
@@ -485,6 +489,7 @@ export default function ThinIceBoard({ snap, buf, fresh, mySeat, names, onInput,
           if (!breakPlayed) {
             s.play("break");
             breakPlayed = true;
+            if (t && near(t.x, t.z, 5)) impactSound("crack", ev.by === mySeat ? 0.8 : 0.5, 120);
           }
           break;
         }
@@ -494,6 +499,7 @@ export default function ThinIceBoard({ snap, buf, fresh, mySeat, names, onInput,
             s.play("myOut");
             setMyOut({ by: ev.by });
             shared.current.shake = 1;
+            impact("splat", { power: 1, hurt: true, camera: true });
             if (snap.options.ghosts) window.setTimeout(() => sound().play("ghost"), 1300);
           }
           pushFeed(
@@ -507,7 +513,10 @@ export default function ThinIceBoard({ snap, buf, fresh, mySeat, names, onInput,
               </>
             ),
           );
-          if (ev.by === mySeat) showBanner("💥 KO!", "ko", `${names[ev.s] ?? ""} 빠뜨림 +1점`, 1200);
+          if (ev.by === mySeat) {
+            showBanner("💥 KO!", "ko", `${names[ev.s] ?? ""} 빠뜨림 +1점`, 1200);
+            impact("crit", { power: 1, dealt: true, camera: true, flash: "#bae6fd" });
+          }
           break;
         case "splash":
           add.push({ ev, at: now });

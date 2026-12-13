@@ -1,6 +1,7 @@
 import { defineSuite, fx, type SfxPart, type SfxRecipe, type SuiteConfig } from "@/lib/audio/proceduralSuite";
 import { surgeAt, type GameState } from "./engine";
 import { SHOW } from "./show";
+import { impactLayers } from "@/games/shared/impact";
 
 /**
  * 죽은척 대작전 "No Man's Land" suite — a tense E minor field march (4/4,
@@ -22,11 +23,11 @@ const SFX = {
   /** arg = highest fire tier this round (1 사격 · 2 연사 · 3 수류탄). */
   fire: (tier: number) =>
     tier >= 3
-      ? [fx.whoosh(300, 1200, 0.5, 0.1, SHOW.act), fx.thud(60, 0.7, 0.7, SHOW.impact), ...fx.crack(SHOW.impact, 0.5)]
+      ? [fx.whoosh(300, 1200, 0.5, 0.1, SHOW.act), fx.thud(60, 0.7, 0.7, SHOW.impact), ...fx.crack(SHOW.impact, 0.5), ...impactLayers("boom", 1, SHOW.impact, 0.7)]
       : tier === 2
-        ? [0, 0.09, 0.18].flatMap((d) => fx.crack(SHOW.act + 0.3 + d, 0.32))
-        : fx.crack(SHOW.act + 0.3, 0.4),
-  hit: [fx.thud(160, 0.18, 0.4, SHOW.impact), fx.click(2600, 0.1, SHOW.impact + 0.02)],
+        ? [0, 0.09, 0.18].flatMap((d) => [...fx.crack(SHOW.act + 0.3 + d, 0.32), ...impactLayers("shot", 0.5, SHOW.act + 0.3 + d, 0.45)])
+        : [...fx.crack(SHOW.act + 0.3, 0.4), ...impactLayers("shot", 0.8, SHOW.act + 0.3, 0.6)],
+  hit: [fx.thud(160, 0.18, 0.4, SHOW.impact), fx.click(2600, 0.1, SHOW.impact + 0.02), ...impactLayers("thump", 0.85, SHOW.impact, 0.8)],
   blocked: [fx.pop(2400, 3800, 0.12, SHOW.impact), fx.click(3200, 0.1, SHOW.impact + 0.05)],
   clash: [...fx.crack(SHOW.impact - 0.2, 0.3), fx.pop(1800, 600, 0.15, SHOW.impact)],
   reload: [fx.click(1100, 0.14, SHOW.act + 0.2), fx.click(1700, 0.16, SHOW.act + 0.35)],
@@ -35,7 +36,7 @@ const SFX = {
   finish: [fx.whoosh(2500, 5000, 0.18, 0.12, SHOW.act + 0.3), fx.thud(120, 0.2, 0.4, SHOW.impact)],
   ambush: [fx.whoosh(400, 2000, 0.3, 0.12, SHOW.act), ...fx.crack(SHOW.act + 0.4, 0.4)],
   rise: [fx.whoosh(300, 900, 0.3, 0.07, SHOW.act)],
-  fall: [fx.thud(80, 0.45, 0.55, SHOW.fall)],
+  fall: [fx.thud(80, 0.45, 0.55, SHOW.fall), ...impactLayers("thump", 0.6, SHOW.fall, 0.5)],
   surge: [...fx.chord("brass", ["E3", "B3", "E4"], 1.1, 0.8), fx.thud(55, 0.8, 0.5)],
   // 🧬 증강 — 보급 무전(카드가 뜸) → 상자 걸쇠(내가 고름) → 나팔(모두 공개)
   /** arg = tier 1 실버 · 2 골드 · 3 프리즘: 무전 잡음 뒤 나팔 음이 등급만큼 길고 밝아진다. */

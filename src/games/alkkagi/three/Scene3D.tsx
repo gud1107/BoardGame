@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import { applyCameraKick } from "@/games/shared/impact";
 import { setupStones, toSim, type AlkkagiState, type Seat } from "../engine";
 import { EDGE, firstContact, slideDistance, speedForPower } from "../physics";
 import { FLOOR_DROP, stoneHalfHeight, type ReplayEvent, type ReplayPlayer } from "../replay";
@@ -600,6 +601,7 @@ function CameraRig({ side, topView }: { side: number; topView: boolean }) {
       cam.fov = fov;
       cam.updateProjectionMatrix();
     }
+    applyCameraKick(cam, 0.25);
   });
   return null;
 }

@@ -11,6 +11,7 @@ import type { SnapBuffer } from "../net";
 import { ballPos, isFrozen, type GameEvent, type MatchState, type PlayerState } from "../sim";
 import Kid, { type KidFrame, type KidMode } from "./Kid";
 import { fastShaders } from "@/games/shared/three/glSetup";
+import { applyCameraKick } from "@/games/shared/impact";
 
 /**
  * 눈싸움 요새전 3D 무대 (룰북 §11): 해 질 녘 눈밭. 가운데선과 울타리, 눈더미, 양 팀 요새(기본
@@ -753,6 +754,8 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
       sh.aimWorld = { x: ray.ray.origin.x + (d.x / l) * 40, z: ray.ray.origin.z + (d.z / l) * 40 };
     }
   }
+  // 조준점 계산이 끝난 뒤에 친다 (흔들림이 조준을 흔들지 않게)
+  applyCameraKick(camera, 0.28, now);
   for (let seat = 0; seat < sh.labels.length; seat++) {
     const el = sh.labels[seat];
     if (!el) continue;
