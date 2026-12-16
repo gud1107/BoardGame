@@ -83,3 +83,9 @@ export function filterReports<T extends { gameId?: string; status: BugReportStat
     return gameOk && statusOk && queryOk;
   });
 }
+
+/** The public version of a report: says a phone number was left, without the number. */
+export function withoutPhone(report: CloudBugReportRecord): CloudBugReportRecord {
+  const { phone, ...rest } = report;
+  return phone ? { ...rest, hasPhone: true } : rest;
+}

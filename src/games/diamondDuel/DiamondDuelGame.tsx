@@ -66,6 +66,8 @@ import { loadRecentMessages, mergeHistoryIntoMessages, persistMessage } from "@/
 import { formatBotTakeoverLog } from "@/lib/chat/systemLog";
 import ChatDrawer from "@/components/chat/ChatDrawer";
 import { secondTick } from "@/games/shared/room/secondTick";
+import { cleanRoomCodeInput, generateRoomCode, isRoomCode } from "@/games/shared/room/roomCode";
+import { acceptChatMessage } from "@/lib/chat/incoming";
 
 /**
  * 야구 수싸움 온라인 방 (닻 내리기 방 코드에서 갈라져 나옴 — 같은 서버 판정·락스텝·봇 대체·채팅 구조).
@@ -94,10 +96,6 @@ type Occupant = {
 };
 
 type Phase = "choose" | "enter-name" | "connecting" | "waiting" | "playing" | "post-game" | "room-full" | "supabase-missing" | "channel-error";
-
-function generateRoomCode(): string {
-  return String(Math.floor(1000 + Math.random() * 9000));
-}
 
 function getStoredSeat(code: string): number | null {
   let v: string | null = null;
@@ -239,8 +237,8 @@ export default function DiamondDuelGame({ onComplete }: PlayableGameProps) {
     }
     const name = identity.name.trim() || "플레이어";
     const code = intent === "create" ? generateRoomCode() : codeInput.trim();
-    if (intent === "join" && !/^\d{4}$/.test(code)) {
-      setFormError("4자리 초대 코드를 정확히 입력하세요.");
+    if (intent === "join" && !isRoomCode(code)) {
+      setFormError("6자리 초대 코드를 정확히 입력하세요.");
       return;
     }
     playerCountRef.current = targetPlayerCount;
@@ -268,7 +266,7 @@ export default function DiamondDuelGame({ onComplete }: PlayableGameProps) {
       setChatMessages((prev) => mergeHistoryIntoMessages(prev, history));
     });
     channel.on("broadcast", { event: "chat-message" }, ({ payload }) => {
-      const message = payload?.message as ChatMessage | undefined;
+      const message = acceptChatMessage(payload?.message);
       if (!message) return;
       setChatMessages((prev) => [...prev, message]);
     });
@@ -1015,17 +1013,17 @@ export default function DiamondDuelGame({ onComplete }: PlayableGameProps) {
         </div>
         {intent === "join" && (
           <label className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
-            초대 코드 (4자리)
+            초대 코드 (6자리)
             <input
               value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              onChange={(e) => setCodeInput(cleanRoomCodeInput(e.target.value))}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   enterRoom();
                 }
               }}
-              placeholder="0000"
+              placeholder="000000"
               inputMode="numeric"
               className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-center text-lg font-semibold tracking-[0.3em] text-white placeholder:text-white/20 focus:border-emerald-400 focus:outline-none light:border-slate-300 light:bg-white light:text-slate-900 light:placeholder:text-slate-400"
             />

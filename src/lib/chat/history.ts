@@ -1,4 +1,6 @@
 import { getSupabase } from "@/lib/supabase/client";
+import { getDeviceId } from "@/lib/identity/deviceId";
+import { acceptChatMessage } from "./incoming";
 import type { ChatMessage, ChatMessageType } from "./types";
 
 const HISTORY_LIMIT = 30;
@@ -35,14 +37,22 @@ export async function loadRecentMessages(channel: string): Promise<ChatMessage[]
   const supabase = getSupabase();
   if (!supabase) return [];
   try {
-    const { data, error } = await supabase
-      .from("chat_messages")
-      .select("id, channel, device_id, sender_name, body, msg_type, created_at")
-      .eq("channel", channel)
-      .order("created_at", { ascending: false })
-      .limit(HISTORY_LIMIT);
+    // One channel at a time through an RPC: the table itself isn't readable, so
+    // nobody can list every room's chat (supabase/security_hardening.sql).
+    let { data, error } = await supabase.rpc("chat_recent", { p_channel: channel, p_device_id: getDeviceId() });
+    if (error?.code === "PGRST202") {
+      ({ data, error } = await supabase
+        .from("chat_messages")
+        .select("id, channel, device_id, sender_name, body, msg_type, created_at")
+        .eq("channel", channel)
+        .order("created_at", { ascending: false })
+        .limit(HISTORY_LIMIT));
+    }
     if (error || !data) return [];
-    return (data as ChatMessageRow[]).map(fromRow).reverse();
+    return (data as ChatMessageRow[])
+      .map((row) => acceptChatMessage(fromRow(row)))
+      .filter((m): m is ChatMessage => m !== null)
+      .reverse();
   } catch {
     return [];
   }

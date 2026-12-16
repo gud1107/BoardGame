@@ -26,7 +26,9 @@ export interface CloudBugReportRecord {
   author: string;
   /** True when this was submitted without logging in (authorized by password instead of `authorId`). */
   isGuest: boolean;
+  /** Sent to admins only — everyone else gets `hasPhone` instead (`withoutPhone` in board.ts). */
   phone?: string;
+  hasPhone?: boolean;
   attachment?: BugReportAttachment;
   status: BugReportStatus;
   createdAt: string;

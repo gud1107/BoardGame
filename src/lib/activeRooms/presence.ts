@@ -223,7 +223,7 @@ export function announcePresenceRoom(): {
   withdraw: () => void;
 } {
   const ok = ensureChannel();
-  const session = Math.random().toString(36).slice(2, 12);
+  let session = Math.random().toString(36).slice(2, 12);
   let mine: PresenceRoom | null = null;
   return {
     update(room) {
@@ -241,6 +241,8 @@ export function announcePresenceRoom(): {
         if (subscribed) void channel?.untrack().catch(() => {});
       }
       mine = null;
+      // Watchers hide a closed session; going 🔒 → 🌐 again must be a new one.
+      session = Math.random().toString(36).slice(2, 12);
     },
   };
 }

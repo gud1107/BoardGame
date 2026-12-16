@@ -9,6 +9,9 @@ import {
   verifyGuestReportPassword,
   type UpdateBugReportInput,
 } from "@/lib/bugReports/serverRepository";
+import { checkBugReportPayload } from "@/lib/bugReports/validate";
+import { withoutPhone } from "@/lib/bugReports/board";
+import { allowCaller, allowRequest } from "@/lib/security/rateLimit";
 import { canChangeStatus, canDelete, canEditContent } from "@/lib/bugReports/permissions";
 import type { BugReportAttachment, BugReportStatus } from "@/lib/db/types";
 import type { CloudBugReportRecord } from "@/lib/bugReports/types";
@@ -62,8 +65,17 @@ async function getAuthContext(): Promise<{ ok: true; auth: AuthContext } | { ok:
   if (!user) return { ok: true, auth: { userId: null, isAdmin: false } };
 
   const profile = await getProfile(user.id);
-  const isAdmin = profile?.role === "admin" || user.email === SUPER_ADMIN_EMAIL;
+  const isAdmin = profile?.role === "admin" || (user.email === SUPER_ADMIN_EMAIL && Boolean(user.email_confirmed_at));
   return { ok: true, auth: { userId: user.id, isAdmin } };
+}
+
+/** Guest passwords can be four characters, so guesses are capped per caller and per report. */
+async function checkGuestPassword(request: NextRequest, existing: CloudBugReportRecord, password: unknown): Promise<boolean> {
+  if (!existing.isGuest || typeof password !== "string" || !password) return false;
+  const window = { windowSec: 15 * 60, shared: true };
+  if (!(await allowCaller(request, { name: "guest-pw-ip", max: 10, ...window }))) return false;
+  if (!(await allowRequest(existing.id, { name: "guest-pw-report", max: 30, ...window }))) return false;
+  return verifyGuestReportPassword(existing.id, password);
 }
 
 /**
@@ -74,24 +86,24 @@ async function getAuthContext(): Promise<{ ok: true; auth: AuthContext } | { ok:
  * the body (there's nothing to check it against).
  */
 async function authorizeContentChange(
+  request: NextRequest,
   existing: CloudBugReportRecord,
   auth: AuthContext,
   password: string | undefined,
 ): Promise<boolean> {
   if (canEditContent(existing.authorId, auth.userId, auth.isAdmin)) return true;
-  if (existing.isGuest && password) return verifyGuestReportPassword(existing.id, password);
-  return false;
+  return checkGuestPassword(request, existing, password);
 }
 
 /** Same shape as `authorizeContentChange`, for delete — see `canDelete`. */
 async function authorizeDelete(
+  request: NextRequest,
   existing: CloudBugReportRecord,
   auth: AuthContext,
   password: string | undefined,
 ): Promise<boolean> {
   if (canDelete(existing.authorId, auth.userId, auth.isAdmin)) return true;
-  if (existing.isGuest && password) return verifyGuestReportPassword(existing.id, password);
-  return false;
+  return checkGuestPassword(request, existing, password);
 }
 
 /**
@@ -117,12 +129,15 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const wantsContentChange = CONTENT_FIELDS.some((f) => body[f] !== undefined);
   const wantsStatusChange = body.status !== undefined;
 
-  if (wantsContentChange && !(await authorizeContentChange(existing, auth, body.password))) {
+  if (wantsContentChange && !(await authorizeContentChange(request, existing, auth, body.password))) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   if (wantsStatusChange && !canChangeStatus(auth.isAdmin)) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
+
+  const malformed = checkBugReportPayload(body);
+  if (malformed) return NextResponse.json({ error: "validation", errors: malformed }, { status: 400 });
 
   if (body.title !== undefined && !body.title.trim()) {
     return NextResponse.json({ error: "validation", errors: { title: "제목을 입력해주세요." } }, { status: 400 });
@@ -151,7 +166,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const updated = await updateCloudBugReport(id, patch);
   if (!updated) return NextResponse.json({ error: "not configured" }, { status: 503 });
 
-  return NextResponse.json({ report: updated });
+  return NextResponse.json({ report: auth.isAdmin ? updated : withoutPhone(updated) });
 }
 
 /** Soft-deletes (author-or-admin-or-correct-guest-password) — see `permissions.ts`. */
@@ -169,7 +184,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   // author-or-admin delete) is not an error here.
   const body = (await request.json().catch(() => null)) as { password?: string } | null;
 
-  if (!(await authorizeDelete(existing, auth, body?.password))) {
+  if (!(await authorizeDelete(request, existing, auth, body?.password))) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 

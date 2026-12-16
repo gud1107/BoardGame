@@ -25,7 +25,7 @@
 
 ### 2.1 방 생성/참여
 
-- 방장이 "방 만들기"를 누르면 4자리 숫자 코드(`generateRoomCode()`, `1000~9999`)를 생성하고 URL을 `?room=XXXX`로 바꿔 공유 링크로 쓴다.
+- 방장이 "방 만들기"를 누르면 6자리 숫자 코드(`src/games/shared/room/roomCode.ts`의 `generateRoomCode()`)를 생성하고 URL을 `?room=XXXX`로 바꿔 공유 링크로 쓴다.
 - Supabase Realtime 채널 이름은 게임별로 고정 프리픽스를 쓴다(예: `bang-room-${roomCode}`). 채널 자체가 방의 정체성이다 — 별도 "방 목록" 테이블이 없다(§4 참고).
 - `channel.subscribe()`의 `SUBSCRIBED` 콜백 안에서 좌석을 배정한다: 저장된 좌석(`localStorage`의 `<game>-seat-${code}`)이 있으면 재사용, 없으면 Presence 스냅샷에서 비어있는 가장 작은 인덱스를 고른다.
 - **Presence sync 경쟁 조건에 대한 방어**: `channel.subscribe()`가 `SUBSCRIBED`를 알린 직후 바로 `channel.presenceState()`를 읽으면, 그 시점에 이미 접속해 있던 다른 사람의 기록이 아직 반영 안 됐을 수 있다(Presence sync 이벤트가 비동기로 뒤늦게 옴). 그래서 **최초 1회의 `presence: sync` 이벤트를 기다리거나(최대 800ms 타임아웃) 먼저 온 쪽을 채택**하는 `Promise.race`를 건 다음에야 좌석을 계산한다. 이 방어가 없으면 두 사람이 거의 동시에 들어왔을 때 둘 다 "아직 아무도 없다"고 착각해 똑같이 좌석 0을 잡아버린다(§3의 자가치유는 이 경쟁이 그래도 뚫렸을 때의 2차 방어선).
@@ -73,7 +73,7 @@
 
 - **"방 목록 조회" 기능 자체가 없다** — 서버가 없는 구조상 "지금 열려 있는 방이 뭐가 있는지" 질의할 대상이 없다(Presence는 채널을 이미 구독해야만 볼 수 있음). 초대 코드를 아는 사람만 들어올 수 있는 게 의도된 설계다.
 - **호스트 이탈 시 권한 승계 로직 없음** — 방장이 대기 중 이탈하면 아무도 `game-start`를 자동 트리거할 수 없다(다른 클라이언트는 `isHost`가 아니므로 정원 도달 감지 `useEffect`가 동작 안 함). 알려진 미해결 항목, [README.md의 다음 우선순위](./README.md#다음에-할-일--알려진-한계) 참고.
-- **4자리 초대 코드 중복 검사 없음** — 서로 다른 그룹이 우연히 같은 코드로 동시에 방을 만들면 같은 Realtime 채널을 공유하게 된다(충돌). 확률이 낮다고 판단해 검사를 생략했다(알려진 한계).
+- **6자리 초대 코드 중복 검사 없음** — 서로 다른 그룹이 우연히 같은 코드로 동시에 방을 만들면 같은 Realtime 채널을 공유하게 된다(충돌). 확률이 낮다고 판단해 검사를 생략했다(알려진 한계).
 - **RLS(Row Level Security) 불필요** — Realtime Broadcast/Presence는 프로젝트가 기본 상태(Authorization 미적용)라면 별도 테이블/정책 없이 바로 동작한다. Supabase 프로젝트에서 Broadcast/Presence에 RLS 인가를 요구하도록 켜둔 경우에만 `realtime.messages`에 대한 정책 추가가 필요하다.
 
 ---

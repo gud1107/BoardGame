@@ -1,3 +1,4 @@
+-- ⚠️ If you re-run this file, run supabase/security_hardening.sql again afterwards.
 -- IP labels, part 2 (2026-10-02): "exclude named IPs" + "a named person
 -- just came back" alerts.
 -- Paste this whole file into Supabase Dashboard → SQL Editor → Run.

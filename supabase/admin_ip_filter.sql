@@ -1,3 +1,4 @@
+-- ⚠️ If you re-run this file, run supabase/security_hardening.sql again afterwards.
 -- Focus the admin stats on named IPs (2026-10-02): "이름 붙인 IP만" or
 -- "철수네 집만".
 -- Paste this whole file into Supabase Dashboard → SQL Editor → Run.

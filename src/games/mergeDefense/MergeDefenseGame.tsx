@@ -81,6 +81,7 @@ import RoomSettings from "./RoomSettings";
 import { SEAT_COLORS } from "./render";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { IDLE_VOTE_MS } from "@/games/shared/bot/idleThresholds";
+import { cleanRoomCodeInput, generateRoomCode, isRoomCode } from "@/games/shared/room/roomCode";
 
 /**
  * Online-room entry point for 랜덤 합성 디펜스.
@@ -119,10 +120,6 @@ const GAME_ID = "merge-defense";
 const BROADCAST_INTERVAL_MS = 250;
 const PING_MS = 5000;
 const IDLE_VOTE_THRESHOLD_MS = IDLE_VOTE_MS.quick;
-
-function generateRoomCode(): string {
-  return String(Math.floor(1000 + Math.random() * 9000));
-}
 
 function getStoredSeat(code: string): number | null {
   const v = window.localStorage.getItem(`merge-defense-seat-${code}`);
@@ -292,8 +289,8 @@ export default function MergeDefenseGame({ onComplete }: PlayableGameProps) {
     const name = (quick?.name ?? identity.name).trim() || "플레이어";
     const creating = quick !== undefined || intent === "create";
     const code = creating ? generateRoomCode() : codeInput.trim();
-    if (!creating && !/^\d{4}$/.test(code)) {
-      setFormError("4자리 초대 코드를 정확히 입력하세요.");
+    if (!creating && !isRoomCode(code)) {
+      setFormError("6자리 초대 코드를 정확히 입력하세요.");
       return;
     }
     playerCountRef.current = quick ? 2 : targetPlayerCount;
@@ -1060,17 +1057,17 @@ export default function MergeDefenseGame({ onComplete }: PlayableGameProps) {
         </div>
         {intent === "join" && (
           <label className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
-            초대 코드 (4자리)
+            초대 코드 (6자리)
             <input
               value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              onChange={(e) => setCodeInput(cleanRoomCodeInput(e.target.value))}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   enterRoom();
                 }
               }}
-              placeholder="0000"
+              placeholder="000000"
               inputMode="numeric"
               className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-center text-lg font-semibold tracking-[0.3em] text-white placeholder:text-white/20 focus:border-amber-400 focus:outline-none light:border-slate-300 light:bg-white light:text-slate-900 light:placeholder:text-slate-400"
             />

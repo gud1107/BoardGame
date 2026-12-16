@@ -1,3 +1,4 @@
+-- ⚠️ If you re-run this file, run supabase/security_hardening.sql again afterwards.
 -- Visitor tracking (2026-10-01) — who visited, and who came back.
 -- Paste this whole file into Supabase Dashboard → SQL Editor → Run.
 -- BEFORE RUNNING: change the password on the `pw text := ...` line near the

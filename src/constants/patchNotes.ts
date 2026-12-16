@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.296.1",
+    releaseDate: "2026-12-17",
+    title: "초대 코드 6자리 · 방과 개인정보 보호 강화",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "온라인 방 초대 코드가 4자리에서 6자리로 바뀌어, 모르는 사람이 우연히 들어오기 어려워졌어요." },
+      { game: "common", type: "IMPROVE", desc: "비공개방·채팅·버그 제보 연락처 보호를 강화했어요." },
+    ],
+  },
+  {
     version: "v1.296.0",
     releaseDate: "2026-12-14",
     title: "🃏 테이블 카드가 잘 보이게 — 달무티 방식을 6개 게임에",

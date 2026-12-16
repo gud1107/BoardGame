@@ -104,3 +104,41 @@ export function validateAttachmentMeta(meta: { type: string; size: number }): st
   }
   return null;
 }
+
+const MAX_LENGTHS = { title: 200, description: 10_000, author: 40, phone: 20, password: 72, gameId: 64, gameName: 80, deviceId: 64 } as const;
+/** Base64 is 4/3 the size of the file it carries. */
+const MAX_ATTACHMENT_CHARS = Math.ceil((MAX_ATTACHMENT_BYTES * 4) / 3) + 100;
+
+/**
+ * Server-side shape and size check for a raw request body — the form's own
+ * limits don't bind someone calling the API directly. Attachments must be
+ * inline images, never a link to another site. Null when it's fine.
+ */
+export function checkBugReportPayload(raw: object, creating = false): BugReportFieldErrors | null {
+  const body = raw as Record<string, unknown>;
+  for (const [field, max] of Object.entries(MAX_LENGTHS)) {
+    const v = body[field];
+    const required = creating && (field === "title" || field === "description" || field === "author");
+    if (v === undefined || v === null) {
+      if (required || (v === null && (field === "title" || field === "description" || field === "author"))) return { [field]: "필수 항목이에요." };
+      continue;
+    }
+    if (typeof v !== "string") return { [field]: "형식이 올바르지 않습니다." };
+    if (v.length > max) return { [field]: `${max}자 이하로 입력해주세요.` };
+  }
+  const a = body.attachment;
+  if (a !== undefined && a !== null) {
+    const { fileName, mimeType, dataUrl } = a as Record<string, unknown>;
+    const ok =
+      typeof fileName === "string" &&
+      fileName.length <= 255 &&
+      typeof mimeType === "string" &&
+      ALLOWED_ATTACHMENT_MIME_TYPES.includes(mimeType) &&
+      typeof dataUrl === "string" &&
+      dataUrl.length <= MAX_ATTACHMENT_CHARS &&
+      /^data:image\/(png|jpeg|gif|webp);base64,/.test(dataUrl) &&
+      !/[^A-Za-z0-9+/=]/.test(dataUrl.slice(dataUrl.indexOf(",") + 1));
+    if (!ok) return { description: "첨부 이미지 형식이 올바르지 않습니다." };
+  }
+  return null;
+}

@@ -3,7 +3,8 @@
 --
 -- Run once in the Supabase SQL editor. Safe to re-run.
 --
--- `user_profiles` is the PUBLIC nickname/avatar card everyone may read.
+-- `user_profiles` holds the provider's name/photo, so only its owner may read a
+-- row; public boards show just the self-chosen name through their RPCs.
 -- It's deliberately separate from the private `profiles` table in
 -- schema.sql (email + role, self-read only, service-role writes).
 --
@@ -24,12 +25,13 @@ create table if not exists public.user_profiles (
 alter table public.user_profiles enable row level security;
 
 drop policy if exists "Public profiles are viewable by everyone" on public.user_profiles;
-create policy "Public profiles are viewable by everyone" on public.user_profiles
-  for select using (true);
 
 drop policy if exists "Users can update own profile" on public.user_profiles;
-create policy "Users can update own profile" on public.user_profiles
-  for update using (auth.uid() = id) with check (auth.uid() = id);
+drop policy if exists "own user_profile" on public.user_profiles;
+create policy "own user_profile" on public.user_profiles
+  for select to authenticated using (auth.uid() = id);
+revoke all on public.user_profiles from anon, authenticated;
+grant select on public.user_profiles to authenticated;
 
 create or replace function public.handle_new_user()
 returns trigger

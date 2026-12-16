@@ -2,15 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { getSupabase } from "@/lib/supabase/client";
 import { getAuthSupabase } from "@/lib/supabase/authClient";
 import { CLAUDE_DEVICE_ID } from "@/lib/analytics/claude";
 import { getGameMeta } from "@/games/registry";
 import type { VisitorRow } from "@/lib/analytics/visitors";
 import { isReturning, summarizeVisitors, topGames } from "@/lib/analytics/visitorSummary";
-
-/** Remembered for this tab only, so a refresh doesn't ask again. */
-const PASSWORD_KEY = "bg_visitors_pw";
 
 type Filter = "all" | "returning" | "new" | "named";
 
@@ -42,14 +38,6 @@ function gameName(id: string): string {
   return getGameMeta(id)?.name ?? id;
 }
 
-function readSavedPassword(): string {
-  try {
-    return window.sessionStorage.getItem(PASSWORD_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
 /**
  * Signed in as a site admin (freedom_03@naver.com)? Then the list comes
  * from `admin_list_visitors()` (supabase/game_events.sql) with no password.
@@ -60,18 +48,6 @@ async function fetchVisitorsAsAdmin(): Promise<VisitorRow[] | null> {
   if (!supabase) return null;
   const { data, error } = await supabase.rpc("admin_list_visitors");
   return error ? null : ((data ?? []) as VisitorRow[]);
-}
-
-async function fetchVisitors(password: string): Promise<{ rows: VisitorRow[] } | { error: string }> {
-  const supabase = getSupabase();
-  if (!supabase) return { error: "Supabase 설정이 없습니다." };
-  const { data, error } = await supabase.rpc("list_visitors", { p_password: password });
-  if (error) {
-    if (error.code === "28P01") return { error: "비밀번호가 맞지 않습니다." };
-    if (error.code === "PGRST202") return { error: "방문자 테이블이 아직 없습니다. supabase/visitors.sql을 먼저 실행하세요." };
-    return { error: `불러오지 못했습니다 (${error.code ?? "unknown"}).` };
-  }
-  return { rows: (data ?? []) as VisitorRow[] };
 }
 
 function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
@@ -115,53 +91,18 @@ function GamesList({ row }: { row: VisitorRow }) {
 }
 
 export default function VisitorsDashboard() {
-  const [password, setPassword] = useState("");
   const [rows, setRows] = useState<VisitorRow[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [loadedAt, setLoadedAt] = useState(0);
 
-  const load = useCallback(async (pw: string) => {
-    setLoading(true);
-    setError(null);
-    const result = await fetchVisitors(pw);
-    setLoading(false);
-    if ("error" in result) {
-      setError(result.error);
-      setRows(null);
-      try {
-        window.sessionStorage.removeItem(PASSWORD_KEY);
-      } catch {}
-      return;
-    }
-    setRows(result.rows);
-    setLoadedAt(Date.now());
-    try {
-      window.sessionStorage.setItem(PASSWORD_KEY, pw);
-    } catch {}
-  }, []);
-
-  // Admin login opens it directly; otherwise re-open with the password
-  // already entered in this tab.
-  const [adminMode, setAdminMode] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    void fetchVisitorsAsAdmin().then(async (adminRows) => {
+    void fetchVisitorsAsAdmin().then((adminRows) => {
       if (cancelled) return;
-      if (adminRows) {
-        setAdminMode(true);
-        setRows(adminRows);
-        setLoadedAt(Date.now());
-        return;
-      }
-      const saved = readSavedPassword();
-      if (!saved) return;
-      const result = await fetchVisitors(saved);
-      if (cancelled || "error" in result) return;
-      setPassword(saved);
-      setRows(result.rows);
+      setLoading(false);
+      setRows(adminRows);
       setLoadedAt(Date.now());
     });
     return () => {
@@ -170,7 +111,6 @@ export default function VisitorsDashboard() {
   }, []);
 
   const refresh = useCallback(async () => {
-    if (!adminMode) return load(password);
     setLoading(true);
     const adminRows = await fetchVisitorsAsAdmin();
     setLoading(false);
@@ -178,7 +118,7 @@ export default function VisitorsDashboard() {
       setRows(adminRows);
       setLoadedAt(Date.now());
     }
-  }, [adminMode, load, password]);
+  }, []);
 
   const summary = useMemo(() => (rows ? summarizeVisitors(rows, loadedAt) : null), [rows, loadedAt]);
 
@@ -198,33 +138,15 @@ export default function VisitorsDashboard() {
     return (
       <div className="mx-auto flex min-h-[70dvh] max-w-sm flex-col justify-center px-4 py-10">
         <h1 className="mb-1 text-2xl font-bold text-white light:text-slate-900">👥 방문자</h1>
-        <p className="mb-6 text-sm text-white/50 light:text-slate-500">
-          관리자 계정으로 로그인하면 바로 열립니다. 로그인하지 않았다면 방문자 페이지 전용 비밀번호(supabase/visitors.sql 실행 때 정한 것)를 입력하세요.
-        </p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (password && !loading) void load(password);
-          }}
-          className="flex flex-col gap-3"
-        >
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="비밀번호"
-            className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white outline-none focus:border-amber-400 light:border-slate-300 light:bg-white light:text-slate-900"
-          />
-          <button
-            type="submit"
-            disabled={!password || loading}
-            className="rounded-xl bg-amber-500 px-4 py-3 font-semibold text-black transition hover:bg-amber-400 disabled:opacity-40"
+        <p className="mb-6 text-sm text-white/50 light:text-slate-500">{loading ? "불러오는 중…" : "관리자 계정으로 로그인하면 볼 수 있어요."}</p>
+        {!loading && (
+          <Link
+            href="/login?next=/visitors"
+            className="rounded-xl bg-amber-500 px-4 py-3 text-center font-semibold text-black transition hover:bg-amber-400"
           >
-            {loading ? "확인 중…" : "보기"}
-          </button>
-          {error && <p className="text-sm text-rose-400">{error}</p>}
-        </form>
+            로그인
+          </Link>
+        )}
         <Link href="/" className="mt-8 text-center text-xs text-white/55 hover:text-white/70 light:text-slate-400">
           ← 보드게임 허브로
         </Link>

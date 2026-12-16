@@ -1,3 +1,4 @@
+-- ⚠️ If you re-run this file, run supabase/security_hardening.sql again afterwards.
 -- Standalone copy of the game_play_counts block at the end of schema.sql —
 -- paste this whole file into Supabase Dashboard → SQL Editor → Run.
 -- Safe to re-run.

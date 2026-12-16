@@ -64,6 +64,10 @@ export interface MatchRecord {
   botDueAt: number | null;
   /** Bot chat uses LLM lines in this match — decided once, the first time a bot is due (`refineBotAction` games only). */
   llm?: boolean;
+  /** seat → when its own token last called (ms), refreshed every `SEEN_EVERY_MS`. */
+  seen?: Record<string, number>;
+  /** target seat → voter seat → bot level: who asked for that human seat to be played by a bot. */
+  takeoverVotes?: Record<string, Record<string, number>>;
 }
 
 export interface MatchView<S> {
@@ -190,6 +194,62 @@ export function setBots(rec: MatchRecord, bots: Record<string, number>): { rec: 
   const same = JSON.stringify(Object.entries(rec.bots).sort()) === JSON.stringify(Object.entries(bots).sort());
   if (same) return { rec, changed: false };
   return { rec: { ...rec, bots, botDueAt: null, version: rec.version + 1 }, changed: true };
+}
+
+const SEEN_EVERY_MS = 20_000;
+/** Devices poll every 15s, so a seat silent for this long has left and no longer counts as a voter. */
+const PRESENT_MS = 45_000;
+
+/** Notes that `seat` is still here. Returns the same record when the last note is recent enough. */
+export function touchSeat(rec: MatchRecord, seat: number, now: number): MatchRecord {
+  const last = rec.seen?.[String(seat)];
+  if (last !== undefined && now - last < SEEN_EVERY_MS) return rec;
+  return { ...rec, seen: { ...rec.seen, [String(seat)]: now } };
+}
+
+/**
+ * Applies the roster `seat` asked for, within its rights: it may hand over or
+ * take back its own seat, and vote for another human seat to become a bot.
+ * Lobby bots never change. A vote passes with more than half of the other
+ * humans still present (same rule as `voteThresholdMet`); it stays open, so
+ * call `settleTakeovers` again as seats drop out.
+ */
+export function requestBots(rec: MatchRecord, seat: number, wanted: Record<string, number>, now: number): { rec: MatchRecord; changed: boolean } {
+  const me = String(seat);
+  const bots = { ...rec.bots };
+  const votes: Record<string, Record<string, number>> = {};
+  for (const target of Object.keys(rec.seatHashes)) {
+    const ballot = { ...rec.takeoverVotes?.[target] };
+    if (target === me) {
+      if (me in wanted) bots[me] ??= wanted[me];
+      else if (me in bots) {
+        delete bots[me];
+        continue; // back in the seat: earlier votes are void
+      }
+    } else if (target in wanted) ballot[me] = wanted[target];
+    else delete ballot[me];
+    if (!(target in bots) && Object.keys(ballot).length > 0) votes[target] = ballot;
+  }
+  const voted = JSON.stringify(votes) !== JSON.stringify(rec.takeoverVotes ?? {});
+  const own = setBots(voted ? { ...rec, takeoverVotes: votes } : rec, bots);
+  const settled = settleTakeovers(own.rec, now);
+  return { rec: settled.rec, changed: voted || own.changed || settled.changed };
+}
+
+/** Turns every seat whose takeover vote has passed into a bot. */
+export function settleTakeovers(rec: MatchRecord, now: number): { rec: MatchRecord; changed: boolean } {
+  const bots = { ...rec.bots };
+  const votes = { ...rec.takeoverVotes };
+  for (const [target, ballot] of Object.entries(votes)) {
+    const others = Object.keys(rec.seatHashes).filter((s) => s !== target && !(s in bots));
+    const yes = others.filter((s) => s in ballot);
+    const eligible = others.filter((s) => s in ballot || now - (rec.seen?.[s] ?? -Infinity) < PRESENT_MS).length;
+    if (yes.length === 0 || yes.length <= eligible / 2) continue;
+    bots[target] = ballot[yes[0]];
+    delete votes[target];
+  }
+  const res = setBots(rec, bots);
+  return res.changed ? { rec: { ...res.rec, takeoverVotes: votes }, changed: true } : { rec, changed: false };
 }
 
 export function seatAllowed(rec: MatchRecord, seat: number, tokenHash: string): boolean {

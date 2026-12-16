@@ -1,6 +1,7 @@
+import { allowCaller } from "@/lib/security/rateLimit";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { act, advance, createMatch, seatAllowed, setBots, viewFor, type MatchRecord } from "@/lib/secureMatch/core";
+import { act, advance, createMatch, requestBots, seatAllowed, settleTakeovers, touchSeat, viewFor, type MatchRecord } from "@/lib/secureMatch/core";
 import { SECURE_GAMES } from "@/lib/secureMatch/games";
 import { StoreUnavailable, insertMatch, loadMatch, saveMatch } from "@/lib/secureMatch/store";
 import { prepareBotTurn } from "@/lib/secureMatch/llmBots";
@@ -11,11 +12,12 @@ import { prepareBotTurn } from "@/lib/secureMatch/llmBots";
  * - start  { game, playerCount, options, seatHashes, bots } → { matchId }
  * - view   { matchId, seat, token }                         → this seat's view (also fires due timers/bots)
  * - act    { matchId, seat, token, action }                 → this seat's view after the action
- * - bots   { matchId, seat, token, bots }                   → replace the bot roster (takeover / reclaim)
+ * - bots   { matchId, seat, token, bots }                   → vote for a takeover / reclaim the own seat
  * 503 means "not set up yet" — the client then falls back to lockstep.
  */
 
 const MAX_RETRIES = 4;
+const MAX_BODY_CHARS = 64_000;
 
 function sha256(s: string): string {
   return createHash("sha256").update(s).digest("hex");
@@ -44,12 +46,20 @@ function fail(status: number, error: string) {
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
-    body = (await req.json()) as Record<string, unknown>;
+    const text = await req.text();
+    if (text.length > MAX_BODY_CHARS) return fail(413, "too large");
+    const parsed: unknown = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object") return fail(400, "bad json");
+    body = parsed as Record<string, unknown>;
   } catch {
     return fail(400, "bad json");
   }
   try {
-    if (body.op === "start") return await start(body);
+    if (body.op === "start") {
+      // Generous enough for a whole house on one IP rematching quickly.
+      if (!(await allowCaller(req, { name: "match-start", max: 40, windowSec: 10 * 60, shared: true }))) return fail(429, "slow down");
+      return await start(body);
+    }
     if (body.op === "view" || body.op === "act" || body.op === "bots") return await mutate(body);
     return fail(400, "unknown op");
   } catch (e) {
@@ -66,7 +76,9 @@ async function start(body: Record<string, unknown>) {
   const playerCount = typeof body.playerCount === "number" ? Math.floor(body.playerCount) : NaN;
   const seatHashes = seatMap(body.seatHashes, isHash);
   const bots = seatMap(body.bots ?? {}, isLevel);
-  if (!Number.isFinite(playerCount) || !seatHashes || !bots) return fail(400, "bad start");
+  if (!Number.isFinite(playerCount) || playerCount < 1 || playerCount > 20 || !seatHashes || !bots) return fail(400, "bad start");
+  // One device, one seat — a repeated hash would let it read another hand.
+  if (new Set(Object.values(seatHashes)).size !== Object.keys(seatHashes).length) return fail(400, "bad start");
   const rec = createMatch(def, {
     id: `${game}:${randomBytes(12).toString("hex")}`,
     game,
@@ -86,12 +98,15 @@ async function mutate(body: Record<string, unknown>) {
   const seat = typeof body.seat === "number" ? body.seat : -1;
   const token = typeof body.token === "string" ? body.token : "";
   for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
-    const rec = await loadMatch(matchId);
-    if (!rec) return fail(404, "no match");
-    const def = SECURE_GAMES[rec.game];
+    const loaded = await loadMatch(matchId);
+    if (!loaded) return fail(404, "no match");
+    const def = SECURE_GAMES[loaded.game];
     if (!def) return fail(404, "no match");
-    if (!seatAllowed(rec, seat, sha256(token))) return fail(401, "not your seat");
+    if (!seatAllowed(loaded, seat, sha256(token))) return fail(401, "not your seat");
     const now = Date.now();
+    const seen = touchSeat(loaded, seat, now);
+    // A vote can pass late, once someone who never answered counts as gone.
+    const rec = settleTakeovers(seen, now).rec;
     let next: { rec: MatchRecord; changed: boolean };
     if (body.op === "act") {
       const res = act(def, rec, seat, body.action, now, Math.random);
@@ -100,17 +115,21 @@ async function mutate(body: Record<string, unknown>) {
     } else if (body.op === "bots") {
       const bots = seatMap(body.bots, isLevel);
       if (!bots) return fail(400, "bad bots");
-      // A human seat that still holds its token can always be handed to a bot (takeover) and back (reclaim).
-      const roster = setBots(rec, bots);
+      const roster = requestBots(rec, seat, bots, now);
       next = roster.changed ? advance(def, roster.rec, now, Math.random) : roster;
-      if (roster.changed) next = { rec: { ...next.rec, version: rec.version + 1 }, changed: true };
+      if (roster.changed) next = { rec: { ...next.rec, version: loaded.version + 1 }, changed: true };
     } else {
       // A due bot may first get a short LLM rewording of its chat line (free providers only, rule-based fallback).
       const turn = await prepareBotTurn(def, rec, now, Math.random);
       next = advance(def, turn.rec, now, Math.random, turn.override);
       if (turn.rec !== rec && !next.changed) next = { rec: { ...next.rec, version: rec.version + 1 }, changed: true };
     }
-    if (next.changed && !(await saveMatch(next.rec, rec.version))) continue;
+    if (!next.changed && rec !== seen) next = { rec: { ...next.rec, version: loaded.version + 1 }, changed: true };
+    if (next.changed) {
+      if (!(await saveMatch(next.rec, loaded.version))) continue;
+    } else if (seen !== loaded) {
+      await saveMatch(seen, loaded.version); // presence only: same version, and losing the race is fine
+    }
     return NextResponse.json(viewFor(def, next.rec, seat, now));
   }
   return fail(409, "busy");

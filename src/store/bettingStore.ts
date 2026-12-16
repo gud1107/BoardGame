@@ -10,7 +10,6 @@ import {
 import { validatePayoutTable } from "@/lib/betting/zeroSum";
 import { computeFinalStandings, computeRoundDeltas, mergeDeltasIntoTotals } from "@/lib/betting/ledger";
 import { mergeParticipants as foldMergeGroups, unmergeParticipants as dissolveMergeGroup } from "@/lib/betting/mergeGroups";
-import { backupDailyRecord } from "@/lib/supabase/sync";
 import { renamePlayer } from "@/lib/db/repository";
 
 interface BettingStore {
@@ -199,7 +198,6 @@ export const useBettingStore = create<BettingStore>((set, get) => ({
     };
 
     await saveDailyRecord(dailyRecord);
-    void backupDailyRecord(dailyRecord);
     await deleteBettingSession(session.id);
     set({ session: null });
     return dailyRecord;

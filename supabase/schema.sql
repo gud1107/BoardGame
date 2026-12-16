@@ -1,3 +1,7 @@
+-- ⚠️ 2026-12-17: the open anon policies this file used to create are gone.
+-- Run supabase/security_hardening.sql after it (comments below that say
+-- "anon-permissive" describe the old setup).
+
 -- Optional Supabase schema. Only needed if you set NEXT_PUBLIC_SUPABASE_URL
 -- and NEXT_PUBLIC_SUPABASE_ANON_KEY (see .env.example). IndexedDB remains
 -- the primary datastore either way; these tables only support:
@@ -27,19 +31,7 @@ alter table daily_records enable row level security;
 -- fine for a private group scoreboard, but tighten this (e.g. via a
 -- Postgres function + service role, or add Supabase Auth) before treating
 -- it as anything more sensitive.
-create policy "anon read device_sightings" on device_sightings
-  for select to anon using (true);
-create policy "anon write device_sightings" on device_sightings
-  for insert to anon with check (true);
-create policy "anon update device_sightings" on device_sightings
-  for update to anon using (true);
 
-create policy "anon read daily_records" on daily_records
-  for select to anon using (true);
-create policy "anon write daily_records" on daily_records
-  for insert to anon with check (true);
-create policy "anon upsert daily_records" on daily_records
-  for update to anon using (true);
 
 -- ---------------------------------------------------------------------------
 -- Accounts / subscriptions / admin dashboard (phase 1 — see HANDOFF.md).
@@ -222,18 +214,12 @@ alter table game_play_log enable row level security;
 -- No select policy means the raw device_id+path history can only be read
 -- with the service role (admin API) — unlike device_sightings/guest_usage,
 -- this table is never read back by its own writer, so it doesn't need one.
-create policy "anon insert site_visit_log" on site_visit_log
-  for insert to anon, authenticated with check (true);
 
 -- game_play_log: insert on start, update on end (isCompleted/ended_at).
 -- Same "soft counter, not a security boundary" caveat as guest_usage/
 -- device_sightings — anyone holding the anon key could in principle flip
 -- another row's is_completed, but no per-player identity or entitlement
 -- decision depends on this table, so that's an acceptable ceiling.
-create policy "anon insert game_play_log" on game_play_log
-  for insert to anon, authenticated with check (true);
-create policy "anon update game_play_log" on game_play_log
-  for update to anon, authenticated using (true);
 
 -- monthly_visit_stats deliberately has NO anon/authenticated policies at
 -- all — see the trigger below.
@@ -294,10 +280,6 @@ create index if not exists chat_messages_channel_idx on chat_messages (channel, 
 
 alter table chat_messages enable row level security;
 
-create policy "anon read chat_messages" on chat_messages
-  for select to anon using (true);
-create policy "anon insert chat_messages" on chat_messages
-  for insert to anon with check (true);
 
 -- No retention job: this is a small-scale app with no scheduled jobs
 -- anywhere else in the schema either. The loader always does
@@ -418,13 +400,7 @@ on conflict (id) do nothing;
 create policy "public read avatars" on storage.objects
   for select to public using (bucket_id = 'avatars');
 
-create policy "owner write own avatar folder" on storage.objects
-  for insert to authenticated
-  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 
-create policy "owner update own avatar folder" on storage.objects
-  for update to authenticated
-  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 
 create policy "owner delete own avatar folder" on storage.objects
   for delete to authenticated
@@ -468,14 +444,6 @@ create index if not exists active_rooms_game_idx on active_rooms (game_id);
 
 alter table active_rooms enable row level security;
 
-create policy "anon read active_rooms" on active_rooms
-  for select to anon, authenticated using (true);
-create policy "anon write active_rooms" on active_rooms
-  for insert to anon, authenticated with check (true);
-create policy "anon update active_rooms" on active_rooms
-  for update to anon, authenticated using (true);
-create policy "anon delete active_rooms" on active_rooms
-  for delete to anon, authenticated using (true);
 -- 🌐 공개방 / 🔒 비공개방 + room title (2026-10-07). Only public rooms are listed in the
 -- lobby's room browser; private ones stay reachable by invite code only.
 -- `add column if not exists` covers a table created before this column.

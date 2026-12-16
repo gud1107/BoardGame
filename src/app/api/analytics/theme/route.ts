@@ -1,3 +1,5 @@
+import { allowCaller } from "@/lib/security/rateLimit";
+import { getServiceSupabase } from "@/lib/supabase/serviceClient";
 import { NextRequest, NextResponse } from "next/server";
 import { isAutomatedClient } from "@/lib/analytics/playCounts";
 import { getSupabase } from "@/lib/supabase/client";
@@ -23,6 +25,7 @@ interface ThemeBody {
  * ratio. The RPC validates every value itself. Best-effort.
  */
 export async function POST(request: NextRequest) {
+  if (!(await allowCaller(request, { name: "analytics-theme", max: 120, windowSec: 60 }))) return NextResponse.json({ ok: true });
   const body = (await request.json().catch(() => null)) as ThemeBody | null;
   if (!body?.deviceId || (body.event !== "first" && body.event !== "change")) {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
@@ -30,7 +33,7 @@ export async function POST(request: NextRequest) {
   if (process.env.VERCEL_ENV !== "production") return NextResponse.json({ ok: true });
   if (isAutomatedClient(request.headers.get("user-agent"), body.automated)) return NextResponse.json({ ok: true });
 
-  const supabase = getSupabase();
+  const supabase = getServiceSupabase() ?? getSupabase();
   if (supabase) {
     try {
       await supabase.rpc("record_visitor_theme", {

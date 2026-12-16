@@ -13,6 +13,7 @@ import EraMarchOnline, { type OnlineResult } from "./EraMarchOnline";
 import { SoloDriver } from "./driver";
 import RulebookModal from "./RulebookModal";
 import { playCue, unlockAudio } from "./eraMarchAudio";
+import { isRoomCode } from "@/games/shared/room/roomCode";
 
 /**
  * 시대의 진격 entry: 메뉴 → AI 대전(SoloDriver) 또는 🌐 온라인 1:1
@@ -32,7 +33,7 @@ const SOUND_DEFAULT_KEY = "era-march-sound-default-v1";
 
 function roomFromUrl(): string | null {
   const v = new URLSearchParams(window.location.search).get("room");
-  return v && /^\d{4}$/.test(v) ? v : null;
+  return v && isRoomCode(v) ? v : null;
 }
 
 interface Prefs {

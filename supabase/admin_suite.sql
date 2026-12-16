@@ -1,3 +1,4 @@
+-- ⚠️ If you re-run this file, run supabase/security_hardening.sql again afterwards.
 -- Admin suite (2026-10-01): trends, hours, drop-off, rooms, traffic
 -- sources, "exclude me", bug reports, site notice, game visibility.
 -- Paste this whole file into Supabase Dashboard → SQL Editor → Run.

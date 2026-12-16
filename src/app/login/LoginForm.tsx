@@ -1,5 +1,6 @@
 "use client";
 
+import { safeNext } from "@/lib/security/safeNext";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -41,7 +42,7 @@ export default function LoginForm() {
     // without this it keeps showing "게스트" (and no 🛠 관리자 link) until a
     // full reload.
     await useSubscriptionStore.getState().refresh();
-    router.push(searchParams.get("next") || "/");
+    router.push(safeNext(searchParams.get("next")));
     router.refresh();
   }
 

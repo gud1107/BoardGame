@@ -13,6 +13,8 @@
 스펙상 이 앱은 **완전 오프라인으로 전체 기능이 동작**해야 한다. 그래서 데이터 소유권 순서가 명확히 고정되어 있다:
 
 1. **IndexedDB(`idb` 래퍼, `src/lib/db/`)** — 모든 도메인 데이터(플레이어, 내기 세션, 일자별 기록, 게임 결과)의 **유일한 authoritative 저장소**. 브라우저 하나에 국한되지만, 서버가 없어도 전체 기능이 완결된다.
+> 2026-12-17: 내기 기록의 클라우드 보강(`device_sightings`·`daily_records`·`/api/ip`)은 제거했다. 내기 기록은 기기(IndexedDB)에만 저장된다.
+
 2. **Supabase(`src/lib/supabase/`)** — 켜져 있으면 두 가지만 "보강"한다: (a) 다른 기기 간 플레이어 식별 힌트(`device_sightings`), (b) 종료된 내기 세션의 클라우드 백업(`daily_records`). 두 경우 모두 **best-effort**로 처리되며(`try { } catch { }`로 감싸 실패해도 무시), IndexedDB 쓰기가 이미 끝난 뒤에 "덤으로" 시도된다. `getSupabase()`가 `null`을 반환하면(환경변수 미설정) 호출부는 예외 없이 조용히 기능을 끈다 — **"설정 안 함 = 에러"가 아니라 "설정 안 함 = 부분 기능 비활성화"**가 계약이다.
 3. **온라인 대전 10종(하나미코지·뱅!·그리드 포커·아발론·노땡스·페루도·센추리·틀린 그림 찾기·스플렌더·오이 다섯 개)만 예외** — Realtime Presence/Broadcast가 곧 통신 수단 자체이므로 이 게임들은 Supabase 없이 원천적으로 불가능하다. 나머지(대시보드, 내기 정산, 기록 열람)는 Supabase 유무와 무관하게 100% 동작한다. 자세한 내용은 [cloud-sync.md](./cloud-sync.md).
 
@@ -166,7 +168,6 @@ src/
     page.tsx                   대시보드 (검색/필터 + GameGrid)
     games/[gameId]/page.tsx    참가자 선택 → 게임 실행 → 결과 기록의 스테이지 머신
     history/page.tsx           dailyRecords 열람 (읽기 전용)
-    api/ip/route.ts            요청자 IP 추출 (Vercel 헤더 기반, 식별 매칭용 약한 신호)
     layout.tsx                 전역 셸: SiteHeader + BettingSidebar(항상 마운트)
 
   components/                  범용 UI (게임 도메인을 모름)

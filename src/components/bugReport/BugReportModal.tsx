@@ -171,7 +171,8 @@ export default function BugReportModal({
           title,
           description,
           author,
-          phone: phone.trim() || null,
+          // A saved number isn't sent to non-admins, so a blank field there means "unchanged", not "delete".
+          phone: phone.trim() || (editing.source === "cloud" && editing.hasPhone ? undefined : null),
           gameId: selectedGameId || null,
           gameName: game?.name ?? null,
           attachment: attachment ?? null,

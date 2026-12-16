@@ -37,6 +37,7 @@ import {
 import { afterDisconnectGrace } from "@/games/shared/room/disconnectGrace";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
 import { IDLE_VOTE_MS } from "@/games/shared/bot/idleThresholds";
+import { cleanRoomCodeInput, generateRoomCode, isRoomCode } from "@/games/shared/room/roomCode";
 
 /** Idle-vote trigger for this game's tier — see idleThresholds.ts. */
 const IDLE_VOTE_THRESHOLD_MS = IDLE_VOTE_MS.strategy;
@@ -66,10 +67,6 @@ type Occupant = {
 };
 
 type Phase = "choose" | "enter-name" | "connecting" | "waiting" | "playing" | "room-full" | "supabase-missing" | "channel-error";
-
-function generateRoomCode(): string {
-  return String(Math.floor(1000 + Math.random() * 9000));
-}
 
 function getStoredRole(code: string): Seat | null {
   const v = window.localStorage.getItem(`lotr-duel-role-${code}`);
@@ -203,8 +200,8 @@ export default function LotrDuelGame({ onComplete }: PlayableGameProps) {
     }
     const name = identity.name.trim() || "플레이어";
     const code = intent === "create" ? generateRoomCode() : codeInput.trim();
-    if (intent === "join" && !/^\d{4}$/.test(code)) {
-      setFormError("4자리 초대 코드를 정확히 입력하세요.");
+    if (intent === "join" && !isRoomCode(code)) {
+      setFormError("6자리 초대 코드를 정확히 입력하세요.");
       return;
     }
     const role: Seat = getStoredRole(code) ?? (intent === "create" ? "p1" : "p2");
@@ -698,17 +695,17 @@ export default function LotrDuelGame({ onComplete }: PlayableGameProps) {
         </div>
         {intent === "join" && (
           <label className="flex flex-col gap-1.5 text-sm text-white/70">
-            초대 코드 (4자리)
+            초대 코드 (6자리)
             <input
               value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              onChange={(e) => setCodeInput(cleanRoomCodeInput(e.target.value))}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   enterRoom();
                 }
               }}
-              placeholder="0000"
+              placeholder="000000"
               inputMode="numeric"
               className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-center text-lg font-semibold tracking-[0.3em] text-white placeholder:text-white/20 focus:border-amber-400 focus:outline-none"
             />

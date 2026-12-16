@@ -1,3 +1,4 @@
+import { getServiceSupabase } from "@/lib/supabase/serviceClient";
 import { getSupabase } from "@/lib/supabase/client";
 import { summarizeUserAgent } from "./userAgent";
 import { classifyTrafficSource } from "./trafficSource";
@@ -26,7 +27,7 @@ export async function recordVisitorVisit(input: {
   referrer?: string;
 }): Promise<void> {
   if (!canRecord()) return;
-  const supabase = getSupabase();
+  const supabase = getServiceSupabase() ?? getSupabase();
   if (!supabase) return;
   const { deviceType, os, browser } = summarizeUserAgent(input.userAgent);
   const { source, referrerHost } = classifyTrafficSource(input.userAgent, input.referrer);
@@ -54,7 +55,7 @@ export async function recordVisitorVisit(input: {
   }
 }
 
-/** Row shape returned by the `list_visitors(password)` RPC. */
+/** Row shape returned by the `admin_list_visitors()` RPC. */
 export interface VisitorRow {
   device_id: string;
   nickname: string | null;

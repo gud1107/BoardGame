@@ -1,3 +1,4 @@
+-- ⚠️ If you re-run this file, run supabase/security_hardening.sql again afterwards.
 -- Claude's test runs, kept and labelled (2026-10-02).
 -- Paste this whole file into Supabase Dashboard → SQL Editor → Run.
 -- Requires supabase/admin_ip_filter.sql and supabase/admin_alerts.sql first. Only replaces/adds functions

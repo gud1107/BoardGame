@@ -1,3 +1,4 @@
+-- ⚠️ If you re-run this file, run supabase/security_hardening.sql again afterwards.
 -- Theme (🌙 다크 / ☀️ 라이트 / 🖥️ 시스템) stats for /admin/games' 🌗 테마 tab (2026-10-04).
 -- Paste this whole file into Supabase Dashboard → SQL Editor → Run.
 -- Requires game_events.sql (is_site_admin) first. Only adds a table and

@@ -133,7 +133,11 @@ export default function BugReportDetailModal({
             <span className="rounded-full border border-white/15 px-2.5 py-1">🎮 {report.gameName}</span>
           )}
           <span>👤 {report.author}</span>
-          {report.phone && <span>📞 {maskPhoneNumber(report.phone)}</span>}
+          {report.phone ? (
+            <span>📞 {maskPhoneNumber(report.phone)}</span>
+          ) : (
+            report.source === "cloud" && report.hasPhone && <span>📞 연락처 있음 (관리자만 확인)</span>
+          )}
           <span>🕒 {formatDateTime(report.createdAt)}</span>
           {report.updatedAt && report.updatedAt !== report.createdAt && (
             <span className="rounded-full border border-white/15 px-2.5 py-1">

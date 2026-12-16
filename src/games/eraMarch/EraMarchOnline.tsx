@@ -21,6 +21,7 @@ import { DEFAULT_LOADOUT, sanitizeLoadout, SHOP_SECONDS, type Loadout } from "./
 import ShopPhase from "./ShopPhase";
 import EraMarchBoard, { type MatchSummary } from "./EraMarchBoard";
 import { unlockAudio } from "./eraMarchAudio";
+import { cleanRoomCodeInput, generateRoomCode, isRoomCode } from "@/games/shared/room/roomCode";
 
 /**
  * 시대의 진격 online room (1:1). Channel `era-march-room-<code>`; the creator
@@ -170,9 +171,9 @@ export default function EraMarchOnline({ intent, initialCode, reduceShake, onExi
       setPhase("supabase-missing");
       return;
     }
-    const code = isHost ? String(Math.floor(1000 + Math.random() * 9000)) : codeInput.trim();
-    if (!isHost && !/^\d{4}$/.test(code)) {
-      setFormError("4자리 초대 코드를 정확히 입력하세요.");
+    const code = isHost ? generateRoomCode() : codeInput.trim();
+    if (!isHost && !isRoomCode(code)) {
+      setFormError("6자리 초대 코드를 정확히 입력하세요.");
       return;
     }
     unlockAudio();
@@ -441,14 +442,14 @@ export default function EraMarchOnline({ intent, initialCode, reduceShake, onExi
         </div>
         {!isHost && (
           <label className="flex flex-col gap-1.5 text-sm opacity-90">
-            초대 코드 (4자리)
+            초대 코드 (6자리)
             <input
               value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              onChange={(e) => setCodeInput(cleanRoomCodeInput(e.target.value))}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) enter();
               }}
-              placeholder="0000"
+              placeholder="000000"
               inputMode="numeric"
               className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-center text-lg font-semibold tracking-[0.3em] focus:border-amber-400 focus:outline-none light:border-slate-300 light:bg-white"
             />

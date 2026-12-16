@@ -1,3 +1,4 @@
+-- ⚠️ If you re-run this file, run supabase/security_hardening.sql again afterwards.
 -- Game funnel events + admin access (2026-10-01).
 -- Paste this whole file into Supabase Dashboard → SQL Editor → Run.
 -- Requires supabase/game_play_counts.sql and supabase/visitors.sql to have

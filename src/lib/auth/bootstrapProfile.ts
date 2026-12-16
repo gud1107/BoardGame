@@ -30,7 +30,8 @@ export async function bootstrapProfile(user: User): Promise<{ created: boolean; 
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
-  const role = adminEmails.includes(user.email.toLowerCase()) ? "admin" : "user";
+  // An unconfirmed address proves nothing — anyone can type an admin's email at signup.
+  const role = user.email_confirmed_at && adminEmails.includes(user.email.toLowerCase()) ? "admin" : "user";
 
   await service.from("profiles").insert({ id: user.id, email: user.email, role });
 

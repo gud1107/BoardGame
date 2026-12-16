@@ -79,7 +79,7 @@ npm run test    # Vitest 단위 테스트 (게임 엔진 로직)
 
 ```
 src/
-  app/                     라우팅 (대시보드, 게임 상세/플레이, 기록, /api/ip)
+  app/                     라우팅 (대시보드, 게임 상세/플레이, 기록)
   components/              공용 UI(Overlay, Tooltip) + 내기 관리 사이드바 (betting/)
   games/                   게임 카탈로그(registry.ts) + 각 게임의 자기완결 모듈
     types.ts / registry.ts / playableGames.tsx

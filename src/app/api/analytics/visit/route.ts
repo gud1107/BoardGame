@@ -1,3 +1,4 @@
+import { allowCaller } from "@/lib/security/rateLimit";
 import { NextRequest, NextResponse } from "next/server";
 import { recordVisit } from "@/lib/analytics/localStore";
 import { isAutomatedClient, isClaudeTestClient } from "@/lib/analytics/playCounts";
@@ -24,6 +25,7 @@ interface VisitBody {
  * content-type — `request.json()` still parses it fine either way.
  */
 export async function POST(request: NextRequest) {
+  if (!(await allowCaller(request, { name: "analytics-visit", max: 120, windowSec: 60 }))) return NextResponse.json({ ok: true });
   const body = (await request.json().catch(() => null)) as VisitBody | null;
   if (!body?.deviceId || !body.path) return NextResponse.json({ error: "invalid body" }, { status: 400 });
 

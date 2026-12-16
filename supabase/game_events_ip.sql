@@ -1,3 +1,4 @@
+-- ⚠️ If you re-run this file, run supabase/security_hardening.sql again afterwards.
 -- Raw IP for admins (2026-10-01).
 -- Paste this whole file into Supabase Dashboard → SQL Editor → Run.
 -- Requires supabase/game_events.sql first. Safe to re-run.

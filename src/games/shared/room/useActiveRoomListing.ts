@@ -130,7 +130,9 @@ export function useActiveRoomListing({
         title: normalizeRoomTitle(getRoomTitle(gameId)),
       };
       void upsertActiveRoom(room);
-      presence.update(room);
+      // The lobby channel is readable by everyone, so a private room's code never goes on it.
+      if (room.isPublic) presence.update(room);
+      else presence.withdraw();
     };
 
     publish();

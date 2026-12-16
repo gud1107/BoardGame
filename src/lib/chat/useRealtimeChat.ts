@@ -8,6 +8,7 @@ import { getDeviceId } from "@/lib/identity/deviceId";
 import { loadRecentMessages, persistMessage } from "./history";
 import { checkThrottle, recordSend, INITIAL_THROTTLE_STATE, type ThrottleState } from "./throttle";
 import { filterProfanity } from "./profanity";
+import { acceptChatMessage } from "./incoming";
 import { stripControlChars } from "./sanitize";
 import type { ChatMessage, ChatMessageType, SendResult } from "./types";
 
@@ -52,7 +53,7 @@ export function useRealtimeChat({ channelName, senderName }: UseRealtimeChatOpti
     channelRef.current = channel;
 
     channel.on("broadcast", { event: "chat-message" }, ({ payload }) => {
-      const message = payload?.message as ChatMessage | undefined;
+      const message = acceptChatMessage(payload?.message);
       if (!message) return;
       setMessages((prev) => [...prev, message]);
     });

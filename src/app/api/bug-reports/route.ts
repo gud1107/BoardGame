@@ -1,9 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { hashGuestPassword } from "@/lib/bugReports/guestAuth";
-import { getLastGuestSubmissionAt, insertCloudBugReport, listCloudBugReports } from "@/lib/bugReports/serverRepository";
-import { validateBugReportInput, validateGuestPassword, type BugReportFormInput } from "@/lib/bugReports/validate";
+import { getLastGuestSubmissionAt, getProfile, insertCloudBugReport, listCloudBugReports } from "@/lib/bugReports/serverRepository";
+import { SUPER_ADMIN_EMAIL } from "@/lib/admin/superAdmin";
+import { withoutPhone } from "@/lib/bugReports/board";
+import { allowCaller } from "@/lib/security/rateLimit";
+import { checkBugReportPayload, validateBugReportInput, validateGuestPassword, type BugReportFormInput } from "@/lib/bugReports/validate";
 import type { BugReportAttachment } from "@/lib/db/types";
+
+async function isAdminCaller(): Promise<boolean> {
+  const server = await createServerSupabase();
+  if (!server) return false;
+  const {
+    data: { user },
+  } = await server.auth.getUser();
+  if (!user) return false;
+  if (user.email === SUPER_ADMIN_EMAIL && user.email_confirmed_at) return true;
+  return (await getProfile(user.id))?.role === "admin";
+}
 
 /**
  * Public — the board is readable by anyone, same as before this feature added accounts.
@@ -11,8 +25,9 @@ import type { BugReportAttachment } from "@/lib/db/types";
  * (SUPABASE_SERVICE_ROLE_KEY present), so an empty list isn't mistaken for "no reports".
  */
 export async function GET() {
-  const reports = await listCloudBugReports();
-  return NextResponse.json({ reports, configured: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) });
+  // The board is public; phone numbers are for admins only.
+  const [reports, admin] = await Promise.all([listCloudBugReports(), isAdminCaller()]);
+  return NextResponse.json({ reports: admin ? reports : reports.map(withoutPhone), configured: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) });
 }
 
 interface CreateBody extends BugReportFormInput {
@@ -54,6 +69,12 @@ export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as CreateBody | null;
   if (!body) return NextResponse.json({ error: "invalid body" }, { status: 400 });
 
+  const malformed = checkBugReportPayload(body, true);
+  if (malformed) return NextResponse.json({ error: "validation", errors: malformed }, { status: 400 });
+  if (!(await allowCaller(request, { name: "bug-report", max: 5, windowSec: 10 * 60, shared: true }))) {
+    return NextResponse.json({ error: "cooldown" }, { status: 429 });
+  }
+
   const isGuest = !user;
   const errors = validateBugReportInput(body);
   if (isGuest) {
@@ -88,5 +109,5 @@ export async function POST(request: NextRequest) {
   });
   if (!record) return NextResponse.json({ error: "not configured" }, { status: 503 });
 
-  return NextResponse.json({ report: record }, { status: 201 });
+  return NextResponse.json({ report: withoutPhone(record) }, { status: 201 });
 }

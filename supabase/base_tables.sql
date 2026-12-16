@@ -86,6 +86,8 @@ create table if not exists chat_messages (
 create index if not exists chat_messages_channel_idx on chat_messages (channel, created_at desc);
 alter table chat_messages enable row level security;
 
+-- active_rooms and chat_messages get no policies here: run
+-- supabase/security_hardening.sql after this file — it opens exactly what the site needs.
 -- ── Policies (same as schema.sql), created only if missing ──
 do $$
 declare
@@ -96,13 +98,7 @@ begin
       ('app_settings',  'anyone read app_settings', 'create policy "anyone read app_settings" on app_settings for select to anon, authenticated using (true)'),
       ('guest_usage',   'anon read guest_usage',    'create policy "anon read guest_usage" on guest_usage for select to anon using (true)'),
       ('guest_usage',   'anon write guest_usage',   'create policy "anon write guest_usage" on guest_usage for insert to anon with check (true)'),
-      ('guest_usage',   'anon update guest_usage',  'create policy "anon update guest_usage" on guest_usage for update to anon using (true)'),
-      ('active_rooms',  'anon read active_rooms',   'create policy "anon read active_rooms" on active_rooms for select to anon, authenticated using (true)'),
-      ('active_rooms',  'anon write active_rooms',  'create policy "anon write active_rooms" on active_rooms for insert to anon, authenticated with check (true)'),
-      ('active_rooms',  'anon update active_rooms', 'create policy "anon update active_rooms" on active_rooms for update to anon, authenticated using (true)'),
-      ('active_rooms',  'anon delete active_rooms', 'create policy "anon delete active_rooms" on active_rooms for delete to anon, authenticated using (true)'),
-      ('chat_messages', 'anon read chat_messages',  'create policy "anon read chat_messages" on chat_messages for select to anon using (true)'),
-      ('chat_messages', 'anon insert chat_messages','create policy "anon insert chat_messages" on chat_messages for insert to anon with check (true)')
+      ('guest_usage',   'anon update guest_usage',  'create policy "anon update guest_usage" on guest_usage for update to anon using (true)')
     ) as t(tbl, name, ddl)
   loop
     if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = p.tbl and policyname = p.name) then

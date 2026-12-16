@@ -1,3 +1,4 @@
+import { safeNext } from "@/lib/security/safeNext";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { bootstrapProfile } from "@/lib/auth/bootstrapProfile";
@@ -45,10 +46,4 @@ export async function GET(request: NextRequest) {
   await bootstrapProfile(data.user).catch(() => null);
 
   return response;
-}
-
-/** Only same-origin relative paths — never an open redirect to `//evil.com`. */
-function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/";
-  return raw;
 }

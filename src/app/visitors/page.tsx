@@ -6,10 +6,8 @@ export const metadata = {
 };
 
 /**
- * Password-gated visitor list (2026-10-01): who visited, who came back.
- * Not under `/admin` because `src/proxy.ts` requires a Supabase admin login
- * there, which production doesn't have; the password is checked inside the
- * database by `list_visitors` (see `supabase/visitors.sql`).
+ * Visitor list (who visited, who came back), for site admins only: the rows
+ * come from `admin_list_visitors()`, which checks the login in the database.
  */
 export default function VisitorsPage() {
   return <VisitorsDashboard />;

@@ -1,3 +1,4 @@
+import { v4 as uuid } from "uuid";
 import { getSupabase } from "@/lib/supabase/client";
 import type { ActiveRoomRecord } from "./types";
 
@@ -33,6 +34,24 @@ let tableMissing = false;
 
 function noteError(error: { code?: string } | null): void {
   if (error?.code === "PGRST205" || error?.code === "42P01") tableMissing = true;
+}
+
+const OWNER_KEY = "bg_room_owner";
+let ownerKey: string | null = null;
+
+/** This browser's secret for its own listings — only its holder may change or remove them. Never shown to other players. */
+function roomOwnerKey(): string {
+  if (ownerKey) return ownerKey;
+  try {
+    ownerKey = window.localStorage.getItem(OWNER_KEY);
+  } catch {}
+  if (!ownerKey) {
+    ownerKey = uuid() + uuid();
+    try {
+      window.localStorage.setItem(OWNER_KEY, ownerKey);
+    } catch {}
+  }
+  return ownerKey;
 }
 
 const BASE_COLUMNS = "id, game_id, room_code, host_name, player_count, max_players, updated_at";
@@ -75,7 +94,19 @@ export async function upsertActiveRoom(input: {
 }): Promise<void> {
   const supabase = getSupabase();
   if (!supabase || tableMissing) return;
+  if (!input.isPublic) return deleteActiveRoom(input.gameId, input.roomCode);
   try {
+    const { error: rpcError } = await supabase.rpc("upsert_active_room", {
+      p_game_id: input.gameId,
+      p_room_code: input.roomCode,
+      p_host_name: input.hostName ?? null,
+      p_player_count: input.playerCount,
+      p_max_players: input.maxPlayers,
+      p_title: input.title ?? null,
+      p_owner: roomOwnerKey(),
+    });
+    if (rpcError?.code !== "PGRST202") return;
+    // security_hardening.sql not run yet — write the table directly.
     const row = {
       id: `${input.gameId}:${input.roomCode}`,
       game_id: input.gameId,
@@ -109,6 +140,8 @@ export async function deleteActiveRoom(gameId: string, roomCode: string): Promis
   const supabase = getSupabase();
   if (!supabase || tableMissing) return;
   try {
+    const { error } = await supabase.rpc("delete_active_room", { p_game_id: gameId, p_room_code: roomCode, p_owner: roomOwnerKey() });
+    if (error?.code !== "PGRST202") return;
     await supabase.from("active_rooms").delete().eq("id", `${gameId}:${roomCode}`);
   } catch {
     // Best-effort only.
@@ -127,25 +160,6 @@ export async function listActiveRooms(): Promise<ActiveRoomRecord[]> {
     if (tableMissing) return [];
     if (error) ({ data, error } = await query(`${BASE_COLUMNS}, is_public`));
     if (error) ({ data, error } = await query(BASE_COLUMNS));
-    if (error || !data) return [];
-    return (data as unknown as ActiveRoomRow[]).map(fromRow).filter((r) => isFresh(r.updatedAt));
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Rooms matching a bare room code, across every game — powers the lobby
- * dashboard's "초대 코드로 즉시 입장" quick action, which only has a code (not
- * a game id) to go on. Usually resolves to exactly one row since each game
- * generates its own random code independently, but a cross-game collision
- * is possible, so callers must handle 0/1/many.
- */
-export async function findActiveRoomsByCode(roomCode: string): Promise<ActiveRoomRecord[]> {
-  const supabase = getSupabase();
-  if (!supabase) return [];
-  try {
-    const { data, error } = await supabase.from("active_rooms").select(BASE_COLUMNS).eq("room_code", roomCode.trim());
     if (error || !data) return [];
     return (data as unknown as ActiveRoomRow[]).map(fromRow).filter((r) => isFresh(r.updatedAt));
   } catch {

@@ -38,6 +38,7 @@ import { tugRaceDetails } from "./stats";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { DESYNC_DIGEST_EVENT, desyncOnDigest, desyncSkipSyncAnswer, useDesyncGuard } from "@/games/shared/room/useDesyncGuard";
 import { distinctSeatsFilled, reseatBots } from "@/games/shared/room/reseatBots";
+import { cleanRoomCodeInput, generateRoomCode, isRoomCode } from "@/games/shared/room/roomCode";
 
 /**
  * 줄다리기 레이스 online room (정오의 발도 방 구조를 옮겨 옴). Host-authoritative realtime (see engine.ts): the
@@ -85,10 +86,6 @@ const SOLO_PRESETS: { label: string; level: BotLevel }[] = [
   { label: "보통", level: 6 },
   { label: "어려움", level: 9 },
 ];
-
-function generateRoomCode(): string {
-  return String(Math.floor(1000 + Math.random() * 9000));
-}
 
 function getStoredSeat(code: string): number | null {
   const v = window.localStorage.getItem(`tug-race-seat-${code}`);
@@ -224,8 +221,8 @@ export default function TugRaceGame({ onComplete }: PlayableGameProps) {
     }
     const name = identity.name.trim() || "플레이어";
     const code = intent === "create" ? generateRoomCode() : codeInput.trim();
-    if (intent === "join" && !/^\d{4}$/.test(code)) {
-      setFormError("4자리 초대 코드를 정확히 입력하세요.");
+    if (intent === "join" && !isRoomCode(code)) {
+      setFormError("6자리 초대 코드를 정확히 입력하세요.");
       return;
     }
     playerCountRef.current = targetPlayerCount;
@@ -764,17 +761,17 @@ export default function TugRaceGame({ onComplete }: PlayableGameProps) {
         </div>
         {intent === "join" && (
           <label className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
-            초대 코드 (4자리)
+            초대 코드 (6자리)
             <input
               value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              onChange={(e) => setCodeInput(cleanRoomCodeInput(e.target.value))}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   enterRoom();
                 }
               }}
-              placeholder="0000"
+              placeholder="000000"
               inputMode="numeric"
               className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-center text-lg font-semibold tracking-[0.3em] text-white placeholder:text-white/20 focus:border-indigo-400 focus:outline-none light:border-slate-300 light:bg-white light:text-slate-900"
             />

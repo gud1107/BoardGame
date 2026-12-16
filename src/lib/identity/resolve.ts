@@ -8,23 +8,11 @@ import {
   renamePlayer,
 } from "@/lib/db/repository";
 import type { PlayerRecord } from "@/lib/db/types";
-import { recordDeviceSighting, findSameIpCandidates } from "@/lib/supabase/sync";
 
 export type IdentityResolution =
   | { kind: "known-device"; player: PlayerRecord }
   | { kind: "needs-confirmation"; nickname: string; candidates: PlayerRecord[] }
   | { kind: "new"; nickname: string };
-
-async function fetchClientIp(): Promise<string | undefined> {
-  try {
-    const res = await fetch("/api/ip");
-    if (!res.ok) return undefined;
-    const data = (await res.json()) as { ip?: string };
-    return data.ip;
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * Identity resolution for a nickname typed into the betting roster.
@@ -39,8 +27,8 @@ async function fetchClientIp(): Promise<string | undefined> {
  * Resolution order:
  *  1. Exact match on a player's *current* name -> reuse silently (typing
  *     the same nickname again, same or later day, is unambiguous).
- *  2. Otherwise, gather weak signals — this device's last-used player, this
- *     IP's other devices, or a match against someone's *old* nickname — and
+ *  2. Otherwise, gather weak signals — this device's last-used player
+ *     or a match against someone's *old* nickname — and
  *     surface them as candidates the organizer must explicitly confirm.
  *  3. No signals at all -> brand new player.
  */
@@ -56,17 +44,13 @@ export async function resolvePlayerIdentity(
   );
   if (exactCurrent) {
     void linkDeviceToPlayer(deviceId, exactCurrent.id);
-    void syncIp(deviceId, exactCurrent.id, trimmed);
     return { kind: "known-device", player: exactCurrent };
   }
 
-  const ip = await fetchClientIp();
-  const byIp = ip ? await findSameIpCandidates(ip, deviceId) : [];
   const deviceIdentity = await getIdentity(deviceId);
 
   const candidateIds = new Set<string>([
     ...nameMatches.map((p) => p.id), // matched via an old alias
-    ...byIp,
     ...(deviceIdentity ? [deviceIdentity.playerId] : []),
   ]);
 
@@ -82,11 +66,6 @@ export async function resolvePlayerIdentity(
   return { kind: "new", nickname: trimmed };
 }
 
-async function syncIp(deviceId: string, playerId: string, name: string) {
-  const ip = await fetchClientIp();
-  if (ip) await recordDeviceSighting(ip, deviceId, playerId, name);
-}
-
 /** User confirmed "this is the same person as `existingPlayerId`". */
 export async function confirmMerge(
   existingPlayerId: string,
@@ -95,7 +74,6 @@ export async function confirmMerge(
   const deviceId = getDeviceId();
   const updated = (await renamePlayer(existingPlayerId, nickname)) as PlayerRecord;
   await linkDeviceToPlayer(deviceId, existingPlayerId);
-  void syncIp(deviceId, existingPlayerId, nickname);
   return updated;
 }
 
@@ -104,6 +82,5 @@ export async function createFresh(nickname: string): Promise<PlayerRecord> {
   const deviceId = getDeviceId();
   const player = await createPlayer(nickname);
   await linkDeviceToPlayer(deviceId, player.id);
-  void syncIp(deviceId, player.id, nickname);
   return player;
 }

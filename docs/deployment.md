@@ -55,8 +55,8 @@ npm run build      # 프로덕션 빌드 (Turbopack)
 
 Supabase 기능을 쓰려면 `supabase/schema.sql`을 Supabase 프로젝트의 SQL Editor에서 1회 실행한다. 이 파일이 만드는 건 딱 두 테이블뿐이다:
 
-- `device_sightings(ip, device_id, player_id, name, seen_at)` — 기기 간 플레이어 식별 힌트.
-- `daily_records(id, payload jsonb, created_at)` — 종료된 내기 세션의 클라우드 백업.
+- (2026-12-17 제거) `device_sightings` · `daily_records`는 더 이상 쓰지 않는다.
+- `supabase/security_hardening.sql` — **다른 SQL 파일을 실행한 뒤 항상 마지막에 다시 실행**한다. 브라우저가 쓸 수 있는 권한을 최소로 맞춘다.
 
 **Realtime(온라인 대전용 Broadcast/Presence)은 이 스키마와 무관하다** — 별도 테이블이 필요 없고, Supabase 프로젝트가 기본 상태(Realtime Authorization 미적용)라면 아무 설정 없이 바로 동작한다. 최신 프로젝트에서 Broadcast/Presence에 RLS 인가를 요구하도록 켜둔 경우에만 `realtime.messages`에 대한 정책 추가가 필요하다([cloud-sync.md §4](./cloud-sync.md#4-의도적으로-없는-것들)).
 
