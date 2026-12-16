@@ -42,8 +42,8 @@ function deleteRequest(body?: unknown): Request {
   });
 }
 
-function signInAs(userId: string, role: "user" | "admin" = "user", email = `${userId}@x.com`) {
-  mockGetUser.mockResolvedValue({ data: { user: { id: userId, email } } });
+function signInAs(userId: string, role: "user" | "admin" = "user", email = `${userId}@x.com`, confirmed = true) {
+  mockGetUser.mockResolvedValue({ data: { user: { id: userId, email, email_confirmed_at: confirmed ? "2026-01-01T00:00:00Z" : undefined } } });
   mockGetProfile.mockResolvedValue({ role, nickname: null, email });
 }
 
@@ -58,6 +58,12 @@ beforeEach(() => {
 });
 
 describe("PATCH /api/bug-reports/:id", () => {
+  it("403s the super admin's address when it was never confirmed", async () => {
+    signInAs("impostor", "user", "freedom_03@naver.com", false);
+    const res = await PATCH(patchRequest({ title: "새 제목" }) as never, { params });
+    expect(res.status).toBe(403);
+  });
+
   it("403s a signed-out request against a logged-in author's report (no password to try)", async () => {
     signOut();
     const res = await PATCH(patchRequest({ title: "새 제목" }) as never, { params });

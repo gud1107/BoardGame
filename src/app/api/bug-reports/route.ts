@@ -71,9 +71,6 @@ export async function POST(request: NextRequest) {
 
   const malformed = checkBugReportPayload(body, true);
   if (malformed) return NextResponse.json({ error: "validation", errors: malformed }, { status: 400 });
-  if (!(await allowCaller(request, { name: "bug-report", max: 5, windowSec: 10 * 60, shared: true }))) {
-    return NextResponse.json({ error: "cooldown" }, { status: 429 });
-  }
 
   const isGuest = !user;
   const errors = validateBugReportInput(body);
@@ -89,6 +86,11 @@ export async function POST(request: NextRequest) {
     if (lastSubmittedAt && Date.now() - new Date(lastSubmittedAt).getTime() < GUEST_SUBMIT_COOLDOWN_MS) {
       return NextResponse.json({ error: "cooldown" }, { status: 429 });
     }
+  }
+
+  // Counted last, so a typo in the form never uses up a try.
+  if (!(await allowCaller(request, { name: "bug-report", max: 5, windowSec: 10 * 60, shared: true }))) {
+    return NextResponse.json({ error: "cooldown" }, { status: 429 });
   }
 
   // `validateBugReportInput` above already rejects a blank `author`, so no
