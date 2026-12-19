@@ -40,6 +40,9 @@ export const DEFAULT_OPTIONS: GameOptions = { nights: 5, pace: "normal" };
 
 /** tonight's notice card before the first passenger */
 export const NOTICE_MS = 4000;
+/** extra notice time per sign the player meets for the first time this game (× pace) */
+export const NEW_SIGN_MS = 1200;
+export const NOTICE_MAX_MS = 18000;
 /** doors opening + closing around each passenger */
 export const DOOR_MS = 1500;
 /** slack at the end of a night (network, slow devices) */
@@ -682,8 +685,20 @@ export function pendingSeats(s: GameState): Seat[] {
 /** One passenger's slot: timer + doors. */
 export const passengerSlotMs = (n: Pick<Night, "seconds">) => n.seconds * 1000 + DOOR_MS;
 
+/** Tonight's signs that no earlier night of this game could have had — the ones worth reading. */
+export function newSigns(s: Pick<GameState, "options" | "night" | "tonight">): Sign[] {
+  const seen = new Set<Sign>();
+  for (let k = 1; k < s.night; k++) for (const x of nightSigns(NIGHTS[nightDefFor(s, k)])) seen.add(x);
+  return s.tonight.signs.filter((x) => !seen.has(x));
+}
+
+/** How long tonight's notice card stays up: a base plus reading time for every new sign. The night window includes it. */
+export function noticeMs(s: Pick<GameState, "options" | "night" | "tonight">): number {
+  return Math.min(NOTICE_MAX_MS, NOTICE_MS + Math.round(newSigns(s).length * NEW_SIGN_MS * PACE_SCALE[s.options.pace]));
+}
+
 export function stageDurationMs(s: GameState): number {
-  if (s.phase === "shift") return NOTICE_MS + s.tonight.passengers.length * passengerSlotMs(s.tonight) + NIGHT_SLACK_MS;
+  if (s.phase === "shift") return noticeMs(s) + s.tonight.passengers.length * passengerSlotMs(s.tonight) + NIGHT_SLACK_MS;
   if (s.phase === "reveal") return REVEAL_MS;
   return 0;
 }

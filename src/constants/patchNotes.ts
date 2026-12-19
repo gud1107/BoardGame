@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.297.2",
+    releaseDate: "2026-12-20",
+    title: "🛗 공포의 엘리베이터 — 징후표 읽을 시간 · 판단 중엔 복도 사건 작게",
+    changes: [
+      { game: "horror-elevator", type: "IMPROVE", desc: "📕 밤 시작 안내가 4초에서 '새로 나온 징후 수'만큼 길어졌어요(첫 밤 약 14초, 마지막 밤 4초). 새 징후엔 NEW 표시, 읽는 시간은 밤 시간에 포함돼 손해가 없어요" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "🔰 처음 방을 만들면 속도가 '여유'로 미리 골라져요" },
+      { game: "horror-elevator", type: "FIX", desc: "🏚 손님을 판단하는 중엔 복도 끝의 작은 사건만(첫 밤엔 없음) — 정전·입김·핏자국·흔들림은 내 근무가 끝난 뒤에만 나와서 손님을 가리거나 징후와 헷갈리지 않아요" },
+    ],
+  },
+  {
     version: "v1.297.1",
     releaseDate: "2026-12-20",
     title: "🛗 공포의 엘리베이터 — 괴물 22종 · 더 무서운 복도와 소리",

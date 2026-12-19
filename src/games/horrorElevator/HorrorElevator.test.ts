@@ -12,6 +12,9 @@ import {
   NIGHTS,
   nightSigns,
   NOTICE_MS,
+  NOTICE_MAX_MS,
+  newSigns,
+  noticeMs,
   normalizeDecisions,
   outcomeOf,
   passengerSlotMs,
@@ -201,6 +204,29 @@ describe("night generation", () => {
     expect(nightSigns(NIGHTS[3])).toContain("wet");
   });
 
+  it("the notice gives reading time for new signs only", () => {
+    let s = startGame(1, 3, { nights: 5, pace: "normal" });
+    expect(newSigns(s)).toEqual(s.tonight.signs); // night 1: everything is new
+    expect(newSigns(s)).toHaveLength(8);
+    expect(noticeMs(s)).toBe(NOTICE_MS + 8 * 1200);
+    const slow = startGame(1, 3, { nights: 5, pace: "slow" });
+    expect(noticeMs(slow)).toBeGreaterThan(noticeMs(s));
+    for (let k = 0; k < 4; k++) {
+      s = submit(s, 0, perfect(s.tonight));
+      s = applyAction(s, { type: "TIMEOUT", stage: s.stage });
+    }
+    expect(s.night).toBe(5);
+    expect(newSigns(s)).toEqual([]); // the last night brings nothing new
+    expect(noticeMs(s)).toBe(NOTICE_MS);
+    // a 3-night game jumps from ● to the full sheet on night 2 — capped
+    let t = startGame(1, 4, { nights: 3, pace: "slow" });
+    t = submit(t, 0, perfect(t.tonight));
+    t = applyAction(t, { type: "TIMEOUT", stage: t.stage });
+    expect(t.night).toBe(2);
+    expect(newSigns(t).length).toBeGreaterThan(8);
+    expect(noticeMs(t)).toBe(NOTICE_MAX_MS);
+  });
+
   it("pace scales the passenger timer", () => {
     expect(makeNight(0, "slow", seededRng(1)).seconds).toBeGreaterThan(makeNight(0, "normal", seededRng(1)).seconds);
     expect(makeNight(4, "fast", seededRng(1)).seconds).toBeLessThan(makeNight(4, "normal", seededRng(1)).seconds);
@@ -255,7 +281,7 @@ describe("game flow", () => {
   it("everyone submits → reveal → next night; the view hides tonight's truth and others' calls", () => {
     let s = startGame(3, 777, DEFAULT_OPTIONS);
     expect(s.phase).toBe("shift");
-    expect(stageDurationMs(s)).toBe(NOTICE_MS + s.tonight.passengers.length * passengerSlotMs(s.tonight) + 4000);
+    expect(stageDurationMs(s)).toBe(noticeMs(s) + s.tonight.passengers.length * passengerSlotMs(s.tonight) + 4000);
     s = submit(s, 0, perfect(s.tonight));
     const v1 = elevatorView(s, 1);
     expect(v1.tonight.passengers.every((p) => !p.monster && p.sign === null && p.twinOf === -1)).toBe(true);

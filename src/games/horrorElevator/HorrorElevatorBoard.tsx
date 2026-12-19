@@ -11,8 +11,10 @@ import {
   floorText,
   isRight,
   lastResult,
+  NIGHT_SLACK_MS,
   listCheck,
-  NOTICE_MS,
+  newSigns,
+  noticeMs,
   OUTCOME_ICON,
   OUTCOME_TEXT,
   passengerSlotMs,
@@ -30,6 +32,7 @@ import {
   type Passenger,
   type ResultRow,
   type Seat,
+  type Sign,
 } from "./engine";
 import { ElevatorScene, MonsterFace, Portrait, type AmbientEvent } from "./ElevatorScene";
 import { AMBIENT_CUES, elevatorIntensity, elevatorSoundCuesFor, getHorrorElevatorSound } from "./horrorElevatorSound";
@@ -76,6 +79,9 @@ const wasJosa = (word: string) => {
   return c >= 0 && c < 11172 && c % 28 !== 0 ? "이었다" : "였다";
 };
 
+/** hall scares allowed while a passenger is being judged: far down the corridor, never over the passenger */
+const PERIPHERAL_CUES: readonly AmbientEvent[] = ["steps", "whisper", "creak"];
+
 const reduced = () => typeof document !== "undefined" && (!!document.documentElement.dataset.reduceMotion || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
 // ───────────────────────── tonight's rules ─────────────────────────
@@ -89,7 +95,7 @@ function nightNotes(n: Night): string[] {
   return out;
 }
 
-function RuleSheet({ n, compact }: { n: Night; compact?: boolean }) {
+function RuleSheet({ n, compact, fresh }: { n: Night; compact?: boolean; fresh?: ReadonlySet<Sign> }) {
   return (
     <ul className={`grid gap-1 ${compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2"}`}>
       {n.signs.map((s) => {
@@ -98,6 +104,7 @@ function RuleSheet({ n, compact }: { n: Night; compact?: boolean }) {
           <li key={s} className="flex items-start gap-1.5 rounded-lg bg-black/30 px-2 py-1 text-[11px] leading-snug">
             <span className="text-base leading-none">{info.icon}</span>
             <span>
+              {fresh?.has(s) && <b className="mr-1 rounded bg-amber-300 px-1 text-[9px] font-black text-slate-900">NEW</b>}
               <b className="text-rose-100">{info.name}</b> <span className="text-white/45">· {TOOL_NAMES[info.tool]}</span>
               <br />
               <span className="text-white/70">{info.how}</span>
@@ -109,8 +116,11 @@ function RuleSheet({ n, compact }: { n: Night; compact?: boolean }) {
   );
 }
 
-function NoticeCard({ v, onStart }: { v: GameState; onStart: () => void }) {
+const HALL_NOTE = "🏚 복도에서 벌어지는 일(발소리·열리는 문·정전·핏자국)은 징후가 아니에요 — 징후는 언제나 손님의 몸·말·그림자·거울 속 모습·명부에만 있어요.";
+
+function NoticeCard({ v, onStart, secLeft }: { v: GameState; onStart: () => void; secLeft: number | null }) {
   const n = v.tonight;
+  const fresh = new Set(newSigns(v));
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-rose-300/30 bg-gradient-to-b from-[#1d1418] to-[#0d0b0d] p-3 text-white">
       <div className="flex items-center justify-between">
@@ -123,7 +133,14 @@ function NoticeCard({ v, onStart }: { v: GameState; onStart: () => void }) {
       </div>
       <p className="break-keep text-[12px] text-white/75">
         📢 <b>근무 수칙</b>: 사람은 태우고(🚪), 사람 흉내를 내는 괴물은 문을 닫아요(⛔). 괴물은 아래 징후 중 <b>딱 하나</b>를 갖고 있어요. 정답은 밤이 끝나야 알 수 있어요.
+        {fresh.size > 0 && fresh.size < n.signs.length && (
+          <>
+            {" "}
+            <b className="text-amber-200">NEW</b> 표시가 오늘 처음 나오는 징후예요.
+          </>
+        )}
       </p>
+      {v.night === 1 && <p className="break-keep text-[11.5px] text-white/60">{HALL_NOTE}</p>}
       {nightNotes(n).length > 0 && (
         <ul className="flex flex-col gap-0.5 rounded-lg bg-amber-400/10 px-2 py-1.5 text-[11.5px] text-amber-100">
           {nightNotes(n).map((t) => (
@@ -131,10 +148,11 @@ function NoticeCard({ v, onStart }: { v: GameState; onStart: () => void }) {
           ))}
         </ul>
       )}
-      <RuleSheet n={n} />
+      <RuleSheet n={n} fresh={fresh.size < n.signs.length ? fresh : undefined} />
       <button onClick={onStart} className="mt-1 rounded-xl bg-rose-600 py-2.5 text-sm font-bold hover:bg-rose-500">
-        🛗 근무 시작
+        🛗 근무 시작{secLeft !== null && secLeft > 0 && <span className="ml-1 text-xs font-semibold text-white/70 tabular-nums">· {secLeft}초 뒤 자동</span>}
       </button>
+      <p className="-mt-1 text-center text-[10.5px] text-white/45">읽는 시간은 밤 시간에 포함돼 있어요 — 끝까지 읽어도 손해 없어요</p>
     </div>
   );
 }
@@ -165,30 +183,43 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   const sceneRef = useRef<HTMLDivElement>(null);
   const [hallEvent, setHallEvent] = useState<{ kind: AmbientEvent; key: number } | null>(null);
   const p: Passenger | null = idx < total ? n.passengers[idx] : null;
-  const onShift = step === "arrive" || step === "decide" || step === "leave";
-
-  // now and then, something happens in the hallway (cosmetic — a sound + a glimpse)
+  const stepRef = useRef(step);
   useEffect(() => {
-    if (!onShift) return;
+    stepRef.current = step;
+  }, [step]);
+  const firstNight = v.night === 1;
+  const pastNotice = step !== "notice";
+
+  // now and then, something happens in the hallway (cosmetic — a sound + a glimpse).
+  // While a passenger is being judged only small things far down the corridor (never on night 1,
+  // never covering the passenger); blackouts, breath on the glass, blood and the knock only once
+  // my shift is done and I'm waiting for the others.
+  useEffect(() => {
+    if (!pastNotice) return;
     let next = 0;
     let clear = 0;
-    const schedule = () => {
+    const schedule = (ms: number) => {
       next = window.setTimeout(() => {
-        const kind = AMBIENT_CUES[Math.floor(Math.random() * AMBIENT_CUES.length)];
-        sound().play(kind);
-        setHallEvent({ kind, key: Date.now() });
-        if (kind === "knock" && sceneRef.current && !reduced()) shakeElement(sceneRef.current, 0.12, 200);
-        window.clearTimeout(clear);
-        clear = window.setTimeout(() => setHallEvent(null), 2500);
-        schedule();
-      }, 7000 + Math.random() * 8000);
+        const st = stepRef.current;
+        const pool: readonly AmbientEvent[] | null = st === "done" ? AMBIENT_CUES : st === "decide" && !firstNight ? PERIPHERAL_CUES : null;
+        if (pool) {
+          const kind = pool[Math.floor(Math.random() * pool.length)];
+          sound().play(kind);
+          setHallEvent({ kind, key: Date.now() });
+          if (kind === "knock" && sceneRef.current && !reduced()) shakeElement(sceneRef.current, 0.12, 200);
+          window.clearTimeout(clear);
+          clear = window.setTimeout(() => setHallEvent(null), 2500);
+        }
+        schedule(st === "done" ? 5000 + Math.random() * 4000 : 9000 + Math.random() * 7000);
+      }, ms);
     };
-    schedule();
+    schedule(stepRef.current === "done" ? 3000 : 9000 + Math.random() * 7000);
     return () => {
       window.clearTimeout(next);
       window.clearTimeout(clear);
     };
-  }, [onShift, sound]);
+    // armed once the notice is gone; the current step is read through the ref
+  }, [pastNotice, firstNight, sound]);
 
   const submit = useCallback(
     (list: Decision[]) => {
@@ -208,9 +239,9 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   // notice → first passenger
   useEffect(() => {
     if (step !== "notice") return;
-    const t = window.setTimeout(() => setStep("arrive"), NOTICE_MS);
+    const t = window.setTimeout(() => setStep("arrive"), noticeMs(v));
     return () => window.clearTimeout(t);
-  }, [step]);
+  }, [step, v]);
 
   // doors open on the next passenger
   useEffect(() => {
@@ -311,7 +342,11 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
     return () => window.removeEventListener("keydown", onKey);
   }, [step, decide, toggleFlash, toggleMirror]);
 
-  if (step === "notice") return <NoticeCard v={v} onStart={() => setStep("arrive")} />;
+  if (step === "notice") {
+    // the notice ends where the passengers' share of the night window begins
+    const noticeEnd = deadlineMs ? deadlineMs - total * passengerSlotMs(n) - NIGHT_SLACK_MS : null;
+    return <NoticeCard v={v} onStart={() => setStep("arrive")} secLeft={noticeEnd ? Math.ceil((noticeEnd - nowMs) / 1000) : null} />;
+  }
 
   const doorOpen = (step === "decide" || (step === "leave" && lastCall === true)) && !!p;
   const shown = step === "done" || step === "arrive" ? null : p;
@@ -398,7 +433,8 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
               ))}
             </ul>
           )}
-          <RuleSheet n={n} compact />
+          <RuleSheet n={n} compact fresh={new Set(newSigns(v))} />
+          <p className="mt-1.5 break-keep text-[10.5px] text-white/45">{HALL_NOTE}</p>
         </div>
       )}
     </div>
@@ -469,7 +505,7 @@ function RacePanel({ v, me, nameOf, botSeats, progress, elapsedMs }: { v: GameSt
           const x = v.subs[seat];
           const isBot = botSeats.has(seat) && seat !== me;
           let done: number;
-          if (isBot && x) done = Math.min(total, Math.max(0, Math.floor((elapsedMs - NOTICE_MS) / botPace)));
+          if (isBot && x) done = Math.min(total, Math.max(0, Math.floor((elapsedMs - noticeMs(v)) / botPace)));
           else if (x) done = total;
           else {
             const live = progress[seat];
@@ -740,6 +776,7 @@ function CoachCard() {
         <li>
           문이 열리면 손님이 서 있어요. <b>사람이면 🚪 태우기, 괴물이면 ⛔ 문 닫기</b>. 시간이 다 되면 문이 저절로 닫혀요.
         </li>
+        <li>복도에서 벌어지는 일은 징후가 아니에요 — 손님만 보세요.</li>
         <li>괴물은 사람과 똑같이 생겼지만 📕 징후표의 이상한 점을 하나 갖고 있어요. 🔦 손전등(그림자·어두운 아래쪽), 🪞 거울, 📋 명부로 확인하세요.</li>
         <li>
           정답 +{POINTS.right} (⚡ 빨리 +{POINTS.fast}) · 사람 돌려보냄 {POINTS.turned} · 괴물 태움 {POINTS.eaten}. 누가 괴물이었는지는 <b>밤이 끝나야</b> 알 수 있어요.
@@ -761,7 +798,7 @@ export default function HorrorElevatorBoard({ state: v, viewerSeat: me, names, b
   const secLeft = deadlineMs ? Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000)) : null;
   const elapsedMs = roundStartMs ? nowMs - roundStartMs : 0;
   const res = lastResult(v);
-  const nightLen = useMemo(() => NOTICE_MS + v.tonight.passengers.length * passengerSlotMs(v.tonight), [v.tonight]);
+  const nightLen = useMemo(() => noticeMs(v) + v.tonight.passengers.length * passengerSlotMs(v.tonight), [v]);
 
   return (
     <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-3xl bg-gradient-to-b from-[#1e1a20] via-[#121115] to-[#09080a] p-2 text-white sm:p-3">

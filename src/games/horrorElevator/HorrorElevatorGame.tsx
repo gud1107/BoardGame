@@ -81,6 +81,15 @@ import { acceptChatMessage } from "@/lib/chat/incoming";
  */
 
 const GAME_KEY = "horror-elevator";
+/** set once this device has played a shift — until then a new room defaults to the slow pace */
+const PLAYED_KEY = `${GAME_KEY}-played`;
+const hasPlayed = () => {
+  try {
+    return window.localStorage.getItem(PLAYED_KEY) === "1";
+  } catch {
+    return true;
+  }
+};
 const IDLE_STREAK_FOR_VOTE = 2;
 
 type Occupant = {
@@ -156,6 +165,7 @@ export default function HorrorElevatorGame({ onComplete }: PlayableGameProps) {
   const [codeInput, setCodeInput] = useState(roomFromUrl ?? "");
   const [targetPlayerCount, setTargetPlayerCount] = useState(4);
   const [options, setOptions] = useState<GameOptions>(DEFAULT_OPTIONS);
+  const [firstTimePace, setFirstTimePace] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [showRulebook, setShowRulebook] = useState(false);
 
@@ -213,6 +223,14 @@ export default function HorrorElevatorGame({ onComplete }: PlayableGameProps) {
   const optionsRef = useRef<GameOptions>(options);
   const isHost = intent === "create";
   // 락스텝일 때만: 방장이 상태 요약을 보내고, 어긋난 기기는 방장 상태를 다시 받는다.
+  useEffect(() => {
+    if (phase !== "playing") return;
+    try {
+      window.localStorage.setItem(PLAYED_KEY, "1");
+    } catch {
+      /* private mode: just keep defaulting to 여유 */
+    }
+  }, [phase]);
   useDesyncGuard({ channelRef, state: lockstepState, isHost, active: phase === "playing" && !secureMatchId });
 
   const lockstepRef = useRef<GameState | null>(null);
@@ -989,6 +1007,11 @@ export default function HorrorElevatorGame({ onComplete }: PlayableGameProps) {
             <button
               onClick={() => {
                 setIntent("create");
+                // a first-timer gets 여유 (×1.3) preselected — reading 8 signs while the clock runs is the hard part
+                if (!hasPlayed()) {
+                  setOptions((o) => ({ ...o, pace: "slow" }));
+                  setFirstTimePace(true);
+                }
                 setPhase("enter-name");
               }}
               className="w-full rounded-xl bg-rose-700 py-3 text-sm font-semibold text-white transition hover:bg-rose-600"
@@ -1083,8 +1106,12 @@ export default function HorrorElevatorGame({ onComplete }: PlayableGameProps) {
               label="손님 한 명당 시간"
               value={options.pace}
               options={PACES.map((p) => ({ value: p, label: PACE_NAMES[p], hint: p === "slow" ? "1.3배 — 처음이라면" : p === "fast" ? "0.75배 — 베테랑용" : "13초(첫 밤)~9초(마지막 밤)" }))}
-              onChange={(v) => setOpt("pace", v)}
+              onChange={(v) => {
+                setOpt("pace", v);
+                setFirstTimePace(false);
+              }}
             />
+            {firstTimePace && options.pace === "slow" && <p className="-mt-2 break-keep text-[11px] text-amber-200/80 light:text-amber-700">🔰 처음이라 &lsquo;여유&rsquo;로 골라 뒀어요 — 손님마다 1.3배 시간. 익숙해지면 보통으로.</p>}
             <p className="-mt-1 break-keep text-xs text-white/45 light:text-slate-500">⏱ 약 {options.nights === 5 ? "7~10" : "4~6"}분 · 1명이면 혼자 근무 · 모두 같은 손님을 동시에 맞이해요</p>
           </>
         )}
