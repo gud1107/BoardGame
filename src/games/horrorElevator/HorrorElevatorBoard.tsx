@@ -236,13 +236,16 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
     if (nowMs >= deadlineMs - 900) submit(decisionsRef.current);
   }, [nowMs, deadlineMs, submit]);
 
-  // notice → first passenger (depend on the number: the view object is new on every clock tick)
+  // notice → first passenger. The night window budgets the notice from the night start, so end it
+  // there (a device that loaded late still gets every passenger second); without a deadline, a local timer.
+  // (depend on numbers only: the view object is new on every clock tick)
   const noticeLen = noticeMs(v);
+  const noticeEnd = deadlineMs ? deadlineMs - total * passengerSlotMs(n) - NIGHT_SLACK_MS : null;
   useEffect(() => {
     if (step !== "notice") return;
-    const t = window.setTimeout(() => setStep("arrive"), noticeLen);
+    const t = window.setTimeout(() => setStep("arrive"), noticeEnd !== null ? Math.max(0, noticeEnd - Date.now()) : noticeLen);
     return () => window.clearTimeout(t);
-  }, [step, noticeLen]);
+  }, [step, noticeEnd, noticeLen]);
 
   // doors open on the next passenger
   useEffect(() => {
@@ -344,8 +347,6 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   }, [step, decide, toggleFlash, toggleMirror]);
 
   if (step === "notice") {
-    // the notice ends where the passengers' share of the night window begins
-    const noticeEnd = deadlineMs ? deadlineMs - total * passengerSlotMs(n) - NIGHT_SLACK_MS : null;
     return <NoticeCard v={v} onStart={() => setStep("arrive")} secLeft={noticeEnd ? Math.ceil((noticeEnd - nowMs) / 1000) : null} />;
   }
 
