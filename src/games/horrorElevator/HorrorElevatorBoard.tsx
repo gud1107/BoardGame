@@ -236,12 +236,13 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
     if (nowMs >= deadlineMs - 900) submit(decisionsRef.current);
   }, [nowMs, deadlineMs, submit]);
 
-  // notice → first passenger
+  // notice → first passenger (depend on the number: the view object is new on every clock tick)
+  const noticeLen = noticeMs(v);
   useEffect(() => {
     if (step !== "notice") return;
-    const t = window.setTimeout(() => setStep("arrive"), noticeMs(v));
+    const t = window.setTimeout(() => setStep("arrive"), noticeLen);
     return () => window.clearTimeout(t);
-  }, [step, v]);
+  }, [step, noticeLen]);
 
   // doors open on the next passenger
   useEffect(() => {
