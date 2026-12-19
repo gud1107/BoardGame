@@ -2023,6 +2023,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "horror-elevator",
+    name: "공포의 엘리베이터",
+    nameEn: "Horror Elevator",
+    description:
+      "당신은 오래된 아파트의 엘리베이터 야간 관리인. 문이 열릴 때마다 복도에 손님이 서 있어요 — 사람은 태우고, 사람 흉내를 내는 귀신·괴물은 절대 태우지 마세요! 새까만 눈, 귀까지 찢어진 입, 여섯 손가락, 거꾸로 된 발, 그림자 없는 몸, 거울 속 다른 얼굴, 없는 층, 명부에 없는 이름, 이미 온 사람의 도플갱어… 괴물은 15가지 징후 중 딱 하나를 숨기고 있어요. 🔦 손전등 · 🪞 복도 거울 · 📋 입주민 명부로 확인하고 🚪 태우기 / ⛔ 문 닫기. 비 오는 밤, 정전된 밤, 방문객까지 5밤 동안 점점 어려워져요. 누가 괴물이었는지는 밤이 끝나야 공개 — 내가 태운 괴물이 정체를 드러내요. 모두 같은 손님을 동시에 맞이하는 1~8인 · 혼자 근무 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 1, max: 8 },
+    playTime: { minMinutes: 4, maxMinutes: 10 },
+    category: "party",
+    thumbnail: { emoji: "🛗", gradient: ["#7f1d1d", "#0b0a0d"] },
+    tags: ["공포", "틀린그림찾기", "관찰력", "동시진행", "혼자연습", "초보환영", "대인원", "AI봇", "색각배려"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "memory-feast",
     name: "기억의 만찬",
     nameEn: "Memory's Feast",

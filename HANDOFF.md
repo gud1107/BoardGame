@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 122종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 286개 |
-| 최신 패치노트 | v1.296.1 |
-| 세션 기록 (`docs/sessions/`) | 114개 |
+| `GAME_REGISTRY` 게임 | 123종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 288개 |
+| 최신 패치노트 | v1.297.0 |
+| 세션 기록 (`docs/sessions/`) | 115개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-20 [🛗 공포의 엘리베이터 (새 게임)](./docs/sessions/2026-12/2026-12-20-horror-elevator.md)
 - 2026-12-17 [🔒 보안 점검과 강화](./docs/sessions/2026-12/2026-12-17-security-hardening.md)
 - 2026-12-13 [🪢 엉킨 줄 풀기 (새 게임)](./docs/sessions/2026-12/2026-12-13-rope-untangle.md)
 - 2026-12-13 [🎳 핀의 반격 (새 게임)](./docs/sessions/2026-12/2026-12-13-pin-panic.md)
@@ -77,7 +78,6 @@
 - 2026-12-12 [🌙 야식 트릭 (새 게임)](./docs/sessions/2026-12/2026-12-12-midnight-trick.md)
 - 2026-12-12 [🍱 도시락 가게 (새 게임)](./docs/sessions/2026-12/2026-12-12-lunchbox-shop.md)
 - 2026-12-12 [🪢 줄다리기 레이스 (새 게임)](./docs/sessions/2026-12/2026-12-12-tug-race.md)
-- 2026-12-11 [🗝️ 방탈출: 나눠진 단서 (새 게임)](./docs/sessions/2026-12/2026-12-11-split-clue-escape.md)
 <!-- /handoff:recent -->
 
 ## 4. Next Action Items (우선순위 순)

@@ -1,0 +1,332 @@
+import { describe, expect, it } from "vitest";
+import { seededRng } from "@/lib/rng";
+import {
+  applyAction,
+  computeRankings,
+  DEFAULT_OPTIONS,
+  elevatorView,
+  FAST_FRAC,
+  FLOORS,
+  listCheck,
+  makeNight,
+  NIGHTS,
+  nightSigns,
+  NOTICE_MS,
+  normalizeDecisions,
+  outcomeOf,
+  passengerSlotMs,
+  pendingSeats,
+  POINTS,
+  REVEAL_MS,
+  scoreNight,
+  SIGN_INFO,
+  SIGNS,
+  stageDurationMs,
+  startGame,
+  type Decision,
+  type GameState,
+  type Night,
+} from "./engine";
+import { botHasWork, chooseBotAction } from "./bot";
+import { playOut } from "./selfPlay";
+import { elevatorSecure } from "./secure";
+import { horrorElevatorStats } from "./stats";
+import { HORROR_ELEVATOR_SUITE, elevatorSoundCuesFor } from "./horrorElevatorSound";
+
+/** the right call for every passenger, fast */
+const perfect = (n: Night): Decision[] => n.passengers.map((p) => ({ board: !p.monster, ms: 1000, tools: 0 }));
+const submit = (s: GameState, seat: number, decisions: Decision[]) => applyAction(s, { type: "SUBMIT", seat, stage: s.stage, decisions });
+
+describe("night generation", () => {
+  it("is deterministic per seed", () => {
+    const a = makeNight(3, "normal", seededRng(42));
+    const b = makeNight(3, "normal", seededRng(42));
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+
+  it("follows each night's passenger and monster counts, with signs allowed that night", () => {
+    for (let d = 0; d < NIGHTS.length; d++) {
+      for (let seed = 1; seed <= 40; seed++) {
+        const n = makeNight(d, "normal", seededRng(seed * 97 + d));
+        const def = NIGHTS[d];
+        expect(n.passengers).toHaveLength(def.passengers);
+        const monsters = n.passengers.filter((p) => p.monster);
+        expect(monsters.length).toBeGreaterThanOrEqual(def.monsters[0]);
+        expect(monsters.length).toBeLessThanOrEqual(def.monsters[1]);
+        const allowed = new Set(nightSigns(def));
+        for (const m of monsters) {
+          expect(m.sign).not.toBeNull();
+          expect(allowed.has(m.sign!)).toBe(true);
+        }
+        for (const p of n.passengers.filter((x) => !x.monster)) expect(p.sign).toBeNull();
+        if (d === 0) expect(n.passengers[0].monster).toBe(false);
+      }
+    }
+  });
+
+  it("every sign actually shows up on the passenger (and humans show none)", () => {
+    const seen = new Set<string>();
+    for (let d = 0; d < NIGHTS.length; d++) {
+      for (let seed = 1; seed <= 80; seed++) {
+        const n = makeNight(d, "normal", seededRng(seed * 13 + d));
+        n.passengers.forEach((p, i) => {
+          const b = p.body;
+          const list = listCheck(n, p);
+          if (!p.monster) {
+            expect(b.eyes).toBe("normal");
+            expect(b.mouth).toBe("normal");
+            expect(Math.abs(b.tilt)).toBeLessThanOrEqual(6);
+            expect(b.fingers).toBe(5);
+            expect(b.feet).toBe("front");
+            expect(b.float).toBe(false);
+            expect(b.blinks).toBe(true);
+            expect(b.shadow).toBe(true);
+            expect(b.mirror).toBe("same");
+            if (b.wet) expect(n.rain).toBe(true);
+            expect(["ok", "visitor"]).toContain(list);
+            if (list === "visitor") expect(n.visitors).toBe(true);
+            // a human is never an exact copy of someone earlier tonight
+            expect(n.passengers.slice(0, i).some((q) => q.name === p.name && JSON.stringify(q.look) === JSON.stringify(p.look))).toBe(false);
+            return;
+          }
+          seen.add(p.sign!);
+          switch (p.sign) {
+            case "eyes":
+              expect(b.eyes).toBe("black");
+              break;
+            case "smile":
+              expect(b.mouth).toBe("grin");
+              expect(p.look.acc).not.toBe("mask");
+              break;
+            case "neck":
+              expect(Math.abs(b.tilt)).toBeGreaterThanOrEqual(60);
+              break;
+            case "fingers":
+              expect(b.fingers).toBe(6);
+              break;
+            case "feet":
+              expect(b.feet).toBe("back");
+              break;
+            case "float":
+              expect(b.float).toBe(true);
+              break;
+            case "wet":
+              expect(b.wet).toBe(true);
+              expect(n.rain).toBe(false);
+              break;
+            case "noShadow":
+              expect(b.shadow).toBe(false);
+              break;
+            case "noBlink":
+              expect(b.blinks).toBe(false);
+              break;
+            case "mirror":
+              expect(b.mirror).not.toBe("same");
+              break;
+            case "badFloor":
+              expect(list).toBe("nofloor");
+              expect(FLOORS as readonly string[]).not.toContain(p.floor);
+              break;
+            case "echo":
+              expect(p.line).toMatch(/(.+)[.…, ]+\1/);
+              break;
+            case "notOnList":
+              expect(list).toBe("missing");
+              expect(p.badge).toBe(false);
+              break;
+            case "wrongFloor":
+              expect(list).toBe("floor");
+              break;
+            case "twin": {
+              const o = n.passengers[p.twinOf];
+              expect(p.twinOf).toBeLessThan(i);
+              expect(o.monster).toBe(false);
+              expect(o.name).toBe(p.name);
+              expect(o.look).toEqual(p.look);
+              break;
+            }
+          }
+          // a monster carries exactly its one sign: everything else looks human
+          if (p.sign !== "eyes") expect(b.eyes).toBe("normal");
+          if (p.sign !== "noBlink") expect(b.blinks).toBe(true);
+          if (p.sign !== "noShadow") expect(b.shadow).toBe(true);
+          if (p.sign !== "mirror") expect(b.mirror).toBe("same");
+          if (!["badFloor", "notOnList", "wrongFloor"].includes(p.sign!)) expect(["ok", "visitor"]).toContain(list);
+        });
+      }
+    }
+    expect([...seen].sort()).toEqual([...SIGNS].sort());
+  });
+
+  it("the rule sheet tiers line up with the nights", () => {
+    expect(nightSigns(NIGHTS[0]).every((s) => SIGN_INFO[s].tier === 1)).toBe(true);
+    expect(nightSigns(NIGHTS[2])).not.toContain("wet"); // rainy night
+    expect(nightSigns(NIGHTS[2])).not.toContain("twin");
+    expect(nightSigns(NIGHTS[3])).toContain("twin");
+    expect(nightSigns(NIGHTS[3])).toContain("wet");
+  });
+
+  it("pace scales the passenger timer", () => {
+    expect(makeNight(0, "slow", seededRng(1)).seconds).toBeGreaterThan(makeNight(0, "normal", seededRng(1)).seconds);
+    expect(makeNight(4, "fast", seededRng(1)).seconds).toBeLessThan(makeNight(4, "normal", seededRng(1)).seconds);
+  });
+});
+
+describe("scoring", () => {
+  it("outcomes for each call", () => {
+    expect(outcomeOf({ monster: false }, { board: true })).toBe("saved");
+    expect(outcomeOf({ monster: false }, { board: false })).toBe("turned");
+    expect(outcomeOf({ monster: false }, { board: null })).toBe("left");
+    expect(outcomeOf({ monster: true }, { board: false })).toBe("stopped");
+    expect(outcomeOf({ monster: true }, { board: true })).toBe("eaten");
+    expect(outcomeOf({ monster: true }, { board: null })).toBe("missed");
+  });
+
+  it("a perfect fast night gets every bonus; let-everyone-in and shut-everyone-out both lose", () => {
+    const n = makeNight(4, "normal", seededRng(9));
+    const m = n.passengers.filter((p) => p.monster).length;
+    const h = n.passengers.length - m;
+    const best = scoreNight(n, perfect(n), 0, false);
+    expect(best.points).toBe(n.passengers.length * (POINTS.right + POINTS.fast) + POINTS.perfect);
+    expect(best.stars).toBe(3);
+    const all = (board: boolean) => scoreNight(n, n.passengers.map(() => ({ board, ms: 9000, tools: 0 })), 0, false);
+    expect(all(true).points).toBe(h * POINTS.right + m * POINTS.eaten);
+    expect(all(false).points).toBe(m * POINTS.right + h * POINTS.turned);
+    expect(all(true).points).toBeLessThanOrEqual(0);
+    expect(all(false).points).toBeLessThanOrEqual(0);
+  });
+
+  it("fast bonus only under the fast share of the timer", () => {
+    const n = makeNight(0, "normal", seededRng(3));
+    const at = (ms: number) => scoreNight(n, n.passengers.map((p) => ({ board: !p.monster, ms, tools: 0 })), 0, false).fast;
+    expect(at(n.seconds * 1000 * FAST_FRAC)).toBe(n.passengers.length);
+    expect(at(n.seconds * 1000 * FAST_FRAC + 1)).toBe(0);
+  });
+
+  it("normalizes: pads missing, clamps too-fast, too-slow is a time-out", () => {
+    const n = makeNight(0, "normal", seededRng(3));
+    const d = normalizeDecisions(n, [
+      { board: true, ms: 10, tools: 0 },
+      { board: false, ms: n.seconds * 1000 + 1, tools: 1 },
+    ]);
+    expect(d).toHaveLength(n.passengers.length);
+    expect(d[0].ms).toBe(250);
+    expect(d[1].board).toBeNull();
+    expect(d[2].board).toBeNull();
+  });
+});
+
+describe("game flow", () => {
+  it("everyone submits → reveal → next night; the view hides tonight's truth and others' calls", () => {
+    let s = startGame(3, 777, DEFAULT_OPTIONS);
+    expect(s.phase).toBe("shift");
+    expect(stageDurationMs(s)).toBe(NOTICE_MS + s.tonight.passengers.length * passengerSlotMs(s.tonight) + 4000);
+    s = submit(s, 0, perfect(s.tonight));
+    const v1 = elevatorView(s, 1);
+    expect(v1.tonight.passengers.every((p) => !p.monster && p.sign === null && p.twinOf === -1)).toBe(true);
+    expect(v1.subs[0]?.decisions).toEqual([]);
+    expect(v1.seed).toBe(0);
+    expect(v1.rng).toBe(0);
+    expect(elevatorView(s, 0).subs[0]?.decisions.length).toBe(s.tonight.passengers.length);
+    s = submit(s, 1, perfect(s.tonight));
+    expect(submit(s, 1, perfect(s.tonight))).toBe(s); // twice
+    s = submit(s, 2, []);
+    expect(s.phase).toBe("reveal");
+    expect(stageDurationMs(s)).toBe(REVEAL_MS);
+    const v = elevatorView(s, 1);
+    expect(v.tonight.passengers.some((p) => p.monster)).toBe(true); // revealed now
+    expect(v.subs[0]?.decisions.length).toBeGreaterThan(0);
+    expect(s.history[0].rows[2].auto).toBe(true);
+    expect(s.idleStreak[2]).toBe(1);
+    expect(s.points[0]).toBeGreaterThan(s.points[2]);
+    s = applyAction(s, { type: "TIMEOUT", stage: s.stage });
+    expect(s.night).toBe(2);
+    expect(s.phase).toBe("shift");
+  });
+
+  it("server timeout auto-closes for everyone still deciding", () => {
+    let s = startGame(2, 5, { nights: 3, pace: "normal" });
+    s = submit(s, 0, perfect(s.tonight));
+    s = applyAction(s, { type: "TIMEOUT", stage: s.stage });
+    expect(s.phase).toBe("reveal");
+    expect(s.history[0].rows[1].auto).toBe(true);
+    expect(s.history[0].rows[1].outcomes.every((o) => o === "missed" || o === "left")).toBe(true);
+  });
+
+  it("rejects stale stages, bad shapes and too many decisions", () => {
+    const s = startGame(2, 5);
+    expect(applyAction(s, { type: "SUBMIT", seat: 0, stage: s.stage + 1, decisions: [] })).toBe(s);
+    expect(applyAction(s, { type: "SUBMIT", seat: 5, stage: s.stage, decisions: [] })).toBe(s);
+    const tooMany = Array.from({ length: s.tonight.passengers.length + 1 }, () => ({ board: true, ms: 1000, tools: 0 }));
+    expect(applyAction(s, { type: "SUBMIT", seat: 0, stage: s.stage, decisions: tooMany })).toBe(s);
+    expect(applyAction(s, { type: "SUBMIT", seat: 0, stage: s.stage, decisions: [{ board: true, ms: NaN, tools: 0 }] })).toBe(s);
+    expect(applyAction(s, { type: "SUBMIT", seat: 0, stage: s.stage, decisions: [{ board: true, ms: 100, tools: 7 }] })).toBe(s);
+  });
+
+  it("a perfect player wins; ranking ties share a place", () => {
+    let s = startGame(2, 11, { nights: 3, pace: "normal" });
+    while (s.phase !== "ended") {
+      if (s.phase === "reveal") {
+        s = applyAction(s, { type: "TIMEOUT", stage: s.stage });
+        continue;
+      }
+      s = submit(s, 0, perfect(s.tonight));
+      s = submit(s, 1, s.tonight.passengers.map(() => ({ board: true, ms: 3000, tools: 0 })));
+    }
+    expect(s.outcome?.winners).toEqual([0]);
+    expect(s.history).toHaveLength(3);
+    const tie = computeRankings({ points: [5, 5], stars: [1, 1], correct: [3, 3], totalMs: [100, 100] });
+    expect(tie.map((r) => r.rank)).toEqual([1, 1]);
+    const st = horrorElevatorStats(elevatorView(s, 0), 0);
+    expect(st.gamesWon).toBe(1);
+    expect(st.perfectNights).toBe(3);
+    expect(st.cleanGames).toBe(1);
+    expect(st.eaten).toBe(0);
+    expect(horrorElevatorStats(elevatorView(s, 1), 1).eaten).toBeGreaterThan(0);
+  });
+});
+
+describe("bots", () => {
+  it("submit a full legal night and only while pending", () => {
+    const s = startGame(2, 3);
+    expect(botHasWork(s, 0)).toBe(true);
+    const a = chooseBotAction(s, 0, 5, seededRng(1))!;
+    expect(a.type).toBe("SUBMIT");
+    const next = applyAction(s, a);
+    expect(next).not.toBe(s);
+    expect(chooseBotAction(next, 0, 5, seededRng(1))).toBeNull();
+    expect(pendingSeats(next)).toEqual([1]);
+  });
+
+  it("all-bot games finish", () => {
+    for (let g = 0; g < 4; g++) {
+      const { state } = playOut([1, 5, 10], 300 + g);
+      expect(state.phase).toBe("ended");
+      expect(state.history).toHaveLength(5);
+    }
+  });
+});
+
+describe("secure def", () => {
+  it("parses client submits and refuses junk", () => {
+    const s = elevatorSecure.start(2, 1, DEFAULT_OPTIONS);
+    const ok = elevatorSecure.clientAction(s, 1, { type: "SUBMIT", stage: s.stage, decisions: [{ board: false, ms: 1200, tools: 1 }, { board: null, ms: 5, tools: 0 }] });
+    expect(ok).toEqual({ type: "SUBMIT", seat: 1, stage: s.stage, decisions: [{ board: false, ms: 1200, tools: 1 }, { board: null, ms: 5, tools: 0 }] });
+    expect(elevatorSecure.clientAction(s, 1, { type: "TIMEOUT", stage: s.stage })).toBeNull();
+    expect(elevatorSecure.clientAction(s, 1, { type: "SUBMIT", stage: s.stage, decisions: [{ board: "yes", ms: 1, tools: 0 }] })).toBeNull();
+    expect(elevatorSecure.clientAction(s, 9, { type: "SUBMIT", stage: s.stage, decisions: [] })).toBeNull();
+    const v = elevatorSecure.view(s, 0);
+    expect(v.tonight.passengers.every((p) => !p.monster)).toBe(true);
+  });
+});
+
+describe("sound", () => {
+  it("suite has the cues the board plays", () => {
+    for (const cue of ["door", "ding", "board", "shut", "flash", "mirror", "page", "scare", "safe", "night", "reveal", "tick", "victory"]) expect(HORROR_ELEVATOR_SUITE.sfx[cue]).toBeDefined();
+  });
+  it("cues on night start / reveal / end", () => {
+    const s0 = startGame(1, 1, { nights: 3, pace: "normal" });
+    const s1 = submit(s0, 0, perfect(s0.tonight));
+    expect(elevatorSoundCuesFor(0)(s0, s1)).toContain("reveal");
+  });
+});

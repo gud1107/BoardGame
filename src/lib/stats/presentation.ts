@@ -373,6 +373,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "가장 먼저", key: "firsts", unit: "번" },
     { label: "최고 별", key: "maxStars", unit: "개" },
   ],
+  "horror-elevator": [
+    { label: "막은 괴물", key: "stopped", unit: "명" },
+    { label: "태운 사람", key: "saved", unit: "명" },
+    { label: "태운 괴물", key: "eaten", unit: "명" },
+    { label: "완벽한 밤", key: "perfectNights", unit: "번" },
+  ],
   "pin-panic": [
     { label: "최장 버티기", key: "maxSurviveSec", unit: "초" },
     { label: "아슬아슬", key: "close", unit: "번" },
@@ -823,6 +829,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "rope-untangle": [
     { id: "ru-solved", label: "🪢 푼 판", num: "solved", format: "count", unit: "판" },
     { id: "ru-clean", label: "💎 기준 수 이하", num: "cleanSolves", format: "count", unit: "판" },
+  ],
+  "horror-elevator": [
+    { id: "he-stopped", label: "🛡 막은 괴물", num: "stopped", format: "count", unit: "명" },
+    { id: "he-perfect", label: "🛗 완벽한 밤", num: "perfectNights", format: "count", unit: "번" },
   ],
   "pin-panic": [
     { id: "pp-solo", label: "🏆 혼자 최고 기록", num: "maxSoloSec", format: "count", unit: "초" },

@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.297.0",
+    releaseDate: "2026-12-20",
+    title: "🛗 새 게임 공포의 엘리베이터 — 사람만 태우세요",
+    changes: [
+      { game: "horror-elevator", type: "FEAT", desc: "🛗 새 게임 — 문이 열릴 때마다 복도의 손님을 보고 사람은 태우고 괴물은 문을 닫는 1~8인 동시 관찰 공포 게임" },
+      { game: "horror-elevator", type: "FEAT", desc: "👹 징후 15가지 · 🔦 손전등 · 🪞 거울 · 📋 명부 · 비·정전·방문객·도플갱어 5밤 · 밤이 끝나면 정체 공개 · 혼자 근무 · AI 봇 Lv.1~10" },
+    ],
+  },
+  {
     version: "v1.296.1",
     releaseDate: "2026-12-17",
     title: "초대 코드 6자리 · 방과 개인정보 보호 강화",

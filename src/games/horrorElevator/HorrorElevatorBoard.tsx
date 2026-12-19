@@ -1,0 +1,735 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
+import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
+import { flashScreen, hurtVignette, shakeElement } from "@/games/shared/impact";
+import {
+  computeRankings,
+  DOOR_MS,
+  FAST_FRAC,
+  floorText,
+  isRight,
+  lastResult,
+  listCheck,
+  NOTICE_MS,
+  OUTCOME_ICON,
+  OUTCOME_TEXT,
+  passengerSlotMs,
+  pendingSeats,
+  POINTS,
+  SIGN_INFO,
+  TOOL_FLASH,
+  TOOL_MIRROR,
+  TOOL_NAMES,
+  type Decision,
+  type EngineAction,
+  type GameState,
+  type Night,
+  type NightResult,
+  type Passenger,
+  type ResultRow,
+  type Seat,
+} from "./engine";
+import { ElevatorScene, Portrait } from "./ElevatorScene";
+import { elevatorIntensity, elevatorSoundCuesFor, getHorrorElevatorSound } from "./horrorElevatorSound";
+
+export interface LiveProgress {
+  stage: number;
+  done: number;
+}
+
+export interface HorrorElevatorBoardProps {
+  state: GameState;
+  viewerSeat: Seat;
+  names: Record<Seat, string>;
+  /** seats a bot plays (their night arrives early) */
+  botSeats: ReadonlySet<Seat>;
+  deadlineMs: number | null;
+  /** when this night opened on this device */
+  roundStartMs: number | null;
+  nowMs: number;
+  progress: Record<Seat, LiveProgress>;
+  onAction: (action: EngineAction) => void;
+  onProgress: (p: LiveProgress) => void;
+  onGameEnd: () => void;
+  onRulebook: () => void;
+}
+
+/** Okabe-Ito seat colors + a number, so seats never rely on color alone. */
+export const SEAT_COLORS = ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#CC79A7", "#D55E00", "#0072B2", "#BBBBBB"];
+
+const PANEL = "rounded-2xl border border-white/10 bg-[#15171c]/90 p-2.5 text-white shadow-lg";
+const H = "mb-1.5 flex items-center justify-between gap-2 text-xs font-bold text-rose-100/85";
+
+function SeatDot({ seat }: { seat: Seat }) {
+  return (
+    <b className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] text-slate-900" style={{ background: SEAT_COLORS[seat] }} aria-hidden>
+      {seat + 1}
+    </b>
+  );
+}
+
+const reduced = () => typeof document !== "undefined" && (!!document.documentElement.dataset.reduceMotion || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+
+// ───────────────────────── tonight's rules ─────────────────────────
+
+function nightNotes(n: Night): string[] {
+  const out: string[] = [];
+  if (n.rain) out.push("☔ 비 오는 밤 — 젖은 손님은 정상이에요 (💧 젖은 몸 징후 없음)");
+  if (n.dark) out.push("🔌 정전 — 복도가 어두워 허리 아래가 잘 안 보여요. 🔦 손전등으로 비춰 보세요");
+  if (n.visitors) out.push("🪪 방문객 — 명부에 없는 사람은 목에 방문증을 걸고 있어야 사람이에요");
+  if (n.twins) out.push("👥 같은 사람이 두 번 올 수 있어요 — 두 번째가 가짜 (🗒 오늘 밤 기록 확인)");
+  return out;
+}
+
+function RuleSheet({ n, compact }: { n: Night; compact?: boolean }) {
+  return (
+    <ul className={`grid gap-1 ${compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2"}`}>
+      {n.signs.map((s) => {
+        const info = SIGN_INFO[s];
+        return (
+          <li key={s} className="flex items-start gap-1.5 rounded-lg bg-black/30 px-2 py-1 text-[11px] leading-snug">
+            <span className="text-base leading-none">{info.icon}</span>
+            <span>
+              <b className="text-rose-100">{info.name}</b> <span className="text-white/45">· {TOOL_NAMES[info.tool]}</span>
+              <br />
+              <span className="text-white/70">{info.how}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function NoticeCard({ v, onStart }: { v: GameState; onStart: () => void }) {
+  const n = v.tonight;
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-rose-300/30 bg-gradient-to-b from-[#1d1418] to-[#0d0b0d] p-3 text-white">
+      <div className="flex items-center justify-between">
+        <b className="text-base">
+          🌙 {v.night}번째 밤 — {n.title}
+        </b>
+        <span className="text-[11px] text-white/55">
+          손님 {n.passengers.length}명 · 한 명당 {n.seconds}초
+        </span>
+      </div>
+      <p className="break-keep text-[12px] text-white/75">
+        📢 <b>근무 수칙</b>: 사람은 태우고(🚪), 사람 흉내를 내는 괴물은 문을 닫아요(⛔). 괴물은 아래 징후 중 <b>딱 하나</b>를 갖고 있어요. 정답은 밤이 끝나야 알 수 있어요.
+      </p>
+      {nightNotes(n).length > 0 && (
+        <ul className="flex flex-col gap-0.5 rounded-lg bg-amber-400/10 px-2 py-1.5 text-[11.5px] text-amber-100">
+          {nightNotes(n).map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      )}
+      <RuleSheet n={n} />
+      <button onClick={onStart} className="mt-1 rounded-xl bg-rose-600 py-2.5 text-sm font-bold hover:bg-rose-500">
+        🛗 근무 시작
+      </button>
+    </div>
+  );
+}
+
+// ───────────────────────── one night on my elevator ─────────────────────────
+
+type Step = "notice" | "arrive" | "decide" | "leave" | "done";
+
+const FLOOR_LEDS = ["B1", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+
+function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: GameState; me: Seat; deadlineMs: number | null; nowMs: number; onAction: (a: EngineAction) => void; onProgress: (p: LiveProgress) => void }) {
+  const n = v.tonight;
+  const total = n.passengers.length;
+  const sound = getHorrorElevatorSound;
+  const already = !!v.subs[me];
+  const [step, setStep] = useState<Step>(already ? "done" : "notice");
+  const [idx, setIdx] = useState(0);
+  const [decisions, setDecisions] = useState<Decision[]>([]);
+  const decisionsRef = useRef<Decision[]>([]);
+  const [flash, setFlash] = useState(false);
+  const [mirror, setMirror] = useState(false);
+  const toolsRef = useRef(0);
+  const [lastCall, setLastCall] = useState<boolean | null>(null);
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const [showList, setShowList] = useState(false);
+  const [showRules, setShowRules] = useState(v.night === 1);
+  const sentRef = useRef(already);
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const p: Passenger | null = idx < total ? n.passengers[idx] : null;
+
+  const submit = useCallback(
+    (list: Decision[]) => {
+      if (sentRef.current) return;
+      sentRef.current = true;
+      onAction({ type: "SUBMIT", seat: me, stage: v.stage, decisions: list });
+    },
+    [me, onAction, v.stage],
+  );
+
+  // the night window is closing — send what I have (the rest = doors timed out)
+  useEffect(() => {
+    if (sentRef.current || !deadlineMs) return;
+    if (nowMs >= deadlineMs - 900) submit(decisionsRef.current);
+  }, [nowMs, deadlineMs, submit]);
+
+  // notice → first passenger
+  useEffect(() => {
+    if (step !== "notice") return;
+    const t = window.setTimeout(() => setStep("arrive"), NOTICE_MS);
+    return () => window.clearTimeout(t);
+  }, [step]);
+
+  // doors open on the next passenger
+  useEffect(() => {
+    if (step !== "arrive") return;
+    sound().play("ding");
+    const t1 = window.setTimeout(() => sound().play("door"), 250);
+    const t2 = window.setTimeout(() => {
+      setOpenedAt(Date.now());
+      setStep("decide");
+    }, 900);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [step, idx, sound]);
+
+  const decide = useCallback(
+    (board: boolean | null) => {
+      if (step !== "decide" || !p || openedAt === null) return;
+      const ms = Math.round(Date.now() - openedAt);
+      const d: Decision = { board, ms: board === null ? n.seconds * 1000 : ms, tools: toolsRef.current };
+      const list = [...decisionsRef.current, d];
+      decisionsRef.current = list;
+      setDecisions(list);
+      setLastCall(board);
+      sound().play(board ? "board" : "shut");
+      if (board === false && sceneRef.current) shakeElement(sceneRef.current, 0.18, 220);
+      onProgress({ stage: v.stage, done: list.length });
+      setStep("leave");
+    },
+    [step, p, openedAt, n.seconds, sound, onProgress, v.stage],
+  );
+
+  // passenger timer
+  const leftMs = step === "decide" && openedAt !== null ? Math.max(0, n.seconds * 1000 - (nowMs - openedAt)) : n.seconds * 1000;
+  useEffect(() => {
+    if (step === "decide" && leftMs <= 0) decide(null);
+  }, [step, leftMs, decide]);
+  const tickRef = useRef(-1);
+  const secLeft = Math.ceil(leftMs / 1000);
+  useEffect(() => {
+    if (step !== "decide" || secLeft > 3 || secLeft <= 0 || tickRef.current === idx * 100 + secLeft) return;
+    tickRef.current = idx * 100 + secLeft;
+    sound().play("tick");
+  }, [step, secLeft, idx, sound]);
+
+  // after a call: walk in / doors close → next passenger or done
+  useEffect(() => {
+    if (step !== "leave") return;
+    const t = window.setTimeout(() => {
+      setFlash(false);
+      setMirror(false);
+      toolsRef.current = 0;
+      setLastCall(null);
+      setOpenedAt(null);
+      if (idx + 1 >= total) {
+        setStep("done");
+        submit(decisionsRef.current);
+      } else {
+        setIdx(idx + 1);
+        setStep("arrive");
+      }
+    }, DOOR_MS - 900);
+    return () => window.clearTimeout(t);
+  }, [step, idx, total, submit]);
+
+  const toggleFlash = useCallback(() => {
+    if (step !== "decide") return;
+    setFlash((f) => !f);
+    toolsRef.current |= TOOL_FLASH;
+    sound().play("flash");
+  }, [step, sound]);
+  const toggleMirror = useCallback(() => {
+    if (step !== "decide") return;
+    setMirror((m) => !m);
+    toolsRef.current |= TOOL_MIRROR;
+    sound().play("mirror");
+  }, [step, sound]);
+
+  // keyboard: 1/Z let in · 2/X shut · F flashlight · M mirror · L list
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const k = e.key.toLowerCase();
+      if (step === "notice" && (k === "enter" || k === " ")) {
+        e.preventDefault();
+        setStep("arrive");
+      } else if (k === "1" || k === "z") decide(true);
+      else if (k === "2" || k === "x") decide(false);
+      else if (k === "f") toggleFlash();
+      else if (k === "m") toggleMirror();
+      else if (k === "l") setShowList((s) => !s);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [step, decide, toggleFlash, toggleMirror]);
+
+  if (step === "notice") return <NoticeCard v={v} onStart={() => setStep("arrive")} />;
+
+  const doorOpen = (step === "decide" || (step === "leave" && lastCall === true)) && !!p;
+  const shown = step === "done" || step === "arrive" ? null : p;
+  const floorLed = FLOOR_LEDS[(idx * 5 + v.night * 3) % FLOOR_LEDS.length];
+  const pct = Math.max(0, Math.min(100, (leftMs / (n.seconds * 1000)) * 100));
+  const fastLine = pct >= (1 - FAST_FRAC) * 100;
+  const check = p ? listCheck(n, p) : "ok";
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_13.5rem]">
+        <div className="flex flex-col gap-1.5">
+          <div ref={sceneRef} className="relative overflow-hidden rounded-2xl border border-white/10 bg-black">
+            <ElevatorScene night={n} p={shown} doorOpen={doorOpen} flash={flash} mirror={mirror} stepIn={step === "leave" && lastCall === true} floorLabel={floorLed} />
+            {shown && step === "decide" && (
+              <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-center">
+                <p className="max-w-[85%] break-keep rounded-2xl rounded-bl-sm bg-white/95 px-3 py-1.5 text-center text-[13px] font-semibold text-slate-900 shadow-lg">&ldquo;{shown.line}&rdquo;</p>
+              </div>
+            )}
+            <div className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white/85">
+              손님 {Math.min(idx + 1, total)}/{total}
+            </div>
+            {step === "done" && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/60 text-center">
+                <span className="text-3xl">🛗</span>
+                <b className="text-sm">오늘 밤 근무 끝!</b>
+                <span className="text-[11px] text-white/65">다른 사람이 끝나면 정답이 공개돼요…</span>
+              </div>
+            )}
+          </div>
+          {/* passenger timer */}
+          <div className="relative h-2.5 overflow-hidden rounded-full bg-white/10" aria-label={`남은 시간 ${secLeft}초`}>
+            <div className={`h-full rounded-full ${secLeft <= 3 ? "bg-rose-500" : fastLine ? "bg-emerald-400" : "bg-amber-400"}`} style={{ width: `${step === "decide" ? pct : step === "arrive" ? 100 : 0}%`, transition: "width 250ms linear" }} />
+            <div className="absolute inset-y-0 border-l border-white/60" style={{ left: `${(1 - FAST_FRAC) * 100}%` }} title="이 선 전에 맞히면 ⚡ +1" />
+          </div>
+          <div className="flex items-center justify-between text-[10.5px] text-white/55">
+            <span>⚡ 초록 구간에 맞히면 +{POINTS.fast}</span>
+            <span className="tabular-nums">{step === "decide" ? `⏱ ${secLeft}초` : ""}</span>
+          </div>
+          {/* tools */}
+          <div className="grid grid-cols-3 gap-1.5">
+            <button onClick={toggleFlash} disabled={step !== "decide"} aria-pressed={flash} className={`rounded-xl border px-2 py-2 text-xs font-bold transition disabled:opacity-40 ${flash ? "border-amber-300 bg-amber-300/20 text-amber-100" : "border-white/15 bg-white/5 hover:border-white/35"}`}>
+              🔦 손전등 <span className="hidden text-white/40 sm:inline">F</span>
+            </button>
+            <button onClick={toggleMirror} disabled={step !== "decide"} aria-pressed={mirror} className={`rounded-xl border px-2 py-2 text-xs font-bold transition disabled:opacity-40 ${mirror ? "border-sky-300 bg-sky-300/20 text-sky-100" : "border-white/15 bg-white/5 hover:border-white/35"}`}>
+              🪞 거울 <span className="hidden text-white/40 sm:inline">M</span>
+            </button>
+            <button onClick={() => setShowList((s) => !s)} aria-pressed={showList} className={`rounded-xl border px-2 py-2 text-xs font-bold transition sm:hidden ${showList ? "border-emerald-300 bg-emerald-300/15" : "border-white/15 bg-white/5"}`}>
+              📋 명부
+            </button>
+            <button onClick={() => setShowRules((s) => !s)} aria-pressed={showRules} className="hidden rounded-xl border border-white/15 bg-white/5 px-2 py-2 text-xs font-bold hover:border-white/35 sm:block">
+              📕 징후표
+            </button>
+          </div>
+          {/* the call */}
+          <div className="grid grid-cols-2 gap-2">
+            <button onClick={() => decide(true)} disabled={step !== "decide"} className="rounded-2xl border-2 border-emerald-300/60 bg-emerald-600 py-3.5 text-base font-black text-white shadow-lg transition hover:bg-emerald-500 disabled:opacity-40">
+              🚪 태우기 <span className="text-xs font-semibold text-white/60">(사람) 1</span>
+            </button>
+            <button onClick={() => decide(false)} disabled={step !== "decide"} className="rounded-2xl border-2 border-rose-300/60 bg-rose-700 py-3.5 text-base font-black text-white shadow-lg transition hover:bg-rose-600 disabled:opacity-40">
+              ⛔ 문 닫기 <span className="text-xs font-semibold text-white/60">(괴물) 2</span>
+            </button>
+          </div>
+        </div>
+        {/* side: list + log */}
+        <div className={`${showList ? "flex" : "hidden"} flex-col gap-2 sm:flex`}>
+          <ResidentList n={n} highlightFloor={p && step === "decide" ? p.floor : null} />
+          <NightLog n={n} decisions={decisions} />
+          {p && step === "decide" && check === "nofloor" && <p className="rounded-lg bg-rose-500/15 px-2 py-1 text-[10.5px] text-rose-100">🔢 버튼에 없는 층이에요 (지하 1층~12층)</p>}
+        </div>
+      </div>
+      <button onClick={() => setShowRules((s) => !s)} className="rounded-xl border border-white/10 bg-white/5 py-1.5 text-[11px] text-white/65 sm:hidden">
+        📕 징후표 {showRules ? "접기" : "펼치기"}
+      </button>
+      {showRules && (
+        <div className={PANEL}>
+          <div className={H}>
+            <span>📕 오늘 밤 징후표 — 괴물은 이 중 딱 하나</span>
+          </div>
+          {nightNotes(n).length > 0 && (
+            <ul className="mb-1.5 flex flex-col gap-0.5 text-[11px] text-amber-100/90">
+              {nightNotes(n).map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          )}
+          <RuleSheet n={n} compact />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ResidentList({ n, highlightFloor }: { n: Night; highlightFloor: string | null }) {
+  return (
+    <div className={`${PANEL} p-2`}>
+      <div className={H}>
+        <span>📋 입주민 명부</span>
+        <span className="font-normal text-white/45">{n.roster.length}명</span>
+      </div>
+      <ul className="grid grid-cols-2 gap-x-1.5 gap-y-0.5 text-[11px] sm:grid-cols-1">
+        {n.roster.map((r) => (
+          <li key={r.name} className={`flex justify-between gap-1 rounded px-1.5 py-0.5 ${highlightFloor === r.floor ? "bg-emerald-400/15 text-emerald-50" : "bg-black/25 text-white/80"}`}>
+            <span className="tabular-nums text-white/55">{floorText(r.floor)}</span>
+            <b className="font-semibold">{r.name}</b>
+          </li>
+        ))}
+      </ul>
+      {n.visitors && <p className="mt-1 text-[10px] text-white/50">🪪 명부에 없으면 방문증 필수</p>}
+    </div>
+  );
+}
+
+function NightLog({ n, decisions }: { n: Night; decisions: Decision[] }) {
+  if (!decisions.length) return null;
+  return (
+    <div className={`${PANEL} p-2`}>
+      <div className={H}>
+        <span>🗒 오늘 밤 기록</span>
+      </div>
+      <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto">
+        {decisions.map((d, i) => {
+          const q = n.passengers[i];
+          return (
+            <li key={i} className="flex items-center gap-1.5 rounded-lg bg-black/25 px-1 py-0.5 text-[11px]">
+              <Portrait p={q} size={28} title={q.name} />
+              <span className="min-w-0 flex-1 truncate">
+                {q.name} <span className="text-white/45">{floorText(q.floor)}</span>
+              </span>
+              <span title={d.board === null ? "시간 초과" : d.board ? "태움" : "닫음"}>{d.board === null ? "⌛" : d.board ? "🚪" : "⛔"}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+// ───────────────────────── others / results ─────────────────────────
+
+function RacePanel({ v, me, nameOf, botSeats, progress, elapsedMs }: { v: GameState; me: Seat; nameOf: (s: Seat) => string; botSeats: ReadonlySet<Seat>; progress: Record<Seat, LiveProgress>; elapsedMs: number }) {
+  if (v.seatCount < 2) return null;
+  const n = v.tonight;
+  const total = n.passengers.length;
+  // a bot's night arrives at once — pace its counter like an average operator
+  const botPace = n.seconds * 500 + DOOR_MS;
+  return (
+    <div className={PANEL}>
+      <div className={H}>
+        <span>🛗 다른 엘리베이터</span>
+        <span className="font-normal text-white/55">정답은 밤이 끝나면 공개</span>
+      </div>
+      <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+        {Array.from({ length: v.seatCount }, (_, seat) => {
+          const x = v.subs[seat];
+          const isBot = botSeats.has(seat) && seat !== me;
+          let done: number;
+          if (isBot && x) done = Math.min(total, Math.max(0, Math.floor((elapsedMs - NOTICE_MS) / botPace)));
+          else if (x) done = total;
+          else {
+            const live = progress[seat];
+            done = live && live.stage === v.stage ? live.done : 0;
+          }
+          const finished = done >= total;
+          return (
+            <div key={seat} className={`rounded-lg px-2 py-1 text-[11px] ${seat === me ? "bg-rose-400/15" : "bg-black/25"}`}>
+              <div className="flex items-center justify-between gap-1">
+                <span className="flex min-w-0 items-center gap-1 font-bold">
+                  <SeatDot seat={seat} />
+                  <span className="truncate">{nameOf(seat)}</span>
+                </span>
+                <span className="shrink-0 tabular-nums text-white/80">{finished ? "✔ 근무 끝" : `🛗 ${done}/${total}`}</span>
+              </div>
+              <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+                <div className="h-full rounded-full bg-rose-400 transition-all" style={{ width: `${(done / total) * 100}%` }} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function rowSummary(r: ResultRow, total: number): string {
+  if (r.auto) return "⌛ 근무 안 함";
+  return `${r.correct}/${total} 정답${r.eaten ? ` · 👹${r.eaten}` : ""}${r.perfect ? " · 🛗 완벽" : ""}`;
+}
+
+/** The scare: the first monster I let in turns around. */
+function JumpScare({ p, onDone }: { p: Passenger; onDone: () => void }) {
+  const calm = reduced();
+  useEffect(() => {
+    getHorrorElevatorSound().play("scare");
+    flashScreen("#7f1d1d", 0.5, 260);
+    hurtVignette();
+    const t = window.setTimeout(onDone, calm ? 900 : 1300);
+    return () => window.clearTimeout(t);
+  }, [onDone, calm]);
+  return (
+    <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/85" aria-live="assertive">
+      <div className={calm ? "opacity-90" : "animate-[he-scare_1.2s_ease-out]"}>
+        <Portrait p={p} trueForm size={calm ? 120 : 220} title="괴물" />
+      </div>
+      <style>{`@keyframes he-scare { 0% { transform: scale(.4) } 12% { transform: scale(1.25) rotate(-3deg) } 22% { transform: scale(1.05) rotate(2deg) } 100% { transform: scale(1.12) } }`}</style>
+      <b className="absolute bottom-6 text-lg text-rose-300 drop-shadow">괴물을 태웠다…!</b>
+    </div>
+  );
+}
+
+function NightReveal({ res, me, nameOf, deadlineMs, nowMs }: { res: NightResult; me: Seat; nameOf: (s: Seat) => string; deadlineMs: number | null; nowMs: number }) {
+  const mine = res.rows[me];
+  const secLeft = deadlineMs ? Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000)) : null;
+  const firstEaten = mine ? res.passengers.find((_, i) => mine.outcomes[i] === "eaten") : undefined;
+  const [scare, setScare] = useState<Passenger | null>(firstEaten ?? null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const endScare = useCallback(() => setScare(null), []);
+  useEffect(() => {
+    if (scare && boxRef.current) shakeElement(boxRef.current, 0.8, 500);
+  }, [scare]);
+  // once the scare is over (or there was none): the monsters I shut out bang on the door
+  const bangedRef = useRef(false);
+  useEffect(() => {
+    if (scare || bangedRef.current) return;
+    bangedRef.current = true;
+    if (mine?.outcomes.includes("stopped")) getHorrorElevatorSound().play("bang");
+  }, [scare, mine]);
+  const others = res.rows.filter((r) => r.seat !== me);
+  return (
+    <div ref={boxRef} className={`${PANEL} relative overflow-hidden border-rose-300/40`}>
+      {scare && <JumpScare p={scare} onDone={endScare} />}
+      <div className={H}>
+        <span>
+          🌅 {res.night}번째 밤 결과 — {res.title}
+        </span>
+        {secLeft !== null && <span className="font-normal text-white/60">다음 밤 {secLeft}초 뒤</span>}
+      </div>
+      {mine && (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1 rounded-xl bg-black/30 px-2.5 py-1.5 text-sm">
+          <b>
+            {mine.auto ? "⌛ 근무를 안 했어요" : mine.eaten ? `👹 괴물 ${mine.eaten}명을 태웠어요` : mine.perfect ? "🛗 완벽한 근무!" : "🙂 괴물은 한 명도 안 탔어요"}
+          </b>
+          <span className="tabular-nums text-white/80">
+            {mine.correct}/{res.passengers.length} 정답 · {"⭐".repeat(mine.stars) || "—"} · <b>{mine.points >= 0 ? "+" : ""}{mine.points}점</b>
+          </span>
+        </div>
+      )}
+      <ul className="flex flex-col gap-1">
+        {res.passengers.map((p, i) => {
+          const o = mine?.outcomes[i];
+          const info = p.sign ? SIGN_INFO[p.sign] : null;
+          return (
+            <li key={i} className={`flex items-center gap-2 rounded-lg px-1.5 py-1 text-[11.5px] ${o === "eaten" ? "bg-rose-600/25" : o && isRight(o) ? "bg-emerald-500/10" : "bg-black/25"}`}>
+              <Portrait p={p} trueForm={p.monster} size={36} title={p.name} />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-1.5">
+                  <b>{p.name}</b>
+                  <span className="text-white/50">{floorText(p.floor)}</span>
+                  <span className={p.monster ? "font-bold text-rose-300" : "font-bold text-emerald-300"}>{p.monster ? "👹 괴물" : p.badge ? "🙂 사람 (방문객)" : "🙂 사람"}</span>
+                </div>
+                {info && (
+                  <div className="text-white/70">
+                    {info.icon} {info.name} — {p.sign === "twin" ? `${p.twinOf + 1}번째 손님 ${res.passengers[p.twinOf]?.name}을 흉내 냈어요` : info.how}
+                  </div>
+                )}
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-0.5">
+                {o && (
+                  <span className={`rounded-md px-1.5 py-0.5 font-bold ${isRight(o) ? "bg-emerald-500/25 text-emerald-100" : o === "eaten" ? "bg-rose-600/50" : "bg-white/10 text-white/75"}`}>
+                    {OUTCOME_ICON[o]} {OUTCOME_TEXT[o]}
+                  </span>
+                )}
+                {others.length > 0 && (
+                  <span className="flex gap-0.5" aria-label="다른 사람의 판단">
+                    {others.map((r) => {
+                      const ro = r.outcomes[i];
+                      return (
+                        <span key={r.seat} className="inline-flex items-center rounded-full bg-black/40 pr-1 text-[10px]" title={`${nameOf(r.seat)}: ${OUTCOME_TEXT[ro]}`}>
+                          <SeatDot seat={r.seat} />
+                          {isRight(ro) ? "✓" : ro === "missed" || ro === "left" ? "⌛" : "✗"}
+                        </span>
+                      );
+                    })}
+                  </span>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {res.rows.length > 1 && (
+        <div className="mt-2 flex flex-col gap-1">
+          {[...res.rows]
+            .sort((a, b) => b.points - a.points || a.seat - b.seat)
+            .map((r) => (
+              <div key={r.seat} className={`flex items-center justify-between gap-1 rounded-lg px-2 py-1 text-xs ${r.seat === me ? "bg-rose-400/15" : "bg-black/25"}`}>
+                <span className="flex items-center gap-1 font-bold">
+                  <SeatDot seat={r.seat} /> {nameOf(r.seat)}
+                </span>
+                <span className="flex items-center gap-2 tabular-nums">
+                  <span className="text-white/75">{rowSummary(r, res.passengers.length)}</span>
+                  <b className="rounded-md bg-white/10 px-1.5">
+                    {r.points >= 0 ? "+" : ""}
+                    {r.points}
+                  </b>
+                </span>
+              </div>
+            ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ScorePanel({ v, me, nameOf }: { v: GameState; me: Seat; nameOf: (s: Seat) => string }) {
+  if (v.seatCount < 2) return null;
+  const ranks = computeRankings(v);
+  return (
+    <div className={PANEL}>
+      <div className={H}>🏆 점수</div>
+      <div className="flex flex-wrap gap-1.5">
+        {ranks.map((r) => (
+          <span key={r.seat} className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${r.seat === me ? "bg-rose-400/20" : "bg-black/25"}`}>
+            <SeatDot seat={r.seat} />
+            <span className="max-w-[6rem] truncate">{nameOf(r.seat)}</span>
+            <b className="tabular-nums">{r.score}점</b>
+            <span className="text-white/60">⭐{v.stars[r.seat]}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FinalPanel({ v, me, nameOf, onGameEnd }: { v: GameState; me: Seat; nameOf: (s: Seat) => string; onGameEnd: () => void }) {
+  const ranks = computeRankings(v);
+  const maxStars = v.options.nights * 3;
+  const allPassengers = v.history.reduce((t, h) => t + h.passengers.length, 0);
+  return (
+    <div className={`${PANEL} border-rose-300/40`}>
+      <div className={H}>🏆 최종 결과 — {v.seatCount > 1 ? "가장 믿음직한 관리인" : "혼자 근무"}</div>
+      <div className="flex flex-col gap-1">
+        {ranks.map((r) => {
+          const eaten = v.history.reduce((t, h) => t + h.rows[r.seat].eaten, 0);
+          return (
+            <div key={r.seat} className={`rounded-lg px-2 py-1.5 ${r.seat === me ? "bg-rose-400/15" : "bg-black/25"}`}>
+              <div className="flex items-center justify-between text-sm font-bold">
+                <span className="flex items-center gap-1">
+                  {v.seatCount > 1 ? (r.rank === 1 ? "🥇" : r.rank === 2 ? "🥈" : r.rank === 3 ? "🥉" : `${r.rank}.`) : "🛗"} <SeatDot seat={r.seat} /> {nameOf(r.seat)}
+                </span>
+                <span className="tabular-nums">
+                  {r.score}점 · ⭐ {v.stars[r.seat]}/{maxStars}
+                </span>
+              </div>
+              <div className="mt-0.5 flex flex-wrap gap-1.5 text-[10px] text-white/70">
+                <span className="rounded bg-white/5 px-1">
+                  정답 {v.correct[r.seat]}/{allPassengers}
+                </span>
+                <span className="rounded bg-white/5 px-1">👹 태운 괴물 {eaten}</span>
+                {v.history.map((h) => (
+                  <span key={h.night} className="rounded bg-white/5 px-1">
+                    {h.night}밤 {h.rows[r.seat].correct}/{h.passengers.length}
+                    {h.rows[r.seat].perfect ? "🛗" : ""}
+                  </span>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {v.seatCount === 1 && (
+        <p className="mt-1.5 text-center text-[11px] text-white/60">
+          ⭐ = 60% 이상 정답 · 괴물 0명 · 완벽한 밤. {v.stars[me] >= maxStars - 2 ? "베테랑 관리인이네요!" : "징후표를 다시 보고 도전해 보세요."}
+        </p>
+      )}
+      <button onClick={onGameEnd} className="mt-2 w-full rounded-xl bg-rose-600 py-2.5 text-sm font-bold text-white hover:bg-rose-500">
+        결과 저장하고 나가기
+      </button>
+    </div>
+  );
+}
+
+function CoachCard() {
+  const [open, setOpen] = useState(true);
+  if (!open) return null;
+  return (
+    <div className="rounded-2xl border border-rose-300/40 bg-rose-500/10 p-2.5 text-[12px] text-rose-50">
+      <div className="mb-1 flex items-center justify-between font-black">
+        <span>🛗 30초 규칙</span>
+        <button onClick={() => setOpen(false)} className="rounded-full px-2 text-white/60 hover:text-white" aria-label="닫기">
+          ✕
+        </button>
+      </div>
+      <ul className="list-disc space-y-0.5 pl-4">
+        <li>
+          문이 열리면 손님이 서 있어요. <b>사람이면 🚪 태우기, 괴물이면 ⛔ 문 닫기</b>. 시간이 다 되면 문이 저절로 닫혀요.
+        </li>
+        <li>괴물은 사람과 똑같이 생겼지만 📕 징후표의 이상한 점을 하나 갖고 있어요. 🔦 손전등(그림자·어두운 아래쪽), 🪞 거울, 📋 명부로 확인하세요.</li>
+        <li>
+          정답 +{POINTS.right} (⚡ 빨리 +{POINTS.fast}) · 사람 돌려보냄 {POINTS.turned} · 괴물 태움 {POINTS.eaten}. 누가 괴물이었는지는 <b>밤이 끝나야</b> 알 수 있어요.
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+// ───────────────────────── root ─────────────────────────
+
+export default function HorrorElevatorBoard({ state: v, viewerSeat: me, names, botSeats, deadlineMs, roundStartMs, nowMs, progress, onAction, onProgress, onGameEnd, onRulebook }: HorrorElevatorBoardProps) {
+  const sound = getHorrorElevatorSound;
+  useSoundCues(v, sound, elevatorSoundCuesFor(me));
+  useSuiteBgm(sound, v.phase !== "ended", elevatorIntensity(v));
+
+  const nameOf = (seat: Seat) => names[seat] ?? `${seat + 1}번`;
+  const myPending = pendingSeats(v).includes(me);
+  const secLeft = deadlineMs ? Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000)) : null;
+  const elapsedMs = roundStartMs ? nowMs - roundStartMs : 0;
+  const res = lastResult(v);
+  const nightLen = useMemo(() => NOTICE_MS + v.tonight.passengers.length * passengerSlotMs(v.tonight), [v.tonight]);
+
+  return (
+    <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-3xl bg-gradient-to-b from-[#1e1a20] via-[#121115] to-[#09080a] p-2 text-white sm:p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
+          <span className="text-xl">🛗</span>
+          공포의 엘리베이터
+          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-rose-100">
+            {Math.min(v.night, v.options.nights)}/{v.options.nights}번째 밤
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {secLeft !== null && v.phase === "shift" && myPending && secLeft * 1000 < nightLen / 3 && (
+            <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 10 ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`} title="이 밤이 끝나기까지">
+              🌙 {secLeft}s
+            </span>
+          )}
+          <SuiteSoundHud suite={sound} icon="🛗" label="Night Shift" preview="ding" />
+          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+            📖 룰북
+          </button>
+        </div>
+      </div>
+
+      {v.night === 1 && v.phase === "shift" && <CoachCard />}
+
+      {v.phase === "shift" && <ShiftPane key={v.stage} v={v} me={me} deadlineMs={deadlineMs} nowMs={nowMs} onAction={onAction} onProgress={onProgress} />}
+      {v.phase === "shift" && <RacePanel v={v} me={me} nameOf={nameOf} botSeats={botSeats} progress={progress} elapsedMs={elapsedMs} />}
+      {v.phase === "ended" && <FinalPanel v={v} me={me} nameOf={nameOf} onGameEnd={onGameEnd} />}
+      {(v.phase === "reveal" || v.phase === "ended") && res && <NightReveal key={res.night} res={res} me={me} nameOf={nameOf} deadlineMs={v.phase === "reveal" ? deadlineMs : null} nowMs={nowMs} />}
+
+      <ScorePanel v={v} me={me} nameOf={nameOf} />
+    </div>
+  );
+}

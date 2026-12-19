@@ -380,6 +380,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🪢 푼 판 · 💎 기준 수 이하 · 🧠 기준보다 적게", value: (d) => `${n(d.solved)} · ${n(d.cleanSolves)} · ${n(d.underPar)}` },
     { label: "⚡ 가장 먼저 · ⭐⭐⭐ 판 · 쓴 수 합", value: (d) => `${n(d.firsts)} · ${n(d.perfectRounds)} · ${n(d.movesUsed)}수` },
   ],
+  "horror-elevator": [
+    { label: "최종 우승 / 최고 점수 · 별", value: (d) => `${n(d.gamesWon)} / ${n(d.maxPoints)}점 · ⭐${n(d.maxStars)}` },
+    { label: "🙂 태운 사람 · 🛡 막은 괴물 · ⚡ 빠른 정답", value: (d) => `${n(d.saved)} · ${n(d.stopped)} · ${n(d.fastRight)}` },
+    { label: "👹 태운 괴물 · 😢 돌려보낸 사람", value: (d) => `${n(d.eaten)} · ${n(d.turned)}` },
+    { label: "🔍 어려운 징후 막음 · 👥 도플갱어 · 🛗 완벽한 밤", value: (d) => `${n(d.hardStops)} · ${n(d.twinStops)} · ${n(d.perfectNights)}` },
+  ],
   "pin-panic": [
     { label: "🏆 혼자 기록 도전 최고 / 판", value: (d) => `${n(d.maxSoloSec)}초 / ${n(d.soloRuns)}판` },
     { label: "🎉 파티 라운드 1등 / 3등 안 / 판", value: (d) => `${n(d.roundWins)} / ${n(d.podiums)} / ${n(d.partyGames)}판` },
