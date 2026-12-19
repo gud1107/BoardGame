@@ -39,7 +39,7 @@ export function botDecision(s: GameState, p: Passenger, lv: number, rng: () => n
     let chance = NOTICE[info.tier - 1] + lv * NOTICE_PER_LV;
     if (info.tool === "flash" && !flash) chance *= 0.2;
     if (info.tool === "mirror" && !mirror) chance *= 0.2;
-    if (n.dark && !flash && (p.sign === "fingers" || p.sign === "feet" || p.sign === "float")) chance *= 0.5;
+    if (n.dark && !flash && (p.sign === "fingers" || p.sign === "feet" || p.sign === "float" || p.sign === "noFeet")) chance *= 0.5;
     if (info.tool === "list" || info.tool === "log") think += Math.max(0.4, 1.4 - lv * 0.1);
     board = rng() >= Math.min(0.985, chance);
   } else {

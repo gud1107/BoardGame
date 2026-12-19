@@ -40,11 +40,13 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
                   {i.icon} <b>{i.name}</b> <span className="text-white/45 light:text-slate-400">· {TOOL_NAMES[i.tool]} · 난이도 {"●".repeat(i.tier)}</span>
                   <br />
                   <span className="text-white/65 light:text-slate-600">{i.how}</span>
+                  <br />
+                  <span className="text-[11px] text-rose-200/70 light:text-rose-700">정체: {i.monster}</span>
                 </li>
               );
             })}
           </ul>
-          <p className="mt-1.5 text-white/60 light:text-slate-500">사람은 이 중 어느 것도 갖고 있지 않아요. 안경·마스크·우산·모자는 그냥 옷차림이에요. 그날 밤 나올 수 있는 징후만 📕 징후표에 보여요.</p>
+          <p className="mt-1.5 text-white/60 light:text-slate-500">사람은 이 중 어느 것도 갖고 있지 않아요. 안경·마스크·우산·모자는 그냥 옷차림이에요(😷 빨간 마스크는 마스크가 아니라 &lsquo;예뻐요?&rsquo;라는 말이 징후). 그날 밤 나올 수 있는 징후만 📕 징후표에 보여요.</p>
         </section>
 
         <section>

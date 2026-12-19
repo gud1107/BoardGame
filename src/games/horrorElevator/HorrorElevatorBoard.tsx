@@ -31,8 +31,8 @@ import {
   type ResultRow,
   type Seat,
 } from "./engine";
-import { ElevatorScene, Portrait } from "./ElevatorScene";
-import { elevatorIntensity, elevatorSoundCuesFor, getHorrorElevatorSound } from "./horrorElevatorSound";
+import { ElevatorScene, MonsterFace, Portrait, type AmbientEvent } from "./ElevatorScene";
+import { AMBIENT_CUES, elevatorIntensity, elevatorSoundCuesFor, getHorrorElevatorSound } from "./horrorElevatorSound";
 
 export interface LiveProgress {
   stage: number;
@@ -69,6 +69,12 @@ function SeatDot({ seat }: { seat: Seat }) {
     </b>
   );
 }
+
+/** "…였다" / "…이었다" by the last syllable */
+const wasJosa = (word: string) => {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  return c >= 0 && c < 11172 && c % 28 !== 0 ? "이었다" : "였다";
+};
 
 const reduced = () => typeof document !== "undefined" && (!!document.documentElement.dataset.reduceMotion || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
@@ -157,7 +163,32 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   const [showRules, setShowRules] = useState(v.night === 1);
   const sentRef = useRef(already);
   const sceneRef = useRef<HTMLDivElement>(null);
+  const [hallEvent, setHallEvent] = useState<{ kind: AmbientEvent; key: number } | null>(null);
   const p: Passenger | null = idx < total ? n.passengers[idx] : null;
+  const onShift = step === "arrive" || step === "decide" || step === "leave";
+
+  // now and then, something happens in the hallway (cosmetic — a sound + a glimpse)
+  useEffect(() => {
+    if (!onShift) return;
+    let next = 0;
+    let clear = 0;
+    const schedule = () => {
+      next = window.setTimeout(() => {
+        const kind = AMBIENT_CUES[Math.floor(Math.random() * AMBIENT_CUES.length)];
+        sound().play(kind);
+        setHallEvent({ kind, key: Date.now() });
+        if (kind === "knock" && sceneRef.current && !reduced()) shakeElement(sceneRef.current, 0.12, 200);
+        window.clearTimeout(clear);
+        clear = window.setTimeout(() => setHallEvent(null), 2500);
+        schedule();
+      }, 7000 + Math.random() * 8000);
+    };
+    schedule();
+    return () => {
+      window.clearTimeout(next);
+      window.clearTimeout(clear);
+    };
+  }, [onShift, sound]);
 
   const submit = useCallback(
     (list: Decision[]) => {
@@ -184,13 +215,15 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   // doors open on the next passenger
   useEffect(() => {
     if (step !== "arrive") return;
-    sound().play("ding");
-    const t1 = window.setTimeout(() => sound().play("door"), 250);
+    sound().play("move");
+    const t0 = window.setTimeout(() => sound().play("ding"), 320);
+    const t1 = window.setTimeout(() => sound().play("door"), 560);
     const t2 = window.setTimeout(() => {
       setOpenedAt(Date.now());
       setStep("decide");
     }, 900);
     return () => {
+      window.clearTimeout(t0);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
@@ -292,7 +325,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_13.5rem]">
         <div className="flex flex-col gap-1.5">
           <div ref={sceneRef} className="relative overflow-hidden rounded-2xl border border-white/10 bg-black">
-            <ElevatorScene night={n} p={shown} doorOpen={doorOpen} flash={flash} mirror={mirror} stepIn={step === "leave" && lastCall === true} floorLabel={floorLed} />
+            <ElevatorScene night={n} p={shown} doorOpen={doorOpen} flash={flash} mirror={mirror} stepIn={step === "leave" && lastCall === true} floorLabel={floorLed} event={hallEvent} />
             {shown && step === "decide" && (
               <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-center">
                 <p className="max-w-[85%] break-keep rounded-2xl rounded-bl-sm bg-white/95 px-3 py-1.5 text-center text-[13px] font-semibold text-slate-900 shadow-lg">&ldquo;{shown.line}&rdquo;</p>
@@ -468,23 +501,53 @@ function rowSummary(r: ResultRow, total: number): string {
   return `${r.correct}/${total} 정답${r.eaten ? ` · 👹${r.eaten}` : ""}${r.perfect ? " · 🛗 완벽" : ""}`;
 }
 
-/** The scare: the first monster I let in turns around. */
+/** The scare: the first monster I let in turns around — its true face, glitching, with its name. */
 function JumpScare({ p, onDone }: { p: Passenger; onDone: () => void }) {
   const calm = reduced();
+  const info = p.sign ? SIGN_INFO[p.sign] : null;
   useEffect(() => {
-    getHorrorElevatorSound().play("scare");
-    flashScreen("#7f1d1d", 0.5, 260);
+    const s = getHorrorElevatorSound();
+    s.play("scare");
+    const g = window.setTimeout(() => s.play("growl"), 380);
+    flashScreen("#7f1d1d", 0.55, 260);
     hurtVignette();
-    const t = window.setTimeout(onDone, calm ? 900 : 1300);
-    return () => window.clearTimeout(t);
+    const t = window.setTimeout(onDone, calm ? 1200 : 1800);
+    return () => {
+      window.clearTimeout(g);
+      window.clearTimeout(t);
+    };
   }, [onDone, calm]);
+  const size = calm ? 130 : 230;
   return (
-    <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/85" aria-live="assertive">
-      <div className={calm ? "opacity-90" : "animate-[he-scare_1.2s_ease-out]"}>
-        <Portrait p={p} trueForm size={calm ? 120 : 220} title="괴물" />
+    <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black/90" aria-live="assertive">
+      <div className="relative" style={{ width: size, height: size }}>
+        <div className={calm ? "opacity-90" : "he-scare-zoom"}>
+          <MonsterFace p={p} size={size} />
+        </div>
+        {!calm && (
+          <>
+            <div className="he-glitch-a absolute inset-0" style={{ clipPath: "inset(24% 0 56% 0)" }}>
+              <MonsterFace p={p} size={size} />
+            </div>
+            <div className="he-glitch-b absolute inset-0" style={{ clipPath: "inset(63% 0 17% 0)" }}>
+              <MonsterFace p={p} size={size} />
+            </div>
+            <div className="he-static absolute inset-0 rounded-full" />
+          </>
+        )}
       </div>
-      <style>{`@keyframes he-scare { 0% { transform: scale(.4) } 12% { transform: scale(1.25) rotate(-3deg) } 22% { transform: scale(1.05) rotate(2deg) } 100% { transform: scale(1.12) } }`}</style>
-      <b className="absolute bottom-6 text-lg text-rose-300 drop-shadow">괴물을 태웠다…!</b>
+      <b className="text-center text-lg text-rose-300 drop-shadow">{info ? `${info.monster}${wasJosa(info.monster)}…!` : "괴물을 태웠다…!"}</b>
+      {info && <span className="max-w-[80%] break-keep text-center text-[11px] text-white/60">{info.lore}</span>}
+      <style>{`
+@keyframes he-scare { 0% { transform: scale(.35) } 10% { transform: scale(1.28) rotate(-3deg) } 20% { transform: scale(1.04) rotate(2deg) } 30% { transform: scale(1.14) rotate(-1deg) } 100% { transform: scale(1.1) } }
+.he-scare-zoom { animation: he-scare 1.3s ease-out forwards; }
+@keyframes he-gl-a { 0%, 100% { transform: translateX(0); opacity: 0 } 8% { transform: translateX(-14px); opacity: 1 } 16% { transform: translateX(9px) } 24% { transform: translateX(-4px); opacity: .8 } 40% { opacity: 0 } 62% { transform: translateX(12px); opacity: 1 } 70% { opacity: 0 } }
+@keyframes he-gl-b { 0%, 100% { transform: translateX(0); opacity: 0 } 12% { transform: translateX(16px); opacity: 1 } 20% { transform: translateX(-10px) } 30% { opacity: 0 } 54% { transform: translateX(-12px); opacity: 1 } 60% { opacity: 0 } }
+.he-glitch-a { animation: he-gl-a .9s steps(1, end) infinite; filter: drop-shadow(4px 0 0 rgba(255,0,60,.75)); }
+.he-glitch-b { animation: he-gl-b 1.1s steps(1, end) infinite; filter: drop-shadow(-4px 0 0 rgba(0,220,255,.7)); }
+@keyframes he-static { 0%, 100% { opacity: .18 } 50% { opacity: .32 } }
+.he-static { background: repeating-linear-gradient(0deg, rgba(255,255,255,.14) 0 1px, transparent 1px 3px); animation: he-static .12s steps(2, end) infinite; mix-blend-mode: screen; }
+`}</style>
     </div>
   );
 }
@@ -541,9 +604,10 @@ function NightReveal({ res, me, nameOf, deadlineMs, nowMs }: { res: NightResult;
                 </div>
                 {info && (
                   <div className="text-white/70">
-                    {info.icon} {info.name} — {p.sign === "twin" ? `${p.twinOf + 1}번째 손님 ${res.passengers[p.twinOf]?.name}을 흉내 냈어요` : info.how}
+                    {info.icon} <b className="text-rose-200">{info.monster}</b> · {info.name} — {p.sign === "twin" ? `${p.twinOf + 1}번째 손님 ${res.passengers[p.twinOf]?.name}을 흉내 냈어요` : info.how}
                   </div>
                 )}
+                {info && <div className="text-[10.5px] italic text-white/40">{info.lore}</div>}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-0.5">
                 {o && (

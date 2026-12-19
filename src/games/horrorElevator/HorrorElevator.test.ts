@@ -31,7 +31,7 @@ import { botHasWork, chooseBotAction } from "./bot";
 import { playOut } from "./selfPlay";
 import { elevatorSecure } from "./secure";
 import { horrorElevatorStats } from "./stats";
-import { HORROR_ELEVATOR_SUITE, elevatorSoundCuesFor } from "./horrorElevatorSound";
+import { AMBIENT_CUES, HORROR_ELEVATOR_SUITE, elevatorSoundCuesFor } from "./horrorElevatorSound";
 
 /** the right call for every passenger, fast */
 const perfect = (n: Night): Decision[] => n.passengers.map((p) => ({ board: !p.monster, ms: 1000, tools: 0 }));
@@ -80,8 +80,13 @@ describe("night generation", () => {
             expect(b.feet).toBe("front");
             expect(b.float).toBe(false);
             expect(b.blinks).toBe(true);
-            expect(b.shadow).toBe(true);
+            expect(b.shadow).toBe("normal");
             expect(b.mirror).toBe("same");
+            expect(b.face).toBe("normal");
+            expect(b.skin).toBe("normal");
+            expect(b.legs).toBe("full");
+            expect(b.giant).toBe(false);
+            expect(p.line).not.toMatch(/예뻐요|데리러|모시러/);
             if (b.wet) expect(n.rain).toBe(true);
             expect(["ok", "visitor"]).toContain(list);
             if (list === "visitor") expect(n.visitors).toBe(true);
@@ -115,7 +120,33 @@ describe("night generation", () => {
               expect(n.rain).toBe(false);
               break;
             case "noShadow":
-              expect(b.shadow).toBe(false);
+              expect(b.shadow).toBe("none");
+              break;
+            case "tails":
+              expect(b.shadow).toBe("tails");
+              break;
+            case "faceless":
+              expect(b.face).toBe("blank");
+              expect(["mask", "glasses"]).not.toContain(p.look.acc);
+              break;
+            case "ashen":
+              expect(b.skin).toBe("ashen");
+              break;
+            case "noFeet":
+              expect(b.legs).toBe("fade");
+              break;
+            case "tall":
+              expect(b.giant).toBe(true);
+              break;
+            case "reaper":
+              // names someone on the list who hasn't come down tonight
+              expect(p.line).toMatch(/데리러|모시러/);
+              expect(p.line).toContain(`${p.name} 씨`);
+              expect(n.passengers.slice(0, i).some((q) => q.name === p.name)).toBe(false);
+              break;
+            case "redMask":
+              expect(p.look.acc).toBe("mask");
+              expect(p.line).toContain("예뻐요");
               break;
             case "noBlink":
               expect(b.blinks).toBe(false);
@@ -149,7 +180,11 @@ describe("night generation", () => {
           // a monster carries exactly its one sign: everything else looks human
           if (p.sign !== "eyes") expect(b.eyes).toBe("normal");
           if (p.sign !== "noBlink") expect(b.blinks).toBe(true);
-          if (p.sign !== "noShadow") expect(b.shadow).toBe(true);
+          if (p.sign !== "noShadow" && p.sign !== "tails") expect(b.shadow).toBe("normal");
+          if (p.sign !== "faceless") expect(b.face).toBe("normal");
+          if (p.sign !== "ashen") expect(b.skin).toBe("normal");
+          if (p.sign !== "noFeet") expect(b.legs).toBe("full");
+          if (p.sign !== "tall") expect(b.giant).toBe(false);
           if (p.sign !== "mirror") expect(b.mirror).toBe("same");
           if (!["badFloor", "notOnList", "wrongFloor"].includes(p.sign!)) expect(["ok", "visitor"]).toContain(list);
         });
@@ -322,7 +357,7 @@ describe("secure def", () => {
 
 describe("sound", () => {
   it("suite has the cues the board plays", () => {
-    for (const cue of ["door", "ding", "board", "shut", "flash", "mirror", "page", "scare", "safe", "night", "reveal", "tick", "victory"]) expect(HORROR_ELEVATOR_SUITE.sfx[cue]).toBeDefined();
+    for (const cue of ["door", "ding", "board", "shut", "flash", "mirror", "page", "scare", "safe", "night", "reveal", "tick", "victory", "move", "growl", "bang", ...AMBIENT_CUES]) expect(HORROR_ELEVATOR_SUITE.sfx[cue]).toBeDefined();
   });
   it("cues on night start / reveal / end", () => {
     const s0 = startGame(1, 1, { nights: 3, pace: "normal" });

@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.297.1",
+    releaseDate: "2026-12-20",
+    title: "🛗 공포의 엘리베이터 — 괴물 22종 · 더 무서운 복도와 소리",
+    changes: [
+      { game: "horror-elevator", type: "FEAT", desc: "👹 징후가 15가지에서 22가지로 — 얼굴 없는 달걀귀신, 데리러 온 저승사자, '예뻐요?' 빨간 마스크, 문틀에 머리가 닿는 팔척귀신, 다리가 흐려지는 유령, 잿빛 좀비, 그림자에 꼬리가 달린 구미호" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "🎭 밤이 끝나면 괴물마다 다른 진짜 얼굴과 이름·설화 한 줄이 공개되고, 점프 스케어는 글리치·노이즈·으르렁 소리로 더 강해졌어요" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "🏚 원근 복도(깜빡이는 형광등·EXIT·안개·번개)와 근무 중 무작위 복도 사건 — 지나가는 그림자, 피 손자국, 열리는 문, 정전, 천장의 핏방울" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "🔊 배경음을 거의 무음이던 오르골에서 끊기지 않는 공포 드론·바람·어긋난 선율로 바꾸고, 3초 남으면 심장 박동, 복도 사건 효과음 7종을 더했어요" },
+    ],
+  },
+  {
     version: "v1.297.0",
     releaseDate: "2026-12-20",
     title: "🛗 새 게임 공포의 엘리베이터 — 사람만 태우세요",

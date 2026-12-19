@@ -51,19 +51,29 @@ export const MIN_DECIDE_MS = 250;
 // ───────────────────────── signs ─────────────────────────
 
 export const SIGNS = [
+  // ● easy
   "eyes",
   "smile",
   "neck",
+  "faceless",
   "badFloor",
   "echo",
+  "reaper",
+  "redMask",
+  // ●● medium
   "fingers",
   "feet",
   "float",
+  "noFeet",
+  "tall",
+  "ashen",
   "wet",
   "noShadow",
   "notOnList",
+  // ●●● hard
   "noBlink",
   "mirror",
+  "tails",
   "wrongFloor",
   "twin",
 ] as const;
@@ -80,24 +90,35 @@ export interface SignInfo {
   how: string;
   /** where you see it */
   tool: Tool;
+  /** what it really was — the monster / ghost behind this sign */
+  monster: string;
+  /** one line of lore for the reveal */
+  lore: string;
 }
 
 export const SIGN_INFO: Record<Sign, SignInfo> = {
-  eyes: { tier: 1, icon: "👁", name: "새까만 눈", how: "흰자 없이 눈 전체가 새까매요", tool: "look" },
-  smile: { tier: 1, icon: "😁", name: "찢어진 입", how: "입꼬리가 귀까지 올라가 있어요", tool: "look" },
-  neck: { tier: 1, icon: "🦴", name: "꺾인 목", how: "고개가 옆으로 푹 꺾여 있어요", tool: "look" },
-  badFloor: { tier: 1, icon: "🔢", name: "없는 층", how: "이 건물에 없는 층(13층·지하 4층…)을 말해요 — 버튼은 지하 1층~12층뿐", tool: "look" },
-  echo: { tier: 1, icon: "🗣", name: "되풀이하는 말", how: "같은 말을 몇 번이고 되풀이해요", tool: "look" },
-  fingers: { tier: 2, icon: "✋", name: "손가락 여섯", how: "오른손 손가락이 6개예요", tool: "look" },
-  feet: { tier: 2, icon: "🦶", name: "거꾸로 된 발", how: "발끝이 뒤를 향하고 뒤꿈치가 앞에 있어요", tool: "look" },
-  float: { tier: 2, icon: "🎈", name: "떠 있는 발", how: "발이 바닥에 닿지 않고 살짝 떠 있어요", tool: "look" },
-  wet: { tier: 2, icon: "💧", name: "젖은 몸", how: "비도 안 오는데 흠뻑 젖어 물이 뚝뚝 떨어져요 (비 오는 밤엔 정상)", tool: "look" },
-  noShadow: { tier: 2, icon: "🔦", name: "그림자 없음", how: "손전등을 비춰도 벽에 그림자가 생기지 않아요", tool: "flash" },
-  notOnList: { tier: 2, icon: "📋", name: "명부에 없는 이름", how: "입주민 명부에 없는 이름인데 방문증도 없어요", tool: "list" },
-  noBlink: { tier: 3, icon: "👀", name: "깜빡이지 않는 눈", how: "사람은 몇 초마다 눈을 깜빡여요 — 한 번도 안 깜빡여요", tool: "look" },
-  mirror: { tier: 3, icon: "🪞", name: "거울 속 다른 모습", how: "복도 거울에 안 비치거나, 괴물 얼굴로 비쳐요", tool: "mirror" },
-  wrongFloor: { tier: 3, icon: "🏠", name: "틀린 층", how: "명부에 있는 이름인데 사는 층이 달라요", tool: "list" },
-  twin: { tier: 3, icon: "👥", name: "또 온 사람", how: "오늘 밤 이미 온 사람이 똑같은 모습으로 또 왔어요 — 두 번째가 가짜", tool: "log" },
+  eyes: { tier: 1, icon: "👁", name: "새까만 눈", how: "흰자 없이 눈 전체가 새까매요", tool: "look", monster: "검은 눈의 아이", lore: "눈동자가 없는 아이들. 들여보내 달라고 문 앞에서 조용히 기다린다." },
+  smile: { tier: 1, icon: "😁", name: "찢어진 입", how: "입꼬리가 귀까지 올라가 있어요", tool: "look", monster: "웃는 사내", lore: "늘 웃고 있다. 웃음이 끝나는 곳은 귀밑이다." },
+  neck: { tier: 1, icon: "🦴", name: "꺾인 목", how: "고개가 옆으로 푹 꺾여 있어요", tool: "look", monster: "옥상의 원혼", lore: "옥상에서 떨어진 그날 밤처럼, 아직도 고개를 가누지 못한다." },
+  faceless: { tier: 1, icon: "🥚", name: "얼굴 없음", how: "눈·코·입 없이 얼굴이 달걀처럼 매끈해요", tool: "look", monster: "달걀귀신", lore: "얼굴이 없는데도 말을 한다. 어디서 소리가 나는지는 아무도 모른다." },
+  badFloor: { tier: 1, icon: "🔢", name: "없는 층", how: "이 건물에 없는 층(13층·지하 4층…)을 말해요 — 버튼은 지하 1층~12층뿐", tool: "look", monster: "13층 손님", lore: "없는 층에서 왔고, 없는 층으로 데려간다." },
+  echo: { tier: 1, icon: "🗣", name: "되풀이하는 말", how: "같은 말을 몇 번이고 되풀이해요", tool: "look", monster: "장산범", lore: "사람 목소리를 흉내 낸다. 흉내가 서툴러 같은 말을 되풀이한다." },
+  reaper: { tier: 1, icon: "📜", name: "데리러 온 손님", how: "자기 소개 대신 다른 입주민을 '데리러 왔다'고 말해요", tool: "look", monster: "저승사자", lore: "명부에 적힌 이름을 부르러 왔다. 태우면 그 집까지 함께 올라간다." },
+  redMask: { tier: 1, icon: "😷", name: "예쁘냐고 묻는 손님", how: "마스크를 쓰고 '저… 예뻐요?'라고 물어요", tool: "look", monster: "빨간 마스크", lore: "마스크 아래를 보여 주기 전에 꼭 묻는다. 예쁘냐고." },
+  fingers: { tier: 2, icon: "✋", name: "손가락 여섯", how: "오른손 손가락이 6개예요", tool: "look", monster: "흉내쟁이", lore: "사람을 꼼꼼히 흉내 냈지만 손가락 수는 세어 보지 않았다." },
+  feet: { tier: 2, icon: "🦶", name: "거꾸로 된 발", how: "발끝이 뒤를 향하고 뒤꿈치가 앞에 있어요", tool: "look", monster: "역족귀", lore: "발자국은 늘 반대로 찍힌다. 다가오는데 멀어지는 것처럼." },
+  float: { tier: 2, icon: "🎈", name: "떠 있는 발", how: "발이 바닥에 닿지 않고 살짝 떠 있어요", tool: "look", monster: "처녀귀신", lore: "긴 머리, 하얀 소복. 바닥을 밟은 적이 없다." },
+  noFeet: { tier: 2, icon: "🌫", name: "흐려지는 다리", how: "무릎 아래가 안개처럼 흐려져 발이 안 보여요", tool: "look", monster: "유령", lore: "다리 끝이 연기처럼 흩어진다. 걷는 소리가 없다." },
+  tall: { tier: 2, icon: "📏", name: "너무 큰 키", how: "머리가 문틀 위까지 닿을 만큼 키가 비정상적으로 커요", tool: "look", monster: "팔척귀신", lore: "‘포, 포, 포’ 하는 소리와 함께 담장 너머로 머리가 보인다." },
+  ashen: { tier: 2, icon: "🧟", name: "잿빛 피부", how: "피부가 잿빛·푸르스름하고 목과 손에 검은 핏줄이 있어요", tool: "look", monster: "좀비", lore: "아직 걷는다. 아직 배가 고프다." },
+  wet: { tier: 2, icon: "💧", name: "젖은 몸", how: "비도 안 오는데 흠뻑 젖어 물이 뚝뚝 떨어져요 (비 오는 밤엔 정상)", tool: "look", monster: "물귀신", lore: "저수지에서 올라왔다. 같이 들어갈 사람을 찾는다." },
+  noShadow: { tier: 2, icon: "🔦", name: "그림자 없음", how: "손전등을 비춰도 벽에 그림자가 생기지 않아요", tool: "flash", monster: "그림자 없는 자", lore: "빛이 그냥 지나간다. 거기 아무것도 없다는 듯이." },
+  notOnList: { tier: 2, icon: "📋", name: "명부에 없는 이름", how: "입주민 명부에 없는 이름인데 방문증도 없어요", tool: "list", monster: "낯선 이웃", lore: "아무도 모르는 이웃. 그런데 모두의 이름을 안다." },
+  noBlink: { tier: 3, icon: "👀", name: "깜빡이지 않는 눈", how: "사람은 몇 초마다 눈을 깜빡여요 — 한 번도 안 깜빡여요", tool: "look", monster: "마네킹 인형", lore: "지하 창고에 있던 마네킹. 눈꺼풀이 그려져 있을 뿐이다." },
+  mirror: { tier: 3, icon: "🪞", name: "거울 속 다른 모습", how: "복도 거울에 안 비치거나, 괴물 얼굴로 비쳐요", tool: "mirror", monster: "거울 귀신", lore: "거울은 거짓말을 하지 않는다." },
+  tails: { tier: 3, icon: "🦊", name: "꼬리 달린 그림자", how: "손전등을 비추면 벽 그림자에 여우 귀와 꼬리가 보여요", tool: "flash", monster: "구미호", lore: "사람의 모습은 완벽하다. 그림자만이 아홉 꼬리를 숨기지 못한다." },
+  wrongFloor: { tier: 3, icon: "🏠", name: "틀린 층", how: "명부에 있는 이름인데 사는 층이 달라요", tool: "list", monster: "사칭꾼", lore: "이웃의 이름을 훔쳤다. 집이 어딘지는 미처 훔치지 못했다." },
+  twin: { tier: 3, icon: "👥", name: "또 온 사람", how: "오늘 밤 이미 온 사람이 똑같은 모습으로 또 왔어요 — 두 번째가 가짜", tool: "log", monster: "도플갱어", lore: "진짜는 이미 올라갔다. 그럼 지금 문 앞에 선 건 누구일까." },
 };
 
 export const TOOL_NAMES: Record<Tool, string> = { look: "👀 눈으로", flash: "🔦 손전등", mirror: "🪞 거울", list: "📋 명부", log: "🗒 오늘 밤 기록" };
@@ -168,8 +189,14 @@ export interface Body {
   float: boolean;
   wet: boolean;
   blinks: boolean;
-  shadow: boolean;
+  /** what the flashlight throws on the wall */
+  shadow: "normal" | "none" | "tails";
   mirror: "same" | "none" | "face";
+  face: "normal" | "blank";
+  skin: "normal" | "ashen";
+  legs: "full" | "fade";
+  /** unnaturally tall */
+  giant: boolean;
 }
 
 export interface Passenger {
@@ -277,14 +304,21 @@ function normalBody(rnd: () => number): Body {
     float: false,
     wet: false,
     blinks: true,
-    shadow: true,
+    shadow: "normal",
     mirror: "same",
+    face: "normal",
+    skin: "normal",
+    legs: "full",
+    giant: false,
   };
 }
 
 const RESIDENT_LINES = ["{F}이요. {N}입니다.", "{N}이에요. {F} 부탁해요.", "안녕하세요, {F} {N}이요.", "{F}… {N}입니다. 늦었네요.", "{N}입니다. {F} 눌러 주세요."];
 const VISITOR_LINES = ["방문객 {N}입니다. {F} 가요.", "{F} 친구 집 가요. 방문객 {N}이에요.", "택배 기사 {N}입니다, {F}요."];
 const ECHO_LINES = ["{F}… {F}… {F}로 가요…", "{N}이에요. {N}이에요. {N}이에요.", "{F}이요. 같이 가요. 같이… 같이… 같이…", "{N}… {F}… 문 열어 줘. 문 열어 줘. 문 열어 줘."];
+/** {T} = the resident the reaper came for */
+const REAPER_LINES = ["{F}… {T} 씨를 데리러 왔습니다.", "{T} 씨… 모시러 왔소. {F}로 갑시다.", "{T} 씨 데리러 왔어요. {F}… 시간이 다 됐거든요."];
+const RED_MASK_LINES = ["{F}이요. …근데 저, 예뻐요?", "{N}이에요. 저… 예뻐요?", "{F} 눌러 주세요. 그런데… 저 예뻐요?"];
 
 const say = (tpl: string, name: string, floor: string) => tpl.replaceAll("{N}", name).replaceAll("{F}", floorText(floor));
 
@@ -360,7 +394,36 @@ export function makeNight(defIdx: number, pace: Pace, rnd: () => number): Night 
           if (look.acc === "umbrella") look.acc = "none";
           break;
         case "noShadow":
-          body.shadow = false;
+          body.shadow = "none";
+          break;
+        case "tails":
+          body.shadow = "tails";
+          break;
+        case "faceless":
+          body.face = "blank";
+          if (look.acc === "mask" || look.acc === "glasses") look.acc = "none";
+          break;
+        case "ashen":
+          body.skin = "ashen";
+          break;
+        case "noFeet":
+          body.legs = "fade";
+          break;
+        case "tall":
+          body.giant = true;
+          if (look.acc === "umbrella") look.acc = "none";
+          break;
+        case "reaper": {
+          // it names someone who hasn't come down tonight (and now won't) — the list still checks out
+          const target = fresh.pop() ?? pick(roster, rnd);
+          name = target.name;
+          floor = target.floor;
+          line = pick(REAPER_LINES, rnd).replaceAll("{T}", target.name).replaceAll("{F}", floorText(floor));
+          break;
+        }
+        case "redMask":
+          look.acc = "mask";
+          line = say(pick(RED_MASK_LINES, rnd), name, floor);
           break;
         case "noBlink":
           body.blinks = false;
