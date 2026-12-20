@@ -194,26 +194,13 @@ type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void
 const fsElement = () => document.fullscreenElement ?? (document as FsDoc).webkitFullscreenElement ?? null;
 
 /**
- * Games open in fullscreen by default (2026-12-14). Turning it off with
- * "작게"/Esc is remembered on this device until ⛶ is pressed again.
+ * Games open in fullscreen by default (2026-12-14). Since 2026-12-20 every
+ * entry into a game starts fullscreen again: "끄기"/Esc only keeps the normal
+ * view for the rest of that visit. (It used to be remembered on the device in
+ * localStorage, and one Esc — often meant for a dialog — turned the default off
+ * for every game until ⛶ was found again.)
  */
-const PREF_KEY = "game-fullscreen-pref";
-
-export function readFullscreenPref(): boolean {
-  try {
-    return localStorage.getItem(PREF_KEY) !== "off";
-  } catch {
-    return true;
-  }
-}
-
-function writeFullscreenPref(on: boolean) {
-  try {
-    localStorage.setItem(PREF_KEY, on ? "on" : "off");
-  } catch {
-    /* private mode */
-  }
-}
+const OLD_PREF_KEY = "game-fullscreen-pref";
 
 export function useGameFullscreen(basePx: number) {
   const [full, setFull] = useState(false);
@@ -222,6 +209,16 @@ export function useGameFullscreen(basePx: number) {
   const [fit, setFit] = useState<{ z: number; wide: boolean } | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const nativeRef = useRef(false);
+  // the player turned fullscreen off during this visit (a new visit = a fresh hook = fullscreen again)
+  const optedOutRef = useRef(false);
+  const autoAllowed = useCallback(() => !optedOutRef.current, []);
+  useEffect(() => {
+    try {
+      localStorage.removeItem(OLD_PREF_KEY);
+    } catch {
+      /* private mode */
+    }
+  }, []);
 
   // Hide the site chrome (CSS in globals.css keys off this attribute).
   useEffect(() => {
@@ -244,7 +241,7 @@ export function useGameFullscreen(basePx: number) {
       if (nativeRef.current) {
         // Esc / system gesture = the player chose the normal view
         nativeRef.current = false;
-        writeFullscreenPref(false);
+        optedOutRef.current = true;
         setFull(false);
       }
     };
@@ -325,7 +322,7 @@ export function useGameFullscreen(basePx: number) {
 
   const enter = useCallback(
     (auto: boolean) => {
-      if (!auto) writeFullscreenPref(true);
+      if (!auto) optedOutRef.current = false;
       setAutoHint(auto);
       setFull(true);
       const root = document.documentElement as FsEl;
@@ -358,7 +355,7 @@ export function useGameFullscreen(basePx: number) {
   /** `byUser` remembers the choice: the next game starts in the normal view. */
   const exit = useCallback(
     (byUser: boolean) => {
-      if (byUser) writeFullscreenPref(false);
+      if (byUser) optedOutRef.current = true;
       disarm();
       setAutoHint(false);
       setFull(false);
@@ -466,7 +463,7 @@ export function useGameFullscreen(basePx: number) {
       ? { width: "100%", maxWidth: "none" }
       : { width: `${fullscreenColumnPx(vp.w, layoutZoom)}px`, maxWidth: "none", marginInline: "auto", zoom };
 
-  return { full, toggle, enter, exit, autoHint: full && autoHint, contentRef, contentStyle, zoom: hasCanvas ? 1 : zoom };
+  return { full, toggle, enter, exit, autoAllowed, autoHint: full && autoHint, contentRef, contentStyle, zoom: hasCanvas ? 1 : zoom };
 }
 
 export function GameFullscreenButton({ full, onToggle }: { full: boolean; onToggle: () => void }) {

@@ -132,6 +132,55 @@ function ScoreStrip({ state, nameOf, viewerSeat, connectedSeats }: { state: PetS
   );
 }
 
+/**
+ * 💰 How much I have right now, and what happens to what I don't spend — a small
+ * "🪙 4/6 남음" over the board was easy to miss. Classic: this round's coins only,
+ * leftovers become bonus points if the pet survives (they don't carry over).
+ * Vault: one purse; whatever this round doesn't use is still there next round.
+ */
+function WalletPanel({ vault, budget, spent, recommended }: { vault: boolean; budget: number; spent: number; recommended: number }) {
+  const left = Math.max(0, budget - spent);
+  const over = spent > budget;
+  const pips = !vault && budget <= 16;
+  return (
+    <div className={`rounded-xl border-2 px-3 py-2 ${over ? "border-rose-400/70 bg-rose-500/15 light:bg-rose-50" : "border-amber-400/60 bg-amber-400/[0.12] light:bg-amber-50"}`} aria-live="polite">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-xs font-bold text-amber-200 light:text-amber-800">{vault ? "🏦 내 금고" : "💰 이번 라운드 돈"}</span>
+        <span className="tabular-nums text-white light:text-slate-900">
+          <b className={`text-3xl leading-none ${left === 0 ? "text-rose-300 light:text-rose-600" : "text-amber-300 light:text-amber-600"}`}>🪙{left}</b>
+          <span className="text-sm text-white/55 light:text-slate-500"> / {budget}</span>
+        </span>
+      </div>
+      {pips ? (
+        <div className="mt-1.5 flex flex-wrap gap-1" aria-hidden>
+          {Array.from({ length: budget }, (_, i) => (
+            <span key={i} className={`h-3 w-3 rounded-full ${i < left ? "bg-amber-400 shadow-[0_0_4px_rgba(251,191,36,0.7)]" : "bg-black/30 ring-1 ring-white/15 light:bg-slate-200 light:ring-slate-300"}`} />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-black/30 light:bg-slate-200" aria-hidden>
+          <div className="h-full rounded-full bg-amber-400 transition-[width]" style={{ width: `${(left / Math.max(1, vault ? VAULT_START : budget)) * 100}%` }} />
+        </div>
+      )}
+      <p className="mt-1.5 text-[11px] leading-snug text-white/80 light:text-slate-700">
+        쓴 돈 <b>🪙{spent}</b>
+        {vault ? (
+          <>
+            {" "}· 다음 라운드로 <b className="text-emerald-300 light:text-emerald-700">🪙{left} 남아요</b> · 이번 재난 권장 🪙{recommended}
+          </>
+        ) : (
+          <>
+            {" "}· 버티면 <b className="text-emerald-300 light:text-emerald-700">10점 + 남은 🪙{left} = {10 + left}점</b>
+          </>
+        )}
+      </p>
+      <p className="mt-0.5 text-[10px] text-white/50 light:text-slate-500">
+        {vault ? "금고는 6라운드 내내 하나예요. 마지막에 남은 2🪙마다 1점." : "돈은 라운드마다 새로 받아요. 다음 라운드로 넘어가지 않으니 남기면 점수예요."}
+      </p>
+    </div>
+  );
+}
+
 /** 🏦 금고 모드: the whole 6-round lineup is public, so players can plan where to spend. */
 function VaultLineup({ state, viewerSeat }: { state: PetState; viewerSeat: number }) {
   const seated = viewerSeat >= 0 && viewerSeat < state.playerCount;
@@ -410,7 +459,7 @@ function DesignPanel({ state, sc, viewerSeat, nameOf, isHost, onAction }: { stat
       <div className={`flex flex-col items-center gap-2 lg:flex-row lg:items-start ${fs ? "lg:justify-center" : ""}`}>
         <div ref={ref} className="flex w-full max-w-[432px] flex-col items-center gap-1.5">
           <div className="flex w-full items-center justify-between text-xs">
-            <span className={`font-bold ${left === 0 ? "text-amber-300" : "text-white light:text-slate-900"}`}>
+            <span className={`text-sm font-bold ${left === 0 ? "text-rose-300 light:text-rose-600" : "text-amber-300 light:text-amber-700"}`}>
               {vault ? <>🏦 금고 {left}/{budget} 남음 <span className="font-normal text-white/50 light:text-slate-500">· 권장 🪙{sc.budget}</span></> : <>🪙 {left}/{sc.budget} 남음</>}
             </span>
             <span className={`tabular-nums ${remainMs < 10_000 ? "text-rose-300 light:text-rose-600" : "text-white/60 light:text-slate-500"}`}>⏳ {Math.ceil(remainMs / 1000)}초</span>
@@ -446,6 +495,7 @@ function DesignPanel({ state, sc, viewerSeat, nameOf, isHost, onAction }: { stat
         </div>
 
         <div className={`flex w-full max-w-[432px] flex-col gap-2 lg:max-w-xs ${fs ? "lg:shrink-0" : ""}`}>
+          <WalletPanel vault={vault} budget={budget} spent={spent} recommended={sc.budget} />
           <div className="grid grid-cols-4 gap-1.5">
             {PIECES.map((p, k) => (
               <button
@@ -644,52 +694,77 @@ function ReplayPanel({
     return fr[Math.min(fi, fr.length - 1)];
   };
   const endedOf = (seat: number) => fi >= allFrames[seat].length - 1;
-  const myTwist = myRes.twistIn >= 0 ? TWISTS[myRes.twistIn] : null;
+  // 👀 click someone's small board to watch it big; "내 화면으로" comes back
+  const [focus, setFocus] = useState<number | null>(null);
+  const v = focus !== null && focus < rec.results.length ? focus : me;
+  const watchingOther = v !== me;
+  const vRes = rec.results[v];
+  const vLen = allFrames[v].length;
+  const vEnded = endedOf(v);
+  const vTwist = vRes.twistIn >= 0 ? TWISTS[vRes.twistIn] : null;
   const order = [me, ...rec.results.map((r) => r.seat).filter((s) => s !== me)];
+  const others = order.filter((s) => s !== v);
   // FAIL waits a beat so the on-canvas knock-out (shockwave, debris, dizzy pet) reads first
   const burstDelay = myRes.survived ? 250 : 1100;
   const showBurst = myEndAt !== null && now - myEndAt >= burstDelay && now - myEndAt < BURST_MS + burstDelay;
   const readyCount = (state.ready ?? []).filter(Boolean).length;
   const readLeft = doneAt ? Math.max(0, Math.ceil((READ_MS - (now - doneAt)) / 1000)) : null;
   const sorted = [...rec.results].sort((a, b) => b.score - a.score || a.seat - b.seat);
-  const myTick = frameOf(me).tick;
+  const vTick = frameOf(v).tick;
 
   return (
     <div className="flex flex-col gap-3">
       <div className={`flex flex-col items-center gap-2 lg:flex-row lg:items-start ${fs ? "lg:justify-center" : ""}`}>
         <div ref={ref} className="flex w-full max-w-[432px] flex-col items-center gap-1.5">
+          {watchingOther && (
+            <div className="flex w-full items-center justify-between gap-2 rounded-lg border border-sky-400/50 bg-sky-500/15 px-2 py-1 text-xs text-sky-100 light:bg-sky-50 light:text-sky-800">
+              <span className="truncate">
+                👀 <b>{nameOf(v)}</b>님 화면을 크게 보는 중
+              </span>
+              <button
+                onClick={() => {
+                  setFocus(null);
+                  sound().play("ui");
+                }}
+                className="shrink-0 rounded-md bg-amber-400 px-2.5 py-1 text-xs font-bold text-black hover:bg-amber-300"
+              >
+                ↩ 내 화면으로
+              </button>
+            </div>
+          )}
           <div className="flex w-full items-center justify-between text-xs text-white light:text-slate-800">
             <span>
-              {PET_EMOJI[me % PET_EMOJI.length]} <b>{nameOf(me)}</b>의 방어선 · 받은 변수{" "}
-              {myTwist && (
+              {PET_EMOJI[v % PET_EMOJI.length]} <b>{nameOf(v)}</b>의 방어선 · 받은 변수{" "}
+              {vTwist && (
                 <b className="text-fuchsia-300 light:text-fuchsia-700">
-                  {myTwist.emoji} {myTwist.name}
+                  {vTwist.emoji} {vTwist.name}
                 </b>
               )}{" "}
-              <span className="text-white/50 light:text-slate-500">(보낸 사람 {nameOf(senderOf(state, me))})</span>
+              <span className="text-white/50 light:text-slate-500">(보낸 사람 {nameOf(senderOf(state, v))})</span>
             </span>
           </div>
           <div className="relative">
             <BoardCanvas
               sc={sc}
-              frame={frameOf(me)}
+              frame={frameOf(v)}
               cell={cell}
-              opts={{ petEmoji: PET_EMOJI[me % PET_EMOJI.length], safe: myEnded && myRes.survived, ...fxAt(allFrames[me], Math.min(fi, myLen - 1)) }}
+              opts={{ petEmoji: PET_EMOJI[v % PET_EMOJI.length], safe: vEnded && vRes.survived, ...fxAt(allFrames[v], Math.min(fi, vLen - 1)) }}
             />
-            {showBurst && <OutcomeBurst survived={myRes.survived} sub={myRes.survived ? "펫을 지켜냈어요!" : HIT_LABEL[myRes.cause!]} score={myRes.score} />}
-            {myEnded && !showBurst && myEndAt !== null && now - myEndAt >= burstDelay && <MiniStamp survived={myRes.survived} />}
+            {watchingOther && vEnded && <MiniStamp survived={vRes.survived} />}
+            {!watchingOther && showBurst && <OutcomeBurst survived={myRes.survived} sub={myRes.survived ? "펫을 지켜냈어요!" : HIT_LABEL[myRes.cause!]} score={myRes.score} />}
+            {!watchingOther && myEnded && !showBurst && myEndAt !== null && now - myEndAt >= burstDelay && <MiniStamp survived={myRes.survived} />}
           </div>
           <div className="relative h-2 w-full overflow-hidden rounded-full bg-black/35 light:bg-slate-200">
             <div
-              className={`absolute inset-y-0 left-0 rounded-full ${myEnded ? (myRes.survived ? "bg-emerald-400" : "bg-rose-500") : "bg-amber-300"}`}
-              style={{ width: `${(myTick / Math.max(1, myRes.ticks)) * 100}%` }}
+              className={`absolute inset-y-0 left-0 rounded-full ${vEnded ? (vRes.survived ? "bg-emerald-400" : "bg-rose-500") : "bg-amber-300"}`}
+              style={{ width: `${(vTick / Math.max(1, vRes.ticks)) * 100}%` }}
             />
           </div>
           <div className="flex w-full items-center justify-between text-[11px] tabular-nums text-white/60 light:text-slate-500">
             <span>
-              ⏱ {myTick}/{myRes.ticks}틱
+              ⏱ {vTick}/{vRes.ticks}틱
             </span>
-            <span>{myEnded ? (myRes.survived ? "🛡️ 끝까지 버팀" : `💥 ${myRes.hitTick}틱에 피해`) : "재생 중…"}</span>
+            <span>{vEnded ? (vRes.survived ? "🛡️ 끝까지 버팀" : `💥 ${vRes.hitTick}틱에 피해`) : "재생 중…"}</span>
           </div>
           <div className="flex w-full gap-1.5">
             {[1, 2, 4].map((sp) => (
@@ -718,12 +793,22 @@ function ReplayPanel({
           </div>
         </div>
         <div className={`grid w-full max-w-[432px] grid-cols-2 gap-2 lg:max-w-sm ${fs ? "lg:shrink-0" : ""}`}>
-          {order.slice(1).map((seat) => {
+          {others.map((seat) => {
             const r = rec.results[seat];
+            const mine = seat === me;
             return (
-              <div key={seat} className="flex flex-col items-center gap-0.5 text-[11px] text-white/80 light:text-slate-700">
-                <span className="truncate">
-                  {PET_EMOJI[seat % PET_EMOJI.length]} {nameOf(seat)} · {TWISTS[r.twistIn]?.emoji}
+              <button
+                key={seat}
+                type="button"
+                onClick={() => {
+                  setFocus(mine ? null : seat);
+                  sound().play("ui");
+                }}
+                title={mine ? "내 화면으로 돌아가기" : `${nameOf(seat)}님 화면 크게 보기`}
+                className={`group flex flex-col items-center gap-0.5 rounded-xl p-1 text-[11px] text-white/80 transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 light:text-slate-700 light:hover:bg-slate-100 ${mine ? "ring-1 ring-amber-400" : ""}`}
+              >
+                <span className="max-w-full truncate">
+                  {PET_EMOJI[seat % PET_EMOJI.length]} {mine ? "나" : nameOf(seat)} · {TWISTS[r.twistIn]?.emoji}
                 </span>
                 <div className="relative">
                   <BoardCanvas
@@ -734,7 +819,8 @@ function ReplayPanel({
                   />
                   {endedOf(seat) && <MiniStamp survived={r.survived} />}
                 </div>
-              </div>
+                <span className="text-[10px] font-semibold text-sky-300 opacity-70 group-hover:opacity-100 light:text-sky-700">{mine ? "↩ 내 화면" : "🔍 크게 보기"}</span>
+              </button>
             );
           })}
         </div>

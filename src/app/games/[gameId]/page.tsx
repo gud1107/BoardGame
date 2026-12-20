@@ -15,7 +15,7 @@ import RoundResultEntry from "@/components/betting/RoundResultEntry";
 import GameThumbnail from "@/components/GameThumbnail";
 import BugReportFloatingButton from "@/components/bugReport/BugReportFloatingButton";
 import ThemeToggle from "@/components/theme/ThemeToggle";
-import { GameFullscreenButton, GameLeaveButton, MAX_W_PX, readFullscreenPref, useGameFullscreen } from "@/components/common/GameFullscreen";
+import { GameFullscreenButton, GameLeaveButton, MAX_W_PX, useGameFullscreen } from "@/components/common/GameFullscreen";
 import { recordMatchStat } from "@/lib/stats/playerStats";
 import MatchRecordCard, { type MatchRecord } from "@/components/stats/MatchRecordCard";
 import GameChampionChip from "@/components/stats/GameChampionChip";
@@ -649,8 +649,8 @@ function GamePageFrame({
   const portraitHint = useLandscapeLock(playing && fs.full && realtime);
   const idle = useIdle(fs.full);
   useEffect(() => applyReduceMotionPref(readReduceMotionPref(), false), []);
-  const { full, enter, exit } = fs;
-  // 게임 화면은 전체화면이 기본(2026-12-14). '작게'/Esc로 끈 기기는 ⛶를 다시 누를 때까지 일반 화면.
+  const { full, enter, exit, autoAllowed } = fs;
+  // 게임 화면은 들어올 때마다 전체화면이 기본(2026-12-14, 12-20부터 기기에 기억하지 않음). '끄기'/Esc는 이번 방문에만.
   const autoTriedRef = useRef(false);
   useEffect(() => {
     if (!playing) {
@@ -659,8 +659,8 @@ function GamePageFrame({
     }
     if (autoTriedRef.current) return;
     autoTriedRef.current = true;
-    if (!full && readFullscreenPref()) enter(true);
-  }, [playing, full, enter]);
+    if (!full && autoAllowed()) enter(true);
+  }, [playing, full, enter, autoAllowed]);
   // 게임이 끝나 결과 화면으로 넘어가면 전체화면도 정리(설정은 그대로)
   useEffect(() => {
     if (!playing && full) exit(false);

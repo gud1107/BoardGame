@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.298.3",
+    releaseDate: "2026-12-20",
+    title: "🐾 멍냥 방어선 — 내 돈 크게 보기 · 남의 방어선 확대 · 들어오면 항상 전체화면",
+    changes: [
+      { game: "pet-guard", type: "IMPROVE", desc: "💰 설계 화면 도구 칸 맨 위에 남은 돈을 크게(🪙4 / 6 + 동전 칸) 보여줘요. 버티면 몇 점인지, 다음 라운드로 넘어가는지도 함께 적었어요" },
+      { game: "pet-guard", type: "FEAT", desc: "👀 재생 화면에서 다른 사람의 작은 판을 누르면 크게 볼 수 있어요. '↩ 내 화면으로' 버튼이나 내 작은 판을 누르면 돌아와요" },
+      { game: "common", type: "IMPROVE", desc: "⛶ 게임에 들어올 때마다 전체화면으로 시작해요. 끄기/Esc는 그 판에만 적용되고, 기기에 기억해 두지 않아요" },
+    ],
+  },
+  {
     version: "v1.298.1",
     releaseDate: "2026-12-20",
     title: "🔍 틀린 그림 찾기 실사 — 힌트는 정확히, 차이는 진짜 틀린그림처럼",
