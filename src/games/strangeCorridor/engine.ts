@@ -61,6 +61,16 @@ export interface ShownProp extends Prop {
 export const CORRIDOR_LEN = 14;
 export const CORRIDOR_W = 3.2;
 export const CORRIDOR_H = 3;
+
+/** A corridor's floor plan: length to the end wall and width (m). */
+export interface Hall {
+  len: number;
+  w: number;
+}
+/** The classic one-room corridor. */
+export const CLASSIC_HALL: Hall = { len: CORRIDOR_LEN, w: CORRIDOR_W };
+/** 🏃 탈출 모드: a longer, wider corridor with a stairwell at the end. */
+export const ESCAPE_HALL: Hall = { len: 24, w: 4.2 };
 export const MIN_PLAYERS = 1;
 export const MAX_PLAYERS = 8;
 export const STUDY_MS = 20_000;
@@ -76,17 +86,26 @@ export const ANOMALY_RATE = 0.65;
 export type RoundCount = 8 | 12;
 export const ROUND_CHOICES: RoundCount[] = [8, 12];
 export type Difficulty = "normal" | "hard";
+/** escape = 🏃 탈출 모드 (8번 출구식: walk on / turn back, three floors); classic = everyone spots the change. */
+export type GameMode = "escape" | "classic";
+export type EscapeMinutes = 5 | 8 | 12;
+export const MINUTE_CHOICES: EscapeMinutes[] = [5, 8, 12];
 
 export interface GameOptions {
   rounds: RoundCount;
   difficulty: Difficulty;
   /** 🫣 scarier anomalies (a figure at the end of the hall, a red flash on a miss). */
   scare: boolean;
+  /** Missing on older saved games / older clients = classic. */
+  mode?: GameMode;
+  /** 탈출 모드 time limit. */
+  minutes?: EscapeMinutes;
 }
-export const DEFAULT_OPTIONS: GameOptions = { rounds: 8, difficulty: "normal", scare: true };
+export const DEFAULT_OPTIONS: GameOptions = { rounds: 8, difficulty: "normal", scare: true, mode: "escape", minutes: 8 };
 
 export function sanitizeOptions(o: Partial<GameOptions> | null | undefined): GameOptions {
-  return { rounds: o?.rounds === 12 ? 12 : 8, difficulty: o?.difficulty === "hard" ? "hard" : "normal", scare: o?.scare !== false };
+  const minutes: EscapeMinutes = o?.minutes === 5 ? 5 : o?.minutes === 12 ? 12 : 8;
+  return { rounds: o?.rounds === 12 ? 12 : 8, difficulty: o?.difficulty === "hard" ? "hard" : "normal", scare: o?.scare !== false, mode: o?.mode === "escape" ? "escape" : "classic", minutes };
 }
 
 export const KIND_LABEL: Record<PropKind, string> = {
@@ -176,8 +195,8 @@ export function floorOf(props: Prop[]): number {
 
 /* ── layout ─────────────────────────────────────────────────────────── */
 
-const PAINTINGS = ["🌄", "🌊", "🌻", "⛵", "🏔️", "🐟", "🌳", "🏠"];
-const POSTERS: [string, string][] = [
+export const PAINTINGS = ["🌄", "🌊", "🌻", "⛵", "🏔️", "🐟", "🌳", "🏠"];
+export const POSTERS: [string, string][] = [
   ["📢", "조용히"],
   ["🚭", "금연"],
   ["📚", "독서 주간"],
@@ -247,7 +266,7 @@ const CAN: Record<PropKind, AnomalyKind[]> = {
   footprints: [],
 };
 /** Subtle kinds that only appear on 어려움. */
-const SUBTLE = new Set<AnomalyKind>(["shift", "tilt"]);
+export const SUBTLE = new Set<AnomalyKind>(["shift", "tilt"]);
 
 const SWAP_ICON: Partial<Record<PropKind, string[]>> = {
   painting: ["👁️", "😈", "💀", "🩸"],
@@ -257,27 +276,53 @@ const SWAP_ICON: Partial<Record<PropKind, string[]>> = {
   exitSign: ["🏃"],
 };
 
-function makeAnomaly(layout: Prop[], rng: () => number, opts: GameOptions, avoid: string | null): Anomaly {
+/** Per-floor knobs for 탈출 모드 (classic passes none, so its random sequence is unchanged). */
+export interface AnomalyTune {
+  hallLen?: number;
+  /** Chance of "something that was never there" (classic 0.22). */
+  extraRate?: number;
+  /** Allow shift / tilt regardless of difficulty. */
+  subtle?: boolean;
+  /** Chance to pick a subtle kind when the prop has one. */
+  preferSubtle?: number;
+  /** No pure colour changes (dark floors: hard to see, and colour-blind unfriendly). Lamps still turn red. */
+  noColor?: boolean;
+}
+
+/** A door number with a different number: keeps any letter prefix (B103 → B113). */
+export function bumpDoorLabel(label: string | undefined, by: number): string {
+  const m = /^([A-Za-z]*)(\d+)$/.exec(label ?? "");
+  if (!m) return `${label ?? ""}?`;
+  return `${m[1]}${Number(m[2]) + by}`;
+}
+
+export function makeAnomaly(layout: Prop[], rng: () => number, opts: GameOptions, avoid: string | null, tune: AnomalyTune = {}): Anomaly {
+  const len = tune.hallLen ?? CORRIDOR_LEN;
   // extras: something that was never there
-  if (rng() < 0.22) {
+  if (rng() < (tune.extraRate ?? 0.22)) {
     const pool: Prop[] = [
-      { id: "x-hand", kind: "handprint", side: rng() < 0.5 ? "L" : "R", z: 3 + rng() * 8, y: 1.2 + rng() * 0.5, w: 0.35, h: 0.4, color: "#991b1b", icon: "🖐️" },
-      { id: "x-feet", kind: "footprints", side: "F", z: 4 + rng() * 7, y: 0.005, w: 0.5, h: 1.4, color: "#3f3f46", icon: "👣" },
+      { id: "x-hand", kind: "handprint", side: rng() < 0.5 ? "L" : "R", z: 3 + rng() * (len - 6), y: 1.2 + rng() * 0.5, w: 0.35, h: 0.4, color: "#991b1b", icon: "🖐️" },
+      { id: "x-feet", kind: "footprints", side: "F", z: 4 + rng() * (len - 7), y: 0.005, w: 0.5, h: 1.4, color: "#3f3f46", icon: "👣" },
     ];
-    if (opts.scare) pool.push({ id: "x-figure", kind: "figure", side: "E", z: CORRIDOR_LEN - 0.6, y: 0.9, w: 0.55, h: 1.8, color: "#09090b", icon: "🧍" });
+    if (opts.scare) pool.push({ id: "x-figure", kind: "figure", side: "E", z: len - 0.6, y: 0.9, w: 0.55, h: 1.8, color: "#09090b", icon: "🧍" });
     const extra = pool[Math.floor(rng() * pool.length)];
     return { kind: "extra", target: extra.id, extra };
   }
+  const subtleOk = tune.subtle ?? opts.difficulty === "hard";
   for (let tries = 0; tries < 40; tries++) {
     const p = layout[Math.floor(rng() * layout.length)];
     if (p.id === avoid) continue;
-    const kinds = CAN[p.kind].filter((k) => opts.difficulty === "hard" || !SUBTLE.has(k));
+    let kinds = CAN[p.kind].filter((k) => subtleOk || !SUBTLE.has(k));
+    if (tune.noColor && p.kind !== "lamp") kinds = kinds.filter((k) => k !== "color");
     if (kinds.length === 0) continue;
+    if (tune.preferSubtle !== undefined) {
+      const subtle = kinds.filter((k) => SUBTLE.has(k));
+      if (subtle.length > 0 && rng() < tune.preferSubtle) kinds = subtle;
+    }
     const kind = kinds[Math.floor(rng() * kinds.length)];
     if (kind === "swap") {
       if (p.kind === "door") {
-        const n = Number(p.label);
-        return { kind, target: p.id, label: String(n + (rng() < 0.5 ? 10 : 6)) };
+        return { kind, target: p.id, label: bumpDoorLabel(p.label, rng() < 0.5 ? 10 : 6) };
       }
       if (p.kind === "exitSign") return { kind, target: p.id, label: "출구 없음" };
       const icons = (SWAP_ICON[p.kind] ?? ["👁️"]).filter((i) => i !== p.icon);
@@ -324,7 +369,7 @@ export function buildScript(seed: number, layout: Prop[] | Prop[][], opts: GameO
 }
 
 /** What the corridor looks like with `anomaly` applied. */
-export function shownProps(layout: Prop[], anomaly: Anomaly | null): ShownProp[] {
+export function shownProps(layout: Prop[], anomaly: Anomaly | null, hallLen: number = CORRIDOR_LEN): ShownProp[] {
   const out: ShownProp[] = layout.map((p) => ({ ...p, hidden: false, scale: 1, tilt: 0 }));
   if (!anomaly) return out;
   if (anomaly.kind === "extra" && anomaly.extra) {
@@ -337,7 +382,7 @@ export function shownProps(layout: Prop[], anomaly: Anomaly | null): ShownProp[]
   if (anomaly.kind === "missing") out[i] = { ...p, hidden: true };
   else if (anomaly.kind === "color") out[i] = { ...p, color: anomaly.color ?? "#b91c1c" };
   else if (anomaly.kind === "scale") out[i] = { ...p, scale: 1.55 };
-  else if (anomaly.kind === "shift") out[i] = { ...p, z: Math.min(CORRIDOR_LEN - 0.6, p.z + 1.4) };
+  else if (anomaly.kind === "shift") out[i] = { ...p, z: Math.min(hallLen - 0.6, p.z + 1.4) };
   else if (anomaly.kind === "tilt") out[i] = { ...p, tilt: p.kind === "painting" ? Math.PI : 0.42 };
   else if (anomaly.kind === "swap") out[i] = { ...p, icon: anomaly.icon ?? p.icon, label: anomaly.label ?? p.label };
   return out;
@@ -371,7 +416,8 @@ export interface CorridorState {
   script: (Anomaly | null)[];
   /** 0 = study, 1..rounds = look rounds. */
   round: number;
-  phase: "study" | "look" | "reveal" | "ended";
+  /** "run" = 탈출 모드 (each player walks on their own; see `escape`). */
+  phase: "study" | "look" | "reveal" | "run" | "ended";
   /** Bumped on every phase change — timers / stale actions key off it. */
   step: number;
   ready: boolean[];
@@ -380,6 +426,55 @@ export interface CorridorState {
   streaks: number[];
   results: RoundResult[];
   statTally?: StatTally;
+  /** 🏃 탈출 모드 only (escape.ts). */
+  escape?: EscapeData;
+}
+
+/* ── 탈출 모드 data (rules live in escape.ts) ─────────────────────── */
+
+export type FloorId = "2F" | "1F" | "B1";
+export const FLOORS: FloorId[] = ["2F", "1F", "B1"];
+/** back = 이상 있음 (turn back); forward / up / down = 이상 없음 (walk on, maybe to another floor). */
+export type EscapeMove = "back" | "forward" | "up" | "down";
+
+export interface LastMove {
+  /** The runner's `steps` this move was made from. */
+  n: number;
+  move: EscapeMove;
+  from: FloorId;
+  to: FloorId;
+  /** What the corridor really had (null = nothing strange). */
+  anomaly: Anomaly | null;
+  /** The corridor was a 기준 복도 (guaranteed normal; nothing to judge). */
+  study: boolean;
+  right: boolean;
+  signBefore: number;
+  signAfter: number;
+  /** Wrong in the basement: thrown back up to 1F. */
+  thrown: boolean;
+}
+
+export interface Runner {
+  floor: FloorId;
+  /** The exit sign number (0..EXIT_SIGN). */
+  sign: number;
+  best: number;
+  /** Corridors walked — also the key of the next corridor's anomaly. */
+  steps: number;
+  /** The corridor now is a 기준 복도: guaranteed normal, for learning (start, after a reset, first time on a floor). */
+  study: boolean;
+  seen: FloorId[];
+  /** Finishing order (1 = first out), null while still inside. */
+  escaped: number | null;
+  last: LastMove | null;
+  misses: number;
+}
+
+export interface EscapeData {
+  floors: Record<FloorId, Zone>;
+  runners: Runner[];
+  /** How many have escaped so far. */
+  out: number;
 }
 
 export type EngineAction =

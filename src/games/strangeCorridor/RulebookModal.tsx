@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import Overlay from "@/components/Overlay";
-import { BASE_POINTS, LOOK_MS, REVEAL_MS, SPEED_POINTS, STREAK_CAP, STREAK_STEP, STUDY_MS } from "./engine";
+import { BASE_POINTS, FLOORS, LOOK_MS, MINUTE_CHOICES, REVEAL_MS, SPEED_POINTS, STREAK_CAP, STREAK_STEP, STUDY_MS } from "./engine";
+import { EXIT_SIGN, FLOOR_INFO } from "./escape";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500";
 const LIST = "list-disc space-y-1.5 pl-4 text-white/70 light:text-slate-600";
 
-type Tab = "basic" | "round" | "anomaly" | "score" | "controls";
+type Tab = "escape" | "basic" | "round" | "anomaly" | "score" | "controls";
 const TABS: { id: Tab; label: string }[] = [
-  { id: "basic", label: "🚪 기본" },
+  { id: "escape", label: "🏃 탈출 모드" },
+  { id: "basic", label: "🔍 클래식" },
   { id: "round", label: "⏱️ 라운드" },
   { id: "anomaly", label: "🚨 이상 현상" },
   { id: "score", label: "🧮 점수" },
@@ -17,8 +19,8 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 /** 게임 중 📖 버튼 — boardGameRule/이상한복도/이상한복도.md 의 앱 적용판. */
-export default function RulebookModal({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>("basic");
+export default function RulebookModal({ onClose, classic = false }: { onClose: () => void; classic?: boolean }) {
+  const [tab, setTab] = useState<Tab>(classic ? "basic" : "escape");
   return (
     <Overlay title="📖 이상한 복도 룰북" onClose={onClose} wide>
       <div className="flex flex-col gap-4 text-sm text-white/80 light:text-slate-700">
@@ -36,6 +38,56 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
+
+        {tab === "escape" && (
+          <>
+            <section>
+              <h3 className={H3}>목표</h3>
+              <p className="break-keep text-white/70 light:text-slate-600">
+                끝없이 이어지는 밤의 건물에서 <b>출구 {EXIT_SIGN}</b>까지 가면 탈출이에요. 복도는 원래 모습 그대로이거나, <b>딱 한 곳</b>이 이상해져 있어요. 각자 자기 속도로 걷는 레이스 — 가장 먼저 빠져나간 사람이 1등이에요.
+              </p>
+            </section>
+            <section>
+              <h3 className={H3}>판단 = 이동</h3>
+              <ul className={LIST}>
+                <li>
+                  <b>🚨 달라진 곳이 있다</b> → 뒤쪽 문으로 <b>◀ 되돌아가기</b>
+                </li>
+                <li>
+                  <b>✅ 아무것도 없다</b> → 복도 끝 <b>▶ 다음 복도</b>, 또는 <b>▲▼ 계단</b>으로 다른 층
+                </li>
+                <li>맞히면 입구에 걸린 노란 표지판의 출구 번호가 올라가고, 틀리면 떨어져요. 지난 복도가 실제로 어땠는지는 다음 복도에서 바로 알려줘요.</li>
+                <li>문·계단으로 직접 걸어 들어가거나, 아래 버튼을 눌러도 돼요.</li>
+              </ul>
+            </section>
+            <section>
+              <h3 className={H3}>층 고르기 (계단은 &ldquo;이상 없음&rdquo;일 때만)</h3>
+              <ul className={LIST}>
+                {FLOORS.map((f) => (
+                  <li key={f}>
+                    {FLOOR_INFO[f].icon} <b>{FLOOR_INFO[f].name}</b> ({FLOOR_INFO[f].tag}) — 맞히면 +{FLOOR_INFO[f].gain} · {FLOOR_INFO[f].risk}
+                    {f === "2F" ? " · 미세한 변화(위치·기울기)가 많아요" : f === "B1" ? " · 어둡고(🔦 손전등) 무서운 일이 자주 생겨요" : " · 알아보기 쉬운 변화 위주"}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section>
+              <h3 className={H3}>기준 복도</h3>
+              <ul className={LIST}>
+                <li>처음 시작할 때, 출구 0으로 떨어진 뒤, 처음 가 보는 층의 첫 복도는 <b>기준 복도</b>예요 — 이상현상이 절대 없고 점수도 없어요. 원래 모습을 외우는 시간이에요.</li>
+                <li>기준 복도에서는 뒤로 갈 수 없어요(🔒). 앞이나 계단으로 출발하세요.</li>
+              </ul>
+            </section>
+            <section>
+              <h3 className={H3}>시간과 순위</h3>
+              <ul className={LIST}>
+                <li>제한 시간 {MINUTE_CHOICES.join("·")}분 중 방장이 골라요. 모두 탈출하거나 시간이 끝나면 게임 끝.</li>
+                <li>순위: 탈출한 순서 → 최고 출구 번호 → 지금 출구 번호 → 실수가 적은 순.</li>
+                <li>먼저 탈출하면 아직 걷는 사람의 복도를 골라 관전할 수 있어요.</li>
+              </ul>
+            </section>
+          </>
+        )}
 
         {tab === "basic" && (
           <section>

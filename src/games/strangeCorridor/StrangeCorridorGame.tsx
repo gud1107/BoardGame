@@ -12,24 +12,24 @@ import { trackGameEvent } from "@/lib/analytics/gameEvents";
 import RoomNicknameField, { type RoomIdentityValue } from "@/components/identity/RoomNicknameField";
 import type { PlayableGameProps } from "@/games/types";
 import {
-  applyAction,
-  computeRankings,
   DEFAULT_OPTIONS,
   MAX_PLAYERS,
   MIN_PLAYERS,
-  phaseMs,
+  MINUTE_CHOICES,
   ROUND_CHOICES,
   sanitizeOptions,
-  startGame,
   type CorridorState,
   type Difficulty,
-  type EngineAction,
+  type EscapeMinutes,
+  type GameMode,
   type GameOptions,
   type RoundCount,
   type Seat,
 } from "./engine";
-import { botDelayMs, chooseBotAnswer } from "./bot";
+import { applyMatch, matchPhaseMs, matchRankings, startMatch, type MatchAction } from "./escape";
+import { botDelayMs, botWalkMs, chooseBotAnswer, chooseBotMove } from "./bot";
 import StrangeCorridorBoard from "./StrangeCorridorBoard";
+import EscapeBoard from "./EscapeBoard";
 import { botDisplayName, botLabel } from "@/games/shared/bot/botNaming";
 import { AddBotButton, BotSeatBadge, FillEmptySeatsButton, RemoveBotButton } from "@/components/lobby/BotSeatControls";
 import RulebookGate from "@/components/lobby/RulebookGate";
@@ -116,6 +116,8 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
   const [rounds, setRounds] = useState<RoundCount>(DEFAULT_OPTIONS.rounds);
   const [difficulty, setDifficulty] = useState<Difficulty>(DEFAULT_OPTIONS.difficulty);
   const [scare, setScare] = useState(DEFAULT_OPTIONS.scare);
+  const [mode, setMode] = useState<GameMode>(DEFAULT_OPTIONS.mode ?? "escape");
+  const [minutes, setMinutes] = useState<EscapeMinutes>(DEFAULT_OPTIONS.minutes ?? 8);
   const optionsRef = useRef<GameOptions>(DEFAULT_OPTIONS);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -206,7 +208,7 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
       return;
     }
     playerCountRef.current = targetPlayerCount;
-    optionsRef.current = { rounds, difficulty, scare };
+    optionsRef.current = { rounds, difficulty, scare, mode, minutes };
     getStrangeCorridorSound().unlock();
     setMyName(name);
     setMyPlayerId(identity.name.trim() ? identity.playerId : undefined);
@@ -250,14 +252,14 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
       setBotLevels(levels);
       botTakeoverRef.current = INITIAL_BOT_TAKEOVER_STATE;
       setBotTakeover(INITIAL_BOT_TAKEOVER_STATE);
-      setGameState(startGame(playerCount, seed, sanitizeOptions(options)));
+      setGameState(startMatch(playerCount, seed, sanitizeOptions(options)));
       setFinalResult(null);
       setPhase("playing");
     });
 
     channel.on("broadcast", { event: "game-action" }, ({ payload }) => {
-      const action = payload?.action as EngineAction;
-      setGameState((prev) => (prev ? applyAction(prev, action) : prev));
+      const action = payload?.action as MatchAction;
+      setGameState((prev) => (prev ? applyMatch(prev, action) : prev));
     });
 
     channel.on("broadcast", { event: "bot-roster" }, ({ payload }) => {
@@ -519,7 +521,7 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
     }
   }
 
-  const handleAction = useCallback((action: EngineAction) => {
+  const handleAction = useCallback((action: MatchAction) => {
     channelRef.current?.send({ type: "broadcast", event: "game-action", payload: { action } });
   }, []);
 
@@ -571,6 +573,7 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
   const phaseSeenRef = useRef<{ step: number; at: number } | null>(null);
   const advanceSentRef = useRef<number | null>(null);
   const botDueRef = useRef<{ step: number; due: Map<Seat, number> } | null>(null);
+  const escapeDueRef = useRef<Map<Seat, { seed: number; steps: number; at: number }>>(new Map());
   useEffect(() => {
     if (phase !== "playing") return;
     const interval = window.setInterval(() => {
@@ -587,6 +590,25 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
         return;
       }
       if (!canDriveRef.current || state.phase === "ended") return;
+      if (state.escape && state.phase === "run") {
+        // 탈출 모드: each bot walks its own corridor and decides when it reaches the end
+        const due = escapeDueRef.current;
+        for (const seat of allBotSeatsRef.current) {
+          const r = state.escape.runners[seat];
+          if (!r || r.escaped !== null) continue;
+          const idx = botSeatsRef.current.indexOf(seat);
+          const level = idx >= 0 ? (botLevelsRef.current[idx] ?? DEFAULT_BOT_LEVEL) : DEFAULT_BOT_LEVEL;
+          const at = due.get(seat);
+          if (!at || at.steps !== r.steps || at.seed !== state.seed) {
+            due.set(seat, { seed: state.seed, steps: r.steps, at: now + botWalkMs(level, r.study) });
+            continue;
+          }
+          if (now < at.at) continue;
+          due.set(seat, { seed: state.seed, steps: r.steps, at: Infinity });
+          const move = chooseBotMove(state, seat, level);
+          if (move) handleAction(move);
+        }
+      }
       if (state.phase === "study" || state.phase === "look") {
         if (!botDueRef.current || botDueRef.current.step !== state.step) botDueRef.current = { step: state.step, due: new Map() };
         const due = botDueRef.current.due;
@@ -602,7 +624,7 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
           handleAction(state.phase === "study" ? { type: "ready", seat, step: state.step } : chooseBotAnswer(state, seat, level, now - seen.at));
         }
       }
-      if (now - seen.at >= phaseMs(state) + 600 && advanceSentRef.current !== state.step) {
+      if (now - seen.at >= matchPhaseMs(state) + 600 && advanceSentRef.current !== state.step) {
         advanceSentRef.current = state.step;
         handleAction({ type: "advance", step: state.step });
       }
@@ -660,7 +682,7 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
 
   function handleGameEnd() {
     if (!gameState || gameState.phase !== "ended") return;
-    const rankings = computeRankings(gameState);
+    const rankings = matchRankings(gameState);
     const winner = rankings.find((r) => r.rank === 1)!;
     onComplete({
       rankings: rankings.map((r) => ({ playerId: ids[r.seat], rank: r.rank })),
@@ -847,6 +869,43 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
               </div>
             </label>
             <div className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
+              게임 방식
+              <div className="grid grid-cols-2 gap-2">
+                {(["escape", "classic"] as GameMode[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setMode(m)}
+                    aria-pressed={mode === m}
+                    className={`rounded-xl border px-2 py-2 text-left text-xs ${mode === m ? "border-emerald-400 bg-emerald-500/15 text-emerald-100 light:text-emerald-800" : "border-white/15 text-white/60 light:border-slate-300 light:text-slate-600"}`}
+                  >
+                    <b className="block text-sm">{m === "escape" ? "🏃 탈출 모드" : "🔍 클래식"}</b>
+                    {m === "escape" ? "이상하면 뒤로, 아니면 앞으로 · 3개 층 · 출구 8까지 레이스" : "모두 같은 복도에서 달라진 곳 고르기"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {mode === "escape" && (
+              <div className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
+                제한 시간
+                <div className="grid grid-cols-3 gap-2">
+                  {MINUTE_CHOICES.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setMinutes(v)}
+                      aria-pressed={minutes === v}
+                      className={`rounded-xl border px-2 py-2 text-xs ${minutes === v ? "border-emerald-400 bg-emerald-500/15 text-emerald-100 light:text-emerald-800" : "border-white/15 text-white/60 light:border-slate-300 light:text-slate-600"}`}
+                    >
+                      <b className="block text-sm">⏱ {v}분</b>
+                      {v === 5 ? "빠른 판" : v === 8 ? "보통" : "여유"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {mode === "classic" && (
+            <div className="flex flex-col gap-1.5 text-sm text-white/70 light:text-slate-600">
               복도 수
               <div className="grid grid-cols-2 gap-2">
                 {ROUND_CHOICES.map((v) => (
@@ -863,6 +922,7 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
                 ))}
               </div>
             </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
               {(["normal", "hard"] as Difficulty[]).map((d) => (
                 <button
@@ -873,7 +933,7 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
                   className={`rounded-xl border px-2 py-2 text-left text-xs ${difficulty === d ? "border-emerald-400 bg-emerald-500/15 text-emerald-100 light:text-emerald-800" : "border-white/15 text-white/60 light:border-slate-300 light:text-slate-600"}`}
                 >
                   <b className="block text-sm">{d === "normal" ? "🙂 보통" : "😰 어려움"}</b>
-                  {d === "normal" ? "사라짐·색·크기·그림 바뀜" : "+ 살짝 옮겨짐·기울어짐"}
+                  {d === "normal" ? "사라짐·색·크기·그림 바뀜" : mode === "escape" ? "1층에서도 살짝 옮겨짐·기울어짐" : "+ 살짝 옮겨짐·기울어짐"}
                 </button>
               ))}
             </div>
@@ -976,6 +1036,19 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
             ))}
           </div>
         )}
+        {gameState.escape ? (
+          <EscapeBoard
+            state={gameState}
+            viewerSeat={iAmTakenOver ? -1 : mySeat}
+            names={names}
+            connectedSeats={connectedSeats}
+            botSeats={allBotSeatSet}
+            phaseStart={phaseStart}
+            nowMs={nowMs}
+            onAction={handleAction}
+            onGameEnd={handleGameEnd}
+          />
+        ) : (
         <StrangeCorridorBoard
           state={gameState}
           viewerSeat={iAmTakenOver ? -1 : mySeat}
@@ -987,6 +1060,7 @@ export default function StrangeCorridorGame({ onComplete }: PlayableGameProps) {
           onAction={handleAction}
           onGameEnd={handleGameEnd}
         />
+        )}
         <ChatDrawer messages={chatMessages} onSend={sendChatMessage} myDeviceId={deviceId} cooldownUntil={chatCooldownUntil} title="게임 채팅" />
       </>,
     );

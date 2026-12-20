@@ -87,12 +87,39 @@ export const STRANGE_CORRIDOR_SUITE: SuiteConfig = {
 
 export const getStrangeCorridorSound = defineSuite(STRANGE_CORRIDOR_SUITE);
 
-export function corridorIntensity(s: CorridorState): number {
+export function corridorIntensity(s: CorridorState, viewer = -1): number {
+  if (s.escape) {
+    // 탈출 모드: the heartbeat comes in near the exit (or down in the basement)
+    const r = s.escape.runners[viewer] ?? s.escape.runners[0];
+    return r && (r.sign >= 5 || r.floor === "B1") ? 1 : 0;
+  }
   return s.round > s.options.rounds / 2 ? 1 : 0;
+}
+
+/** 탈출 모드: my own moves (right / wrong / what it was), anyone getting out, the end. */
+function escapeCues(viewer: number, prev: CorridorState, next: CorridorState): SoundCue[] {
+  const cues: SoundCue[] = [];
+  const a = prev.escape;
+  const b = next.escape;
+  if (!a || !b) return cues;
+  const mine = b.runners[viewer];
+  if (mine && a.runners[viewer] && mine.steps !== a.runners[viewer].steps && mine.last) {
+    const l = mine.last;
+    if (!l.study) {
+      cues.push(l.right ? "right" : "wrong");
+      if (l.anomaly?.extra?.kind === "figure") cues.push("scare");
+      else cues.push(l.anomaly ? "reveal" : "clear");
+    }
+    if (mine.escaped !== null) cues.push("victory");
+  }
+  if (b.out > a.out && !(mine && mine.escaped !== null && a.runners[viewer]?.escaped === null)) cues.push("ready");
+  if (next.phase === "ended" && prev.phase !== "ended") cues.push("victory");
+  return cues;
 }
 
 export function strangeCorridorCues(viewer: number) {
   return (prev: CorridorState, next: CorridorState): SoundCue[] => {
+    if (next.escape) return escapeCues(viewer, prev, next);
     const cues: SoundCue[] = [];
     if (next.step !== prev.step) {
       if (next.phase === "look") cues.push("steps");

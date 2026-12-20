@@ -1,6 +1,6 @@
 "use client";
 
-import { CORRIDOR_H, CORRIDOR_LEN, CORRIDOR_W, type ShownProp } from "./engine";
+import { CLASSIC_HALL, CORRIDOR_H, type Hall, type ShownProp } from "./engine";
 
 /**
  * 2D fallback (no WebGL / 🖼️ 2D): a one-point-perspective SVG of the same
@@ -19,8 +19,9 @@ function proj(x: number, y: number, z: number) {
   return { x: VX + x * f, y: VH * 0.5 - (y - EYE) * f, f };
 }
 
-function spot(p: ShownProp) {
-  const W2 = CORRIDOR_W / 2;
+function spot(p: ShownProp, hall: Hall) {
+  const W2 = hall.w / 2;
+  const CORRIDOR_LEN = hall.len;
   if (p.side === "L") return proj(-W2, p.y, p.z);
   if (p.side === "R") return proj(W2, p.y, p.z);
   if (p.side === "E") return proj(p.kind === "figure" ? 0.4 : 0, p.y, CORRIDOR_LEN);
@@ -28,8 +29,9 @@ function spot(p: ShownProp) {
   return proj(0.3, 0, p.z);
 }
 
-export default function Corridor2D({ props, selectedId, revealId, onPick }: { props: ShownProp[]; selectedId: string | null; revealId: string | null; onPick: ((id: string) => void) | null }) {
-  const W2 = CORRIDOR_W / 2;
+export default function Corridor2D({ props, selectedId, revealId, onPick, hall = CLASSIC_HALL }: { props: ShownProp[]; selectedId: string | null; revealId: string | null; onPick: ((id: string) => void) | null; hall?: Hall }) {
+  const W2 = hall.w / 2;
+  const CORRIDOR_LEN = hall.len;
   const n = (x: number, y: number) => proj(x, y, 0);
   const f = (x: number, y: number) => proj(x, y, CORRIDOR_LEN);
   const poly = (pts: { x: number; y: number }[]) => pts.map((q) => `${q.x},${q.y}`).join(" ");
@@ -43,7 +45,7 @@ export default function Corridor2D({ props, selectedId, revealId, onPick }: { pr
       <polygon points={poly([n(W2, 0), n(W2, CORRIDOR_H), f(W2, CORRIDOR_H), f(W2, 0)])} fill="#565d4e" />
       <polygon points={poly([f(-W2, 0), f(W2, 0), f(W2, CORRIDOR_H), f(-W2, CORRIDOR_H)])} fill="#6b7262" />
       {sorted.map((p) => {
-        const s = spot(p);
+        const s = spot(p, hall);
         const onWall = p.side === "L" || p.side === "R";
         const w = p.w * s.f * (onWall ? 0.42 : 1) * p.scale;
         const h = (p.side === "F" ? 0.25 : p.h) * s.f * p.scale;

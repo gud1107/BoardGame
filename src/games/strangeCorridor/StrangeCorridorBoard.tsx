@@ -281,7 +281,7 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
         </details>
       )}
 
-      {rules && <RulebookModal onClose={() => setRules(false)} />}
+      {rules && <RulebookModal classic onClose={() => setRules(false)} />}
     </div>
   );
 }

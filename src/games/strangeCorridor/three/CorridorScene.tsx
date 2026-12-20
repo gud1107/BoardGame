@@ -9,7 +9,7 @@ import VrmBody, { addCrouch, addWalk, setBone, BODY } from "@/games/shared/three
 import { useMyCharacter } from "@/lib/character/myCharacter";
 import { emojiTexture, FONTS, paintedTexture } from "@/games/shared/three/tableKit";
 import { getStrangeCorridorSound } from "../strangeCorridorSound";
-import { CORRIDOR_H, CORRIDOR_LEN, CORRIDOR_W, floorOf, THEME_INFO, type CorridorTheme, type ShownProp } from "../engine";
+import { CLASSIC_HALL, CORRIDOR_H, floorOf, THEME_INFO, type CorridorTheme, type EscapeMove, type Hall, type ShownProp } from "../engine";
 import {
   brushedTexture,
   ceilingTexture,
@@ -63,9 +63,27 @@ export interface CorridorSceneProps {
   seat: number;
   /** Which building this game's corridor is in. */
   theme: CorridorTheme;
+  /** Floor plan (classic 14×3.2 m; 탈출 모드 is bigger). */
+  hall?: Hall;
+  /** 🏃 탈출 모드: the doors you can walk through, and what happens when you do. */
+  escape?: EscapeSceneProps;
 }
 
-const W2 = CORRIDOR_W / 2;
+export interface EscapeSceneProps {
+  /** Moves open now (a closed doorway is drawn shut). */
+  open: EscapeMove[];
+  /** Walked through a doorway. Fires once per corridor (resetKey re-arms it). */
+  onExit: (m: EscapeMove) => void;
+  /** Exit sign number, or null in a 기준 복도. */
+  sign: number | null;
+  /** Labels over the end-wall doors. */
+  upLabel: string;
+  downLabel: string;
+  /** Basement: lights low, a torch in your hand. */
+  dark: boolean;
+  /** The floor sign by the entrance (e.g. "B1"). */
+  floorLabel: string;
+}
 const START_Z = 0.6;
 const BODY_R = 0.28;
 const WALK_SPEED = 1.9;
@@ -126,11 +144,12 @@ const CLOCK_DEFAULT = "#e7e5e4";
 const WINDOW_DEFAULT = "#1e293b";
 
 /** Where a prop sits and which way it faces. */
-function placement(p: ShownProp): { pos: [number, number, number]; rotY: number; rotX: number } {
+function placement(p: ShownProp, hall: Hall): { pos: [number, number, number]; rotY: number; rotX: number } {
+  const W2 = hall.w / 2;
   const z = -p.z;
   if (p.side === "L") return { pos: [-W2 + 0.04, p.y, z], rotY: Math.PI / 2, rotX: 0 };
   if (p.side === "R") return { pos: [W2 - 0.04, p.y, z], rotY: -Math.PI / 2, rotX: 0 };
-  if (p.side === "E") return { pos: [p.kind === "figure" ? 0.4 : 0, p.y, p.kind === "figure" ? z : -CORRIDOR_LEN + 0.04], rotY: 0, rotX: 0 };
+  if (p.side === "E") return { pos: [p.kind === "figure" ? 0.4 : 0, p.y, p.kind === "figure" ? z : -hall.len + 0.04], rotY: 0, rotX: 0 };
   if (p.side === "C") return { pos: [0, p.y, z], rotY: 0, rotX: Math.PI / 2 };
   return { pos: [0.3, 0.006, z], rotY: 0, rotX: -Math.PI / 2 };
 }
@@ -780,8 +799,8 @@ function CheckBadge({ p }: { p: ShownProp }) {
   );
 }
 
-function PropNode({ p, theme, selected, revealed, onPick }: { p: ShownProp; theme: CorridorTheme; selected: boolean; revealed: boolean; onPick: ((id: string, at: THREE.Vector3) => void) | null }) {
-  const { pos, rotY, rotX } = placement(p);
+function PropNode({ p, theme, hall, selected, revealed, onPick }: { p: ShownProp; theme: CorridorTheme; hall: Hall; selected: boolean; revealed: boolean; onPick: ((id: string, at: THREE.Vector3) => void) | null }) {
+  const { pos, rotY, rotX } = placement(p, hall);
   const click = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     if (!onPick || e.delta > 8) return; // a drag to look around, not a tap
@@ -812,7 +831,7 @@ function PropNode({ p, theme, selected, revealed, onPick }: { p: ShownProp; them
 /* ── the building shell ────────────────────────────────────────────── */
 
 /** Stretches of wall (z0 < z1, world −z) on one side that are free of doors and floor props. */
-function freeRuns(props: ShownProp[], side: "L" | "R"): [number, number][] {
+function freeRuns(props: ShownProp[], side: "L" | "R", len: number): [number, number][] {
   const cuts = props
     .filter((p) => p.side === side && (p.kind === "door" || p.kind === "vending" || p.kind === "bench" || p.kind === "plant"))
     .map((p) => [p.z - p.w / 2 - 0.12, p.z + p.w / 2 + 0.12] as [number, number])
@@ -823,12 +842,15 @@ function freeRuns(props: ShownProp[], side: "L" | "R"): [number, number][] {
     if (a - at > 0.3) out.push([at, a]);
     at = Math.max(at, b);
   }
-  if (CORRIDOR_LEN - 0.1 - at > 0.3) out.push([at, CORRIDOR_LEN - 0.1]);
+  if (len - 0.1 - at > 0.3) out.push([at, len - 0.1]);
   return out;
 }
 
-function Shell({ theme, props, high, onFloor }: { theme: CorridorTheme; props: ShownProp[]; high: boolean; onFloor: (e: ThreeEvent<MouseEvent>) => void }) {
+function Shell({ theme, props, high, onFloor, hall, escape }: { theme: CorridorTheme; props: ShownProp[]; high: boolean; onFloor: (e: ThreeEvent<MouseEvent>) => void; hall: Hall; escape?: EscapeSceneProps }) {
   const L = LOOKS[theme];
+  const CORRIDOR_LEN = hall.len;
+  const CORRIDOR_W = hall.w;
+  const W2 = hall.w / 2;
   const len = CORRIDOR_LEN + BACK_Z;
   const cz = -len / 2 + BACK_Z;
   const ft = FLOOR_TILE_M[theme];
@@ -838,8 +860,8 @@ function Shell({ theme, props, high, onFloor }: { theme: CorridorTheme; props: S
   const ceilMap = ceilingTexture(theme, [CORRIDOR_W / 1.2, len / 1.2]);
   const wains = L.wainscot > 0 ? wainscotTexture(theme, [len, 1]) : null;
   const endWains = L.wainscot > 0 ? wainscotTexture(theme, [CORRIDOR_W, 1]) : null;
-  const runs = useMemo(() => (theme === "hospital" ? { L: freeRuns(props, "L"), R: freeRuns(props, "R") } : null), [theme, props]);
-  const floorNo = floorOf(props);
+  const runs = useMemo(() => (theme === "hospital" ? { L: freeRuns(props, "L", CORRIDOR_LEN), R: freeRuns(props, "R", CORRIDOR_LEN) } : null), [theme, props, CORRIDOR_LEN]);
+  const floorNo = escape ? escape.floorLabel : `${floorOf(props)}F`;
   const bump = high ? 1 : 0;
   return (
     <group>
@@ -891,31 +913,52 @@ function Shell({ theme, props, high, onFloor }: { theme: CorridorTheme; props: S
             );
           }),
         )}
+      {escape && (
+        <>
+          <group position={[0, 0, -CORRIDOR_LEN]}>
+            <DoorWall theme={theme} width={CORRIDOR_W} holes={escapeGates(hall).filter((g) => g.end)} escape={escape} />
+          </group>
+          <group position={[0, 0, BACK_Z]} rotation-y={Math.PI}>
+            <DoorWall theme={theme} width={CORRIDOR_W} holes={escapeGates(hall).filter((g) => !g.end)} escape={escape} />
+            <mesh position={[-1.35, 1.65, 0.01]}>
+              <planeGeometry args={[0.42, 0.21]} />
+              <meshStandardMaterial map={floorSignTexture(floorNo, THEME_INFO[theme].name)} roughness={0.4} />
+            </mesh>
+          </group>
+          <ExitNumberSign sign={escape.sign} x={-W2 + 1.05} />
+        </>
+      )}
       {/* end wall */}
+      {!escape && (
       <mesh position={[0, CORRIDOR_H / 2, -CORRIDOR_LEN]}>
         <planeGeometry args={[CORRIDOR_W, CORRIDOR_H]} />
         <meshStandardMaterial map={endMap} roughness={0.88} />
       </mesh>
-      {endWains && (
+      )}
+      {endWains && !escape && (
         <mesh position={[0, theme === "hospital" ? 0.95 : L.wainscot / 2, -CORRIDOR_LEN + 0.006]}>
           <planeGeometry args={[CORRIDOR_W, theme === "hospital" ? 0.2 : L.wainscot]} />
           <meshStandardMaterial map={endWains} roughness={0.5} />
         </mesh>
       )}
-      <Slab size={[CORRIDOR_W, 0.1, 0.02]} pos={[0, 0.05, -CORRIDOR_LEN + 0.01]} color={L.skirting} rough={0.55} />
-      {/* behind the entrance: the elevator lobby (or the school notice board) */}
-      <mesh position={[0, CORRIDOR_H / 2, BACK_Z]} rotation-y={Math.PI}>
-        <planeGeometry args={[CORRIDOR_W, CORRIDOR_H]} />
-        <meshStandardMaterial map={endMap} roughness={0.88} />
-      </mesh>
-      <group position={[0, 0, BACK_Z - 0.01]} rotation-y={Math.PI}>
-        {theme === "school" ? <NoticeBoard /> : <Elevator theme={theme} />}
-        <mesh position={[theme === "school" ? 1.12 : -1.1, 1.65, 0.01]}>
-          <planeGeometry args={[0.42, 0.21]} />
-          <meshStandardMaterial map={floorSignTexture(`${floorNo}F`, THEME_INFO[theme].name)} roughness={0.4} />
-        </mesh>
-        <Slab size={[CORRIDOR_W, 0.1, 0.02]} pos={[0, 0.05, 0.01]} color={L.skirting} rough={0.55} />
-      </group>
+      {!escape && (
+        <>
+          <Slab size={[CORRIDOR_W, 0.1, 0.02]} pos={[0, 0.05, -CORRIDOR_LEN + 0.01]} color={L.skirting} rough={0.55} />
+          {/* behind the entrance: the elevator lobby (or the school notice board) */}
+          <mesh position={[0, CORRIDOR_H / 2, BACK_Z]} rotation-y={Math.PI}>
+            <planeGeometry args={[CORRIDOR_W, CORRIDOR_H]} />
+            <meshStandardMaterial map={endMap} roughness={0.88} />
+          </mesh>
+          <group position={[0, 0, BACK_Z - 0.01]} rotation-y={Math.PI}>
+            {theme === "school" ? <NoticeBoard /> : <Elevator theme={theme} />}
+            <mesh position={[theme === "school" ? 1.12 : -1.1, 1.65, 0.01]}>
+              <planeGeometry args={[0.42, 0.21]} />
+              <meshStandardMaterial map={floorSignTexture(floorNo, THEME_INFO[theme].name)} roughness={0.4} />
+            </mesh>
+            <Slab size={[CORRIDOR_W, 0.1, 0.02]} pos={[0, 0.05, 0.01]} color={L.skirting} rough={0.55} />
+          </group>
+        </>
+      )}
       {/* ceiling services between the lamps: smoke detectors, sprinkler heads, a return grille */}
       {theme !== "hotel" &&
         [3.2, 6.6, 10].map((z, i) => (
@@ -936,6 +979,168 @@ function Shell({ theme, props, high, onFloor }: { theme: CorridorTheme; props: S
           <meshStandardMaterial map={louverTexture()} color="#cfd3d6" roughness={0.6} />
         </mesh>
       )}
+    </group>
+  );
+}
+
+/* ── 탈출 모드 doorways ───────────────────────────────────────────── */
+
+/** A doorway in the end wall (forward / stairs) or the back wall (back), in hall x. */
+interface Gate {
+  move: EscapeMove;
+  x0: number;
+  x1: number;
+  /** true = end wall (−len), false = back wall (+BACK_Z). */
+  end: boolean;
+}
+const DOOR_H = 2.25;
+/** How far past the wall you can walk into a doorway; crossing GATE_FIRE fires the move. */
+const GATE_DEPTH = 1.5;
+const GATE_FIRE = 0.7;
+
+function escapeGates(hall: Hall): Gate[] {
+  const W2 = hall.w / 2;
+  return [
+    { move: "up", x0: -W2 + 0.15, x1: -W2 + 1.3, end: true },
+    { move: "forward", x0: -0.62, x1: 0.62, end: true },
+    { move: "down", x0: W2 - 1.3, x1: W2 - 0.15, end: true },
+    { move: "back", x0: -0.7, x1: 0.7, end: false },
+  ];
+}
+
+const GATE_STYLE: Record<EscapeMove, { bg: string; fg: string; glow: string }> = {
+  forward: { bg: "#065f46", fg: "#ecfdf5", glow: "#34d399" },
+  up: { bg: "#075985", fg: "#f0f9ff", glow: "#38bdf8" },
+  down: { bg: "#881337", fg: "#fff1f2", glow: "#fb7185" },
+  back: { bg: "#92400e", fg: "#fffbeb", glow: "#fbbf24" },
+};
+
+function gateLabel(g: Gate, e: EscapeSceneProps, open: boolean): string {
+  if (!open) return g.move === "back" ? "🔒 기준 복도" : "🚧 막힘";
+  if (g.move === "forward") return "▶ 다음 복도";
+  if (g.move === "back") return "◀ 되돌아가기";
+  return g.move === "up" ? e.upLabel : e.downLabel;
+}
+
+/** A wall with doorways cut out: full-height panels between, a lintel over each, the stairs / vestibule behind. */
+function DoorWall({ theme, width, holes, escape }: { theme: CorridorTheme; width: number; holes: Gate[]; escape: EscapeSceneProps }) {
+  const L = LOOKS[theme];
+  const W2 = width / 2;
+  // the back wall is turned around, so its local x runs the other way
+  const sorted = holes.map((h) => (h.end ? h : { ...h, x0: -h.x1, x1: -h.x0 })).sort((a, b) => a.x0 - b.x0);
+  const segs: [number, number][] = [];
+  let at = -W2;
+  for (const h of sorted) {
+    if (h.x0 > at + 0.01) segs.push([at, h.x0]);
+    at = h.x1;
+  }
+  if (W2 > at + 0.01) segs.push([at, W2]);
+  const panel = (a: number, b: number, y0: number, y1: number, key: string) => (
+    <mesh key={key} position={[(a + b) / 2, (y0 + y1) / 2, 0]}>
+      <planeGeometry args={[b - a, y1 - y0]} />
+      <meshStandardMaterial map={wallTexture(theme, [(b - a) / WALL_TILE_M, (y1 - y0) / WALL_TILE_M])} roughness={0.88} />
+    </mesh>
+  );
+  return (
+    <group>
+      {segs.map(([a, b]) => (
+        <group key={`s${a}`}>
+          {panel(a, b, 0, CORRIDOR_H, `p${a}`)}
+          <Slab size={[b - a, 0.1, 0.02]} pos={[(a + b) / 2, 0.05, 0.01]} color={L.skirting} rough={0.55} />
+        </group>
+      ))}
+      {sorted.map((h) => {
+        const open = escape.open.includes(h.move);
+        const w = h.x1 - h.x0;
+        const cx = (h.x0 + h.x1) / 2;
+        const st = GATE_STYLE[h.move];
+        return (
+          <group key={h.move}>
+            {panel(h.x0, h.x1, DOOR_H, CORRIDOR_H, `l${h.move}`)}
+            {/* casing */}
+            <Slab size={[0.07, DOOR_H, 0.08]} pos={[h.x0 - 0.02, DOOR_H / 2, 0.02]} color={L.casing} metal={L.casingMetal} rough={0.45} />
+            <Slab size={[0.07, DOOR_H, 0.08]} pos={[h.x1 + 0.02, DOOR_H / 2, 0.02]} color={L.casing} metal={L.casingMetal} rough={0.45} />
+            <Slab size={[w + 0.11, 0.07, 0.08]} pos={[cx, DOOR_H + 0.02, 0.02]} color={L.casing} metal={L.casingMetal} rough={0.45} />
+            {/* the sign over the door */}
+            <mesh position={[cx, DOOR_H + 0.3, 0.03]}>
+              <planeGeometry args={[Math.min(1.3, w + 0.16), 0.34]} />
+              {/* lit signs cut through the fog, so you can read your options from the entrance */}
+              <meshBasicMaterial map={textTexture(gateLabel(h, escape, open), open ? st.fg : "#d4d4d8", open ? st.bg : "#3f3f46")} toneMapped={false} fog={!open} />
+            </mesh>
+            {open ? (
+              <group position={[cx, 0, 0]}>
+                <Stairwell move={h.move} w={w} glow={st.glow} theme={theme} />
+              </group>
+            ) : (
+              <Slab size={[w, DOOR_H, 0.05]} pos={[cx, DOOR_H / 2, -0.03]} color="#52525b" metal={0.6} rough={0.5} />
+            )}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/** What's behind an open doorway (local −z): stairs up, stairs down, or a short vestibule with the next door. */
+function Stairwell({ move, w, glow, theme }: { move: EscapeMove; w: number; glow: string; theme: CorridorTheme }) {
+  const D = GATE_DEPTH + 0.4;
+  const wall = theme === "hotel" ? "#3b2a20" : theme === "hospital" ? "#c9d4cf" : "#6b6f73";
+  const step = "#8a8f94";
+  const box = (size: [number, number, number], pos: [number, number, number], color: string, key?: string) => (
+    <mesh key={key} position={pos}>
+      <boxGeometry args={size} />
+      <meshStandardMaterial color={color} roughness={0.85} />
+    </mesh>
+  );
+  const steps: ReactNode[] = [];
+  if (move === "up") for (let i = 0; i < 8; i++) steps.push(box([w, 0.18 * (i + 1), 0.3], [0, (0.18 * (i + 1)) / 2, -0.55 - i * 0.3], step, `u${i}`));
+  if (move === "down") for (let i = 0; i < 8; i++) steps.push(box([w, 0.12, 0.3], [0, -0.06 - 0.18 * i, -0.65 - i * 0.3], step, `d${i}`));
+  return (
+    <group>
+      {/* floor of the landing, side walls, ceiling, back */}
+      {box([w, 0.04, move === "down" ? 0.5 : D], [0, -0.02, move === "down" ? -0.25 : -D / 2], "#4b5056")}
+      {box([0.05, CORRIDOR_H + 2, D + 2.4], [-w / 2 - 0.025, CORRIDOR_H / 2 - 1, -D / 2 - 1.2], wall)}
+      {box([0.05, CORRIDOR_H + 2, D + 2.4], [w / 2 + 0.025, CORRIDOR_H / 2 - 1, -D / 2 - 1.2], wall)}
+      {box([w, 0.05, D + 2.4], [0, CORRIDOR_H + (move === "up" ? 1 : 0), -D / 2 - 1.2], "#2a2d31")}
+      {box([w, CORRIDOR_H + 3, 0.05], [0, CORRIDOR_H / 2 - 1, -D - 2.4], "#1f2226")}
+      {steps}
+      {move === "forward" || move === "back" ? (
+        // the next door, ajar, with light behind it
+        <group position={[0, 0, -D + 0.05]}>
+          {box([w * 0.9, 2.05, 0.05], [0, 1.03, 0], "#2f3237")}
+          <mesh position={[0, 1.03, 0.03]}>
+            <planeGeometry args={[w * 0.18, 2]} />
+            <meshBasicMaterial color={glow} toneMapped={false} transparent opacity={0.75} fog={false} />
+          </mesh>
+        </group>
+      ) : (
+        <mesh position={[0, move === "up" ? 2.4 : 0.4, -1.8]}>
+          <planeGeometry args={[w * 0.7, 0.04]} />
+          <meshBasicMaterial color={glow} toneMapped={false} fog={false} />
+        </mesh>
+      )}
+      {/* a soft glow on the threshold so the doorway reads from down the hall */}
+      <mesh position={[0, 0.012, 0.15]} rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[w, 0.08]} />
+        <meshBasicMaterial color={glow} toneMapped={false} transparent opacity={0.8} fog={false} />
+      </mesh>
+    </group>
+  );
+}
+
+/** The yellow sign hanging near the entrance: 출구 N (or 기준 복도). Not part of the corridor — never an anomaly. */
+function ExitNumberSign({ sign, x }: { sign: number | null; x: number }) {
+  const text = sign === null ? "기준 복도" : `출구 ${sign}`;
+  return (
+    <group position={[x, 2.5, -1.4]}>
+      {[-0.42, 0.42].map((dx) => (
+        <Slab key={dx} size={[0.015, 0.36, 0.015]} pos={[dx, 0.36, 0]} color="#27272a" metal={0.7} rough={0.4} />
+      ))}
+      <Slab size={[1.24, 0.38, 0.05]} pos={[0, 0, -0.03]} color="#18181b" />
+      <mesh position={[0, 0, 0]}>
+        <planeGeometry args={[1.18, 0.33]} />
+        <meshBasicMaterial map={textTexture(text, "#111111", sign === null ? "#e5e7eb" : "#facc15")} toneMapped={false} />
+      </mesh>
     </group>
   );
 }
@@ -994,13 +1199,13 @@ function NoticeBoard() {
 /* ── lights ────────────────────────────────────────────────────────── */
 
 /** One point light under each ceiling fixture; colour / presence follow the (possibly altered) lamp. */
-function Lights({ lamps, dread, theme }: { lamps: ShownProp[]; dread: number; theme: CorridorTheme }) {
+function Lights({ lamps, dread, theme, dim = 1 }: { lamps: ShownProp[]; dread: number; theme: CorridorTheme; dim?: number }) {
   const refs = useRef<(THREE.PointLight | null)[]>([]);
   const flickerIdx = lamps.length > 0 ? Math.floor(lamps.length / 2) : -1;
   const L = LOOKS[theme];
   const dark = useRef({ on: false, at: -9 });
   useFrame(({ clock }) => {
-    const off = flickerFrame(refs.current, flickerIdx, clock.elapsedTime, dread, L.lightPower);
+    const off = flickerFrame(refs.current, flickerIdx, clock.elapsedTime, dread, L.lightPower * dim);
     const d = dark.current;
     // the lamp buzzes as it cuts out (not on every blink of a long flicker)
     if (off && !d.on && clock.elapsedTime - d.at > 0.7) {
@@ -1045,6 +1250,32 @@ function flickerFrame(lights: (THREE.PointLight | null)[], idx: number, t: numbe
     l.intensity = base * k;
   });
   return off;
+}
+
+/** 🔦 Basement: a torch in your hand, pointing where you look. */
+function Torch() {
+  const light = useRef<THREE.SpotLight>(null);
+  const scene = useThree((st) => st.scene);
+  useEffect(() => {
+    const l = light.current;
+    if (!l) return;
+    scene.add(l.target);
+    return () => {
+      scene.remove(l.target);
+    };
+  }, [scene]);
+  useFrame(({ camera }) => aimTorch(light.current, camera));
+  return <spotLight ref={light} angle={0.52} penumbra={0.55} distance={18} decay={1.1} intensity={14} color="#fff1cf" />;
+}
+
+const vTorch = new THREE.Vector3();
+function aimTorch(l: THREE.SpotLight | null, camera: THREE.Camera) {
+  if (!l) return;
+  camera.getWorldDirection(vTorch);
+  l.position.copy(camera.position).addScaledVector(vTorch, 0.3);
+  l.position.y -= 0.15;
+  l.target.position.copy(camera.position).addScaledVector(vTorch, 5);
+  l.target.updateMatrixWorld();
 }
 
 /* ── walking (변신 숨바꼭질-style controls) ────────────────────────── */
@@ -1100,6 +1331,12 @@ interface Walker {
   reachK: number;
   /** A prop id whose touch just landed — CameraRig hands it to onPick. */
   commit: string | null;
+  /** Floor plan, and the open doorways (탈출 모드; empty in classic). */
+  hall: Hall;
+  gates: Gate[];
+  /** A doorway just walked through (CameraRig hands it to onExit), and whether this corridor is done. */
+  exit: EscapeMove | null;
+  exited: boolean;
 }
 
 interface Blocker {
@@ -1110,7 +1347,8 @@ interface Blocker {
 }
 
 /** Floor-standing props you can't walk through (wall props are flat enough to brush past). */
-function blockersOf(props: ShownProp[]): Blocker[] {
+function blockersOf(props: ShownProp[], hall: Hall): Blocker[] {
+  const W2 = hall.w / 2;
   const out: Blocker[] = [];
   for (const p of props) {
     if (p.hidden) continue;
@@ -1127,10 +1365,38 @@ function blockersOf(props: ShownProp[]): Blocker[] {
   return out;
 }
 
-/** Push a circle of radius BODY_R out of each box (one pass is plenty for a hallway). */
-function collide(x: number, z: number, blocks: Blocker[]): [number, number] {
+/** The open doorway whose opening a body at x fits through (with a little give at the jambs). */
+function gateFor(gates: Gate[], end: boolean, x: number): Gate | null {
+  const give = BODY_R * 0.7;
+  return gates.find((g) => g.end === end && x >= g.x0 + give && x <= g.x1 - give) ?? null;
+}
+
+/**
+ * Walls, doorways and floor props. Past the end / back wall you can only be inside an open doorway
+ * (x held between its jambs); walking GATE_FIRE in fires the move (once per corridor).
+ */
+function collide(x: number, z: number, ox: number, oz: number, blocks: Blocker[], w: Walker): [number, number] {
+  const W2 = w.hall.w / 2;
+  const endWall = -w.hall.len;
   x = Math.max(-W2 + BODY_R, Math.min(W2 - BODY_R, x));
-  z = Math.max(-CORRIDOR_LEN + BODY_R + 0.2, Math.min(BACK_Z - BODY_R - 0.05, z));
+  const endStop = endWall + BODY_R + 0.2;
+  const backStop = BACK_Z - BODY_R - 0.05;
+  if (z < endStop || z > backStop) {
+    const end = z < endStop;
+    // already in a doorway: keep to it; otherwise only an opening you fit through lets you in
+    const inside = end ? oz < endWall + BODY_R : oz > BACK_Z - BODY_R;
+    const g = inside ? (w.gates.find((q) => q.end === end && ox >= q.x0 - 0.01 && ox <= q.x1 + 0.01) ?? null) : gateFor(w.gates, end, x);
+    if (!g) z = end ? endStop : backStop;
+    else {
+      const deep = end ? z < endWall + BODY_R : z > BACK_Z - BODY_R;
+      if (deep) x = Math.max(g.x0 + BODY_R * 0.6, Math.min(g.x1 - BODY_R * 0.6, x));
+      z = end ? Math.max(endWall - GATE_DEPTH, z) : Math.min(BACK_Z + GATE_DEPTH, z);
+      if (!w.exited && (end ? z < endWall - GATE_FIRE : z > BACK_Z + GATE_FIRE)) {
+        w.exited = true;
+        w.exit = g.move;
+      }
+    }
+  }
   for (const b of blocks) {
     const cx = Math.max(b.x0, Math.min(b.x1, x));
     const cz = Math.max(b.z0, Math.min(b.z1, z));
@@ -1158,14 +1424,23 @@ function axis(keys: Set<string>, plus: string[], minus: string[]) {
   return (plus.some((k) => keys.has(k)) ? 1 : 0) - (minus.some((k) => keys.has(k)) ? 1 : 0);
 }
 
-function CameraRig({ walker, blocks, mode, body, onPick }: { walker: RefObject<Walker>; blocks: Blocker[]; mode: CorridorCam; body: RefObject<THREE.Group | null>; onPick: RefObject<((id: string) => void) | null> }) {
+function CameraRig({ walker, blocks, mode, body, onPick, onExit }: { walker: RefObject<Walker>; blocks: Blocker[]; mode: CorridorCam; body: RefObject<THREE.Group | null>; onPick: RefObject<((id: string) => void) | null>; onExit: RefObject<((m: EscapeMove) => void) | null> }) {
   useFrame(({ camera, clock, size }, dt) => {
     const w = walker.current;
     rigFrame(camera as THREE.PerspectiveCamera, w, blocks, mode, body.current, Math.min(dt, 0.1), clock.elapsedTime, size.width / Math.max(1, size.height));
     playQueued(w);
     landTouch(w, onPick.current);
+    fireExit(w, onExit.current);
   });
   return null;
+}
+
+/** Walked through a doorway: hand the move over (once). */
+function fireExit(w: Walker, onExit: ((m: EscapeMove) => void) | null) {
+  if (!w.exit) return;
+  const m = w.exit;
+  w.exit = null;
+  onExit?.(m);
 }
 
 /** The hand got there: hand the pick over (onPick is null if answering closed mid-reach). */
@@ -1188,7 +1463,8 @@ function wrapAngle(a: number) {
 }
 
 /** How far a ray from `o` along `d` can go before leaving the (padded) inside of the hall. */
-function roomExit(o: THREE.Vector3, d: THREE.Vector3, max: number) {
+function roomExit(o: THREE.Vector3, d: THREE.Vector3, max: number, hall: Hall) {
+  const W2 = hall.w / 2;
   let t = max;
   const slab = (p: number, v: number, lo: number, hi: number) => {
     if (v > 1e-6) t = Math.min(t, (hi - p) / v);
@@ -1196,7 +1472,8 @@ function roomExit(o: THREE.Vector3, d: THREE.Vector3, max: number) {
   };
   slab(o.x, d.x, -W2 + CAM_PAD, W2 - CAM_PAD);
   slab(o.y, d.y, 0.25, CORRIDOR_H - CAM_PAD);
-  slab(o.z, d.z, -CORRIDOR_LEN + CAM_PAD, BACK_Z - CAM_PAD);
+  // a body in a doorway may stand past the wall line: let the camera follow it in
+  slab(o.z, d.z, Math.min(-hall.len + CAM_PAD, o.z - 0.01), Math.max(BACK_Z - CAM_PAD, o.z + 0.01));
   return Math.max(0, t);
 }
 
@@ -1253,7 +1530,7 @@ function rigFrame(camera: THREE.PerspectiveCamera, w: Walker, blocks: Blocker[],
     const sp = (run ? RUN_SPEED : WALK_SPEED) * dt;
     const ox = w.x;
     const oz = w.z;
-    [w.x, w.z] = collide(w.x + mx * sp, w.z + mz * sp, blocks);
+    [w.x, w.z] = collide(w.x + mx * sp, w.z + mz * sp, ox, oz, blocks, w);
     const moved = Math.hypot(w.x - ox, w.z - oz);
     moving = moved > sp * 0.2;
     if (!moving && !w.blocked && w.grounded) w.sfx.push(["bump", 0]);
@@ -1334,10 +1611,10 @@ function rigFrame(camera: THREE.PerspectiveCamera, w: Walker, blocks: Blocker[],
   const cp = Math.cos(w.pitch);
   vFwd.set(-sin * cp, Math.sin(w.pitch), -cos * cp);
   vOrigin.set(w.px + cos * CAM_SHOULDER, w.py, w.pz - sin * CAM_SHOULDER);
-  vOrigin.x = Math.max(-W2 + CAM_PAD, Math.min(W2 - CAM_PAD, vOrigin.x));
+  vOrigin.x = Math.max(-w.hall.w / 2 + CAM_PAD, Math.min(w.hall.w / 2 - CAM_PAD, vOrigin.x));
   vOrigin.y = Math.min(CORRIDOR_H - CAM_PAD, vOrigin.y);
   vBack.copy(vFwd).negate();
-  const free = Math.max(0, roomExit(vOrigin, vBack, CAM_DIST * w.zoom) - 0.05);
+  const free = Math.max(0, roomExit(vOrigin, vBack, CAM_DIST * w.zoom, w.hall) - 0.05);
   if (free < w.dist) w.dist = free;
   else w.dist += (free - w.dist) * (1 - Math.exp(-dt * 3.2));
   if (body) body.visible = w.dist > 0.55;
@@ -1382,7 +1659,7 @@ function reachFrame(w: Walker, now: number, dt: number) {
   }
 }
 
-function freshWalker(keys: Set<string>, zoom = 1): Walker {
+function freshWalker(keys: Set<string>, zoom = 1, hall: Hall = CLASSIC_HALL, gates: Gate[] = []): Walker {
   return {
     x: 0,
     z: START_Z,
@@ -1420,6 +1697,10 @@ function freshWalker(keys: Set<string>, zoom = 1): Walker {
     reach: null,
     reachK: 0,
     commit: null,
+    hall,
+    gates,
+    exit: null,
+    exited: false,
   };
 }
 
@@ -1594,11 +1875,15 @@ export default function CorridorScene(p: CorridorSceneProps) {
   const stage = useRef<HTMLDivElement>(null);
   const pickAtCentre = useRef<(() => { id: string; at: THREE.Vector3 } | null) | null>(null);
   const onPickRef = useRef(p.onPick);
+  const onExitRef = useRef<((m: EscapeMove) => void) | null>(p.escape?.onExit ?? null);
+  const hall = p.hall ?? CLASSIC_HALL;
+  const dark = !!p.escape?.dark;
+  const openKey = p.escape ? p.escape.open.join(",") : "";
   const [cam, setCam] = useState<CorridorCam>(readCam);
   const [locked, setLocked] = useState(false);
   const [touch] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches);
   const lamps = p.props.filter((x) => x.kind === "lamp");
-  const blocks = useMemo(() => blockersOf(p.props), [p.props]);
+  const blocks = useMemo(() => blockersOf(p.props, hall), [p.props, hall]);
   // touching a prop: the character reaches for it first; the pick lands when the hand gets there (rigFrame → CameraRig)
   const reachFor = (id: string, at: THREE.Vector3) => {
     const w = walker.current;
@@ -1606,20 +1891,25 @@ export default function CorridorScene(p: CorridorSceneProps) {
     else w.reach = { id, x: at.x, y: at.y, z: at.z, t0: -1, hit: false };
     getStrangeCorridorSound().play("reach");
   };
-  const nodes: ReactNode[] = p.props.map((x) => <PropNode key={x.id} p={x} theme={p.theme} selected={x.id === p.selectedId} revealed={x.id === p.revealId} onPick={p.onPick ? reachFor : null} />);
+  const nodes: ReactNode[] = p.props.map((x) => <PropNode key={x.id} p={x} theme={p.theme} hall={hall} selected={x.id === p.selectedId} revealed={x.id === p.revealId} onPick={p.onPick ? reachFor : null} />);
   const high = !p.lowDetail;
   const L = LOOKS[p.theme];
 
   useEffect(() => {
     onPickRef.current = p.onPick;
-  }, [p.onPick]);
+    onExitRef.current = p.escape?.onExit ?? null;
+  }, [p.onPick, p.escape?.onExit]);
 
   // back to the entrance for every new corridor (the zoom stays)
+  const hallLen = hall.len;
+  const hallW = hall.w;
   useEffect(() => {
     const old = walker.current;
-    walker.current = freshWalker(old.keys, old.zoom);
+    const h = { len: hallLen, w: hallW };
+    const open = openKey ? openKey.split(",") : [];
+    walker.current = freshWalker(old.keys, old.zoom, h, escapeGates(h).filter((g) => open.includes(g.move)));
     walker.current.locked = old.locked;
-  }, [p.resetKey]);
+  }, [p.resetKey, openKey, hallLen, hallW]);
 
   useEffect(() => {
     const k = walker.current.keys;
@@ -1744,16 +2034,17 @@ export default function CorridorScene(p: CorridorSceneProps) {
     >
       <Canvas onCreated={fastShaders} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 62, position: [0, 1.6, START_Z], near: 0.05, far: 40 }}>
         <color attach="background" args={[L.fog]} />
-        <fog attach="fog" args={[L.fog, 7, 19 - p.dread * 4]} />
+        <fog attach="fog" args={dark ? [L.fog, 2.5, 12] : [L.fog, 7, Math.max(19, hall.len + 4) - p.dread * 4]} />
         <AdaptiveResolution max={1.75} />
-        <CameraRig walker={walker} blocks={blocks} mode={cam} body={body} onPick={onPickRef} />
+        <CameraRig walker={walker} blocks={blocks} mode={cam} body={body} onPick={onPickRef} onExit={onExitRef} />
         <CenterPicker pickRef={pickAtCentre} />
         <Player walker={walker} body={body} seat={p.seat} lowDetail={p.lowDetail} />
-        <StudioEnvironment intensity={0.12 - p.dread * 0.05} />
-        <ambientLight intensity={0.16 - p.dread * 0.06} color={L.ambient} />
-        <hemisphereLight args={[L.ambient, "#1c1917", 0.14]} />
-        <Lights lamps={lamps} dread={p.dread} theme={p.theme} />
-        <Shell theme={p.theme} props={p.props} high={high} onFloor={onFloor} />
+        <StudioEnvironment intensity={(0.12 - p.dread * 0.05) * (dark ? 0.3 : 1)} />
+        <ambientLight intensity={(0.16 - p.dread * 0.06) * (dark ? 0.35 : 1)} color={L.ambient} />
+        <hemisphereLight args={[L.ambient, "#1c1917", dark ? 0.05 : 0.14]} />
+        <Lights lamps={lamps} dread={dark ? Math.max(0.6, p.dread) : p.dread} theme={p.theme} dim={dark ? 0.3 : 1} />
+        {dark && <Torch />}
+        <Shell theme={p.theme} props={p.props} high={high} onFloor={onFloor} hall={hall} escape={p.escape} />
         {nodes}
         {high && <PostFx bloom={0.45} ao />}
       </Canvas>
@@ -1781,7 +2072,7 @@ export default function CorridorScene(p: CorridorSceneProps) {
         {cam === "third" ? "👤 3인칭" : "👁️ 1인칭"}
       </button>
       <span className="pointer-events-none absolute top-[4.6rem] left-2 z-20 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-bold text-white/70">
-        {THEME_INFO[p.theme].icon} {THEME_INFO[p.theme].name} {floorOf(p.props)}층
+        {THEME_INFO[p.theme].icon} {THEME_INFO[p.theme].name} {p.escape ? p.escape.floorLabel : `${floorOf(p.props)}층`}
       </span>
       {touch && (
         <button
