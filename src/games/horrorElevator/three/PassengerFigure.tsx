@@ -503,6 +503,9 @@ interface Live {
   hidden: boolean;
 }
 
+/** where an upside-down figure hangs from (just under the corridor ceiling, 2.55 m) */
+const INVERT_Y = 2.5;
+
 /** One frame of movement: where along the hall, how fast the legs go. Mutates `m` and the group. */
 function stepFigure(g: THREE.Group, m: Move, L: Live, spec: FormSpec, z0: number, id: number, t: number, dtRaw: number, blinkRef: MutableRefObject<number>, headRef: MutableRefObject<FigureHead> | undefined, tmp: THREE.Vector3) {
   const dt = Math.min(dtRaw, 0.05);
@@ -564,8 +567,11 @@ function stepFigure(g: THREE.Group, m: Move, L: Live, spec: FormSpec, z0: number
   const dir = spec.motion === "backward" ? -1 : 1;
   m.phase += dir * (Math.min(v, 6) / STRIDE[spec.motion]) * Math.PI * 2 * dt;
   g.visible = !(m.mode === "in" && k > IN_GONE_S);
-  g.position.set(m.x, spec.hover + (spec.motion === "glide" ? Math.sin(t * 1.4 + id) * 0.025 : 0), m.z);
+  const bob = spec.motion === "glide" ? Math.sin(t * 1.4 + id) * 0.025 : 0;
+  // upside down from the ceiling: feet at the ceiling, head hanging toward the floor
+  g.position.set(m.x, spec.invert ? INVERT_Y + bob : spec.hover + bob, m.z);
   g.rotation.y = spec.motion === "backward" ? Math.PI : 0;
+  g.rotation.z = spec.invert ? Math.PI : 0;
   if (headRef) {
     tmp.set(0, spec.headY + 0.12 + spec.hover, 0);
     g.localToWorld(tmp);
@@ -711,7 +717,7 @@ export default function PassengerFigure({ p, seconds, mode, blinkRef, headRef, o
 
   return (
     <group ref={root} position={[0, 0, z0]} visible={false}>
-      <BlobShadow radius={0.34 * (H / 1.45)} opacity={spec.hover > 0.1 ? 0.35 : spec.opacity < 1 ? 0.3 : 0.85} />
+      {!spec.invert && <BlobShadow radius={0.34 * (H / 1.45)} opacity={spec.hover > 0.1 ? 0.35 : spec.opacity < 1 ? 0.3 : 0.85} />}
       <group position-y={0}>
         <VrmBody
           look={look}

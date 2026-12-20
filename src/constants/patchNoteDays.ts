@@ -29,7 +29,7 @@ export const DAY_PREVIEW_ROWS = 4;
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-20": {
     "fruit-bell": "🔔 과일 종 땡! — 카드 +/− 팝업 · 땡! 연출 · 같이 친 사람은 친 순서와 늦은 시간 표시",
-    "horror-elevator": "🛗 새 게임 공포의 엘리베이터 — 3D 실사 복도에서 걸어오는 손님, 괴물 22종은 괴물처럼 · 공포 드론 배경음",
+    "horror-elevator": "🛗 새 게임 공포의 엘리베이터 — 3D 복도, 괴물 22종+히든, 그림 도감, 손님 목소리 · 화면 깜빡임 수정",
     "strange-corridor": "🏃 이상한 복도 탈출 모드 — 이상하면 뒤로·아니면 앞으로, 2층·1층·지하 계단, 출구 8까지 레이스 · 🎯 조준점 지목",
     common: "⚡ 렉 줄이기 — 로비 스크롤 합성 레이어 700여 개 → 30개 안팎 · 3D 테이블 그림자는 움직일 때만, 화면 밖 테이블은 멈춤",
   },

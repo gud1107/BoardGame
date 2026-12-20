@@ -21,6 +21,7 @@ import {
   passengerSlotMs,
   pendingSeats,
   POINTS,
+  HIDDEN_SIGN,
   SIGN_INFO,
   TOOL_FLASH,
   type Decision,
@@ -35,6 +36,8 @@ import {
 } from "./engine";
 import { ElevatorScene, MonsterFace, Portrait, type AmbientEvent } from "./ElevatorScene";
 import type { FigureMode } from "./three/PassengerFigure";
+import { markHiddenSeen, monsterImg, MonsterThumb } from "./MonsterArt";
+import { setVoiceOn, speakPassenger, speakScare, speakWhisper, stopVoice, subscribeVoice, voiceOn } from "./horrorVoice";
 
 const ElevatorScene3D = dynamic(() => import("./three/ElevatorScene3D"), {
   ssr: false,
@@ -45,19 +48,33 @@ const ElevatorScene3D = dynamic(() => import("./three/ElevatorScene3D"), {
   ),
 });
 
-/** WebGL here at all? (else the drawn 2D hallway) — checked without loading three.js */
+/**
+ * WebGL here at all? (else the drawn 2D hallway) — checked without loading three.js.
+ * Probed ONCE per page and the probe context released at once: this runs as a
+ * useSyncExternalStore snapshot, i.e. on every render (4× a second with the clock), and a fresh
+ * context each time pushed the browser past its ~16-context limit — it then killed the oldest
+ * one, the game's own scene, and the hallway went blank for seconds (2026-12-20 report).
+ */
+let glProbe: boolean | null = null;
 function webglOk(): boolean {
+  if (glProbe !== null) return glProbe;
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") ?? c.getContext("webgl"));
+    const ctx = (c.getContext("webgl2") ?? c.getContext("webgl")) as WebGLRenderingContext | null;
+    glProbe = !!ctx;
+    ctx?.getExtension("WEBGL_lose_context")?.loseContext();
   } catch {
-    return false;
+    glProbe = false;
   }
+  return glProbe;
 }
+let weakProbe: boolean | null = null;
 /** phones and small laptops: no post effects, pixel ratio 1 */
 function weakDevice(): boolean {
+  if (weakProbe !== null) return weakProbe;
   const n = navigator as Navigator & { deviceMemory?: number };
-  return (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4 || /Android|iPhone|iPad|Mobile/i.test(n.userAgent);
+  weakProbe = (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4 || /Android|iPhone|iPad|Mobile/i.test(n.userAgent);
+  return weakProbe;
 }
 const noSub = () => () => {};
 function useGfx(): "3d" | "low" | "2d" | null {
@@ -161,9 +178,10 @@ function RuleSheet({ n, compact, fresh }: { n: Night; compact?: boolean; fresh?:
       {n.signs.map((s) => {
         const info = SIGN_INFO[s];
         return (
-          <li key={s} className="flex items-start gap-1.5 rounded-lg bg-black/30 px-2 py-1 text-[11px] leading-snug">
-            <span className="text-base leading-none">{info.icon}</span>
+          <li key={s} className="flex items-start gap-2 rounded-lg bg-black/30 px-1.5 py-1 text-[11px] leading-snug">
+            <MonsterThumb sign={s} w={compact ? 42 : 54} />
             <span>
+              <span className="mr-0.5">{info.icon}</span>
               {fresh?.has(s) && <b className="mr-1 rounded bg-amber-300 px-1 text-[9px] font-black text-slate-900">NEW</b>}
               <b className="text-rose-100">{info.monster}</b> <span className="text-white/45">· {info.name}</span>
               <br />
@@ -247,6 +265,12 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   const sentRef = useRef(already);
   const sceneRef = useRef<HTMLDivElement>(null);
   const [hallEvent, setHallEvent] = useState<{ kind: AmbientEvent; key: number } | null>(null);
+  // a split-second glimpse of something over the picture (only while waiting — never while judging)
+  const [glimpse, setGlimpse] = useState<{ sign: Sign; key: number } | null>(null);
+  const signsRef = useRef(n.signs);
+  useEffect(() => {
+    signsRef.current = n.signs;
+  });
   const p: Passenger | null = idx < total ? n.passengers[idx] : null;
   const stepRef = useRef(step);
   useEffect(() => {
@@ -270,6 +294,13 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
         if (pool) {
           const kind = pool[Math.floor(Math.random() * pool.length)];
           sound().play(kind);
+          // now and then a voice whispers from the hall while I wait for the others
+          if (st === "done" && (kind === "whisper" || Math.random() < 0.18)) speakWhisper();
+          if (st === "done" && !reduced() && Math.random() < 0.16 && signsRef.current.length) {
+            const sg = signsRef.current[Math.floor(Math.random() * signsRef.current.length)];
+            window.setTimeout(() => setGlimpse({ sign: sg, key: Date.now() }), 700);
+            window.setTimeout(() => setGlimpse(null), 880);
+          }
           setHallEvent({ kind, key: Date.now() });
           if (kind === "knock" && sceneRef.current && !reduced()) shakeElement(sceneRef.current, 0.12, 200);
           window.clearTimeout(clear);
@@ -345,6 +376,18 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
     },
     [step, p, openedAt, n.seconds, sound, onProgress, v.stage],
   );
+
+  // the passenger at the doors says its line (read through a ref: the view object is new every tick)
+  const pRef = useRef(p);
+  useEffect(() => {
+    pRef.current = p;
+  });
+  useEffect(() => {
+    if (step === "decide" && pRef.current) speakPassenger(pRef.current);
+    else if (step === "arrive" || step === "done") stopVoice();
+  }, [step, idx]);
+  useEffect(() => stopVoice, []);
+  const voice = useSyncExternalStore(subscribeVoice, voiceOn, () => true);
 
   // passenger timer
   const leftMs = step === "decide" && openedAt !== null ? Math.max(0, n.seconds * 1000 - (nowMs - openedAt)) : n.seconds * 1000;
@@ -445,6 +488,16 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
             ) : (
               <div className="w-full bg-black" style={{ aspectRatio: "6 / 5" }} />
             )}
+            {/* the dark closing in at the edges; red, pulsing, in a passenger's last 3 s (same for everyone — no hint) */}
+            <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 72% 68% at 50% 46%, transparent 52%, rgba(0,0,0,.55) 82%, rgba(0,0,0,.85) 100%)" }} />
+            {step === "decide" && secLeft <= 3 && secLeft > 0 && !reduced() && (
+              <div key={secLeft} className="he-dread pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 70% 65% at 50% 46%, transparent 45%, rgba(120,0,0,.5) 100%)" }} />
+            )}
+            {glimpse && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={glimpse.key} src={monsterImg(glimpse.sign)} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-screen" style={{ filter: "grayscale(.6) contrast(1.6)" }} />
+            )}
+            <style>{`@keyframes he-dread { 0% { opacity: .9 } 100% { opacity: .15 } } .he-dread { animation: he-dread 1s ease-out forwards; }`}</style>
             {shown && step === "decide" && (
               <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-center">
                 <p className="max-w-[85%] break-keep rounded-2xl rounded-bl-sm bg-white/95 px-3 py-1.5 text-center text-[13px] font-semibold text-slate-900 shadow-lg">&ldquo;{shown.line}&rdquo;</p>
@@ -471,7 +524,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
             <span className="tabular-nums">{step === "decide" ? `⏱ ${secLeft}초` : ""}</span>
           </div>
           {/* tools */}
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
             <button onClick={toggleFlash} disabled={step === "done"} aria-pressed={flash} className={`rounded-xl border px-2 py-2 text-xs font-bold transition disabled:opacity-40 ${flash ? "border-amber-300 bg-amber-300/20 text-amber-100" : "border-white/15 bg-white/5 hover:border-white/35"}`}>
               🔦 손전등 {flash ? "켜짐" : "꺼짐"} <span className="hidden text-white/40 sm:inline">F</span>
             </button>
@@ -480,6 +533,9 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
             </button>
             <button onClick={() => setShowRules((s) => !s)} aria-pressed={showRules} className="hidden rounded-xl border border-white/15 bg-white/5 px-2 py-2 text-xs font-bold hover:border-white/35 sm:block">
               📕 괴물 도감
+            </button>
+            <button onClick={() => setVoiceOn(!voice)} aria-pressed={voice} title="손님 목소리·속삭임 (기기 음성 합성)" className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${voice ? "border-violet-300/70 bg-violet-400/15 text-violet-100" : "border-white/15 bg-white/5 text-white/60 hover:border-white/35"}`}>
+              🗣 음성 {voice ? "켜짐" : "꺼짐"}
             </button>
           </div>
           {/* the call */}
@@ -626,14 +682,16 @@ function JumpScare({ p, shot, onDone }: { p: Passenger; shot?: string; onDone: (
     const s = getHorrorElevatorSound();
     s.play("scare");
     const g = window.setTimeout(() => s.play("growl"), 380);
+    const vo = window.setTimeout(() => speakScare(p.sign), 520);
     flashScreen("#7f1d1d", 0.55, 260);
     hurtVignette();
     const t = window.setTimeout(onDone, calm ? 1200 : 1800);
     return () => {
       window.clearTimeout(g);
       window.clearTimeout(t);
+      window.clearTimeout(vo);
     };
-  }, [onDone, calm]);
+  }, [onDone, calm, p.sign]);
   const size = calm ? 130 : 230;
   // the photo of it at the doors when there is one, else the drawn true face
   const face = () =>
@@ -696,6 +754,11 @@ function NightReveal({ res, me, nameOf, deadlineMs, nowMs }: { res: NightResult;
     if (mine?.outcomes.includes("stopped")) getHorrorElevatorSound().play("bang");
   }, [scare, mine]);
   const others = res.rows.filter((r) => r.seat !== me);
+  // met the hidden one tonight → its 📕 card unlocks on this device
+  const metHidden = res.passengers.some((p) => p.sign === HIDDEN_SIGN);
+  useEffect(() => {
+    if (metHidden) markHiddenSeen();
+  }, [metHidden]);
   return (
     <div ref={boxRef} className={`${PANEL} relative overflow-hidden border-rose-300/40`}>
       {scare && <JumpScare p={scare} shot={scareShot} onDone={endScare} />}
@@ -727,6 +790,7 @@ function NightReveal({ res, me, nameOf, deadlineMs, nowMs }: { res: NightResult;
                   <b>{p.name}</b>
                   <span className="text-white/50">{floorText(p.floor)}</span>
                   <span className={p.monster ? "font-bold text-rose-300" : "font-bold text-emerald-300"}>{p.monster ? "👹 괴물" : p.badge ? "🙂 사람 (방문객)" : "🙂 사람"}</span>
+                  {p.sign === HIDDEN_SIGN && <b className="animate-pulse rounded bg-rose-600 px-1 text-[10px] text-white">🕳 히든 · 도감에 없던 괴물!</b>}
                 </div>
                 {info && (
                   <div className="text-white/70">

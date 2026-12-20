@@ -1,5 +1,5 @@
 import { clampBotLevel, type BotLevel } from "@/games/shared/bot/botDifficulty";
-import { pendingSeats, SIGN_INFO, TOOL_FLASH, TOOL_MIRROR, type Decision, type EngineAction, type GameState, type Passenger, type Seat } from "./engine";
+import { HIDDEN_SIGN, pendingSeats, SIGN_INFO, TOOL_FLASH, TOOL_MIRROR, type Decision, type EngineAction, type GameState, type Passenger, type Seat } from "./engine";
 
 /**
  * 공포의 엘리베이터 bot — a perception model, not a cheat sheet reader with
@@ -36,7 +36,8 @@ export function botDecision(s: GameState, p: Passenger, lv: number, rng: () => n
   let board: boolean;
   if (p.monster && p.sign) {
     const info = SIGN_INFO[p.sign];
-    let chance = NOTICE[info.tier - 1] + lv * NOTICE_PER_LV;
+    // the hidden one is in no rule sheet, but it plainly isn't a person
+    let chance = NOTICE[p.sign === HIDDEN_SIGN ? 1 : info.tier - 1] + lv * NOTICE_PER_LV;
     if (info.tool === "flash" && !flash) chance *= 0.2;
     if (info.tool === "mirror" && !mirror) chance *= 0.2;
     if (n.dark && !flash && (p.sign === "fingers" || p.sign === "feet" || p.sign === "float" || p.sign === "noFeet")) chance *= 0.5;

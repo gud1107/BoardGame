@@ -64,6 +64,19 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.299.1",
+    releaseDate: "2026-12-20",
+    title: "🛗 공포의 엘리베이터 — 하얀·까만 화면 버그 수정, 그림 도감, 히든 괴물, 목소리",
+    changes: [
+      { game: "horror-elevator", type: "FIX", desc: "⬜ 게임 중 복도 화면이 몇 초씩 하얗게·까맣게 사라지던 버그 수정 — 화면을 그리는 3D 장면이 계속 끊기던 원인을 막았어요" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "💡 전등 깜빡임·정전 연출은 1초 안으로, 깜빡여도 엘리베이터 안은 어둑하게 보여요 · 번개·입김의 하얀 번쩍임도 약하게" },
+      { game: "horror-elevator", type: "FEAT", desc: "📕 괴물 도감에 괴물마다 전신 모습과 얼굴 클로즈업 그림이 붙었어요 (게임 속 3D 모습 그대로)" },
+      { game: "horror-elevator", type: "FEAT", desc: "🕳 도감에 없는 히든 괴물이 셋째 밤부터 가끔 타요 — 만나면 도감의 ??? 칸이 열려요" },
+      { game: "horror-elevator", type: "FEAT", desc: "🗣 손님이 문 앞에서 말을 해요(기기 음성) · 점프 스케어의 낮은 목소리 · 기다리는 동안 복도의 속삭임 — 🗣 버튼으로 끄기" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "🩸 더 무섭게 — 가장자리 어둠, 남은 3초엔 붉게 조여 오는 화면, 기다리는 동안 스치는 괴물의 잔상, 더 자주 흔들리는 엘리베이터 불빛" },
+    ],
+  },
+  {
     version: "v1.299.0",
     releaseDate: "2026-12-20",
     title: "🍺 여관 난투 새 단장 — 정교한 무기·직업별 스킬 연출·탁자 맵 고르기",

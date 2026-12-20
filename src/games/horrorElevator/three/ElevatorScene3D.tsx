@@ -313,9 +313,12 @@ interface HallLive {
   emergency: THREE.PointLight | null;
 }
 
+/** a lamp-out hall scare never lasts longer than this (user: a full blackout ~1 s is plenty) */
+const BUZZ_S = 0.9;
+
 function tickHall(h: HallLive, t: number, dark: boolean, blink: number, ev: Ev, lightning: number) {
   const now = performance.now() / 1000;
-  const out = now < blink || (ev?.kind === "buzz" && now - ev.t0 < 1.6 && hash(Math.floor(now * 14)) > 0.18);
+  const out = now < blink || (ev?.kind === "buzz" && now - ev.t0 < BUZZ_S && hash(Math.floor(now * 14)) > 0.3);
   for (let i = 0; i < LAMP_Z.length; i++) {
     const lv = out ? 0 : lampLevel(i, t, dark);
     h.lampMats[i].emissiveIntensity = 0.05 + lv * 2.4;
@@ -323,7 +326,7 @@ function tickHall(h: HallLive, t: number, dark: boolean, blink: number, ev: Ev, 
     if (pl) pl.intensity = lv * 5.2;
   }
   if (h.rain) h.rain.offset.y = (t * 0.35) % 1;
-  if (h.win) h.win.color.setScalar(0.55 + lightning * 2.5);
+  if (h.win) h.win.color.setScalar(0.55 + lightning * 1.4);
   if (h.emergency) h.emergency.intensity = dark ? 0.9 + Math.sin(t * 2.2) * 0.25 : 0.25;
 }
 
@@ -617,9 +620,10 @@ function tickCar(c: CarLive, doorOpen: boolean, t: number, dt: number, blink: nu
   if (c.left) c.left.position.x = -panelW / 2 - e * panelW;
   if (c.right) c.right.position.x = panelW / 2 + e * panelW;
   const out = performance.now() / 1000 < blink;
-  const flick = hash(Math.floor(t * 6 + 3)) > 0.992 ? 0.3 : 1;
-  if (c.light) c.light.intensity = out ? 0.02 : 0.7 * flick;
-  if (c.panel) c.panel.emissiveIntensity = out ? 0.05 : 1.1 * flick;
+  const flick = hash(Math.floor(t * 6 + 3)) > 0.982 ? 0.35 : 1;
+  // a blink dims the car but never blacks the whole picture out
+  if (c.light) c.light.intensity = out ? 0.2 : 0.7 * flick;
+  if (c.panel) c.panel.emissiveIntensity = out ? 0.25 : 1.1 * flick;
 }
 
 function Car({ doorOpen, floorLabel, blinkRef }: { doorOpen: boolean; floorLabel: string; blinkRef: NumRef }) {
@@ -727,7 +731,7 @@ function tickRig(camera: THREE.Camera, spot: THREE.SpotLight | null, target: THR
     // held out at the doors (inside the car the cone would just flare on the panels)
     spot.position.set(0.12, 1.42, 0.35);
     spot.target = target;
-    spot.intensity = flash && doorOpen ? (dark ? 30 : 18) * (0.94 + Math.sin(t * 40) * 0.02) : 0;
+    spot.intensity = flash && doorOpen ? (dark ? 22 : 13) * (0.94 + Math.sin(t * 40) * 0.02) : 0;
   }
 }
 
@@ -803,7 +807,8 @@ function Lightning({ lightsRef, on }: { lightsRef: MutableRefObject<LightState>;
     // two quick flashes just before each scheduled time
     const f = k < 0.1 ? 1 : k > 0.18 && k < 0.24 ? 0.6 : 0;
     L.lightning += (f - L.lightning) * 0.6;
-    if (dir.current) dir.current.intensity = L.lightning * 3;
+    // a cold flicker at the far window, not a white-out of the whole hall
+    if (dir.current) dir.current.intensity = L.lightning * 1.1;
   });
   return <directionalLight ref={dir} position={[0, 2, -30]} color="#c8d8ff" />;
 }
@@ -859,9 +864,9 @@ export default function ElevatorScene3D(props: ElevatorScene3DProps) {
       {/* film grain + breath on the glass */}
       <div className="pointer-events-none absolute inset-0 opacity-[0.16] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
       {props.event?.kind === "breath" && (
-        <div key={props.event.key} className="he3-breath pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 45% 32% at 50% 62%, rgba(220,228,235,.55), rgba(220,228,235,.18) 55%, transparent 75%)" }} />
+        <div key={props.event.key} className="he3-breath pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 45% 32% at 50% 62%, rgba(200,210,220,.3), rgba(200,210,220,.1) 55%, transparent 75%)" }} />
       )}
-      <style>{`@keyframes he3-breath { 0% { opacity: 0 } 20% { opacity: 1 } 70% { opacity: .8 } 100% { opacity: 0 } } .he3-breath { animation: he3-breath 2.4s ease-out forwards; }`}</style>
+      <style>{`@keyframes he3-breath { 0% { opacity: 0 } 20% { opacity: 1 } 70% { opacity: .8 } 100% { opacity: 0 } } .he3-breath { animation: he3-breath 1.6s ease-out forwards; }`}</style>
       {props.children}
     </div>
   );

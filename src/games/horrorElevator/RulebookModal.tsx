@@ -1,7 +1,8 @@
 "use client";
 
 import Overlay from "@/components/Overlay";
-import { DEFAULT_OPTIONS, FAST_FRAC, MAX_PLAYERS, MIN_PLAYERS, NIGHT_PLAN, NIGHTS, PACE_NAMES, PACE_SCALE, PACES, POINTS, REVEAL_MS, SIGN_INFO, SIGNS } from "./engine";
+import { DEFAULT_OPTIONS, FAST_FRAC, HIDDEN_SIGN, MAX_PLAYERS, MIN_PLAYERS, NIGHT_PLAN, NIGHTS, PACE_NAMES, PACE_SCALE, PACES, POINTS, REVEAL_MS, SIGN_INFO, SIGNS } from "./engine";
+import { LockedThumb, MonsterThumb, useHiddenSeen } from "./MonsterArt";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 light:text-slate-500 uppercase";
 const EM = "text-rose-300 light:text-rose-700";
@@ -31,20 +32,24 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
         </section>
 
         <section>
-          <h3 className={H3}>2. 괴물 도감 — 22종, 생김새부터 달라요</h3>
+          <h3 className={H3}>2. 괴물 도감 — 22종(+ 도감에 없는 하나), 생김새부터 달라요</h3>
           <ul className="grid gap-1 sm:grid-cols-2">
             {SIGNS.map((s) => {
               const i = SIGN_INFO[s];
               return (
-                <li key={s} className="rounded-lg bg-white/5 px-2 py-1 text-[12.5px] light:bg-slate-100">
+                <li key={s} className="flex gap-2 rounded-lg bg-white/5 px-2 py-1.5 text-[12.5px] light:bg-slate-100">
+                  <MonsterThumb sign={s} w={66} />
+                  <span>
                   {i.icon} <b>{i.monster}</b> <span className="text-white/45 light:text-slate-400">· {i.name} · 난이도 {"●".repeat(i.tier)}</span>
                   <br />
                   <span className="text-white/65 light:text-slate-600">{i.how}</span>
                   <br />
                   <span className="text-[11px] text-rose-200/70 light:text-rose-700">{i.lore}</span>
+                  </span>
                 </li>
               );
             })}
+            <HiddenCard />
           </ul>
           <p className="mt-1.5 text-white/60 light:text-slate-500">사람은 평범한 실제 사람 모습이에요(비 오는 밤엔 젖어 있거나 우산을 들고, 방문객은 목에 방문증). 그날 밤 나올 수 있는 괴물만 📕 괴물 도감에 보여요.</p>
         </section>
@@ -103,5 +108,33 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
         </section>
       </div>
     </Overlay>
+  );
+}
+
+/** The hidden one: a locked "???" card until this device has met it in a night's reveal. */
+function HiddenCard() {
+  const seen = useHiddenSeen();
+  const i = SIGN_INFO[HIDDEN_SIGN];
+  return (
+    <li className="flex gap-2 rounded-lg border border-rose-400/30 bg-rose-950/30 px-2 py-1.5 text-[12.5px] light:bg-rose-50">
+      {seen ? <MonsterThumb sign={HIDDEN_SIGN} w={66} /> : <LockedThumb w={66} />}
+      <span>
+        {seen ? (
+          <>
+            {i.icon} <b>{i.monster}</b> <span className="text-white/45 light:text-slate-400">· 히든</span>
+            <br />
+            <span className="text-white/65 light:text-slate-600">{i.how}</span>
+            <br />
+            <span className="text-[11px] text-rose-200/70 light:text-rose-700">{i.lore}</span>
+          </>
+        ) : (
+          <>
+            🕳 <b>???</b> <span className="text-white/45 light:text-slate-400">· 도감에 없는 것</span>
+            <br />
+            <span className="text-white/65 light:text-slate-600">밤이 깊어지면, 이 도감에 없는 무언가가 탄다는 소문이 있어요. 사람처럼 안 보이면 — 문을 닫으세요.</span>
+          </>
+        )}
+      </span>
+    </li>
   );
 }

@@ -7,6 +7,8 @@ import {
   elevatorView,
   FAST_FRAC,
   FLOORS,
+  HIDDEN_SIGN,
+  maskPassenger,
   listCheck,
   makeNight,
   NIGHTS,
@@ -432,5 +434,54 @@ describe("true forms on screen", () => {
       expect(f.motion).toBe("walk");
       expect(f.opacity).toBe(1);
     }
+  });
+});
+
+describe("the hidden one (🕳 5층의 여자)", () => {
+  const games = Array.from({ length: 300 }, (_, seed) => playOut([5], seed + 1, { nights: 5, pace: "normal" }).state);
+  const hiddenOf = (s: GameState) => s.history.flatMap((h) => h.passengers.filter((p) => p.sign === HIDDEN_SIGN).map((p) => ({ h, p })));
+
+  it("turns up at most once a game, never in the first two nights, in a fair share of games", () => {
+    let withIt = 0;
+    for (const s of games) {
+      const found = hiddenOf(s);
+      expect(found.length).toBeLessThanOrEqual(1);
+      if (!found.length) continue;
+      withIt++;
+      expect(found[0].h.def).toBeGreaterThanOrEqual(2);
+    }
+    // 3 eligible nights at HIDDEN_CHANCE each ≈ half the games
+    expect(withIt / games.length).toBeGreaterThan(0.3);
+    expect(withIt / games.length).toBeLessThan(0.7);
+  });
+
+  it("is a monster in no rule sheet, silent, and never a twin's original", () => {
+    for (const s of games) {
+      for (const { h, p } of hiddenOf(s)) {
+        expect(p.monster).toBe(true);
+        expect(p.body.form).toBe(HIDDEN_SIGN);
+        expect(p.line).toBe("……");
+        expect(h.passengers.some((q) => q.twinOf === p.id)).toBe(false);
+      }
+    }
+    for (let d = 0; d < NIGHTS.length; d++) expect(nightSigns(NIGHTS[d])).not.toContain(HIDDEN_SIGN);
+    expect(SIGNS).not.toContain(HIDDEN_SIGN);
+  });
+
+  it("keeps the rest of the night as it was", () => {
+    const a = makeNight(3, "normal", seededRng(77));
+    const b = makeNight(3, "normal", seededRng(77), true);
+    expect(b.passengers.filter((p) => p.sign === HIDDEN_SIGN)).toHaveLength(1);
+    const same = a.passengers.filter((p, i) => b.passengers[i].sign !== HIDDEN_SIGN);
+    expect(same.map((p) => p.name)).toEqual(b.passengers.filter((p) => p.sign !== HIDDEN_SIGN).map((p) => p.name));
+    expect(b.passengers.map((p) => p.monster)).toEqual(a.passengers.map((p) => p.monster));
+  });
+
+  it("its sign is masked while the night is on (only the visible form shows)", () => {
+    const n = makeNight(4, "normal", seededRng(5), true);
+    const p = n.passengers.find((q) => q.sign === HIDDEN_SIGN)!;
+    const m = maskPassenger(p);
+    expect(m.sign).toBeNull();
+    expect(m.monster).toBe(false);
   });
 });

@@ -80,7 +80,15 @@ export const SIGNS = [
   "wrongFloor",
   "twin",
 ] as const;
-export type Sign = (typeof SIGNS)[number];
+/**
+ * The hidden one — not on any rule sheet, never in the 📕 encyclopedia until someone has met it.
+ * It still looks nothing like a person (and never says a word), so "not a normal person = shut the
+ * door" is enough to catch it. At most once a game, only from the third night on.
+ */
+export const HIDDEN_SIGN = "fifth" as const;
+/** chance, per eligible night, that one of its monsters is the hidden one */
+export const HIDDEN_CHANCE = 0.2;
+export type Sign = (typeof SIGNS)[number] | typeof HIDDEN_SIGN;
 export type Tier = 1 | 2 | 3;
 export type Tool = "look" | "flash" | "mirror" | "list" | "log";
 
@@ -121,6 +129,7 @@ export const SIGN_INFO: Record<Sign, SignInfo> = {
   mirror: { tier: 3, icon: "🪞", name: "거울 속 다른 모습", how: "온몸이 거울처럼 번쩍이는 은빛이고 얼굴에 금이 가 있어요, 움직임이 지직거려요", tool: "mirror", monster: "거울 귀신", lore: "거울은 거짓말을 하지 않는다." },
   tails: { tier: 3, icon: "🦊", name: "꼬리 달린 그림자", how: "여우 귀에 아홉 개의 꼬리, 금빛 눈", tool: "flash", monster: "구미호", lore: "사람의 모습은 완벽하다. 그림자만이 아홉 꼬리를 숨기지 못한다." },
   wrongFloor: { tier: 3, icon: "🏠", name: "틀린 층", how: "얼굴 반쪽이 벗겨져 붉은 살과 이가 드러나 있어요 (명부와 층도 달라요)", tool: "list", monster: "사칭꾼", lore: "이웃의 이름을 훔쳤다. 집이 어딘지는 미처 훔치지 못했다." },
+  fifth: { tier: 3, icon: "🕳", name: "도감에 없는 것", how: "검은 상복의 여자가 천장에 거꾸로 매달린 채 미끄러져 와요 — 붉은 눈, 그리고 아무 말도 하지 않아요", tool: "look", monster: "5층의 여자", lore: "엘리베이터 괴담 속 그 여자. 5층에서 탄다면, 절대 눈을 마주치지 마라." },
   twin: { tier: 3, icon: "👥", name: "또 온 사람", how: "오늘 밤 이미 온 사람과 똑같은 모습인데 눈이 새까맣고 몸이 지직거려요 — 두 번째가 가짜", tool: "log", monster: "도플갱어", lore: "진짜는 이미 올라갔다. 그럼 지금 문 앞에 선 건 누구일까." },
 };
 
@@ -345,7 +354,7 @@ function signFits(sign: Sign, look: Look, i: number, list: Passenger[]): boolean
   return true;
 }
 
-export function makeNight(defIdx: number, pace: Pace, rnd: () => number): Night {
+export function makeNight(defIdx: number, pace: Pace, rnd: () => number, hidden = false): Night {
   const d = NIGHTS[defIdx];
   const taken = new Set<string>();
   const roster = makeRoster(rnd, taken);
@@ -492,6 +501,7 @@ export function makeNight(defIdx: number, pace: Pace, rnd: () => number): Night 
     }
     passengers.push({ id: i, name, floor, line, look, body, badge, monster: sign !== null, sign, twinOf });
   }
+  if (hidden) hideOne(passengers, rnd);
   return {
     def: defIdx,
     title: d.title,
@@ -505,6 +515,25 @@ export function makeNight(defIdx: number, pace: Pace, rnd: () => number): Night 
     passengers,
     revealed: false,
   };
+}
+
+/**
+ * One of tonight's monsters becomes the hidden one (🕳 5층의 여자): drawn after everything else,
+ * so the rest of the night is the same as without it. Never a 👥 twin (its copy stays a person).
+ */
+function hideOne(list: Passenger[], rnd: () => number) {
+  const cands = list.filter((p) => p.monster && p.sign !== "twin");
+  if (!cands.length) return;
+  const p = cands[Math.floor(rnd() * cands.length)];
+  const body = normalBody(rnd);
+  body.tilt = 180;
+  body.form = HIDDEN_SIGN;
+  p.sign = HIDDEN_SIGN;
+  p.body = body;
+  p.look = { ...p.look, acc: "none" };
+  p.floor = "5";
+  // it never says a word — the only one who doesn't
+  p.line = "……";
 }
 
 /** Does this claim match the list (or carry a badge)? — what 📋 tells you. */
@@ -677,9 +706,16 @@ export function startGame(playerCount: number, seed: number, options: Partial<Ga
   return s;
 }
 
+/** the hidden one: from the third night's set on, at most once a game, by a roll of its own (keyed on seed + night) */
+function hiddenTonight(s: GameState, def: number): boolean {
+  if (def < 2 || s.history.some((h) => h.passengers.some((p) => p.sign === HIDDEN_SIGN))) return false;
+  return seededRng((s.seed ^ (s.night * 0x9e3779b1)) | 0)() < HIDDEN_CHANCE;
+}
+
 function startNight(s: GameState) {
   s.night++;
-  s.tonight = makeNight(nightDefFor(s, s.night), s.options.pace, nextRng(s));
+  const def = nightDefFor(s, s.night);
+  s.tonight = makeNight(def, s.options.pace, nextRng(s), hiddenTonight(s, def));
   s.subs = Array(s.seatCount).fill(null);
   s.phase = "shift";
   s.stage++;

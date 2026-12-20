@@ -46,6 +46,8 @@ export interface FormSpec {
   tilt: number;
   /** hover above the floor (m) */
   hover: number;
+  /** hangs upside down from the ceiling (🕳 the hidden one) */
+  invert: boolean;
   /** see-through (1 = solid) */
   opacity: number;
   /** legs fade to nothing below the knee */
@@ -105,7 +107,7 @@ const DYES: readonly Rgb[] = [
 const pick = <T>(arr: readonly T[], n: number): T => arr[((n % arr.length) + arr.length) % arr.length];
 
 function base(model: RbModel): FormSpec {
-  return { model, headY: 1.45, motion: "walk", hair: "none", props: [], tilt: 0, hover: 0, opacity: 1, fadeLegs: false, longArms: false, wet: false, metal: false, roughness: null, emissive: null, paint: {} };
+  return { model, headY: 1.45, motion: "walk", hair: "none", props: [], tilt: 0, hover: 0, invert: false, opacity: 1, fadeLegs: false, longArms: false, wet: false, metal: false, roughness: null, emissive: null, paint: {} };
 }
 
 /** The body + dress for a passenger. `form` is its true form (null = a person). */
@@ -252,6 +254,12 @@ export function formFor(look: Look, form: Sign | null, extra: { wet?: boolean; b
     case "wrongFloor": // 사칭꾼 — the borrowed face is peeling off
       f.motion = "walk";
       f.paint = { face: "peel", eyes: "red", cloth: pick(DYES, look.top), clothMix: 0.4 };
+      break;
+    case "fifth": // 🕳 5층의 여자 (hidden) — black mourning dress, hanging upside down from the ceiling, red eyes
+      f.model = "rb-suit-f";
+      f.invert = true;
+      f.motion = "glide";
+      f.paint = { skin: [150, 160, 168], skinMix: 0.85, eyes: "red", tears: "blood", mouth: "black", face: "bruised", cloth: BLACK, clothMix: 0.95 };
       break;
     case "twin": // 도플갱어 — the same person, but wrong
       f.model = any;

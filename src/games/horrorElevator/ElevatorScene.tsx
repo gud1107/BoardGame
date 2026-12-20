@@ -49,9 +49,9 @@ export function SceneStyles() {
 .he-led { animation: he-led 2.2s ease-in-out infinite; }
 @keyframes he-fog { 0%, 100% { transform: translateX(-6px); opacity: .55 } 50% { transform: translateX(6px); opacity: .8 } }
 .he-fog { animation: he-fog 11s ease-in-out infinite; }
-@keyframes he-lightning { 0%, 90%, 100% { opacity: 0 } 91% { opacity: .5 } 91.6% { opacity: .05 } 92.4% { opacity: .38 } 94% { opacity: 0 } }
+@keyframes he-lightning { 0%, 90%, 100% { opacity: 0 } 91% { opacity: .22 } 91.6% { opacity: .03 } 92.4% { opacity: .16 } 94% { opacity: 0 } }
 .he-lightning { animation: he-lightning 13s infinite; }
-@keyframes he-cabin { 0%, 100% { opacity: 0 } 61% { opacity: 0 } 61.5% { opacity: .4 } 62.2% { opacity: 0 } 62.8% { opacity: .25 } 63.4% { opacity: 0 } }
+@keyframes he-cabin { 0%, 100% { opacity: 0 } 61% { opacity: 0 } 61.5% { opacity: .3 } 62.2% { opacity: 0 } 62.8% { opacity: .18 } 63.4% { opacity: 0 } }
 .he-cabin { animation: he-cabin 8.3s infinite; }
 @keyframes he-walk { 0% { transform: translate(146px, 196px); opacity: 0 } 18%, 80% { opacity: .95 } 100% { transform: translate(214px, 196px); opacity: 0 } }
 .he-walker { animation: he-walk 2.3s linear forwards; }
@@ -60,7 +60,7 @@ export function SceneStyles() {
 @keyframes he-hand { 0% { opacity: 0; transform: scale(.9) } 8% { opacity: .95; transform: scale(1) } 70% { opacity: .85 } 100% { opacity: 0 } }
 .he-hand { transform-box: fill-box; transform-origin: 50% 50%; animation: he-hand 2.4s ease-out forwards; }
 @keyframes he-out { 0%, 100% { opacity: 0 } 6% { opacity: .92 } 12% { opacity: .2 } 18%, 70% { opacity: .96 } 76% { opacity: .3 } 82% { opacity: .9 } }
-.he-out { animation: he-out 1.6s steps(1, end) forwards; }
+.he-out { animation: he-out 0.9s steps(1, end) forwards; }
 @keyframes he-fall { 0% { transform: translateY(0); opacity: 0 } 10% { opacity: 1 } 70% { transform: translateY(180px); opacity: 1 } 100% { transform: translateY(196px); opacity: 0 } }
 .he-fall { animation: he-fall 1.6s cubic-bezier(.5,0,1,1) forwards; }
 @keyframes he-pool { 0%, 60% { opacity: 0; transform: scale(.2) } 75% { opacity: .9; transform: scale(1) } 100% { opacity: 0; transform: scale(1.1) } }
@@ -280,6 +280,7 @@ const TRUE_FORMS: Record<Sign, TrueForm> = {
   tails: {},
   wrongFloor: {},
   twin: {},
+  fifth: { skin: "#9aa4ab", robe: "#0e0d10" },
 };
 
 /** The face each monster really had. Head space: a 19-radius head at (0,0). */
@@ -627,6 +628,22 @@ function MonsterHead({ sign, p, skin }: { sign: Sign; p: Drawable; skin: string 
           <circle cx={-7} cy={-1} r={1.6} fill="#2b1d16" />
           <path d="M-8,10 Q-4,12 -1,10" stroke="#6b3a2e" strokeWidth={1.4} fill="none" />
           <Hair style={l.hair} color={hair} />
+        </g>
+      );
+    case "fifth": // 🕳 5층의 여자 — the face upside down under a black veil of hair, red eyes
+      return (
+        <g transform="rotate(180)">
+          <path d="M-21,-4 Q-23,-24 0,-26 Q23,-24 21,-4 L24,34 L-24,34Z" fill="#08070a" />
+          {face}
+          {[-7, 7].map((x) => (
+            <g key={x}>
+              <ellipse cx={x} cy={-2} rx={4.4} ry={3.4} fill="#140202" />
+              <circle cx={x} cy={-2} r={1.9} fill="#ff2a1a" />
+              <path d={`M${x},2 Q${x - 1},10 ${x + 0.5},17`} stroke="#6b0505" strokeWidth={1.4} fill="none" />
+            </g>
+          ))}
+          <ellipse cx={0} cy={11} rx={3.6} ry={4.6} fill="#050304" />
+          <path d="M-19,-10 Q-6,-17 0,-6 Q6,-17 19,-10 L19,-19 Q0,-28 -19,-19Z" fill="#08070a" />
         </g>
       );
     case "twin": // 도플갱어 — your face, a beat out of sync
