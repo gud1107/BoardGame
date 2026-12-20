@@ -36,7 +36,7 @@
 export type SeatIndex = number;
 export type TeamId = "A" | "B";
 /** Upload-mode effects first; the last four are the 📷 실사 사진 pack's realistic, feathered edits (photoPack.ts). */
-export type EffectKind = "hue" | "invert" | "blur" | "mosaic" | "mirror" | "tint" | "grayscale" | "enlarge" | "rotate" | "recolor" | "clone";
+export type EffectKind = "hue" | "invert" | "blur" | "mosaic" | "mirror" | "tint" | "grayscale" | "turn" | "recolor" | "clone";
 
 /** 1 = 🙋 혼자 하기: the lone seat is team A, racing the clock (see `isSoloMatch`). */
 export const MIN_PLAYERS = 1;

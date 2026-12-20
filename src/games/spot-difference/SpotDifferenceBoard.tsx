@@ -11,6 +11,7 @@ import DiffRevealPanel from "./DiffRevealPanel";
 import ThemeSceneArt from "./ThemeSceneArt";
 import { activeThemeMutationIds } from "./themeScenes";
 import { findPhotoScene } from "./photoPack";
+import { EDIT_R_FRAC } from "./photoEdits";
 import {
   computeTeamRankings,
   computeTeamScores,
@@ -427,6 +428,15 @@ export default function SpotDifferenceBoard({ state, viewerSeat, names, connecte
 type MissMark = { key: string; seat: SeatIndex; xPct: number; yPct: number };
 type HintSpot = { xPct: number; yPct: number; rPct: number } | undefined;
 
+/**
+ * Hint ring radius, % of the 4:3 board's height: 📷 real photos ring the
+ * edited detail itself (photoEdits.ts), drawn scenes the circle inscribed in
+ * the click ellipse — either way, every point inside the ring is a hit.
+ */
+function hintRadiusPct(state: SpotDifferenceState, spot: NonNullable<HintSpot>): number {
+  return state.source.kind === "gallery" ? spot.rPct * EDIT_R_FRAC : spot.rPct;
+}
+
 /** Max CSS blur (px) a 🌫️ fade round reaches at FADE_FULL_MS — still readable up close, hard at a glance. */
 const FADE_MAX_BLUR_PX = 5;
 
@@ -631,17 +641,23 @@ function StagePanel({
             </div>
           ))}
 
-          {/* Active team hint wiggle */}
+          {/* Active team hint: a ring hugging the change itself plus a centre
+              dot. It never grows outward — every point inside the ring is a
+              hit (the click area is the larger rPct ellipse). */}
           {activeHintSpot && (
             <div
-              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-amber-300 animate-[spot-diff-wiggle_0.6s_ease-in-out_infinite]"
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
               style={{
                 left: `${fx(activeHintSpot.xPct)}%`,
                 top: `${activeHintSpot.yPct}%`,
-                width: `${activeHintSpot.rPct * 2.4}%`,
-                height: `${activeHintSpot.rPct * 2.4}%`,
+                // % of the 4:3 board: width is of the wider side, so ×0.75 keeps it a circle.
+                width: `${hintRadiusPct(state, activeHintSpot) * 2 * 0.75}%`,
+                height: `${hintRadiusPct(state, activeHintSpot) * 2}%`,
               }}
-            />
+            >
+              <div className="absolute inset-0 animate-pulse rounded-full border-2 border-amber-300 shadow-[0_0_10px_rgba(252,211,77,0.9),inset_0_0_6px_rgba(252,211,77,0.6)]" />
+              <div className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-300 shadow-[0_0_6px_rgba(252,211,77,1)]" />
+            </div>
           )}
         </>
       )}

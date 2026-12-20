@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.298.1",
+    releaseDate: "2026-12-20",
+    title: "🔍 틀린 그림 찾기 실사 — 힌트는 정확히, 차이는 진짜 틀린그림처럼",
+    changes: [
+      { game: "spot-difference", type: "FIX", desc: "💡 힌트 원이 정답보다 크게 그려져 원 가장자리를 누르면 오답이 되던 걸 고쳤어요 — 이제 바뀐 곳에 딱 맞는 원과 가운데 점, 원 안은 모두 정답" },
+      { game: "spot-difference", type: "IMPROVE", desc: "📷 실사 사진의 차이가 흐릿한 얼룩 대신 작고 또렷한 디테일로 — 물건 하나가 다른 것으로, 색만 바뀌거나, 좌우·위아래로 뒤집혀요" },
+      { game: "spot-difference", type: "IMPROVE", desc: "✂️ 하늘이 동그랗게 붙는 것처럼 오려 붙인 티가 나는 차이는 빼고, 사진마다 자연스러운 후보 자리를 새로 골랐어요" },
+      { game: "common", type: "FIX", desc: "🔎 로비 검색이 띄어쓰기를 무시해요 — '틀린그림찾기'로 쳐도 틀린 그림 찾기가 나와요" },
+    ],
+  },
+  {
     version: "v1.298.0",
     releaseDate: "2026-12-20",
     title: "🏃 이상한 복도 탈출 모드 — 이상하면 뒤로, 아니면 앞으로 · 2층·1층·지하",

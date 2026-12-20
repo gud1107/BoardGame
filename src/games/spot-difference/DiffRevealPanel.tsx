@@ -16,8 +16,7 @@ const EFFECT_LABEL: Record<EffectKind, string> = {
   mirror: "좌우 반전",
   tint: "색 덧칠",
   grayscale: "흑백",
-  enlarge: "크기가 커짐",
-  rotate: "기울어짐",
+  turn: "위아래로 뒤집힘",
   recolor: "색이 바뀜",
   clone: "다른 것으로 바뀜",
 };
