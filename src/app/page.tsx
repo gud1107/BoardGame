@@ -206,15 +206,18 @@ export default function DashboardPage() {
   // the showcase (2026-09-16: moved there from the top filter row to keep
   // the header uncluttered — see HANDOFF.md).
   const baseFiltered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    // Spacing-insensitive: Korean users often type "틀린그림찾기" for the
+    // "틀린 그림 찾기" title (and vice versa), so whitespace is dropped on both sides.
+    const squash = (s: string) => s.toLowerCase().replace(/\s+/g, "");
+    const q = squash(query);
     const filter = PLAYER_FILTERS[filterIdx];
     return catalog.filter((g) => {
       const matchesQuery =
         !q ||
-        g.name.toLowerCase().includes(q) ||
-        g.nameEn?.toLowerCase().includes(q) ||
-        g.description.toLowerCase().includes(q) ||
-        g.tags?.some((tag) => tag.toLowerCase().includes(q));
+        squash(g.name).includes(q) ||
+        (g.nameEn ? squash(g.nameEn).includes(q) : false) ||
+        squash(g.description).includes(q) ||
+        g.tags?.some((tag) => squash(tag).includes(q));
       const matchesPlayers = filter.test(g.players.min, g.players.max);
       // 🆕 신규만: same rule as the NEW badge (needs the client clock, so
       // it waits for hydration like the badge does).
