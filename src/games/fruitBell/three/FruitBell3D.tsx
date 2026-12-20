@@ -285,7 +285,10 @@ function Stack({ count, top, quality, onClick, glow }: { count: number; top: "ba
 function Bell({ bellKey, onRing, pot }: { bellKey: string; onRing: () => void; pot: number }) {
   const dome = useRef<THREE.Group>(null);
   const plunger = useRef<THREE.Mesh>(null);
+  const domeMesh = useRef<THREE.Mesh>(null);
   const hit = useRef({ key: bellKey, t: 1 });
+  const brass = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e8b93a", metalness: 0.85, roughness: 0.22, emissive: "#ffb300", emissiveIntensity: 0.25 }), []);
+  useEffect(() => () => brass.dispose(), [brass]);
   useFrame((_, dt) => {
     const h = hit.current;
     if (h.key !== bellKey) {
@@ -299,10 +302,11 @@ function Bell({ bellKey, onRing, pot }: { bellKey: string; onRing: () => void; p
       dome.current.rotation.x = Math.cos(h.t * 34) * 0.05 * k;
       dome.current.scale.setScalar(1 + 0.05 * k);
     }
+    // 친 순간 황동이 번쩍 빛났다가 식는다
+    const mat = domeMesh.current?.material as THREE.MeshStandardMaterial | undefined;
+    if (mat) mat.emissiveIntensity = 0.02 + 1.4 * k * k * k;
     if (plunger.current) plunger.current.position.y = 1.02 - (h.t < 0.12 ? 0.14 : 0.14 * Math.max(0, 1 - (h.t - 0.12) * 5));
   });
-  const brass = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e8b93a", metalness: 0.85, roughness: 0.22, emissive: "#3a2400", emissiveIntensity: 0.25 }), []);
-  useEffect(() => () => brass.dispose(), [brass]);
   return (
     <group
       onPointerDown={(e) => {
@@ -316,7 +320,7 @@ function Bell({ bellKey, onRing, pot }: { bellKey: string; onRing: () => void; p
         <meshStandardMaterial color="#7a4a24" roughness={0.6} />
       </mesh>
       <group ref={dome} position={[0, 0.18, 0]}>
-        <mesh material={brass} castShadow>
+        <mesh ref={domeMesh} material={brass} castShadow>
           <sphereGeometry args={[0.8, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2]} />
         </mesh>
         <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} material={brass}>

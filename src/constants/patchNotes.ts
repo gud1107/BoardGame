@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.297.4",
+    releaseDate: "2026-12-20",
+    title: "🔔 과일 종 땡! — 카드 +/− 팝업 · 종 칠 때 '땡!' 연출",
+    changes: [
+      { game: "fruit-bell", type: "IMPROVE", desc: "🃏 위쪽 점수판에서 가진 카드가 늘면 초록 +N, 줄면 빨간 −N 배지가 튀어 오르고, 숫자가 통통 튀거나(늘 때) 흔들려요(줄 때)" },
+      { game: "fruit-bell", type: "IMPROVE", desc: "💥 누가 종을 치면 테이블 위에 번쩍임·충격파·빛살과 큰 '땡!'이 터지고, 다른 사람이 쳤을 땐 그 사람 이름이 함께 떠요. 3D 종은 친 순간 황금빛으로 빛나요" },
+    ],
+  },
+  {
     version: "v1.297.3",
     releaseDate: "2026-12-20",
     title: "⛶ 전체화면 — 멍냥 방어선 · 머지 디펜스 보드가 화면 높이만큼 커져요",

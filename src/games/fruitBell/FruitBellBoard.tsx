@@ -55,6 +55,40 @@ function reasonText(last: LastRing) {
   );
 }
 
+const RAY_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
+
+/** 종 친 순간: 번쩍 + 충격파 2겹 + 빛살 + "땡!" — 테이블 위에 겹쳐 그린다 (클릭은 통과) */
+function BellRingFx({ seat, me, name }: { seat: number; me: boolean; name: string }) {
+  const color = SEAT_COLORS[seat];
+  return (
+    <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-2xl" aria-hidden>
+      <div className="fb-ring-flash absolute inset-0" style={{ background: `radial-gradient(circle at 50% 50%, ${me ? "rgba(253,224,71,0.55)" : color + "66"} 0%, transparent 65%)` }} />
+      <div className="fb-ring-wave absolute top-1/2 left-1/2 h-28 w-28 rounded-full border-solid border-amber-300" />
+      <div className="fb-ring-wave absolute top-1/2 left-1/2 h-28 w-28 rounded-full border-solid" style={{ borderColor: color, animationDelay: "0.12s" }} />
+      {RAY_ANGLES.map((a) => (
+        <div
+          key={a}
+          className="fb-ring-ray absolute top-1/2 left-1/2 h-9 w-1.5 rounded-full bg-gradient-to-b from-yellow-100 to-amber-400"
+          style={{ ["--fb-a" as string]: `${a + 22}deg` }}
+        />
+      ))}
+      <div className="fb-ring-text absolute top-1/2 left-1/2 flex flex-col items-center whitespace-nowrap">
+        <span
+          className="text-6xl font-black tracking-tight text-yellow-300 sm:text-7xl"
+          style={{ WebkitTextStroke: "3px #7c2d12", textShadow: "0 4px 0 #7c2d12, 0 0 24px rgba(253,224,71,0.8)" }}
+        >
+          땡!
+        </span>
+        {!me && (
+          <span className="mt-1 rounded-full bg-black/70 px-2.5 py-0.5 text-sm font-bold text-white" style={{ boxShadow: `0 0 0 2px ${color}` }}>
+            {SEAT_SYMBOLS[seat]} {name}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function mmss(ms: number) {
   const s = Math.ceil(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -87,6 +121,35 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
     shownAt.current = { seq: state.seq, t: performance.now() };
   }, [playing, state.seq]);
 
+  /* ── 연출: 종 친 순간 (나 / 다른 사람) ─────────────────────────────
+     이전 렌더 값을 state에 두고 렌더 중에 비교한다 (effect 안 setState 대신 React 권장 패턴). */
+  const [ringFx, setRingFx] = useState<{ key: string; seat: number } | null>(null);
+  const pendKey = state.pending.map((p) => p.seat).join(",");
+  const [seenPend, setSeenPend] = useState(pendKey);
+  if (pendKey !== seenPend) {
+    const before = seenPend ? seenPend.split(",").map(Number) : [];
+    const fresh = state.pending.find((p) => p.seat !== mySeat && !before.includes(p.seat));
+    setSeenPend(pendKey);
+    if (fresh) setRingFx({ key: `o${state.seq}-${fresh.seat}-${pendKey}`, seat: fresh.seat });
+  }
+
+  /* ── 연출: 가진 카드 ±N ─────────────────────────────────────────── */
+  const heldKey = Array.from({ length: n }, (_, i) => held(state, i)).join(",");
+  const [seenHeld, setSeenHeld] = useState(heldKey);
+  const [deltaFx, setDeltaFx] = useState<Record<number, { key: string; d: number }>>({});
+  if (heldKey !== seenHeld) {
+    const a = seenHeld.split(",").map(Number);
+    const b = heldKey.split(",").map(Number);
+    setSeenHeld(heldKey);
+    if (a.length === b.length) {
+      const next = { ...deltaFx };
+      b.forEach((v, i) => {
+        if (v !== a[i]) next[i] = { key: `${state.seq}|${state.lastWrong?.at ?? 0}|${heldKey}|${i}`, d: v - a[i] };
+      });
+      setDeltaFx(next);
+    }
+  }
+
   const myLocked = state.lockUntil[mySeat] > hostNow;
   const myPending = state.pending.some((p) => p.seat === mySeat) || sentSeq === state.seq;
   const ring = useCallback(() => {
@@ -96,6 +159,7 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
     onAction({ type: "ring", seat: mySeat, seq: state.seq, rt });
     setSentSeq(state.seq);
     setBellTap((k) => k + 1);
+    setRingFx({ key: `m${state.seq}-${performance.now()}`, seat: mySeat });
     sound().play("ding");
     navigator.vibrate?.(40);
   }, [state.phase, state.seq, state.lockUntil, iAmOut, sentSeq, mySeat, clockOffset, onAction, sound]);
@@ -304,10 +368,12 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
           const out = isOut(state, seat);
           const pend = state.pending.some((p) => p.seat === seat);
           const won = reveal?.winner === seat;
+          const fx = deltaFx[seat];
+          const gain = fx ? fx.d > 0 : false;
           return (
             <div
               key={seat}
-              className={`flex max-w-[48%] items-center gap-1.5 rounded-lg border px-2 py-0.5 text-[11px] sm:max-w-none sm:text-xs ${won ? "border-amber-400 bg-amber-400/20" : seat === mySeat ? "border-indigo-400/60 bg-indigo-500/10" : "border-white/10 bg-white/[0.03] light:border-slate-200 light:bg-white"} ${out ? "opacity-50" : ""}`}
+              className={`relative flex max-w-[48%] items-center gap-1.5 rounded-lg border px-2 py-0.5 text-[11px] sm:max-w-none sm:text-xs ${won ? "border-amber-400 bg-amber-400/20" : seat === mySeat ? "border-indigo-400/60 bg-indigo-500/10" : "border-white/10 bg-white/[0.03] light:border-slate-200 light:bg-white"} ${out ? "opacity-50" : ""}`}
             >
               <span className="flex min-w-0 items-center gap-1">
                 {playing && state.turn === seat && <span aria-label="차례">▶</span>}
@@ -316,7 +382,33 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
                 {pend && <span title="종 판정 중">🔔</span>}
                 {state.lockUntil[seat] > hostNow && <span title="잘못 쳐서 쉬는 중">❄️</span>}
               </span>
-              <span className="shrink-0 font-black tabular-nums text-white light:text-slate-900">{out ? "탈락" : `${held(state, seat)}장`}</span>
+              <span className="shrink-0 font-black tabular-nums text-white light:text-slate-900">
+                {out ? (
+                  "탈락"
+                ) : (
+                  <span key={fx?.key} className={fx ? (gain ? "fb-count-bump text-emerald-300 light:text-emerald-600" : "fb-chip-shake inline-block text-rose-300 light:text-rose-600") : ""}>
+                    {held(state, seat)}
+                  </span>
+                )}
+                {out ? "" : "장"}
+              </span>
+              {fx && (
+                <>
+                  <span
+                    key={`g${fx.key}`}
+                    aria-hidden
+                    className={`fb-chip-flash pointer-events-none absolute inset-0 rounded-lg ${gain ? "bg-emerald-400/30 ring-2 ring-emerald-300" : "bg-rose-500/30 ring-2 ring-rose-400"}`}
+                  />
+                  <span
+                    key={`d${fx.key}`}
+                    aria-hidden
+                    className={`fb-delta-float pointer-events-none absolute -top-3 left-1/2 z-10 rounded-full px-2 text-lg leading-6 font-black tabular-nums text-white shadow-lg ${gain ? "bg-emerald-600 shadow-emerald-500/50" : "bg-rose-600 shadow-rose-500/50"}`}
+                  >
+                    {gain ? "+" : "−"}
+                    {Math.abs(fx.d)}
+                  </span>
+                </>
+              )}
             </div>
           );
         })}
@@ -327,6 +419,8 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
         {message}
       </div>
 
+      <div className="relative">
+      {ringFx && <BellRingFx key={ringFx.key} seat={ringFx.seat} me={ringFx.seat === mySeat} name={nameOf(ringFx.seat)} />}
       {view.view === "3d" ? (
         <Frame3D hint="가운데 종을 눌러 땡! · 내 카드 더미(파란 테두리)를 눌러 뒤집기 · 드래그로 살짝 돌려 보기">
           <FruitBell3D
@@ -346,6 +440,7 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
       ) : (
         table2d
       )}
+      </div>
 
       {/* 큰 버튼 — 휴대폰 엄지로 */}
       <div className="grid grid-cols-[1fr_1.6fr] gap-2">
@@ -371,9 +466,10 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
             ring();
           }}
           disabled={!playing || iAmOut || myLocked || myPending}
-          className="flex items-center justify-center gap-2 rounded-2xl border-2 border-amber-300 bg-gradient-to-b from-amber-300 to-amber-500 py-3 text-lg font-black text-amber-950 shadow-lg shadow-amber-500/30 transition active:scale-95 disabled:opacity-40"
+          className="relative flex items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 border-amber-300 bg-gradient-to-b from-amber-300 to-amber-500 py-3 text-lg font-black text-amber-950 shadow-lg shadow-amber-500/30 transition active:scale-95 disabled:opacity-40"
           style={{ touchAction: "manipulation" }}
         >
+          {bellTap > 0 && <span key={bellTap} aria-hidden className="fb-btn-ripple pointer-events-none absolute top-1/2 left-1/2 h-64 w-64 rounded-full bg-white/70" />}
           <BellIcon size={40} pressed={myPending} />
           {myLocked ? "❄️ 쉬는 중" : "종 치기!"} <span className="text-[10px] font-normal opacity-70">Space</span>
         </button>
