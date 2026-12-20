@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.299.2",
+    releaseDate: "2026-12-20",
+    title: "⏳ 기다림이 덜 답답하게 — 3D 테이블 입장 단계 표시, 포스터 부드럽게, 생각 중 표시",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🪑 3D 테이블이 열리는 동안 빈 화면 대신 진짜 진행 단계(테이블 세팅 → 플레이어 입장 2/4)가 보이고, 다 되면 조명이 켜지듯 나타나요" },
+      { game: "common", type: "IMPROVE", desc: "💭 상대 차례가 길어지면 그 자리 위에 '생각 중' 표시 · 🖼️ 로비 포스터는 게임 색 바탕 위로 부드럽게 · 버튼은 누르는 순간 살짝 눌려요" },
+    ],
+  },
+  {
     version: "v1.299.1",
     releaseDate: "2026-12-20",
     title: "🛗 공포의 엘리베이터 — 하얀·까만 화면 버그 수정, 그림 도감, 히든 괴물, 목소리",

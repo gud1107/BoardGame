@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { GameMeta } from "@/games/types";
@@ -58,6 +58,8 @@ function GamePosterCard({
   compact?: boolean;
 }) {
   const { particles, isPressed, triggerBurst } = useGoldClickBurst();
+  // the art fades in over a placeholder in the game's own colours instead of popping into a black box
+  const [artLoaded, setArtLoaded] = useState(false);
   const [colorA, colorB] = game.thumbnail.gradient;
   const capture = getPosterImage(game.id);
   // Capture first, themed stock photo as fallback (order set by `LOBBY_POSTER_ART`);
@@ -139,19 +141,30 @@ function GamePosterCard({
           "--poster-a": colorA,
           "--poster-b": colorB,
           "--poster-glow": `${colorA}99`,
+          // placeholder under the art while it loads, in the game's own colours
+          backgroundImage: `linear-gradient(160deg, ${colorA}55, ${colorB}40)`,
         } as React.CSSProperties
       }
     >
       {/* Art: the capture (slow Ken Burns zoom on hover, or a highlight clip on
           desktop — `posterVideos.ts`) or the generated poster. */}
       {poster ? (
+        <div
+          className={`absolute inset-0 transition-opacity duration-300 ease-out ${artLoaded ? "opacity-100" : "opacity-0"}`}
+        >
         <Image
+          ref={(img) => {
+            // already decoded (cache / back navigation): no fade, onLoad may have fired before hydration
+            if (img?.complete && img.naturalWidth > 0) setArtLoaded(true);
+          }}
+          onLoad={() => setArtLoaded(true)}
           src={poster}
           alt={photo ? `${game.name} 대표 이미지` : `${game.name} 실제 게임 화면`}
           fill
           sizes={compact ? "240px" : "(min-width: 768px) 280px, 50vw"}
           className={`${framed ? "group-hover/poster:scale-[1.06]" : "scale-[1.2] brightness-[1.08] contrast-[1.12] saturate-[1.4] group-hover/poster:scale-[1.32]"} object-cover object-center transition-transform duration-[1800ms] ease-out`}
         />
+        </div>
       ) : (
         <div
           className="absolute inset-0"

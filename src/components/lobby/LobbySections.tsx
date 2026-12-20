@@ -180,7 +180,7 @@ function SkeletonRail({ layout }: { layout: keyof typeof LAYOUTS }) {
       {[0, 1, 2, 3, 4].map((i) => (
         <div
           key={i}
-          className={`aspect-[3/4] shrink-0 animate-pulse rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.06] light:bg-slate-200/60 light:ring-slate-900/[0.06] ${RAIL_CARD[layout]}`}
+          className={`skeleton-shimmer aspect-[3/4] shrink-0 rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.06] light:bg-slate-200/60 light:ring-slate-900/[0.06] ${RAIL_CARD[layout]}`}
         />
       ))}
     </div>

@@ -12,6 +12,8 @@ import VrmPerson, { VRM_NAME_Y } from "./VrmPerson";
 import ScreenSprite from "./ScreenSprite";
 import { fastShaders } from "./glSetup";
 import { useOnScreen } from "./useOnScreen";
+import { createLoadTracker, LoadTrackerContext } from "./loadProgress";
+import TableOpening from "./TableOpening";
 import SpeechBubble from "./SpeechBubble";
 import { AdaptiveResolution, BlobShadow, PerfHud, PostFx, PrewarmGate, StudioEnvironment } from "./sceneFx";
 import { labelTexture, polar, seatAngle, type BubbleStyle } from "./tableKit";
@@ -306,6 +308,41 @@ function haloTexture(): THREE.Texture {
  * head, so a "이 트릭은 내 거!" across the table is tied to a face, not to a card in the middle.
  * A sprite at head height (a floor ring hid behind the table for the far seats).
  */
+/**
+ * `on`, but only once it has stayed on for `delayMs`, and then for at least `holdMs`. A bot that
+ * answers at once never flashes the "생각 중" tag; one that takes a while shows it steadily.
+ */
+function useSettled(on: boolean, delayMs: number, holdMs: number): boolean {
+  const [shown, setShown] = useState(false);
+  const shownAt = useRef(0);
+  useEffect(() => {
+    if (on) {
+      const id = window.setTimeout(() => {
+        shownAt.current = performance.now();
+        setShown(true);
+      }, delayMs);
+      return () => window.clearTimeout(id);
+    }
+    const left = holdMs - (performance.now() - shownAt.current);
+    const id = window.setTimeout(() => setShown(false), Math.max(0, left));
+    return () => window.clearTimeout(id);
+  }, [on, delayMs, holdMs]);
+  return shown;
+}
+
+/** "💭 생각 중" over the seat whose turn it is, bobbing gently, so a pause reads as thinking, not a freeze. */
+function ThinkingTag({ y, anchorY, color }: { y: number; anchorY: number; color: string }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (g.current) g.current.position.y = Math.sin(clock.elapsedTime * 3) * 0.02;
+  });
+  return (
+    <group ref={g}>
+      <ScreenSprite anchorY={anchorY} position={[0, y, 0]} scale={[0.62, 0.155]} map={labelTexture("💭 생각 중…", color, { bg: "rgba(10,10,20,0.8)" })} />
+    </group>
+  );
+}
+
 function SpeakerPulse({ color, popKey, y, size = 0.75 }: { color: string; popKey: string; y: number; size?: number }) {
   const ref = useRef<THREE.Sprite>(null);
   const born = useRef({ key: "", at: 0 });
@@ -411,6 +448,8 @@ function SeatBody({ s, geo, theme, lowDetail, ringColor, quietMoods, firstPerson
     return () => window.clearTimeout(t);
   }, [s.mood, s.seat, s.out, isViewer, voice, quietMoods]);
   // a game bubble always wins the spot above the head
+  // their turn and nothing said yet: show they're thinking (see useSettled for the timing)
+  const thinking = useSettled(!!s.active && !isViewer && !s.out && !s.away, 500, 500);
   const shownBubble = useMemo(() => s.bubble ?? (emote ? { text: emote.text, style: EMOTE_STYLE, key: emote.key, width: 0.8 } : null), [s.bubble, emote]);
   // every bubble carries its speaker: a name tab in the seat colour (and a matching border)
   const bubbleStyle = useMemo(() => (shownBubble ? { ...shownBubble.style, who: isViewer ? "나" : s.name, whoColor: color } : null), [shownBubble, isViewer, s.name, color]);
@@ -513,6 +552,7 @@ function SeatBody({ s, geo, theme, lowDetail, ringColor, quietMoods, firstPerson
             {s.tag && <ScreenSprite anchorY={labelBase} position={[0, nameY + 0.22, 0]} scale={[0.7, 0.175]} map={labelTexture(s.tag.text, s.tag.color, { bg: s.tag.bg ?? "rgba(20,10,10,0.85)" })} />}
             {shownBubble && bubbleStyle && <SpeechBubble anchorY={labelBase} text={shownBubble.text} style={bubbleStyle} y={bubbleY} popKey={shownBubble.key} width={Math.max(0.62, shownBubble.width ?? 1.0)} />}
             {shownBubble && <SpeakerPulse color={color} popKey={shownBubble.key} y={theme.personStyle === "realistic" ? 1.52 : 1.5} size={theme.personStyle === "realistic" ? 0.55 : 0.8} />}
+            {thinking && !shownBubble && <ThinkingTag anchorY={labelBase} y={bubbleY + 0.08} color={color} />}
           </Person>
           {/* generous invisible hit box so a tap on the chair area counts too */}
           {s.onSelect && (
@@ -664,6 +704,8 @@ export default function TableScene(props: TableSceneProps) {
   const onWarm = useCallback(() => setWarm(true), []);
   // scrolled out of view: stop drawing (the table only shows state, nothing advances in frames)
   const [canvasRef, onScreen] = useOnScreen<HTMLCanvasElement>();
+  // character models report in here; the opening overlay shows the real count
+  const [tracker] = useState(createLoadTracker);
   const high = !props.lowDetail;
   // the scene owns the camera choice only when the game hasn't wired its own (5 오이 has)
   const managed = !!props.cameraKey && props.firstPerson === undefined && props.selfBody === undefined;
@@ -697,15 +739,17 @@ export default function TableScene(props: TableSceneProps) {
         document.body.style.cursor = "";
       }}
     >
-      <SceneContents {...props} firstPerson={firstPerson} selfBody={selfBody} />
+      <LoadTrackerContext.Provider value={tracker}>
+        <SceneContents {...props} firstPerson={firstPerson} selfBody={selfBody} />
+      </LoadTrackerContext.Provider>
       <PrewarmGate onReady={onWarm} />
     </Canvas>
   );
-  if (!managed) return canvas;
   return (
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
       {canvas}
-      <CameraOverlay cam={cam} me={me} />
+      {managed && <CameraOverlay cam={cam} me={me} />}
+      <TableOpening tracker={tracker} warm={warm} background={props.theme.background} />
     </div>
   );
 }

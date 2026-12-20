@@ -402,7 +402,7 @@ function HeroSkeleton({ variant }: { variant: "hub" | "dashboard" }) {
   return (
     <div
       aria-hidden
-      className={`animate-pulse rounded-3xl bg-white/[0.04] ring-1 ring-white/[0.06] light:bg-slate-200/60 light:ring-slate-900/[0.06] ${
+      className={`skeleton-shimmer rounded-3xl bg-white/[0.04] ring-1 ring-white/[0.06] light:bg-slate-200/60 light:ring-slate-900/[0.06] ${
         variant === "dashboard" ? "h-[260px] 2xl:h-[290px]" : "h-[268px] sm:h-[290px]"
       }`}
     />

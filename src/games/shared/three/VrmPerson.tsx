@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTrackLoad } from "./loadProgress";
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -605,6 +606,9 @@ function setupFirstPerson(vrm: VRM) {
 export function useVrmAvatar(look: PersonLook, seed: number, opts: { out?: boolean; lowDetail?: boolean } = {}) {
   const key = modelFor(look, seed);
   const [vrm, setVrm] = useState<VRM | null>(null);
+  const [failedKey, setFailedKey] = useState<ModelKey | null>(null);
+  // counts toward the table's opening steps ("플레이어 입장 3/4") until it's in, or failed
+  useTrackLoad(!vrm && failedKey !== key);
   const getThree = useThree((s) => s.get);
   // the load below dresses the model before revealing it (so its dyed / painted textures are
   // compiled and uploaded up front too) with whatever look is current by then
@@ -640,7 +644,10 @@ export function useVrmAvatar(look: PersonLook, seed: number, opts: { out?: boole
         if (alive) setVrm(v);
         else release(v);
       },
-      (err) => console.warn("VRM load failed — leaving the seat empty", err),
+      (err) => {
+        console.warn("VRM load failed — leaving the seat empty", err);
+        if (alive) setFailedKey(key);
+      },
     );
     return () => {
       alive = false;

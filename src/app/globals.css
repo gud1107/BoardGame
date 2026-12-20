@@ -6579,6 +6579,76 @@ html {
   .poster-rays, .poster-float, .group\/poster:hover .poster-shine, .group\/poster:hover .poster-holo { animation: none; }
 }
 
+/* ── 체감 렉 줄이기 (2026-12-20) ───────────────────────────────────────────
+   Waits can't always vanish, so they show progress or stay out of sight. */
+
+/* Every button answers the finger at once, before any network round trip. In @layer base
+   so any button's own Tailwind scale/active utilities still win; `scale` composes with
+   transforms instead of replacing them. */
+@layer base {
+  :where(button, [role="button"]):not(:disabled):active {
+    scale: 0.97;
+  }
+}
+html[data-reduce-motion] :where(button, [role="button"]):active {
+  scale: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"]):active { scale: none; }
+}
+
+/* 3D table opening cover (TableOpening.tsx): appears only if the table isn't ready within
+   300 ms — a fast (cached) entry never flashes it — and fades out over the finished scene. */
+.table-opening {
+  animation: table-opening-in 250ms ease-out 300ms both;
+}
+.table-opening.table-opening-leave {
+  animation: table-opening-out 450ms ease-out both;
+  pointer-events: none;
+}
+@keyframes table-opening-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes table-opening-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.table-opening-spin {
+  animation: table-opening-spin 0.8s linear infinite;
+}
+@keyframes table-opening-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Loading placeholders: a light sweep reads as "on its way", a blink reads as "stuck". */
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.07) 50%, transparent 80%);
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+[data-theme="light"] .skeleton-shimmer::after {
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.6) 50%, transparent 80%);
+}
+@keyframes skeleton-shimmer {
+  to { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-opening, .table-opening.table-opening-leave { animation-duration: 1ms; }
+  .table-opening-spin, .skeleton-shimmer::after { animation: none; }
+}
+html[data-reduce-motion] .table-opening-spin,
+html[data-reduce-motion] .skeleton-shimmer::after {
+  animation: none !important;
+}
+
 /* ⛶ 게임 전체화면(공용 GamePlayPage 셸, components/common/GameFullscreen.tsx):
    사이트 헤더·공지 띠를 숨겨 게임이 화면을 다 쓰게 한다. */
 html[data-game-full] [data-site-chrome] {
