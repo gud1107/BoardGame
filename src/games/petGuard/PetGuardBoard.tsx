@@ -24,6 +24,7 @@ import { canBuild, H, HIT_LABEL, layoutCost, PIECES, recordSim, twistedEmitters,
 import { designFrame, drawFrame, PET_EMOJI, type DrawOpts } from "./render";
 import { eventCues, getPetGuardSound, HIT_CAUSES, petSoundCues } from "./petGuardSound";
 import { forecastOf } from "./forecast";
+import { useFullscreenGrowWidth } from "@/components/common/useWideFullscreen";
 import { FinalBanner, ForecastPanel, MiniStamp, OutcomeBurst, PetFxStyles, RoundIntro } from "./PetFx";
 
 interface Props {
@@ -175,15 +176,18 @@ function VaultLineup({ state, viewerSeat }: { state: PetState; viewerSeat: numbe
 function useBoardWidth(max: number) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [w, setW] = useState(max);
+  // page fullscreen: the column's cap grows to fill the window's height (see the hook)
+  const fs = useFullscreenGrowWidth(ref, max);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setW(Math.min(max, el.clientWidth)));
+    const cap = fs ? Infinity : max;
+    const ro = new ResizeObserver(() => setW(Math.min(cap, el.clientWidth)));
     ro.observe(el);
-    setW(Math.min(max, el.clientWidth));
+    setW(Math.min(cap, el.clientWidth));
     return () => ro.disconnect();
-  }, [max]);
-  return { ref, cell: Math.max(10, Math.floor(w / W)) };
+  }, [max, fs]);
+  return { ref, cell: Math.max(10, Math.floor(w / W)), fs };
 }
 
 function BoardCanvas({
@@ -294,7 +298,7 @@ function DesignPanel({ state, sc, viewerSeat, nameOf, isHost, onAction }: { stat
   const [preview, setPreview] = useState<{ frames: Frame[]; at: number } | null>(null);
   const [startAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
-  const { ref, cell } = useBoardWidth(432);
+  const { ref, cell, fs } = useBoardWidth(432);
   const spent = layoutCost(pieces);
   const budget = seated ? budgetOf(state, viewerSeat) : sc.budget;
   const vault = isVault(state);
@@ -401,7 +405,7 @@ function DesignPanel({ state, sc, viewerSeat, nameOf, isHost, onAction }: { stat
         </div>
       </div>
 
-      <div className="flex flex-col items-center gap-2 lg:flex-row lg:items-start">
+      <div className={`flex flex-col items-center gap-2 lg:flex-row lg:items-start ${fs ? "lg:justify-center" : ""}`}>
         <div ref={ref} className="flex w-full max-w-[432px] flex-col items-center gap-1.5">
           <div className="flex w-full items-center justify-between text-xs">
             <span className={`font-bold ${left === 0 ? "text-amber-300" : "text-white light:text-slate-900"}`}>
@@ -439,7 +443,7 @@ function DesignPanel({ state, sc, viewerSeat, nameOf, isHost, onAction }: { stat
           )}
         </div>
 
-        <div className="flex w-full max-w-[432px] flex-col gap-2 lg:max-w-xs">
+        <div className={`flex w-full max-w-[432px] flex-col gap-2 lg:max-w-xs ${fs ? "lg:shrink-0" : ""}`}>
           <div className="grid grid-cols-4 gap-1.5">
             {PIECES.map((p, k) => (
               <button
@@ -549,7 +553,7 @@ function ReplayPanel({
   const [speed, setSpeed] = useState(1);
   const seated = viewerSeat >= 0 && viewerSeat < state.playerCount;
   const me = seated ? viewerSeat : 0;
-  const { ref, cell } = useBoardWidth(432);
+  const { ref, cell, fs } = useBoardWidth(432);
   const small = Math.max(8, Math.floor(Math.min(cell * 0.55, 200 / W)));
   const [doneAt, setDoneAt] = useState<number | null>(null);
   const [myEndAt, setMyEndAt] = useState<number | null>(null);
@@ -650,7 +654,7 @@ function ReplayPanel({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col items-center gap-2 lg:flex-row lg:items-start">
+      <div className={`flex flex-col items-center gap-2 lg:flex-row lg:items-start ${fs ? "lg:justify-center" : ""}`}>
         <div ref={ref} className="flex w-full max-w-[432px] flex-col items-center gap-1.5">
           <div className="flex w-full items-center justify-between text-xs text-white light:text-slate-800">
             <span>
@@ -711,7 +715,7 @@ function ReplayPanel({
             </button>
           </div>
         </div>
-        <div className="grid w-full max-w-[432px] grid-cols-2 gap-2 lg:max-w-sm">
+        <div className={`grid w-full max-w-[432px] grid-cols-2 gap-2 lg:max-w-sm ${fs ? "lg:shrink-0" : ""}`}>
           {order.slice(1).map((seat) => {
             const r = rec.results[seat];
             return (

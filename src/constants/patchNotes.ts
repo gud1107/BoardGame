@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.297.3",
+    releaseDate: "2026-12-20",
+    title: "⛶ 전체화면 — 멍냥 방어선 · 머지 디펜스 보드가 화면 높이만큼 커져요",
+    changes: [
+      { game: "pet-guard", type: "IMPROVE", desc: "🐾 전체화면에서 방어선 판이 432px에 묶여 있던 걸 풀었어요. 모니터 높이에 맞춰 판이 커지고(1080p에서 약 1.5배), 오른쪽 도구 칸은 그대로예요" },
+      { game: "merge-defense", type: "IMPROVE", desc: "🏰 전체화면에서 640px 폭에 묶여 있던 보드가 화면 아래 끝까지 닿도록 넓어져요" },
+    ],
+  },
+  {
     version: "v1.297.2",
     releaseDate: "2026-12-20",
     title: "🛗 공포의 엘리베이터 — 징후표 읽을 시간 · 판단 중엔 복도 사건 작게",

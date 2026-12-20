@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useFullscreenGrowWidth } from "@/components/common/useWideFullscreen";
 import {
   BOARD_H,
   BOARD_W,
@@ -430,6 +431,9 @@ export default function MergeDefenseBoard({ state, mySeat, names, onAction, auto
   const [quality] = useState(initialQuality);
   const glRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<DefenseScene | null>(null);
+  // page fullscreen: grow the 640px column until the board reaches the window's bottom
+  const columnRef = useRef<HTMLDivElement | null>(null);
+  useFullscreenGrowWidth(columnRef, 640);
   /** Latest board→screen map of the 3D view (null → the 2D board is drawn). */
   const projRef = useRef<BoardProj | null>(null);
   const toggleView = () => {
@@ -1388,7 +1392,7 @@ export default function MergeDefenseBoard({ state, mySeat, names, onAction, auto
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[640px] flex-col gap-2 pb-20 select-none sm:pb-0" onPointerDown={audio.unlockHitSounds}>
+    <div ref={columnRef} className="mx-auto flex w-full max-w-[640px] flex-col gap-2 pb-20 select-none sm:pb-0" onPointerDown={audio.unlockHitSounds}>
       <style>{`@keyframes md-pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}@keyframes md-gold-rise{0%{transform:translateY(4px) scale(.8);opacity:0}15%{transform:translateY(0) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translateY(-14px) scale(1);opacity:0}}@keyframes md-ready{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}@keyframes md-gold-glow{0%{text-shadow:0 0 0 rgba(250,204,21,0);transform:scale(1)}25%{text-shadow:0 0 12px rgba(250,204,21,.95);transform:scale(1.18)}100%{text-shadow:0 0 0 rgba(250,204,21,0);transform:scale(1)}}`}</style>
       {/* Wave HUD */}
       {/* Phone widths: labels collapse to icons (checked at 375px) — full words come back from sm. */}

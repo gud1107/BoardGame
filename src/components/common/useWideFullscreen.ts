@@ -101,3 +101,64 @@ function spaceBelow(row: HTMLElement | null): number {
   }
   return Math.max(0, below);
 }
+
+/** The largest <canvas> inside `root` (the board's main drawing surface). */
+function largestCanvas(root: HTMLElement): HTMLCanvasElement | null {
+  let best: HTMLCanvasElement | null = null;
+  let area = 0;
+  for (const c of root.querySelectorAll("canvas")) {
+    const r = c.getBoundingClientRect();
+    if (r.width * r.height > area) {
+      area = r.width * r.height;
+      best = c;
+    }
+  }
+  return best;
+}
+
+/**
+ * For a board column capped at a fixed width (`max-w-[432px]`) whose main 2D
+ * canvas scales with that width. Page fullscreen doesn't zoom canvas boards, so
+ * on a monitor those boards stayed phone-sized in the middle of the screen
+ * (멍냥 방어선: 432px on 1920×1080). While fullscreen is on this lifts the cap
+ * just enough for the column to reach the bottom of the window — the canvas's
+ * own aspect decides the width — and never below `basePx`.
+ *
+ * Measures the canvas, not the column: a canvas sized in React state lags the
+ * column by a render, and both its width and height come from the same render.
+ */
+export function useFullscreenGrowWidth(ref: RefObject<HTMLElement | null>, basePx: number, gap = 8): boolean {
+  const on = useGameFullscreenOn();
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return;
+    let raf = 0;
+    const fit = () => {
+      raf = 0;
+      const cv = largestCanvas(el);
+      if (!cv) return;
+      const c = cv.getBoundingClientRect();
+      const w0 = el.getBoundingClientRect().width;
+      if (c.height < 60 || w0 <= 0) return;
+      const free = window.innerHeight - (el.getBoundingClientRect().bottom + window.scrollY) - spaceBelow(el) - gap;
+      const want = Math.max(basePx, Math.floor(w0 - c.width + (c.width * (c.height + free)) / c.height));
+      const cur = parseFloat(el.style.maxWidth) || 0;
+      if (Math.abs(want - cur) > 6) el.style.maxWidth = `${want}px`;
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(fit);
+    };
+    schedule();
+    const ro = new ResizeObserver(schedule);
+    ro.observe(el);
+    ro.observe(document.body);
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener("resize", schedule);
+      el.style.maxWidth = "";
+    };
+  }, [on, ref, basePx, gap]);
+  return on;
+}
