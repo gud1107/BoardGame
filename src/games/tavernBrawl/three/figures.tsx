@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
+import { createContext, memo, useContext, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { FIGURES, type FigureSpec, type Head, type Weapon } from "./figureSpecs";
@@ -19,14 +19,30 @@ export { FIGURES, type FigureSpec };
 
 const GEO = {
   box: new THREE.BoxGeometry(1, 1, 1),
-  sphere: new THREE.SphereGeometry(1, 16, 12),
-  cyl: new THREE.CylinderGeometry(1, 1, 1, 14),
-  cone: new THREE.ConeGeometry(1, 1, 14),
-  torus: new THREE.TorusGeometry(1, 0.22, 8, 20),
+  sphere: new THREE.SphereGeometry(1, 20, 14),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, 16),
+  /** 위가 좁은 원기둥(튜닉 자락·폼멜 받침) */
+  taper: new THREE.CylinderGeometry(0.72, 1, 1, 16),
+  cone: new THREE.ConeGeometry(1, 1, 16),
+  /** 네모 뿔: 납작하게 눌러 칼끝·창날 마름모로 */
+  tip: new THREE.ConeGeometry(1, 1, 4),
+  torus: new THREE.TorusGeometry(1, 0.22, 8, 24),
+  /** 가는 고리(투구 테·손잡이 감개·마법봉 고리) */
+  ring: new THREE.TorusGeometry(1, 0.12, 6, 24),
+  /** 활대: 원호 */
+  arc: new THREE.TorusGeometry(1, 0.05, 6, 28, Math.PI * 0.9),
   ico: new THREE.IcosahedronGeometry(1, 0),
   oct: new THREE.OctahedronGeometry(1, 0),
+  /** 보석: 깎은 면이 보이는 팔면체 */
+  gem: new THREE.OctahedronGeometry(1, 0),
 };
 type GeoKind = keyof typeof GEO;
+
+/**
+ * 잔 디테일(리벳·감개·눈 반짝임…) 켜기 — Arena3D가 quality로 정한다.
+ * 저사양에선 꺼서 유닛 14마리 × 수십 조각의 그리기 호출을 줄인다.
+ */
+export const FigureDetail = createContext(true);
 
 const matCache = new Map<string, THREE.Material>();
 function mat(color: string, o: { glow?: number; metal?: number; rough?: number; alpha?: number } = {}): THREE.Material {
@@ -54,8 +70,13 @@ function P({ g, c, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0], o }: { g: GeoKin
 }
 
 const EYE = "#111111";
-const STEEL = "#cbd5e1";
+const STEEL = "#dbe3ec";
+const STEEL_DARK = "#8a97a8";
 const WOOD = "#7c4a1e";
+const LEATHER = "#3b2414";
+const GOLD = "#f5c542";
+const BLADE = { metal: 0.95, rough: 0.14 };
+const METAL = { metal: 0.8, rough: 0.3 };
 
 /* ── 움직임 입력 ─────────────────────────────────────────── */
 
@@ -73,66 +94,166 @@ type Rig = (part: Part) => (node: THREE.Group | null) => void;
 
 /* ── 무기 ─────────────────────────────────────────────────── */
 
+/** 가죽 감개 손잡이(고리 3개) */
+function Grip({ y, len, r = 0.022, detail }: { y: number; len: number; r?: number; detail: boolean }) {
+  return (
+    <>
+      <P g="cyl" c={LEATHER} p={[0, y, 0]} s={[r, len, r]} o={{ rough: 0.9 }} />
+      {detail && [-0.32, 0, 0.32].map((k) => <P key={k} g="ring" c="#1c120a" p={[0, y + k * len, 0]} s={[r * 1.05, r * 1.05, r * 2]} r={[Math.PI / 2, 0, 0]} />)}
+    </>
+  );
+}
+
+/**
+ * 칼날 무기: 칼날(가운데 홈) + 마름모 칼끝 + 코등이(양끝 장식) + 감개 손잡이 + 보석 박힌 폼멜.
+ * big이면 양손 대검 — 넓은 칼날, 날개꼴 코등이, 긴 손잡이.
+ */
+function Blade({ big, accent, detail }: { big: boolean; accent: string; detail: boolean }) {
+  const L = big ? 0.66 : 0.44;
+  const W = big ? 0.085 : 0.056;
+  const base = big ? 0.1 : 0.07;
+  const grip = big ? 0.19 : 0.12;
+  return (
+    <group position={[0, -0.04, 0.05]} rotation={[Math.PI / 2, 0, 0]}>
+      <P g="box" c={STEEL} p={[0, base + L / 2, 0]} s={[W, L, 0.014]} o={BLADE} />
+      <P g="tip" c={STEEL} p={[0, base + L + W * 0.75, 0]} s={[W / 2, W * 1.5, 0.007]} o={BLADE} />
+      {/* 홈(풀러) */}
+      <P g="box" c={STEEL_DARK} p={[0, base + L * 0.42, 0]} s={[W * 0.26, L * 0.7, 0.016]} o={BLADE} />
+      {big && <P g="box" c={accent} p={[0, base + 0.05, 0]} s={[W * 1.15, 0.08, 0.02]} o={METAL} />}
+      {/* 코등이 */}
+      <P g="box" c={accent} p={[0, base - 0.01, 0]} s={[big ? 0.26 : 0.17, 0.034, 0.045]} o={METAL} />
+      {big
+        ? [-1, 1].map((sx) => <P key={sx} g="tip" c={accent} p={[sx * 0.15, base + 0.02, 0]} s={[0.022, 0.08, 0.022]} r={[0, 0, -sx * 0.9]} o={METAL} />)
+        : [-1, 1].map((sx) => <P key={sx} g="sphere" c={accent} p={[sx * 0.088, base - 0.01, 0]} s={0.022} o={METAL} />)}
+      {detail && <P g="gem" c="#ef4444" p={[0, base - 0.01, 0.026]} s={0.017} o={{ glow: 1.2, metal: 0.3, rough: 0.1 }} />}
+      <Grip y={base - 0.03 - grip / 2} len={grip} detail={detail} />
+      <P g="sphere" c={accent} p={[0, base - 0.05 - grip, 0]} s={big ? 0.04 : 0.032} o={METAL} />
+      {detail && <P g="gem" c={accent} p={[0, base - 0.05 - grip - 0.035, 0]} s={0.014} o={{ glow: 0.8 }} />}
+    </group>
+  );
+}
+
 function WeaponMesh({ w, accent }: { w: Weapon; accent: string }) {
+  const detail = useContext(FigureDetail);
   switch (w) {
     case "sword":
-    case "bigsword": {
-      const L = w === "bigsword" ? 0.62 : 0.42;
-      return (
-        <group position={[0, -0.04, 0.05]} rotation={[Math.PI / 2, 0, 0]}>
-          <P g="box" c={STEEL} p={[0, L / 2 + 0.06, 0]} s={[0.05, L, 0.015]} o={{ metal: 0.9, rough: 0.2 }} />
-          <P g="box" c={accent} p={[0, 0.05, 0]} s={[0.16, 0.035, 0.05]} o={{ metal: 0.7, rough: 0.3 }} />
-          <P g="cyl" c={WOOD} p={[0, -0.02, 0]} s={[0.022, 0.12, 0.022]} />
-        </group>
-      );
-    }
+    case "bigsword":
+      return <Blade big={w === "bigsword"} accent={accent} detail={detail} />;
     case "dagger":
       return (
         <group position={[0, -0.04, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
-          <P g="cone" c="#a3e635" p={[0, 0.14, 0]} s={[0.035, 0.22, 0.015]} o={{ metal: 0.6, rough: 0.3, glow: 0.3 }} />
-          <P g="cyl" c={WOOD} p={[0, 0, 0]} s={[0.02, 0.08, 0.02]} />
+          {/* 휘어진 단검: 칼날 두 마디를 살짝 꺾어 붙이고, 날 한쪽이 독기로 빛난다 */}
+          <P g="box" c={STEEL} p={[0, 0.1, 0]} s={[0.04, 0.12, 0.012]} o={BLADE} />
+          <P g="box" c={STEEL} p={[0.008, 0.19, 0]} s={[0.034, 0.08, 0.012]} r={[0, 0, -0.18]} o={BLADE} />
+          <P g="tip" c={STEEL} p={[0.016, 0.255, 0]} s={[0.017, 0.06, 0.006]} r={[0, 0, -0.25]} o={BLADE} />
+          <P g="box" c={accent} p={[-0.02, 0.15, 0]} s={[0.005, 0.2, 0.014]} o={{ glow: 1.4 }} />
+          <P g="box" c={accent} p={[0, 0.035, 0]} s={[0.1, 0.02, 0.03]} o={METAL} />
+          {[-1, 1].map((sx) => (
+            <P key={sx} g="tip" c={accent} p={[sx * 0.055, 0.05, 0]} s={[0.012, 0.04, 0.012]} r={[0, 0, -sx * 0.7]} o={METAL} />
+          ))}
+          <Grip y={-0.015} len={0.075} r={0.018} detail={detail} />
+          <P g="gem" c={accent} p={[0, -0.065, 0]} s={0.018} o={{ glow: 1 }} />
         </group>
       );
     case "hammer":
+      return (
+        <group position={[0, -0.04, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
+          <P g="cyl" c={WOOD} p={[0, 0.17, 0]} s={[0.024, 0.42, 0.024]} />
+          {detail && [0.06, 0.3].map((y) => <P key={y} g="ring" c={STEEL_DARK} p={[0, y, 0]} s={[0.027, 0.027, 0.05]} r={[Math.PI / 2, 0, 0]} o={METAL} />)}
+          <Grip y={0.0} len={0.1} r={0.026} detail={detail} />
+          {/* 머리: 가운데 몸통 + 넓은 타격면 + 뒤쪽 가시 + 위 가시 */}
+          <P g="box" c={accent} p={[0, 0.39, 0]} s={[0.12, 0.1, 0.1]} o={METAL} />
+          <P g="cyl" c={STEEL} p={[0.09, 0.39, 0]} s={[0.068, 0.07, 0.068]} r={[0, 0, Math.PI / 2]} o={BLADE} />
+          <P g="cyl" c={STEEL_DARK} p={[0.13, 0.39, 0]} s={[0.074, 0.016, 0.074]} r={[0, 0, Math.PI / 2]} o={METAL} />
+          <P g="tip" c={STEEL} p={[-0.11, 0.39, 0]} s={[0.04, 0.12, 0.03]} r={[0, 0, Math.PI / 2]} o={BLADE} />
+          <P g="tip" c={STEEL} p={[0, 0.47, 0]} s={[0.025, 0.08, 0.025]} o={BLADE} />
+          {detail && <P g="gem" c="#38bdf8" p={[0, 0.39, 0.052]} s={0.022} o={{ glow: 1.3 }} />}
+        </group>
+      );
     case "mace":
       return (
         <group position={[0, -0.04, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
-          <P g="cyl" c={WOOD} p={[0, 0.17, 0]} s={[0.025, 0.4, 0.025]} />
-          <P g="box" c={accent} p={[0, 0.38, 0]} s={[0.22, 0.13, 0.13]} o={{ metal: 0.8, rough: 0.3 }} />
+          <P g="cyl" c={STEEL_DARK} p={[0, 0.16, 0]} s={[0.02, 0.36, 0.02]} o={METAL} />
+          <Grip y={0.0} len={0.1} r={0.024} detail={detail} />
+          <P g="sphere" c={accent} p={[0, 0.36, 0]} s={0.065} o={METAL} />
+          {[0, 1, 2, 3, 4, 5].map((i) => {
+            const a = (i / 6) * Math.PI * 2;
+            return <P key={i} g="box" c={STEEL} p={[Math.cos(a) * 0.065, 0.36, Math.sin(a) * 0.065]} s={[0.022, 0.12, 0.05]} r={[0, -a, 0]} o={BLADE} />;
+          })}
+          <P g="tip" c={STEEL} p={[0, 0.45, 0]} s={[0.02, 0.07, 0.02]} o={BLADE} />
+          <P g="sphere" c={accent} p={[0, -0.06, 0]} s={0.026} o={METAL} />
         </group>
       );
     case "staff":
       return (
         <group position={[0, -0.05, 0.03]}>
-          <P g="cyl" c={WOOD} p={[0, 0.12, 0]} s={[0.022, 0.7, 0.022]} />
-          <P g="sphere" c={accent} p={[0, 0.5, 0]} s={0.07} o={{ glow: 1.2 }} />
+          <P g="cyl" c={WOOD} p={[0, 0.12, 0]} s={[0.021, 0.72, 0.021]} />
+          {detail && [0.3, 0.36].map((y) => <P key={y} g="ring" c={GOLD} p={[0, y, 0]} s={[0.024, 0.024, 0.06]} r={[Math.PI / 2, 0, 0]} o={METAL} />)}
+          <Grip y={0.02} len={0.12} r={0.024} detail={detail} />
+          <P g="cone" c={GOLD} p={[0, -0.26, 0]} s={[0.022, 0.06, 0.022]} r={[Math.PI, 0, 0]} o={METAL} />
+          {/* 머리: 금빛 받침 + 세 갈래 발톱이 빛나는 보주를 쥔다 + 둘레 고리 */}
+          <P g="taper" c={GOLD} p={[0, 0.47, 0]} s={[0.04, 0.05, 0.04]} o={METAL} />
+          {[0, 1, 2].map((i) => {
+            const a = (i / 3) * Math.PI * 2;
+            return <P key={i} g="cone" c={GOLD} p={[Math.cos(a) * 0.045, 0.54, Math.sin(a) * 0.045]} s={[0.012, 0.1, 0.012]} r={[Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5]} o={METAL} />;
+          })}
+          <P g="sphere" c={accent} p={[0, 0.555, 0]} s={0.058} o={{ glow: 1.6, rough: 0.1 }} />
+          <P g="sphere" c={accent} p={[0, 0.555, 0]} s={0.085} o={{ glow: 1, alpha: 0.25 }} />
+          {detail && <P g="ring" c={accent} p={[0, 0.555, 0]} s={[0.1, 0.1, 0.1]} r={[Math.PI / 2 - 0.4, 0, 0.3]} o={{ glow: 1.4 }} />}
         </group>
       );
     case "shovel":
       return (
         <group position={[0, -0.05, 0.04]}>
           <P g="cyl" c={WOOD} p={[0, 0.1, 0]} s={[0.02, 0.62, 0.02]} />
-          <P g="box" c="#71717a" p={[0, -0.24, 0.02]} s={[0.12, 0.15, 0.02]} o={{ metal: 0.6 }} />
+          <P g="ring" c={WOOD} p={[0, 0.45, 0]} s={[0.05, 0.05, 0.12]} />
+          <P g="box" c={STEEL_DARK} p={[0, -0.2, 0.01]} s={[0.03, 0.06, 0.03]} o={METAL} />
+          <P g="box" c="#71717a" p={[0, -0.28, 0.02]} s={[0.13, 0.13, 0.016]} o={METAL} />
+          <P g="tip" c="#71717a" p={[0, -0.375, 0.02]} s={[0.065, 0.07, 0.008]} r={[Math.PI, 0, 0]} o={METAL} />
+          {detail && <P g="box" c="#a1a1aa" p={[0, -0.26, 0.029]} s={[0.012, 0.1, 0.004]} o={METAL} />}
         </group>
       );
     case "wrench":
       return (
         <group position={[0, -0.04, 0.05]} rotation={[Math.PI / 2, 0, 0]}>
-          <P g="box" c={STEEL} p={[0, 0.14, 0]} s={[0.04, 0.28, 0.03]} o={{ metal: 0.9, rough: 0.3 }} />
-          <P g="torus" c={STEEL} p={[0, 0.3, 0]} s={0.05} o={{ metal: 0.9, rough: 0.3 }} />
+          <P g="box" c={STEEL} p={[0, 0.13, 0]} s={[0.04, 0.26, 0.025]} o={METAL} />
+          <Grip y={0.04} len={0.09} r={0.026} detail={detail} />
+          <P g="box" c={STEEL} p={[0, 0.28, 0]} s={[0.11, 0.05, 0.03]} o={METAL} />
+          {[-1, 1].map((sx) => (
+            <P key={sx} g="box" c={STEEL} p={[sx * 0.04, 0.33, 0]} s={[0.03, 0.07, 0.03]} o={METAL} />
+          ))}
+          {detail && <P g="cyl" c={accent} p={[0, 0.2, 0.014]} s={[0.012, 0.006, 0.012]} r={[Math.PI / 2, 0, 0]} o={METAL} />}
         </group>
       );
     case "flask":
       return (
-        <group position={[0, -0.06, 0.04]}>
-          <P g="sphere" c="#4ade80" s={0.07} o={{ glow: 0.8, alpha: 0.85 }} />
-          <P g="cyl" c="#e5e7eb" p={[0, 0.08, 0]} s={[0.02, 0.06, 0.02]} />
+        <group position={[0, -0.07, 0.04]}>
+          <P g="sphere" c="#e0f2fe" s={0.075} o={{ alpha: 0.35, rough: 0.05, metal: 0.1 }} />
+          <P g="sphere" c="#4ade80" p={[0, -0.012, 0]} s={0.06} o={{ glow: 1.1, alpha: 0.9 }} />
+          <P g="cyl" c="#e0f2fe" p={[0, 0.09, 0]} s={[0.022, 0.07, 0.022]} o={{ alpha: 0.45, rough: 0.05 }} />
+          <P g="cyl" c="#a16207" p={[0, 0.135, 0]} s={[0.025, 0.03, 0.025]} />
+          <P g="ring" c={accent} p={[0, 0.06, 0]} s={[0.026, 0.026, 0.05]} r={[Math.PI / 2, 0, 0]} o={METAL} />
+          {detail && [0, 1, 2].map((i) => <P key={i} g="sphere" c="#bbf7d0" p={[Math.sin(i * 2) * 0.02, 0.01 + i * 0.022, 0.03]} s={0.008 + i * 0.002} o={{ glow: 1.5 }} />)}
         </group>
       );
     case "bow":
       return (
-        <group position={[0, -0.04, 0.05]} rotation={[0, Math.PI / 2, 0]}>
-          <mesh geometry={GEO.torus} material={mat(WOOD)} scale={[0.26, 0.26, 0.1]} rotation={[0, 0, -Math.PI / 2]} />
+        <group position={[0, -0.04, 0.05]}>
+          {/* 활대: 원호를 앞(+z)으로 불룩하게, 손이 가운데를 쥔다 */}
+          <group position={[0, 0, -0.3]} rotation={[0, -Math.PI / 2, 0]}>
+            <mesh geometry={GEO.arc} material={mat(WOOD, { rough: 0.5 })} scale={[0.3, 0.3, 0.3]} rotation={[0, 0, -Math.PI * 0.45]} />
+          </group>
+          {/* 휘어진 활 끝(리커브) */}
+          {[-1, 1].map((sy) => (
+            <P key={sy} g="cone" c={accent} p={[0, sy * 0.3, -0.24]} s={[0.012, 0.06, 0.012]} r={[sy > 0 ? 0.6 : Math.PI - 0.6, 0, 0]} o={METAL} />
+          ))}
+          <P g="cyl" c="#f5f5f4" p={[0, 0, -0.253]} s={[0.003, 0.59, 0.003]} o={{ glow: 0.3 }} />
+          <P g="cyl" c={LEATHER} p={[0, 0, 0.0]} s={[0.022, 0.09, 0.022]} />
+          {detail && <P g="gem" c={accent} p={[0, 0, 0.02]} s={0.016} o={{ glow: 1 }} />}
+          {/* 시위에 건 화살 */}
+          <P g="cyl" c="#a16207" p={[0, 0.015, -0.08]} s={[0.006, 0.36, 0.006]} r={[Math.PI / 2, 0, 0]} />
+          <P g="tip" c={STEEL} p={[0, 0.015, 0.12]} s={[0.016, 0.05, 0.005]} r={[Math.PI / 2, 0, 0]} o={BLADE} />
+          {detail && [-1, 1].map((sx) => <P key={sx} g="box" c={accent} p={[sx * 0.01, 0.015, -0.23]} s={[0.012, 0.004, 0.04]} r={[0, 0, sx * 0.5]} />)}
         </group>
       );
     default:
@@ -140,33 +261,80 @@ function WeaponMesh({ w, accent }: { w: Weapon; accent: string }) {
   }
 }
 
+/** 둥근 방패: 판 + 금속 테 + 가운데 돌기 + 십자 문장 + 리벳 */
+function ShieldMesh({ body, accent, detail }: { body: string; accent: string; detail: boolean }) {
+  return (
+    <group position={[-0.06, -0.24, 0.08]} rotation={[0, -0.25, 0]}>
+      <group rotation={[Math.PI / 2, 0, 0]}>
+        <P g="cyl" c={body} s={[0.17, 0.03, 0.17]} o={{ metal: 0.5, rough: 0.45 }} />
+        <P g="box" c={accent} p={[0, -0.017, 0]} s={[0.05, 0.006, 0.3]} o={METAL} />
+        <P g="box" c={accent} p={[0, -0.017, 0]} s={[0.3, 0.006, 0.05]} o={METAL} />
+        <P g="sphere" c={STEEL} p={[0, -0.02, 0]} s={[0.05, 0.03, 0.05]} o={BLADE} />
+      </group>
+      <P g="ring" c={accent} s={[0.172, 0.172, 0.25]} o={METAL} />
+      {detail &&
+        [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+          const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+          return <P key={i} g="sphere" c={STEEL} p={[Math.cos(a) * 0.14, Math.sin(a) * 0.14, 0.018]} s={0.011} o={METAL} />;
+        })}
+    </group>
+  );
+}
+
 /* ── 사람형 ───────────────────────────────────────────────── */
 
-function HeadGear({ head, skin, body, accent, glowEyes }: { head: Head; skin: string; body: string; accent: string; glowEyes?: string }) {
+function HeadGear({ head, skin, body, accent, glowEyes, detail }: { head: Head; skin: string; body: string; accent: string; glowEyes?: string; detail: boolean }) {
   const eyes = (c: string, glow = 0) => (
     <>
-      <P g="sphere" c={c} p={[-0.06, 0.02, 0.15]} s={0.025} o={{ glow }} />
-      <P g="sphere" c={c} p={[0.06, 0.02, 0.15]} s={0.025} o={{ glow }} />
+      <P g="sphere" c={c} p={[-0.058, 0.02, 0.148]} s={[0.024, 0.03, 0.02]} o={{ glow }} />
+      <P g="sphere" c={c} p={[0.058, 0.02, 0.148]} s={[0.024, 0.03, 0.02]} o={{ glow }} />
+      {detail && !glow && (
+        <>
+          <P g="sphere" c="#ffffff" p={[-0.052, 0.03, 0.164]} s={0.007} o={{ glow: 0.6 }} />
+          <P g="sphere" c="#ffffff" p={[0.064, 0.03, 0.164]} s={0.007} o={{ glow: 0.6 }} />
+        </>
+      )}
     </>
   );
   const e = glowEyes ? eyes(glowEyes, 2) : eyes(EYE);
+  const face = (
+    <>
+      <P g="sphere" c={skin} s={0.16} />
+      {e}
+      {detail && <P g="sphere" c={skin} p={[0, -0.025, 0.158]} s={[0.018, 0.022, 0.018]} />}
+    </>
+  );
+  const helmShell = (
+    <>
+      <P g="sphere" c={body} p={[0, 0.035, 0]} s={[0.178, 0.155, 0.18]} o={{ metal: 0.75, rough: 0.28 }} />
+      <P g="ring" c={accent} p={[0, 0.0, 0]} s={[0.175, 0.175, 0.3]} r={[Math.PI / 2, 0, 0]} o={METAL} />
+    </>
+  );
   switch (head) {
     case "helm":
       return (
         <>
-          <P g="sphere" c={skin} s={0.16} />
-          {e}
-          <P g="sphere" c={body} p={[0, 0.04, 0]} s={[0.18, 0.15, 0.18]} o={{ metal: 0.7, rough: 0.3 }} />
-          <P g="box" c={body} p={[0, -0.01, 0.14]} s={[0.04, 0.12, 0.04]} o={{ metal: 0.7, rough: 0.3 }} />
+          {face}
+          {helmShell}
+          {/* 콧대 가리개 + 볼 가리개 + 정수리 능선 */}
+          <P g="box" c={body} p={[0, 0.0, 0.165]} s={[0.032, 0.11, 0.03]} o={{ metal: 0.75, rough: 0.28 }} />
+          {[-1, 1].map((sx) => (
+            <P key={sx} g="box" c={body} p={[sx * 0.12, -0.06, 0.08]} s={[0.04, 0.1, 0.1]} r={[0, sx * 0.35, 0]} o={{ metal: 0.75, rough: 0.28 }} />
+          ))}
+          <P g="box" c={accent} p={[0, 0.17, -0.01]} s={[0.025, 0.04, 0.24]} o={METAL} />
+          {detail && [-1, 1].map((sx) => <P key={sx} g="sphere" c={STEEL} p={[sx * 0.165, 0.01, 0.05]} s={0.012} o={METAL} />)}
         </>
       );
     case "plume":
       return (
         <>
-          <P g="sphere" c={skin} s={0.16} />
-          {e}
-          <P g="sphere" c={body} p={[0, 0.05, 0]} s={[0.18, 0.15, 0.18]} o={{ metal: 0.7, rough: 0.3 }} />
-          <P g="cone" c={accent} p={[0, 0.25, -0.04]} s={[0.05, 0.22, 0.12]} r={[-0.4, 0, 0]} />
+          {face}
+          {helmShell}
+          <P g="box" c={body} p={[0, 0.0, 0.165]} s={[0.03, 0.1, 0.03]} o={{ metal: 0.75, rough: 0.28 }} />
+          <P g="cyl" c={accent} p={[0, 0.19, -0.02]} s={[0.02, 0.05, 0.02]} o={METAL} />
+          {[-0.35, 0, 0.35].map((k, i) => (
+            <P key={i} g="cone" c={i === 1 ? accent : "#f8fafc"} p={[k * 0.06, 0.29, -0.07 - Math.abs(k) * 0.03]} s={[0.035, 0.24 - Math.abs(k) * 0.05, 0.09]} r={[-0.55, 0, -k * 0.5]} o={{ rough: 0.9 }} />
+          ))}
         </>
       );
     case "hood":
@@ -174,109 +342,202 @@ function HeadGear({ head, skin, body, accent, glowEyes }: { head: Head; skin: st
         <>
           <P g="sphere" c={skin} s={0.15} />
           {e}
-          <P g="sphere" c={body} p={[0, 0.03, -0.03]} s={[0.19, 0.19, 0.19]} />
-          <P g="cone" c={body} p={[0, 0.18, -0.08]} s={[0.12, 0.2, 0.12]} r={[-0.6, 0, 0]} />
+          {/* 두건: 머리 감싸는 천 + 얼굴 테두리 + 뒤로 늘어진 끝 + 어깨 깃 */}
+          <P g="sphere" c={body} p={[0, 0.03, -0.03]} s={[0.19, 0.195, 0.19]} />
+          <P g="ring" c={body} p={[0, 0.0, 0.1]} s={[0.15, 0.16, 0.4]} o={{ rough: 0.9 }} />
+          <P g="cone" c={body} p={[0, 0.14, -0.14]} s={[0.1, 0.22, 0.1]} r={[-1.1, 0, 0]} />
+          <P g="taper" c={body} p={[0, -0.15, -0.01]} s={[0.17, 0.1, 0.17]} />
+          {detail && <P g="ring" c={accent} p={[0, -0.12, 0.13]} s={[0.03, 0.03, 0.05]} o={METAL} />}
+          {/* 그늘진 얼굴 윗부분 */}
+          <P g="sphere" c="#000000" p={[0, 0.09, 0.085]} s={[0.13, 0.05, 0.06]} o={{ alpha: 0.35 }} />
         </>
       );
     case "crown":
       return (
         <>
-          <P g="sphere" c={skin} s={0.16} />
-          {e}
-          <P g="cyl" c="#facc15" p={[0, 0.15, 0]} s={[0.13, 0.08, 0.13]} o={{ metal: 0.9, rough: 0.2, glow: 0.2 }} />
-          {[0, 1, 2, 3, 4].map((i) => (
-            <P key={i} g="cone" c="#facc15" p={[Math.cos((i / 5) * Math.PI * 2) * 0.11, 0.23, Math.sin((i / 5) * Math.PI * 2) * 0.11]} s={[0.03, 0.08, 0.03]} o={{ metal: 0.9, rough: 0.2 }} />
-          ))}
+          {face}
+          <P g="sphere" c="#b45309" p={[0, 0.06, -0.025]} s={[0.165, 0.12, 0.165]} />
+          <P g="cyl" c={GOLD} p={[0, 0.15, 0]} s={[0.135, 0.06, 0.135]} o={{ metal: 0.95, rough: 0.18, glow: 0.15 }} />
+          <P g="ring" c={GOLD} p={[0, 0.12, 0]} s={[0.138, 0.138, 0.25]} r={[Math.PI / 2, 0, 0]} o={{ metal: 0.95, rough: 0.18 }} />
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+            const a = (i / 7) * Math.PI * 2 + Math.PI / 2;
+            return <P key={i} g="tip" c={GOLD} p={[Math.cos(a) * 0.12, 0.215, Math.sin(a) * 0.12]} s={[0.026, 0.08, 0.026]} r={[0, -a, 0]} o={{ metal: 0.95, rough: 0.18 }} />;
+          })}
+          <P g="gem" c="#ef4444" p={[0, 0.15, 0.137]} s={0.026} o={{ glow: 1.3, rough: 0.1 }} />
+          {detail && [-1, 1].map((sx) => <P key={sx} g="gem" c="#38bdf8" p={[sx * 0.095, 0.15, 0.1]} s={0.016} o={{ glow: 1.2, rough: 0.1 }} />)}
         </>
       );
     case "wizard":
       return (
         <>
-          <P g="sphere" c={skin} s={0.15} />
-          {e}
-          <P g="cyl" c={body} p={[0, 0.1, 0]} s={[0.26, 0.02, 0.26]} />
-          <P g="cone" c={body} p={[0, 0.3, 0]} s={[0.14, 0.38, 0.14]} r={[-0.15, 0, 0.1]} />
-          <P g="sphere" c={accent} p={[0, 0.12, 0.12]} s={0.03} o={{ glow: 1 }} />
+          {face}
+          {detail && <P g="cone" c="#e7e5e4" p={[0, -0.12, 0.12]} s={[0.07, 0.16, 0.05]} r={[Math.PI - 0.2, 0, 0]} />}
+          <P g="cyl" c={body} p={[0, 0.1, 0]} s={[0.27, 0.018, 0.27]} />
+          <P g="ring" c={body} p={[0, 0.1, 0]} s={[0.27, 0.27, 0.12]} r={[Math.PI / 2, 0, 0]} />
+          <P g="cone" c={body} p={[0, 0.27, -0.01]} s={[0.14, 0.32, 0.14]} r={[-0.12, 0, 0.06]} />
+          {/* 꺾인 모자 끝 */}
+          <P g="cone" c={body} p={[0.03, 0.47, -0.07]} s={[0.055, 0.16, 0.055]} r={[-0.9, 0, 0.5]} />
+          <P g="cyl" c={accent} p={[0, 0.13, 0]} s={[0.142, 0.035, 0.142]} o={{ metal: 0.4 }} />
+          <P g="gem" c={accent} p={[0, 0.135, 0.14]} s={0.028} o={{ glow: 1.4 }} />
+          {detail && [0, 1].map((i) => <P key={i} g="oct" c={accent} p={[-0.05 + i * 0.1, 0.25 + i * 0.07, 0.1 - i * 0.02]} s={0.014} o={{ glow: 2 }} />)}
         </>
       );
     case "hair":
       return (
         <>
-          <P g="sphere" c={skin} s={0.17} />
+          <P g="sphere" c={skin} s={0.165} />
           {e}
-          <P g="sphere" c="#92400e" p={[0, 0.07, -0.02]} s={[0.18, 0.13, 0.18]} />
+          {detail && <P g="sphere" c={skin} p={[0, -0.025, 0.162]} s={[0.018, 0.022, 0.018]} />}
+          {/* 머리카락: 정수리 + 앞머리 세 갈래 + 옆머리 + 뒷머리 묶음 */}
+          <P g="sphere" c="#7c2d12" p={[0, 0.06, -0.025]} s={[0.178, 0.135, 0.178]} />
+          {[-1, 0, 1].map((k) => (
+            <P key={k} g="cone" c="#7c2d12" p={[k * 0.06, 0.08, 0.13]} s={[0.045, 0.1, 0.04]} r={[2.6, 0, k * 0.4]} />
+          ))}
+          {[-1, 1].map((sx) => (
+            <P key={sx} g="sphere" c="#7c2d12" p={[sx * 0.15, -0.01, -0.01]} s={[0.04, 0.1, 0.07]} />
+          ))}
+          <P g="sphere" c="#7c2d12" p={[0, 0.02, -0.19]} s={[0.05, 0.05, 0.05]} />
+          <P g="cone" c="#7c2d12" p={[0, -0.07, -0.21]} s={[0.04, 0.14, 0.04]} r={[Math.PI - 0.3, 0, 0]} />
+          <P g="ring" c={accent} p={[0, 0.02, -0.17]} s={[0.035, 0.035, 0.06]} o={{ glow: 0.2 }} />
         </>
       );
     case "skull":
       return (
         <>
           <P g="sphere" c={skin} s={[0.15, 0.15, 0.15]} />
-          <P g="sphere" c={glowEyes ?? "#111"} p={[-0.055, 0.02, 0.12]} s={0.04} o={{ glow: glowEyes ? 2 : 0 }} />
-          <P g="sphere" c={glowEyes ?? "#111"} p={[0.055, 0.02, 0.12]} s={0.04} o={{ glow: glowEyes ? 2 : 0 }} />
+          <P g="sphere" c="#1c1917" p={[-0.055, 0.02, 0.118]} s={0.042} />
+          <P g="sphere" c="#1c1917" p={[0.055, 0.02, 0.118]} s={0.042} />
+          {glowEyes && (
+            <>
+              <P g="sphere" c={glowEyes} p={[-0.055, 0.02, 0.135]} s={0.02} o={{ glow: 2.5 }} />
+              <P g="sphere" c={glowEyes} p={[0.055, 0.02, 0.135]} s={0.02} o={{ glow: 2.5 }} />
+            </>
+          )}
+          <P g="tip" c="#1c1917" p={[0, -0.04, 0.142]} s={[0.018, 0.03, 0.01]} r={[Math.PI, 0, 0]} />
           <P g="box" c={skin} p={[0, -0.12, 0.05]} s={[0.12, 0.06, 0.1]} />
+          {detail && [-2, -1, 0, 1, 2].map((k) => <P key={k} g="box" c="#e7e5e4" p={[k * 0.02, -0.095, 0.1]} s={[0.014, 0.02, 0.01]} />)}
+          {detail && <P g="box" c="#78716c" p={[0.05, 0.1, 0.1]} s={[0.006, 0.06, 0.006]} r={[0.3, 0, 0.5]} />}
         </>
       );
     case "horns":
       return (
         <>
-          <P g="sphere" c={skin} s={0.16} />
-          {e}
-          <P g="cone" c={accent} p={[-0.1, 0.15, 0]} s={[0.035, 0.16, 0.035]} r={[0, 0, 0.5]} />
-          <P g="cone" c={accent} p={[0.1, 0.15, 0]} s={[0.035, 0.16, 0.035]} r={[0, 0, -0.5]} />
+          {face}
+          <P g="box" c={skin} p={[0, 0.06, 0.13]} s={[0.17, 0.025, 0.05]} r={[0.15, 0, 0]} />
+          {[-1, 1].map((sx) => (
+            <group key={sx} position={[sx * 0.1, 0.12, 0]} rotation={[0, 0, -sx * 0.55]}>
+              <P g="cyl" c={accent} p={[0, 0.04, 0]} s={[0.036, 0.09, 0.036]} />
+              {detail && <P g="ring" c="#57534e" p={[0, 0.02, 0]} s={[0.037, 0.037, 0.08]} r={[Math.PI / 2, 0, 0]} />}
+              <P g="cone" c={accent} p={[sx * 0.025, 0.14, -0.02]} s={[0.032, 0.13, 0.032]} r={[-0.4, 0, -sx * 0.5]} />
+            </group>
+          ))}
         </>
       );
     case "visor":
       return (
         <>
-          <P g="box" c={body} s={[0.3, 0.3, 0.3]} o={{ metal: 0.8, rough: 0.35 }} />
-          <P g="box" c={glowEyes ?? "#111"} p={[0, 0.02, 0.152]} s={[0.22, 0.04, 0.01]} o={{ glow: glowEyes ? 2.5 : 0 }} />
-          <P g="cone" c={accent} p={[-0.17, 0.16, 0]} s={[0.04, 0.16, 0.04]} r={[0, 0, 0.6]} />
-          <P g="cone" c={accent} p={[0.17, 0.16, 0]} s={[0.04, 0.16, 0.04]} r={[0, 0, -0.6]} />
+          <P g="box" c={body} s={[0.3, 0.3, 0.3]} o={{ metal: 0.85, rough: 0.3 }} />
+          <P g="box" c={body} p={[0, 0.02, 0.15]} s={[0.24, 0.2, 0.04]} r={[0.12, 0, 0]} o={{ metal: 0.85, rough: 0.3 }} />
+          <P g="box" c={glowEyes ?? "#111"} p={[0, 0.04, 0.173]} s={[0.22, 0.035, 0.01]} o={{ glow: glowEyes ? 2.5 : 0 }} />
+          {detail && [-1, 0, 1].map((k) => <P key={k} g="box" c="#0a0a0a" p={[k * 0.05, -0.06, 0.172]} s={[0.012, 0.06, 0.01]} />)}
+          <P g="box" c={accent} p={[0, 0.17, 0]} s={[0.04, 0.05, 0.3]} o={METAL} />
+          {[-1, 1].map((sx) => (
+            <group key={sx} position={[sx * 0.15, 0.13, 0]} rotation={[0, 0, -sx * 0.6]}>
+              <P g="cyl" c={accent} p={[0, 0.03, 0]} s={[0.04, 0.07, 0.04]} />
+              <P g="cone" c={accent} p={[sx * 0.02, 0.13, 0]} s={[0.036, 0.14, 0.036]} r={[0, 0, -sx * 0.45]} />
+            </group>
+          ))}
         </>
       );
     default:
-      return (
-        <>
-          <P g="sphere" c={skin} s={0.16} />
-          {e}
-        </>
-      );
+      return face;
   }
 }
 
 function Human({ s, rig }: { s: Extract<FigureSpec, { kind: "human" }>; rig: Rig }) {
-  const metal = s.head === "helm" || s.head === "plume" || s.head === "visor" || s.head === "crown" ? { metal: 0.65, rough: 0.35 } : undefined;
+  const detail = useContext(FigureDetail);
+  const armored = s.head === "helm" || s.head === "plume" || s.head === "visor" || s.head === "crown";
+  const metal = armored ? { metal: 0.7, rough: 0.3 } : undefined;
   const mounted = !!s.mount;
   const lift = mounted ? 0.34 : 0;
   const shield = s.weapon === "shield" || s.weapon === "swordShield";
   const right: Weapon = s.weapon === "shield" ? "mace" : s.weapon === "swordShield" ? "sword" : s.weapon;
+  const pants = s.accent === "#facc15" ? "#57534e" : "#44403c";
+  const boot = armored ? s.body : LEATHER;
+  const glove = armored ? s.body : LEATHER;
+  const leg = (part: "legL" | "legR", x: number) => (
+    <group ref={rig(part)} position={[x, 0.36, 0]}>
+      <P g="box" c={armored ? s.body : pants} p={[0, -0.12, 0]} s={[0.12, 0.25, 0.13]} o={metal} />
+      {armored && <P g="sphere" c={s.accent} p={[0, -0.2, 0.06]} s={[0.05, 0.04, 0.03]} o={METAL} />}
+      <P g="box" c={boot} p={[0, -0.29, 0.02]} s={[0.13, 0.14, 0.17]} o={armored ? metal : { rough: 0.8 }} />
+      <P g="box" c={armored ? s.accent : "#57341c"} p={[0, -0.225, 0.0]} s={[0.135, 0.025, 0.14]} o={armored ? METAL : undefined} />
+    </group>
+  );
+  const arm = (side: -1 | 1) => (
+    <group ref={rig(side < 0 ? "armL" : "armR")} position={[side * 0.25, 0.38, 0]}>
+      {/* 어깨: 갑옷이면 견갑, 아니면 소매 주름 */}
+      {armored ? (
+        <>
+          <P g="sphere" c={s.body} p={[side * 0.012, 0.01, 0]} s={[0.082, 0.06, 0.095]} o={metal} />
+          <P g="ring" c={s.accent} p={[side * 0.012, -0.01, 0]} s={[0.078, 0.09, 0.18]} r={[Math.PI / 2, 0, 0]} o={METAL} />
+        </>
+      ) : (
+        <P g="sphere" c={s.body} p={[0, -0.01, 0]} s={[0.065, 0.06, 0.07]} />
+      )}
+      <P g="box" c={s.body} p={[0, -0.1, 0]} s={[0.1, 0.2, 0.11]} o={metal} />
+      <P g="box" c={armored ? s.body : s.skin} p={[0, -0.26, 0]} s={[0.088, 0.14, 0.096]} o={metal} />
+      <P g="box" c={s.accent} p={[0, -0.27, 0]} s={[0.096, 0.05, 0.104]} o={armored ? METAL : { rough: 0.7 }} />
+      <P g="sphere" c={glove} p={[0, -0.35, 0]} s={0.055} o={armored ? metal : { rough: 0.8 }} />
+      {side < 0 && shield && <ShieldMesh body={s.body} accent={s.accent} detail={detail} />}
+      {side > 0 && (
+        <group position={[0, -0.35, 0]}>
+          <WeaponMesh w={right} accent={s.accent} />
+        </group>
+      )}
+    </group>
+  );
   return (
     <group>
       {mounted && (
         <group>
           <P g="sphere" c={s.mount!} p={[0, 0.36, 0]} s={[0.2, 0.2, 0.4]} />
-          {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <P key={`${sx}${sz}`} g="cyl" c={s.mount!} p={[sx * 0.11, 0.15, sz * 0.24]} s={[0.04, 0.3, 0.04]} />))}
+          {[-1, 1].flatMap((sx) =>
+            [-1, 1].map((sz) => (
+              <group key={`${sx}${sz}`}>
+                <P g="cyl" c={s.mount!} p={[sx * 0.11, 0.15, sz * 0.24]} s={[0.04, 0.3, 0.04]} />
+                <P g="cyl" c="#292524" p={[sx * 0.11, 0.015, sz * 0.24]} s={[0.046, 0.03, 0.046]} />
+              </group>
+            )),
+          )}
           <group position={[0, 0.5, 0.34]} rotation={[0.6, 0, 0]}>
             <P g="cyl" c={s.mount!} p={[0, 0.08, 0]} s={[0.07, 0.24, 0.08]} />
             <P g="box" c={s.mount!} p={[0, 0.2, 0.06]} s={[0.11, 0.11, 0.22]} />
             <P g="box" c="#e5e7eb" p={[0, 0.27, -0.04]} s={[0.03, 0.12, 0.12]} />
+            {/* 마면갑 + 고삐 */}
+            <P g="box" c={s.accent} p={[0, 0.235, 0.1]} s={[0.115, 0.05, 0.14]} o={METAL} />
+            {detail && <P g="ring" c={LEATHER} p={[0, 0.17, 0.14]} s={[0.065, 0.065, 0.1]} r={[0, Math.PI / 2, 0]} />}
           </group>
           <P g="cone" c="#e5e7eb" p={[0, 0.4, -0.42]} s={[0.05, 0.25, 0.05]} r={[-2.3, 0, 0]} />
-          <P g="box" c={s.accent} p={[0, 0.56, 0]} s={[0.26, 0.04, 0.3]} />
+          {/* 안장 + 마갑 천 */}
+          <P g="box" c={LEATHER} p={[0, 0.56, 0]} s={[0.24, 0.05, 0.26]} />
+          <P g="box" c={s.accent} p={[0, 0.44, 0]} s={[0.42, 0.18, 0.34]} />
+          {detail && [-1, 1].map((sx) => <P key={sx} g="box" c={GOLD} p={[sx * 0.212, 0.38, 0]} s={[0.005, 0.03, 0.34]} o={METAL} />)}
         </group>
       )}
       <group position={[0, lift, 0]}>
         {!mounted && !s.robe && (
           <>
-            <group ref={rig("legL")} position={[-0.09, 0.36, 0]}>
-              <P g="box" c={s.accent === "#facc15" ? "#57534e" : "#44403c"} p={[0, -0.18, 0]} s={[0.12, 0.36, 0.13]} o={metal} />
-            </group>
-            <group ref={rig("legR")} position={[0.09, 0.36, 0]}>
-              <P g="box" c={s.accent === "#facc15" ? "#57534e" : "#44403c"} p={[0, -0.18, 0]} s={[0.12, 0.36, 0.13]} o={metal} />
-            </group>
+            {leg("legL", -0.09)}
+            {leg("legR", 0.09)}
           </>
         )}
-        {s.robe && <P g="cone" c={s.body} p={[0, 0.3, 0]} s={[0.26, 0.62, 0.26]} />}
+        {s.robe && (
+          <>
+            <P g="cone" c={s.body} p={[0, 0.3, 0]} s={[0.26, 0.62, 0.26]} />
+            <P g="ring" c={s.accent} p={[0, 0.03, 0]} s={[0.245, 0.245, 0.25]} r={[Math.PI / 2, 0, 0]} o={{ metal: 0.5, rough: 0.4 }} />
+            <P g="box" c={s.accent} p={[0, 0.2, 0.15]} s={[0.06, 0.34, 0.02]} r={[-0.38, 0, 0]} o={{ metal: 0.3 }} />
+          </>
+        )}
         <group ref={rig("torso")} position={[0, mounted ? 0.5 : 0.36, 0]}>
           {mounted && (
             <>
@@ -284,36 +545,64 @@ function Human({ s, rig }: { s: Extract<FigureSpec, { kind: "human" }>; rig: Rig
               <P g="box" c="#44403c" p={[0.13, -0.05, 0.05]} s={[0.08, 0.2, 0.1]} r={[0, 0, -0.5]} />
             </>
           )}
-          <P g="box" c={s.body} p={[0, 0.22, 0]} s={[0.38, 0.42, 0.24]} o={metal} />
-          <P g="box" c={s.accent} p={[0, 0.04, 0]} s={[0.4, 0.06, 0.26]} o={{ metal: 0.6, rough: 0.35 }} />
-          {metal && <P g="box" c={s.accent} p={[0, 0.27, 0.125]} s={[0.08, 0.26, 0.01]} />}
-          {s.cape && <P g="box" c={s.cape} p={[0, 0.12, -0.15]} s={[0.4, 0.62, 0.03]} r={[0.12, 0, 0]} />}
+          {/* 허리(좁게) + 가슴(넓게) → 역삼각형 실루엣 */}
+          <P g="box" c={s.body} p={[0, 0.1, 0]} s={[0.32, 0.16, 0.22]} o={metal} />
+          <P g="box" c={s.body} p={[0, 0.29, 0]} s={[0.4, 0.26, 0.25]} o={metal} />
+          {/* 튜닉 자락(로브·기마가 아니면) */}
+          {!s.robe && !mounted && <P g="taper" c={s.body} p={[0, -0.02, 0]} s={[0.2, 0.12, 0.15]} o={metal} />}
+          {/* 벨트 + 버클 + 허리 주머니 */}
+          <P g="box" c={LEATHER} p={[0, 0.035, 0]} s={[0.34, 0.05, 0.24]} />
+          <P g="box" c={GOLD} p={[0, 0.035, 0.122]} s={[0.06, 0.045, 0.01]} o={METAL} />
+          {detail && <P g="box" c={LEATHER} p={[0.12, -0.02, 0.1]} s={[0.07, 0.08, 0.04]} />}
+          {armored ? (
+            <>
+              {/* 흉갑 판 + 가운데 문장 줄 */}
+              <P g="box" c={s.body} p={[0, 0.29, 0.127]} s={[0.32, 0.22, 0.012]} o={{ metal: 0.85, rough: 0.22 }} />
+              <P g="box" c={s.accent} p={[0, 0.28, 0.135]} s={[0.06, 0.2, 0.008]} o={METAL} />
+              <P g="box" c={s.accent} p={[0, 0.32, 0.136]} s={[0.16, 0.035, 0.008]} o={METAL} />
+              {detail && [-1, 1].flatMap((sx) => [0.2, 0.38].map((y) => <P key={`${sx}${y}`} g="sphere" c={STEEL} p={[sx * 0.14, y, 0.136]} s={0.01} o={METAL} />))}
+            </>
+          ) : (
+            <>
+              {/* V자 옷깃 + 가슴 끈 */}
+              <P g="tip" c={s.accent} p={[0, 0.38, 0.125]} s={[0.07, 0.1, 0.004]} r={[0, 0, Math.PI]} />
+              <P g="box" c={s.accent} p={[0, 0.24, 0.127]} s={[0.04, 0.2, 0.006]} />
+              {detail && s.weapon === "bow" && <P g="box" c={LEATHER} p={[0, 0.27, 0.13]} s={[0.04, 0.46, 0.01]} r={[0, 0, 0.75]} />}
+            </>
+          )}
+          <P g="cyl" c={s.skin} p={[0, 0.45, 0]} s={[0.055, 0.06, 0.055]} />
+          {s.cape && (
+            <>
+              <P g="box" c={s.cape} p={[0, 0.25, -0.145]} s={[0.4, 0.34, 0.025]} r={[0.08, 0, 0]} />
+              <P g="box" c={s.cape} p={[0, -0.02, -0.18]} s={[0.44, 0.3, 0.025]} r={[0.2, 0, 0]} />
+              <P g="box" c={s.accent} p={[0, -0.16, -0.21]} s={[0.44, 0.025, 0.028]} r={[0.2, 0, 0]} />
+              {[-1, 1].map((sx) => (
+                <P key={sx} g="sphere" c={GOLD} p={[sx * 0.15, 0.4, 0.1]} s={0.026} o={METAL} />
+              ))}
+            </>
+          )}
+          {s.weapon === "bow" && detail && (
+            // 등에 멘 화살통
+            <group position={[0.1, 0.3, -0.16]} rotation={[0.2, 0, -0.35]}>
+              <P g="cyl" c={LEATHER} s={[0.05, 0.3, 0.05]} />
+              {[-1, 0, 1].map((k) => (
+                <P key={k} g="box" c={s.accent} p={[k * 0.02, 0.18, 0]} s={[0.012, 0.06, 0.03]} />
+              ))}
+            </group>
+          )}
           {s.wings &&
             [-1, 1].map((sx) => (
               <group key={sx} ref={sx < 0 ? rig("wingL") : rig("wingR")} position={[sx * 0.08, 0.32, -0.14]}>
-                <P g="sphere" c={s.wings!} p={[sx * 0.2, 0.08, 0]} s={[0.2, 0.26, 0.02]} r={[0, 0, sx * -0.5]} o={{ alpha: 0.6, glow: 0.6 }} />
+                <P g="sphere" c={s.wings!} p={[sx * 0.2, 0.1, 0]} s={[0.2, 0.27, 0.015]} r={[0, 0, sx * -0.5]} o={{ alpha: 0.55, glow: 0.7 }} />
+                <P g="sphere" c={s.wings!} p={[sx * 0.15, -0.1, 0]} s={[0.11, 0.15, 0.015]} r={[0, 0, sx * 0.4]} o={{ alpha: 0.5, glow: 0.7 }} />
+                {detail && <P g="cyl" c="#ffffff" p={[sx * 0.18, 0.08, 0.01]} s={[0.004, 0.42, 0.004]} r={[0, 0, sx * -0.5]} o={{ glow: 1.2, alpha: 0.7 }} />}
               </group>
             ))}
           <group ref={rig("head")} position={[0, 0.6, 0]}>
-            <HeadGear head={s.head} skin={s.skin} body={s.body} accent={s.accent} glowEyes={s.glowEyes} />
+            <HeadGear head={s.head} skin={s.skin} body={s.body} accent={s.accent} glowEyes={s.glowEyes} detail={detail} />
           </group>
-          <group ref={rig("armL")} position={[-0.25, 0.38, 0]}>
-            <P g="box" c={s.body} p={[0, -0.16, 0]} s={[0.1, 0.34, 0.11]} o={metal} />
-            <P g="sphere" c={s.skin} p={[0, -0.35, 0]} s={0.055} />
-            {shield && (
-              <group position={[-0.06, -0.24, 0.08]} rotation={[0, -0.25, 0]}>
-                <P g="cyl" c={s.accent} s={[0.17, 0.035, 0.17]} r={[Math.PI / 2, 0, 0]} o={{ metal: 0.7, rough: 0.3 }} />
-                <P g="cyl" c={s.body} p={[0, 0, 0.02]} s={[0.12, 0.02, 0.12]} r={[Math.PI / 2, 0, 0]} o={{ metal: 0.7, rough: 0.3 }} />
-              </group>
-            )}
-          </group>
-          <group ref={rig("armR")} position={[0.25, 0.38, 0]}>
-            <P g="box" c={s.body} p={[0, -0.16, 0]} s={[0.1, 0.34, 0.11]} o={metal} />
-            <P g="sphere" c={s.skin} p={[0, -0.35, 0]} s={0.055} />
-            <group position={[0, -0.35, 0]}>
-              <WeaponMesh w={right} accent={s.accent} />
-            </group>
-          </group>
+          {arm(-1)}
+          {arm(1)}
         </group>
       </group>
     </group>
@@ -343,6 +632,8 @@ function Beast({ s, rig }: { s: Extract<FigureSpec, { kind: "beast" }>; rig: Rig
           {!s.trunk && <P g="box" c={s.belly} p={[0, -0.05, 0.15]} s={[0.12, 0.09, 0.12]} />}
           <P g="sphere" c={EYE} p={[-0.08, 0.05, 0.15]} s={0.03} />
           <P g="sphere" c={EYE} p={[0.08, 0.05, 0.15]} s={0.03} />
+          <P g="sphere" c="#ffffff" p={[-0.072, 0.062, 0.172]} s={0.009} o={{ glow: 0.6 }} />
+          <P g="sphere" c="#ffffff" p={[0.088, 0.062, 0.172]} s={0.009} o={{ glow: 0.6 }} />
           <P g="sphere" c="#1c1917" p={[0, -0.03, 0.22]} s={0.025} />
           {s.ears === "pointy" &&
             [-1, 1].map((sx) => <P key={sx} g="cone" c={s.fur} p={[sx * 0.1, 0.18, 0]} s={[0.06, 0.14, 0.04]} r={[0, 0, -sx * 0.2]} />)}

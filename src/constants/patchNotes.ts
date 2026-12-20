@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.299.0",
+    releaseDate: "2026-12-20",
+    title: "🍺 여관 난투 새 단장 — 정교한 무기·직업별 스킬 연출·탁자 맵 고르기",
+    changes: [
+      { game: "tavern-brawl", type: "IMPROVE", desc: "⚔️ 무기를 든 캐릭터 새 디자인: 칼날 홈·코등이·보석 폼멜, 리커브 활과 화살통, 발톱 지팡이, 리벳 방패, 견갑·흉갑·벨트·부츠까지" },
+      { game: "tavern-brawl", type: "IMPROVE", desc: "✨ 스킬 연출이 직업마다 달라요: 발밑 마법진 + 검의 환영·방벽 돔·운석·화살 비·빛기둥·투기·차원문·금화 약탈" },
+      { game: "tavern-brawl", type: "FEAT", desc: "🗺️ 탁자 맵 고르기(3D 화면 위 🗺️ 맵): 여관·해적선·성채·초원·설원·화산·마법 서재 7종 + 바닥 색·밝기 조절, 내 화면에만 적용" },
+    ],
+  },
+  {
     version: "v1.298.5",
     releaseDate: "2026-12-20",
     title: "⚡ 렉 줄이기 — 로비 스크롤이 가벼워지고 3D 테이블이 덜 버벅여요",

@@ -35,6 +35,7 @@ import FinalStandFX, { type FinalStandPlayer } from "./FinalStandFX";
 import { getTavernBrawlSound } from "./tavernBrawlBgm";
 import type { ArenaApi } from "./three/Arena3D";
 import { webglAvailable } from "./three/webgl";
+import MapPicker from "./MapPicker";
 
 // three.js는 무거워서 3D 화면이 처음 필요할 때만 받는다
 const Loading3D = () => <div className="flex h-72 items-center justify-center rounded-2xl bg-stone-950 text-xs text-amber-200/60">🍺 3D 여관 준비 중…</div>;
@@ -568,6 +569,7 @@ export default function TavernBrawlBoard({ state, viewerSeat, names, connectedSe
             📊 전투 통계
           </button>
         )}
+        {canWebgl && view === "3d" && <MapPicker />}
         {canWebgl && (
           <button onClick={toggleView} className="rounded-full border border-white/15 px-2.5 py-1 text-xs text-white/70 light:border-amber-300 light:text-amber-800" title="3D 탁자 / 2D 카드 화면 전환">
             {view === "3d" ? "🖼️ 2D로" : "🧊 3D로"}

@@ -8,6 +8,7 @@ import { IMPACT_AT, STEP_MS } from "../CombatReplay";
 import { attackStyle } from "../attackStyle";
 import { getTavernBrawlSound } from "../tavernBrawlBgm";
 import Arena3D, { type ArenaApi, type ArenaUnit } from "./Arena3D";
+import { SKILL_COLORS } from "./SkillFx";
 import AbilityFeed, { type FeedItem } from "../AbilityFeed";
 import { HINT_HOLD_MS, ReachHintBanner, useReachHint } from "../ReachHint";
 import type { EmoteSlot } from "../emotes";
@@ -225,25 +226,30 @@ export default function Combat3D({
         if (sound && (dmgOf >= 6 || lethal)) navigator.vibrate?.(lethal ? [30, 20, 40] : 25);
       });
     } else if (ev.t === "skill") {
-      // 기력 가득 → 직업 스킬: 시전자가 푸르게 빛나며 이름을 외치고, 적에겐 그 캐릭터 공격 스타일로 날아간다
+      // 기력 가득 → 직업 스킬: 발밑에 직업색 마법진이 열리고 직업별 본 연출(검 환영·방벽 돔·운석·화살 비…)이
+      // 대상에 닿는 순간(D×0.35)에 맞춰 터진다. 닿을 때 그 캐릭터 고유 타격 그림도 겹쳐 준다.
       s?.play("ability");
-      a()?.glow(ev.uid);
-      a()?.ring(ev.uid, "#60a5fa", 1.6);
-      a()?.burst(ev.uid, "#93c5fd", 26, 2, 0.8);
-      a()?.popup(ev.uid, ev.label, "#7dd3fc", 0.85);
-      later(0, () => pushFeed([{ side: ev.side, uid: ev.uid, label: ev.label, text: ev.text }]));
       const src = frame.sides.flat().find((u) => u.uid === ev.uid) ?? prev?.sides.flat().find((u) => u.uid === ev.uid);
       const st = src ? attackStyle(src.defId) : null;
+      const cls = src ? unitDef(src.defId).cls : undefined;
+      const tint = cls ? SKILL_COLORS[cls] : { main: "#60a5fa", hot: "#93c5fd" };
+      a()?.glow(ev.uid);
+      a()?.ring(ev.uid, tint.main, 1.6);
+      a()?.burst(ev.uid, tint.hot, 26, 2, 0.8);
+      a()?.popup(ev.uid, ev.label, tint.hot, 0.95);
+      later(0, () => pushFeed([{ side: ev.side, uid: ev.uid, label: ev.label, text: ev.text }]));
       const enemyIds = new Set((prev?.sides[1 - ev.side] ?? frame.sides[1 - ev.side]).map((u) => u.uid));
       const hitEnemy = ev.targets.filter((uid) => enemyIds.has(uid));
       const D = STEP_MS.skill / speed;
-      if (st) for (const uid of hitEnemy) a()?.projectile(st.kind, st.color, ev.uid, uid, D * 0.35);
-      later(hitEnemy.length && st ? D * 0.35 : 0, () => {
+      const hitAt = D * 0.35;
+      if (cls) a()?.skillFx(cls, ev.uid, ev.targets.filter((uid) => uid !== ev.uid), hitAt, D * 1.15);
+      else if (st) for (const uid of hitEnemy) a()?.projectile(st.kind, st.color, ev.uid, uid, hitAt);
+      later(hitAt, () => {
         if (st) for (const uid of hitEnemy) a()?.impactFx(st.kind, st.color, uid, ev.uid, true);
         const max = hits(frame, () => ev.uid);
-        if (max > 0) {
-          a()?.shake(3 + max);
-          s?.play("impact", max);
+        if (max > 0 || cls === "berserker" || cls === "guardian") {
+          a()?.shake(4 + max * 1.3);
+          if (max > 0) s?.play("impact", max);
         }
         const before = new Map((prev?.sides.flat() ?? []).map((u) => [u.uid, u]));
         for (const u of frame.sides.flat()) {

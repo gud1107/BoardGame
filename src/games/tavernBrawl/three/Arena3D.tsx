@@ -1,15 +1,18 @@
 "use client";
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Snap } from "../combat";
 import { unitDef } from "../units";
-import { manaTexture, popupTexture, rowLabelTexture, statTexture, tagTexture, woodTexture } from "./textures";
+import { floorTexture, manaTexture, popupTexture, rowLabelTexture, statTexture, tagTexture } from "./textures";
+import { THEME_BY_ID, useArenaMap, type ArenaMapPref, type ArenaTheme } from "../arenaTheme";
 import { MANA_RULES, skillOf } from "../skills";
 import { CLASSES, TRIBES } from "../units";
-import Figure, { type FigureAct } from "./figures";
+import Figure, { FigureDetail, type FigureAct } from "./figures";
 import { StyleFxLayer, fxLife, type StyleFxInput, type StyleFxItem } from "./StyleFx";
+import { SkillFxLayer, skillFxLife, type SkillFxInput, type SkillFxItem } from "./SkillFx";
+import type { ClassId } from "../units";
 import type { AttackKind } from "../attackStyle";
 import { unitTip } from "../UnitTooltip";
 import { activeFlashes } from "./flashPool";
@@ -37,6 +40,8 @@ export interface ArenaApi {
   projectile(kind: AttackKind, color: string, from: string, to: string, durMs: number): void;
   /** 충돌 순간의 스타일 이펙트(베기 궤적·할퀸 자국·번개…) */
   impactFx(kind: AttackKind, color: string, uid: string, from: string | null, big: boolean): void;
+  /** 직업 스킬 연출: 시전자 발밑 마법진 + 직업별 본 연출. hitMs = 대상에 닿는 순간, durMs = 전체 */
+  skillFx(cls: ClassId, caster: string, targets: string[], hitMs: number, durMs: number): void;
   /** 공격 예고: 조준선 + 표적(durMs 동안) */
   aim(from: string, to: string, durMs: number, color: string, ranged: boolean): void;
   /** 반격: uid가 to 쪽으로 짧게 받아친다 */
@@ -486,11 +491,13 @@ function Effects({
   apiRef,
   sharedRef,
   addStyleFx,
+  addSkillFx,
   avatarsRef,
 }: {
   apiRef: MutableRefObject<ArenaApi | null>;
   sharedRef: MutableRefObject<Shared>;
   addStyleFx: (f: StyleFxInput) => void;
+  addSkillFx: (f: SkillFxInput) => void;
   avatarsRef: MutableRefObject<Map<string, AvatarState>>;
 }) {
   const camera = useThree((st) => st.camera);
@@ -591,6 +598,14 @@ function Effects({
         const dir = from ? at.clone().sub(posOf(from)).setY(0).normalize() : new THREE.Vector3(0, 0, -1);
         addStyleFx({ type: "impact", kind, color, at: [at.x, at.y, at.z], dir: [dir.x, dir.y, dir.z], start: now(), big });
       },
+      skillFx(cls, caster, targets, hitMs, durMs) {
+        // 방금 소환된 유닛은 아직 자리가 없을 수 있다 → 시전자 자리로
+        const v = (uid: string): [number, number, number] => {
+          const p = shared.cur.get(uid) ?? shared.target.get(uid) ?? shared.cur.get(caster) ?? shared.target.get(caster) ?? new THREE.Vector3();
+          return [p.x, 0, p.z];
+        };
+        addSkillFx({ cls, at: v(caster), targets: targets.map(v), start: now(), hit: hitMs, dur: durMs });
+      },
       hit(uid, power, from) {
         const a = anim(uid);
         a.flash = now();
@@ -646,7 +661,7 @@ function Effects({
     return () => {
       apiRef.current = null;
     };
-  }, [apiRef, sharedRef, addStyleFx, camera, gl, avatarsRef]);
+  }, [apiRef, sharedRef, addStyleFx, addSkillFx, camera, gl, avatarsRef]);
 
   useFrame(() => {
     const t0 = now();
@@ -771,51 +786,203 @@ function CameraRig({ mode, compact, sharedRef, withAvatars }: { mode: "shop" | "
   return null;
 }
 
-function Candle({ x, z, phase }: { x: number; z: number; phase: number }) {
+/** 모서리 소품 — 조명은 테마와 무관하게 늘 1개씩(조명 개수가 바뀌면 셰이더 재컴파일로 멈칫) */
+function CornerProp({ x, z, phase, theme, bright }: { x: number; z: number; phase: number; theme: ArenaTheme; bright: number }) {
   const light = useRef<THREE.PointLight>(null);
-  const flame = useRef<THREE.Mesh>(null);
+  const flame = useRef<THREE.Group>(null);
+  const kind = theme.prop;
   useFrame(() => {
     const t = now() / 1000 + phase;
-    const f = 1 + Math.sin(t * 9) * 0.08 + Math.sin(t * 23) * 0.05;
-    if (light.current) light.current.intensity = 6 * f;
-    if (flame.current) flame.current.scale.set(1, f, 1);
+    const f = kind === "crystal" ? 1 + Math.sin(t * 2.2) * 0.12 : 1 + Math.sin(t * 9) * 0.08 + Math.sin(t * 23) * 0.05;
+    if (light.current) light.current.intensity = 6 * f * theme.propPower * bright;
+    if (flame.current) {
+      if (kind === "crystal") {
+        flame.current.rotation.y = t * 0.8;
+        flame.current.position.y = Math.sin(t * 1.6) * 0.04;
+      } else flame.current.scale.set(1, f, 1);
+    }
   });
+  const c = theme.propLight;
+  let body: ReactNode;
+  let lightY = 0.8;
+  switch (kind) {
+    case "torch":
+      lightY = 1.1;
+      body = (
+        <>
+          <mesh position={[0, 0.35, 0]}>
+            <cylinderGeometry args={[0.04, 0.055, 0.7, 8]} />
+            <meshStandardMaterial color="#4a2c14" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 0.74, 0]}>
+            <cylinderGeometry args={[0.12, 0.07, 0.14, 10]} />
+            <meshStandardMaterial color="#3f3f46" metalness={0.8} roughness={0.35} />
+          </mesh>
+          <group ref={flame} position={[0, 0.82, 0]}>
+            <mesh position={[0, 0.12, 0]}>
+              <coneGeometry args={[0.11, 0.3, 10]} />
+              <meshBasicMaterial color={c} toneMapped={false} />
+            </mesh>
+            <mesh position={[0, 0.09, 0]}>
+              <coneGeometry args={[0.06, 0.18, 8]} />
+              <meshBasicMaterial color="#fff1c1" toneMapped={false} />
+            </mesh>
+          </group>
+        </>
+      );
+      break;
+    case "lantern":
+      lightY = 0.45;
+      body = (
+        <>
+          <mesh position={[0, 0.03, 0]}>
+            <cylinderGeometry args={[0.16, 0.18, 0.06, 12]} />
+            <meshStandardMaterial color="#292524" metalness={0.7} roughness={0.4} />
+          </mesh>
+          {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => (
+            <mesh key={`${sx}${sz}`} position={[sx * 0.11, 0.25, sz * 0.11]}>
+              <boxGeometry args={[0.025, 0.42, 0.025]} />
+              <meshStandardMaterial color="#292524" metalness={0.7} roughness={0.4} />
+            </mesh>
+          )))}
+          <group ref={flame}>
+            <mesh position={[0, 0.25, 0]}>
+              <boxGeometry args={[0.2, 0.36, 0.2]} />
+              <meshBasicMaterial color={c} toneMapped={false} transparent opacity={0.55} />
+            </mesh>
+          </group>
+          <mesh position={[0, 0.5, 0]}>
+            <coneGeometry args={[0.19, 0.14, 4]} />
+            <meshStandardMaterial color="#292524" metalness={0.7} roughness={0.4} />
+          </mesh>
+          <mesh position={[0, 0.6, 0]}>
+            <torusGeometry args={[0.05, 0.012, 6, 14]} />
+            <meshStandardMaterial color="#292524" metalness={0.7} roughness={0.4} />
+          </mesh>
+        </>
+      );
+      break;
+    case "crystal":
+      lightY = 0.7;
+      body = (
+        <>
+          <mesh position={[0, 0.08, 0]}>
+            <cylinderGeometry args={[0.16, 0.22, 0.16, 6]} />
+            <meshStandardMaterial color={theme.rim} roughness={0.6} />
+          </mesh>
+          <group ref={flame}>
+            <mesh position={[0, 0.48, 0]} scale={[0.15, 0.32, 0.15]}>
+              <octahedronGeometry args={[1, 0]} />
+              <meshBasicMaterial color={c} toneMapped={false} />
+            </mesh>
+            {[0, 1, 2].map((i) => (
+              <mesh key={i} position={[Math.cos(i * 2.1) * 0.15, 0.25, Math.sin(i * 2.1) * 0.15]} rotation={[Math.cos(i * 2.1) * 0.5, 0, Math.sin(i * 2.1) * 0.5]} scale={[0.05, 0.13, 0.05]}>
+                <octahedronGeometry args={[1, 0]} />
+                <meshBasicMaterial color={c} toneMapped={false} transparent opacity={0.8} />
+              </mesh>
+            ))}
+          </group>
+        </>
+      );
+      break;
+    case "brazier":
+      lightY = 0.9;
+      body = (
+        <>
+          {[0, 1, 2].map((i) => (
+            <mesh key={i} position={[Math.cos(i * 2.1) * 0.14, 0.18, Math.sin(i * 2.1) * 0.14]} rotation={[Math.sin(i * 2.1) * 0.25, 0, -Math.cos(i * 2.1) * 0.25]}>
+              <boxGeometry args={[0.035, 0.38, 0.035]} />
+              <meshStandardMaterial color="#1c1917" metalness={0.8} roughness={0.4} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.42, 0]}>
+            <cylinderGeometry args={[0.26, 0.14, 0.18, 14, 1, true]} />
+            <meshStandardMaterial color="#292524" metalness={0.8} roughness={0.35} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh position={[0, 0.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.22, 14]} />
+            <meshBasicMaterial color="#7c2d12" toneMapped={false} />
+          </mesh>
+          <group ref={flame} position={[0, 0.48, 0]}>
+            {[0, 1, 2, 3].map((i) => (
+              <mesh key={i} position={[Math.cos(i * 1.6) * 0.09, 0.14, Math.sin(i * 1.6) * 0.09]}>
+                <coneGeometry args={[0.08, 0.32 + (i % 2) * 0.1, 8]} />
+                <meshBasicMaterial color={i % 2 ? "#fdba74" : c} toneMapped={false} />
+              </mesh>
+            ))}
+          </group>
+        </>
+      );
+      break;
+    default:
+      body = (
+        <>
+          <mesh position={[0, 0.25, 0]}>
+            <cylinderGeometry args={[0.09, 0.1, 0.5, 12]} />
+            <meshStandardMaterial color="#fef3c7" roughness={0.8} />
+          </mesh>
+          <group ref={flame} position={[0, 0.58, 0]}>
+            <mesh>
+              <coneGeometry args={[0.05, 0.16, 10]} />
+              <meshBasicMaterial color="#fdba74" toneMapped={false} />
+            </mesh>
+          </group>
+        </>
+      );
+  }
   return (
     <group position={[x, 0, z]}>
-      <mesh position={[0, 0.25, 0]}>
-        <cylinderGeometry args={[0.09, 0.1, 0.5, 12]} />
-        <meshStandardMaterial color="#fef3c7" roughness={0.8} />
-      </mesh>
-      <mesh ref={flame} position={[0, 0.58, 0]}>
-        <coneGeometry args={[0.05, 0.16, 10]} />
-        <meshBasicMaterial color="#fdba74" toneMapped={false} />
-      </mesh>
-      <pointLight ref={light} position={[0, 0.8, 0]} color="#ffb366" distance={7} decay={1.6} />
+      {body}
+      <pointLight ref={light} position={[0, lightY, 0]} color={c} distance={7} decay={1.6} />
     </group>
   );
 }
 
-function Table({ mode }: { mode: "shop" | "combat" }) {
-  const wood = useMemo(() => woodTexture(), []);
+function Table({ mode, theme, pref }: { mode: "shop" | "combat"; theme: ArenaTheme; pref: ArenaMapPref }) {
+  const map = useMemo(() => floorTexture(theme.id), [theme.id]);
+  const glowMap = useMemo(() => floorTexture(theme.id, true), [theme.id]);
   return (
     <>
       <mesh position={[0, -0.2, 0]} receiveShadow>
         <boxGeometry args={[12, 0.4, 8]} />
-        <meshStandardMaterial map={wood} roughness={0.75} />
+        <meshStandardMaterial
+          // 무늬가 바뀌면 재질을 새로 만든다(map 유무가 바뀌는 셰이더 변경을 three가 놓치지 않도록)
+          key={theme.id}
+          map={map}
+          color={pref.tint}
+          roughness={theme.rough}
+          metalness={theme.metal}
+          emissive={glowMap ? "#ffffff" : "#000000"}
+          emissiveMap={glowMap}
+          emissiveIntensity={theme.glow}
+        />
       </mesh>
+      {/* 탁자 테두리 띠 */}
+      {[-1, 1].map((s) => (
+        <mesh key={`x${s}`} position={[0, 0.02, s * 4.02]}>
+          <boxGeometry args={[12.1, 0.08, 0.1]} />
+          <meshStandardMaterial color={theme.rim} roughness={0.6} metalness={0.2} />
+        </mesh>
+      ))}
+      {[-1, 1].map((s) => (
+        <mesh key={`z${s}`} position={[s * 6.02, 0.02, 0]}>
+          <boxGeometry args={[0.1, 0.08, 8.1]} />
+          <meshStandardMaterial color={theme.rim} roughness={0.6} metalness={0.2} />
+        </mesh>
+      ))}
       <mesh position={[0, -2.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[60, 60]} />
-        <meshStandardMaterial color="#1a0f08" roughness={1} />
+        <meshStandardMaterial color={theme.ground} roughness={1} />
       </mesh>
       {mode === "combat" && (
         <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[10, 0.05]} />
-          <meshBasicMaterial color="#fbbf24" toneMapped={false} transparent opacity={0.5} />
+          <meshBasicMaterial color={theme.midline} toneMapped={false} transparent opacity={0.5} />
         </mesh>
       )}
-      <Candle x={-5.2} z={-3.2} phase={0} />
-      <Candle x={5.2} z={-3.2} phase={1.7} />
-      <Candle x={-5.2} z={3.0} phase={3.1} />
+      <CornerProp x={-5.2} z={-3.2} phase={0} theme={theme} bright={pref.bright} />
+      <CornerProp x={5.2} z={-3.2} phase={1.7} theme={theme} bright={pref.bright} />
+      <CornerProp x={-5.2} z={3.0} phase={3.1} theme={theme} bright={pref.bright} />
     </>
   );
 }
@@ -852,6 +1019,8 @@ function Scene({ units, mode, apiRef, selected, onPick, onGrab, insert, quality,
   const { size } = useThree();
   const compact = size.width < 640 || size.width / Math.max(1, size.height) < 1.15;
   const sharedRef = useRef<Shared>({ inserts: [], target: new Map(), cur: new Map(), anim: new Map(), shake: { start: -1e9, power: 0 } });
+  const mapPref = useArenaMap();
+  const theme = THEME_BY_ID[mapPref.id];
   const [styleFx, setStyleFx] = useState<StyleFxItem[]>([]);
   const avatarsRef = useRef<Map<string, AvatarState>>(new Map());
   const myAvatar = avatars?.find((a) => a.controllable);
@@ -881,6 +1050,12 @@ function Scene({ units, mode, apiRef, selected, onPick, onGrab, insert, quality,
     setStyleFx((cur) => [...cur, item]);
     window.setTimeout(() => setStyleFx((cur) => cur.filter((x) => x.id !== item.id)), fxLife(item));
   }, []);
+  const [skillFx, setSkillFx] = useState<SkillFxItem[]>([]);
+  const addSkillFx = useCallback((f: SkillFxInput) => {
+    const item: SkillFxItem = { ...f, id: ++fxSeq.current };
+    setSkillFx((cur) => [...cur, item]);
+    window.setTimeout(() => setSkillFx((cur) => cur.filter((x) => x.id !== item.id)), skillFxLife(item));
+  }, []);
   const pos = useMemo(() => layout(units, mode, compact), [units, mode, compact]);
   // 목표 위치 갱신(현재 위치는 각 토큰이 부드럽게 따라감) — 그리기 전에 반영
   useLayoutEffect(() => {
@@ -889,11 +1064,11 @@ function Scene({ units, mode, apiRef, selected, onPick, onGrab, insert, quality,
   }, [pos, units, mode]);
   return (
     <>
-      <color attach="background" args={["#140c07"]} />
-      <fog attach="fog" args={["#140c07", 14, 30]} />
-      <ambientLight intensity={0.45} color="#ffe2c2" />
-      <hemisphereLight args={["#ffd7a8", "#2a1608", 0.55]} />
-      <directionalLight position={[3, 9, 5]} intensity={1.6} color="#fff1dc" castShadow={quality === "high"} shadow-mapSize={[1024, 1024]} />
+      <color attach="background" args={[theme.bg]} />
+      <fog attach="fog" args={[theme.bg, theme.fogNear, theme.fogFar]} />
+      <ambientLight intensity={theme.ambient[1] * mapPref.bright} color={theme.ambient[0]} />
+      <hemisphereLight args={[theme.hemi[0], theme.hemi[1], theme.hemi[2] * mapPref.bright]} />
+      <directionalLight position={[3, 9, 5]} intensity={theme.sun[1] * mapPref.bright} color={theme.sun[0]} castShadow={quality === "high"} shadow-mapSize={[1024, 1024]} />
       <CameraRig mode={mode} compact={compact} sharedRef={sharedRef} withAvatars={!!avatars?.length} />
       {myAvatar && (
         // 탁자 바닥: 누르면 내 아바타가 그곳으로 걸어감(유닛·자리 클릭은 각자 전파를 막는다)
@@ -915,7 +1090,7 @@ function Scene({ units, mode, apiRef, selected, onPick, onGrab, insert, quality,
       {avatars?.map((a) => (
         <Avatar key={a.key} info={a} home={centerAvatar ? new THREE.Vector3(0, 0, compact ? 0.6 : 0.3) : avatarHome(a.side, mode, compact)} bounds={bounds} registry={avatarsRef} cur={sharedRef} memKey={`${centerAvatar ? "pick" : mode}:${compact ? "c" : "w"}:${a.key}`} />
       ))}
-      <Table mode={mode} />
+      <Table mode={mode} theme={theme} pref={mapPref} />
       {/* 앞줄·뒷줄 구역(내 쪽, 상점은 늘, 전투는 양쪽) */}
       {!centerAvatar &&
         (mode === "shop" ? [1] : [1, -1]).flatMap((sign) =>
@@ -955,8 +1130,9 @@ function Scene({ units, mode, apiRef, selected, onPick, onGrab, insert, quality,
             </mesh>
           );
         })}
-      <Effects apiRef={apiRef} sharedRef={sharedRef} addStyleFx={addStyleFx} avatarsRef={avatarsRef} />
+      <Effects apiRef={apiRef} sharedRef={sharedRef} addStyleFx={addStyleFx} addSkillFx={addSkillFx} avatarsRef={avatarsRef} />
       <StyleFxLayer items={styleFx} />
+      <SkillFxLayer items={skillFx} />
     </>
   );
 }
@@ -977,7 +1153,9 @@ export default function Arena3D(props: Arena3DProps) {
         gl={{ antialias: props.quality === "high", powerPreference: "high-performance" }}
         onPointerMissed={() => (document.body.style.cursor = "")}
       >
-        <Scene {...props} />
+        <FigureDetail.Provider value={props.quality === "high"}>
+          <Scene {...props} />
+        </FigureDetail.Provider>
       </Canvas>
     </div>
   );
