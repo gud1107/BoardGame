@@ -58,7 +58,7 @@ function reasonText(last: LastRing) {
 const RAY_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
 
 /** 종 친 순간: 번쩍 + 충격파 2겹 + 빛살 + "땡!" — 테이블 위에 겹쳐 그린다 (클릭은 통과) */
-function BellRingFx({ seat, me, name }: { seat: number; me: boolean; name: string }) {
+function BellRingFx({ seat, me, name }: { seat: number; me: boolean; name: string | null }) {
   const color = SEAT_COLORS[seat];
   return (
     <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-2xl" aria-hidden>
@@ -79,7 +79,7 @@ function BellRingFx({ seat, me, name }: { seat: number; me: boolean; name: strin
         >
           땡!
         </span>
-        {!me && (
+        {!me && name && (
           <span className="mt-1 rounded-full bg-black/70 px-2.5 py-0.5 text-sm font-bold text-white" style={{ boxShadow: `0 0 0 2px ${color}` }}>
             {SEAT_SYMBOLS[seat]} {name}
           </span>
@@ -87,6 +87,53 @@ function BellRingFx({ seat, me, name }: { seat: number; me: boolean; name: strin
       </div>
     </div>
   );
+}
+
+export interface RingOrderEntry {
+  seat: number;
+  /** "0.90초" / "+0.04초" / "…" */
+  note: string;
+  win?: boolean;
+}
+
+/** 여러 명이 거의 같이 쳤을 때: 친 순서대로 이름을 쌓는다 (판정 중 → 판정 끝나면 🥇 + 몇 초 차이) */
+function RingOrder({ entries, judged, mySeat, nameOf }: { entries: RingOrderEntry[]; judged: boolean; mySeat: number; nameOf: (s: number) => string }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-2 z-30 flex flex-col items-center gap-1 px-2" aria-hidden>
+      <span className="rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-amber-200">{judged ? "🔔 누가 먼저 쳤나" : "🔔 누가 먼저? 판정 중…"}</span>
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
+        {entries.map((e, i) => (
+          <span key={e.seat} className="inline-flex items-center gap-1">
+            {i > 0 && <span className="text-xs font-black text-white/80 drop-shadow">›</span>}
+            <span
+              className={`fb-order-pop inline-flex max-w-[9.5rem] items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold shadow-lg ${
+                e.win ? "bg-gradient-to-b from-yellow-300 to-amber-500 text-amber-950 ring-2 ring-yellow-100" : judged ? "bg-slate-800/90 text-white/75" : "bg-slate-900/90 text-white"
+              }`}
+              style={e.win ? undefined : { boxShadow: `0 0 0 2px ${SEAT_COLORS[e.seat]}` }}
+            >
+              <span className="shrink-0">{e.win ? "🥇" : `${i + 1}`}</span>
+              <span className="shrink-0" style={e.win ? undefined : { color: SEAT_COLORS[e.seat] }}>
+                {SEAT_SYMBOLS[e.seat]}
+              </span>
+              <span className="truncate">{e.seat === mySeat ? "나" : nameOf(e.seat)}</span>
+              {e.note && <span className="shrink-0 tabular-nums opacity-80">{e.note}</span>}
+            </span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function gapText(ms: number) {
+  return ms < 10 ? "거의 동시" : `+${(ms / 1000).toFixed(2)}초`;
+}
+
+/** 판정에서 진 나: "0.04초 차이로 아깝게 늦었어요" (옛 방장 상태엔 차이가 없다) */
+function lateText(gap: number | undefined) {
+  if (gap === undefined) return "나도 쳤지만 아깝게 늦었어요";
+  if (gap < 10) return "거의 동시였지만 아깝게 늦었어요";
+  return `${(gap / 1000).toFixed(2)}초 차이로 아깝게 늦었어요`;
 }
 
 function mmss(ms: number) {
@@ -123,14 +170,15 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
 
   /* ── 연출: 종 친 순간 (나 / 다른 사람) ─────────────────────────────
      이전 렌더 값을 state에 두고 렌더 중에 비교한다 (effect 안 setState 대신 React 권장 패턴). */
-  const [ringFx, setRingFx] = useState<{ key: string; seat: number } | null>(null);
+  /** 같은 테이블(seq)에서는 첫 종만 크게 터뜨린다 — 뒤따라 친 사람은 순서 줄(RingOrder)에 쌓인다 */
+  const [ringFx, setRingFx] = useState<{ key: string; seat: number; seq: number } | null>(null);
   const pendKey = state.pending.map((p) => p.seat).join(",");
   const [seenPend, setSeenPend] = useState(pendKey);
   if (pendKey !== seenPend) {
     const before = seenPend ? seenPend.split(",").map(Number) : [];
     const fresh = state.pending.find((p) => p.seat !== mySeat && !before.includes(p.seat));
     setSeenPend(pendKey);
-    if (fresh) setRingFx({ key: `o${state.seq}-${fresh.seat}-${pendKey}`, seat: fresh.seat });
+    if (fresh && ringFx?.seq !== state.seq) setRingFx({ key: `o${state.seq}-${fresh.seat}`, seat: fresh.seat, seq: state.seq });
   }
 
   /* ── 연출: 가진 카드 ±N ─────────────────────────────────────────── */
@@ -159,7 +207,7 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
     onAction({ type: "ring", seat: mySeat, seq: state.seq, rt });
     setSentSeq(state.seq);
     setBellTap((k) => k + 1);
-    setRingFx({ key: `m${state.seq}-${performance.now()}`, seat: mySeat });
+    setRingFx((f) => (f?.seq === state.seq ? f : { key: `m${state.seq}`, seat: mySeat, seq: state.seq }));
     sound().play("ding");
     navigator.vibrate?.(40);
   }, [state.phase, state.seq, state.lockUntil, iAmOut, sentSeq, mySeat, clockOffset, onAction, sound]);
@@ -231,6 +279,23 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
   /* ── 연출 이벤트 ─────────────────────────────────────────────────── */
   const flipFx: FlipFx | null = state.lastFlip ? { key: `f${state.lastFlip.seq}`, seat: state.lastFlip.seat, card: state.lastFlip.card } : null;
   const reveal = state.phase === "reveal" ? state.last : null;
+  // 친 순서 줄: 두 명 이상 쳤을 때만. 판정 중엔 방장이 어림한 누른 시각(pressAt) 순, 끝나면 판정 결과 그대로.
+  const ringOrder: { entries: RingOrderEntry[]; judged: boolean } | null = (() => {
+    if (reveal) {
+      if (!reveal.rivals.length) return null;
+      return {
+        judged: true,
+        entries: [
+          { seat: reveal.winner, note: `${(reveal.rt / 1000).toFixed(2)}초`, win: true },
+          ...reveal.rivals.map((seat, i) => ({ seat, note: reveal.rivalGaps ? gapText(reveal.rivalGaps[i] ?? 0) : "" })),
+        ],
+      };
+    }
+    if (!playing) return null;
+    const list: RingOrderEntry[] = [...state.pending].sort((a, b) => a.pressAt - b.pressAt || a.at - b.at).map((p) => ({ seat: p.seat, note: "" }));
+    if (sentSeq === state.seq && !list.some((e) => e.seat === mySeat)) list.push({ seat: mySeat, note: "…" });
+    return list.length >= 2 ? { judged: false, entries: list } : null;
+  })();
   const sweepFx: SweepFx | null = useMemo(() => {
     const l = state.last;
     if (!l) return null;
@@ -264,7 +329,7 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
       return (
         <span className="inline-flex flex-wrap items-center justify-center gap-x-1.5">
           {reveal.winner === mySeat ? "🎉 내가 땡!" : `🔔 ${nameOf(reveal.winner)} 땡!`} {reasonText(reveal)} · {reveal.gained}장 가져감 · {(reveal.rt / 1000).toFixed(2)}초
-          {reveal.rivals.includes(mySeat) ? " · 나도 쳤지만 아깝게 늦었어요" : ""}
+          {reveal.rivals.includes(mySeat) ? ` · ${lateText(reveal.rivalGaps?.[reveal.rivals.indexOf(mySeat)])}` : ""}
         </span>
       );
     if (state.phase === "reshuffle") return <span className="text-sky-200">🔀 아무도 뒤집을 카드가 없어요 — 각자 펼친 카드를 섞어 다시 엎어요</span>;
@@ -402,7 +467,7 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
                   <span
                     key={`d${fx.key}`}
                     aria-hidden
-                    className={`fb-delta-float pointer-events-none absolute -top-3 left-1/2 z-10 rounded-full px-2 text-lg leading-6 font-black tabular-nums text-white shadow-lg ${gain ? "bg-emerald-600 shadow-emerald-500/50" : "bg-rose-600 shadow-rose-500/50"}`}
+                    className={`fb-delta-float pointer-events-none absolute top-1/2 left-1 z-10 rounded-full px-2 text-base leading-5 font-black tabular-nums text-white shadow-lg ${gain ? "bg-emerald-600 shadow-emerald-500/50" : "bg-rose-600 shadow-rose-500/50"}`}
                   >
                     {gain ? "+" : "−"}
                     {Math.abs(fx.d)}
@@ -420,7 +485,8 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
       </div>
 
       <div className="relative">
-      {ringFx && <BellRingFx key={ringFx.key} seat={ringFx.seat} me={ringFx.seat === mySeat} name={nameOf(ringFx.seat)} />}
+      {ringFx && <BellRingFx key={ringFx.key} seat={ringFx.seat} me={ringFx.seat === mySeat} name={ringOrder ? null : nameOf(ringFx.seat)} />}
+      {ringOrder && <RingOrder entries={ringOrder.entries} judged={ringOrder.judged} mySeat={mySeat} nameOf={nameOf} />}
       {view.view === "3d" ? (
         <Frame3D hint="가운데 종을 눌러 땡! · 내 카드 더미(파란 테두리)를 눌러 뒤집기 · 드래그로 살짝 돌려 보기">
           <FruitBell3D

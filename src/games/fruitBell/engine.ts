@@ -88,6 +88,8 @@ export interface LastRing {
   rt: number;
   /** 같이 맞게 쳤지만 진 자리 */
   rivals: SeatIndex[];
+  /** rivals와 같은 순서로, 이긴 사람보다 몇 ms 늦게 쳤는지 (연출용 — 옛 방장 상태엔 없을 수 있다) */
+  rivalGaps?: number[];
   /** 판정에 쓴 테이블 (자리별 맨 위 카드) */
   tops: (number | null)[];
   /** 쓸어 가기 직전 자리별 펼친 더미 장 수 (연출용) */
@@ -372,6 +374,7 @@ function resolve(s: BellState, now: number): BellState {
     gained: collected.length,
     rt: win.rt,
     rivals,
+    rivalGaps: pend.slice(1).map((p) => Math.max(0, Math.round(p.pressAt - win.pressAt))),
     tops: judged,
     piles: s.piles.map((p) => p.length),
     pot: s.pot.length,

@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.297.5",
+    releaseDate: "2026-12-20",
+    title: "🔔 과일 종 땡! — 같이 친 사람은 친 순서대로 · 휴대폰에서 ± 배지 안 가리게",
+    changes: [
+      { game: "fruit-bell", type: "IMPROVE", desc: "🥇 두 명 이상 거의 같이 치면 테이블 위에 친 순서대로 이름이 쌓이고, 판정이 나면 1등과 '+0.04초'처럼 몇 초 늦었는지 보여 줘요" },
+      { game: "fruit-bell", type: "FIX", desc: "💥 같은 판에서 뒤따라 친 사람마다 '땡!'이 다시 터지며 마지막 사람 이름만 남던 걸 고쳤어요 — 크게 터지는 건 첫 종 한 번이에요" },
+      { game: "fruit-bell", type: "FIX", desc: "📱 점수판이 두 줄로 꺾이는 좁은 화면에서 +/− 배지가 윗줄 칸 이름을 가리지 않도록 자기 칸 안에 떠요" },
+    ],
+  },
+  {
     version: "v1.297.4",
     releaseDate: "2026-12-20",
     title: "🔔 과일 종 땡! — 카드 +/− 팝업 · 종 칠 때 '땡!' 연출",

@@ -6561,11 +6561,13 @@ html {
   background: linear-gradient(125deg, transparent 20%, rgba(255, 0, 170, 0.5) 35%, rgba(0, 229, 255, 0.5) 45%, rgba(255, 240, 0, 0.45) 55%, rgba(120, 255, 120, 0.4) 65%, transparent 80%);
   background-size: 300% 300%;
   background-position: 100% 100%;
-  mix-blend-mode: color-dodge;
   opacity: 0;
   transition: opacity 400ms ease-out;
 }
+/* Blend only while hovered: an idle color-dodge layer on every card still cost a
+   compositor layer each and made lobby scrolling stutter (2026-12-20). */
 .group\/poster:hover .poster-holo {
+  mix-blend-mode: color-dodge;
   opacity: 0.35;
   animation: poster-holo-drift 2.4s ease-in-out infinite alternate;
 }
@@ -6716,11 +6718,12 @@ main a[href^="/games/"]:focus-visible {
 
 /* 🔔 과일 종 땡! (2026-12-20) — 가진 카드 ±N 팝업 + 종 친 순간 연출 (FruitBellBoard.tsx) */
 @keyframes fb-delta-float {
-  0% { transform: translate(-50%, 6px) scale(0.4); opacity: 0; }
-  14% { transform: translate(-50%, -6px) scale(1.45); opacity: 1; }
-  26% { transform: translate(-50%, -8px) scale(1); opacity: 1; }
-  70% { transform: translate(-50%, -14px) scale(1); opacity: 1; }
-  100% { transform: translate(-50%, -30px) scale(0.9); opacity: 0; }
+  /* 칩 안쪽(이름 자리) 위에 떴다 사라진다 — 칸이 두 줄로 꺾여도 옆·위 칸을 가리지 않게 */
+  0% { transform: translateY(-50%) scale(0.4); opacity: 0; }
+  14% { transform: translateY(-50%) scale(1.4); opacity: 1; }
+  26% { transform: translateY(-50%) scale(1); opacity: 1; }
+  75% { transform: translateY(-50%) scale(1); opacity: 1; }
+  100% { transform: translateY(-80%) scale(0.9); opacity: 0; }
 }
 .fb-delta-float { animation: fb-delta-float 1.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes fb-chip-flash {
@@ -6788,3 +6791,9 @@ html[data-reduce-motion] :is(.fb-ring-wave, .fb-ring-ray, .fb-chip-shake, .fb-bt
     opacity: 0 !important;
   }
 }
+@keyframes fb-order-pop {
+  0% { transform: translateY(-8px) scale(0.5); opacity: 0; }
+  60% { transform: translateY(0) scale(1.12); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.fb-order-pop { animation: fb-order-pop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }

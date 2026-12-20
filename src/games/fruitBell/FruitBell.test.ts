@@ -219,6 +219,7 @@ describe("ringing", () => {
     s = tick(s, AT + 800 + CLAIM_WINDOW_MS);
     expect(s.phase).toBe("reveal");
     expect(s.last).toMatchObject({ winner: 0, rivals: [2], gained: 4 + pot, reason: { kind: "five", fruit: 0 } });
+    expect(s.last?.rivalGaps).toEqual([200]); // pressed 500ms vs 700ms after the table changed
     expect(s.piles.every((p) => p.length === 0)).toBe(true);
     expect(held(s, 0)).toBe(before2 + 2 + pot); // own face-up 2 were already held; + 2 others + pot
     expect(s.pot).toHaveLength(0);
