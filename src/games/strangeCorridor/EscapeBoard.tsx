@@ -283,7 +283,7 @@ export default function EscapeBoard({ state, viewerSeat, names, connectedSeats, 
               WASD 걷기 · Shift 달리기 · R 뒤돌기
               <br />
             </span>
-            복도 끝 문·계단이나 뒤쪽 문으로 <b>걸어 들어가면</b> 선택돼요
+            문·계단으로 <b>걸어 들어가거나</b>, 🎯 조준점을 문에 맞추고 <b>클릭 · E</b>
           </span>
         )}
 

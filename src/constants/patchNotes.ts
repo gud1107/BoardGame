@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.298.4",
+    releaseDate: "2026-12-20",
+    title: "🎯 이상한 복도 조준점 지목 — 가운데 조준점이 가리키는 걸 클릭·E로",
+    changes: [
+      { game: "strange-corridor", type: "IMPROVE", desc: "🎯 손 모양 커서 대신 화면 가운데 조준점: 겨눈 물건·문이 빛나고 이름표가 뜨며, 마우스 위치와 상관없이 클릭·E로 지목해요 (휴대폰은 🎯 버튼)" },
+    ],
+  },
+  {
     version: "v1.298.3",
     releaseDate: "2026-12-20",
     title: "🐾 멍냥 방어선 — 내 돈 크게 보기 · 남의 방어선 확대 · 들어오면 항상 전체화면",

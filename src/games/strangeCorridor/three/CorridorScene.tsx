@@ -9,7 +9,7 @@ import VrmBody, { addCrouch, addWalk, setBone, BODY } from "@/games/shared/three
 import { useMyCharacter } from "@/lib/character/myCharacter";
 import { emojiTexture, FONTS, paintedTexture } from "@/games/shared/three/tableKit";
 import { getStrangeCorridorSound } from "../strangeCorridorSound";
-import { CLASSIC_HALL, CORRIDOR_H, floorOf, THEME_INFO, type CorridorTheme, type EscapeMove, type Hall, type ShownProp } from "../engine";
+import { CLASSIC_HALL, CORRIDOR_H, floorOf, KIND_LABEL, THEME_INFO, type CorridorTheme, type EscapeMove, type Hall, type ShownProp } from "../engine";
 import {
   brushedTexture,
   ceilingTexture,
@@ -736,6 +736,9 @@ function HitBox({ p }: { p: ShownProp }) {
   );
 }
 
+/** Decorations (outlines, badges) never stand between the crosshair and the thing it's on. */
+const noRaycast = () => null;
+
 function Outline({ p, color, pulse }: { p: ShownProp; color: string; pulse: boolean }) {
   const ref = useRef<THREE.LineBasicMaterial>(null);
   useFrame(({ clock }) => {
@@ -743,7 +746,7 @@ function Outline({ p, color, pulse }: { p: ShownProp; color: string; pulse: bool
   });
   const geo = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(p.w * p.scale + 0.16, p.h * p.scale + 0.16, 0.3)), [p.w, p.h, p.scale]);
   return (
-    <lineSegments geometry={geo} position={[0, 0, 0.15]}>
+    <lineSegments geometry={geo} position={[0, 0, 0.15]} raycast={noRaycast}>
       <lineBasicMaterial ref={ref} color={color} transparent toneMapped={false} />
     </lineSegments>
   );
@@ -793,15 +796,17 @@ function CheckBadge({ p }: { p: ShownProp }) {
     sp.position.y = top + Math.sin(clock.elapsedTime * 3) * 0.025;
   });
   return (
-    <sprite ref={ref} position={[0, top, 0.22]} scale={0.001} renderOrder={10}>
+    <sprite ref={ref} position={[0, top, 0.22]} scale={0.001} renderOrder={10} raycast={noRaycast}>
       <spriteMaterial map={checkTexture()} transparent depthTest={false} toneMapped={false} />
     </sprite>
   );
 }
 
-function PropNode({ p, theme, hall, selected, revealed, onPick }: { p: ShownProp; theme: CorridorTheme; hall: Hall; selected: boolean; revealed: boolean; onPick: ((id: string, at: THREE.Vector3) => void) | null }) {
+function PropNode({ p, theme, hall, selected, revealed, aimed, onPick }: { p: ShownProp; theme: CorridorTheme; hall: Hall; selected: boolean; revealed: boolean; aimed: boolean; onPick: ((id: string, at: THREE.Vector3) => void) | null }) {
   const { pos, rotY, rotX } = placement(p, hall);
   const click = (e: ThreeEvent<MouseEvent>) => {
+    // a mouse picks with the crosshair (see the stage's pointer-up); a finger may still tap the thing itself
+    if ((e.nativeEvent as PointerEvent).pointerType === "mouse") return;
     e.stopPropagation();
     if (!onPick || e.delta > 8) return; // a drag to look around, not a tap
     onPick(p.id, e.point);
@@ -821,6 +826,7 @@ function PropNode({ p, theme, hall, selected, revealed, onPick }: { p: ShownProp
       <group onClick={click}>
         <HitBox p={p} />
       </group>
+      {aimed && !selected && !revealed && <Outline p={p} color="#fde047" pulse />}
       {selected && <Outline p={p} color="#38bdf8" pulse={false} />}
       {selected && !revealed && <CheckBadge p={p} />}
       {revealed && <Outline p={p} color="#f43f5e" pulse />}
@@ -1070,6 +1076,11 @@ function DoorWall({ theme, width, holes, escape }: { theme: CorridorTheme; width
             {open ? (
               <group position={[cx, 0, 0]}>
                 <Stairwell move={h.move} w={w} glow={st.glow} theme={theme} />
+                {/* what the crosshair finds when it's on this doorway */}
+                <mesh position={[0, DOOR_H / 2 + 0.2, 0.06]} userData={{ gateMove: h.move }}>
+                  <boxGeometry args={[w + 0.1, DOOR_H + 0.7, 0.1]} />
+                  <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+                </mesh>
               </group>
             ) : (
               <Slab size={[w, DOOR_H, 0.05]} pos={[cx, DOOR_H / 2, -0.03]} color="#52525b" metal={0.6} rough={0.5} />
@@ -1762,31 +1773,55 @@ function Player({ walker, body, seat, lowDetail }: { walker: RefObject<Walker>; 
 }
 
 /** While the mouse is locked, a left click picks whatever the crosshair (screen centre) is on. */
-function CenterPicker({ pickRef }: { pickRef: RefObject<(() => { id: string; at: THREE.Vector3 } | null) | null> }) {
+/** What the crosshair is on: a prop (classic: pick it) or an open doorway (탈출 모드: go through it). */
+export type Aim = { kind: "prop"; id: string; at: THREE.Vector3 } | { kind: "gate"; move: EscapeMove; at: THREE.Vector3 };
+const AIM_RANGE = 30;
+const aimKey = (a: Aim | null) => (!a ? "" : a.kind === "prop" ? `p:${a.id}` : `g:${a.move}`);
+
+/**
+ * Casts the screen-centre ray. `pickRef` answers on demand (a click); every ~80 ms it also
+ * reports what's under the crosshair through `onAim`, only when that changes.
+ */
+function CenterPicker({ pickRef, onAim, props, gates }: { pickRef: RefObject<(() => Aim | null) | null>; onAim: RefObject<((a: Aim | null) => void) | null>; props: boolean; gates: boolean }) {
   const get = useThree((s) => s.get);
+  const last = useRef({ key: "", t: 0 });
   useEffect(() => {
     const ray = new THREE.Raycaster();
+    ray.far = AIM_RANGE;
     const centre = new THREE.Vector2(0, 0);
     pickRef.current = () => {
+      if (!props && !gates) return null;
       const { camera, scene } = get();
       ray.setFromCamera(centre, camera);
       for (const hit of ray.intersectObjects(scene.children, true)) {
         let o: THREE.Object3D | null = hit.object;
         let player = false;
         while (o) {
-          if (o.userData?.pickId) return { id: String(o.userData.pickId), at: hit.point.clone() };
+          if (props && o.userData?.pickId) return { kind: "prop", id: String(o.userData.pickId), at: hit.point.clone() };
+          if (gates && o.userData?.gateMove) return { kind: "gate", move: o.userData.gateMove as EscapeMove, at: hit.point.clone() };
           if (o.userData?.player) player = true;
           o = o.parent;
         }
-        if (!player && hit.object.visible) return null; // a wall / the floor is in front
+        if (!player && hit.object.visible && !(hit.object.userData?.pickId || hit.object.userData?.gateMove)) return null; // a wall / the floor is in front
       }
       return null;
     };
     return () => {
       pickRef.current = null;
     };
-  }, [get, pickRef]);
+  }, [get, pickRef, props, gates]);
+  useFrame(({ clock }) => reportAim(last.current, clock.elapsedTime, pickRef.current, onAim.current));
   return null;
+}
+
+function reportAim(last: { key: string; t: number }, now: number, pick: (() => Aim | null) | null, onAim: ((a: Aim | null) => void) | null) {
+  if (now - last.t < 0.08 || !pick || !onAim) return;
+  last.t = now;
+  const a = pick();
+  const key = aimKey(a);
+  if (key === last.key) return;
+  last.key = key;
+  onAim(a);
 }
 
 function readCam(): CorridorCam {
@@ -1861,8 +1896,53 @@ function Stick({ onMove }: { onMove: (v: { x: number; z: number } | null) => voi
 
 const MOVE_KEYS = new Set([...KEY_FWD, ...KEY_BACK, ...KEY_LEFT, ...KEY_RIGHT, "ShiftLeft", "ShiftRight"]);
 
-/** A pointing-hand cursor (fingertip = hotspot) while you can pick; falls back to the system hand. */
-const HAND_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><text x="16" y="29" font-size="26" text-anchor="middle">👆</text></svg>')}") 15 4, pointer`;
+const GATE_AIM: Record<EscapeMove, { color: string; verb: string }> = {
+  back: { color: "#fbbf24", verb: "되돌아가기" },
+  forward: { color: "#34d399", verb: "다음 복도로" },
+  up: { color: "#38bdf8", verb: "계단 위로" },
+  down: { color: "#fb7185", verb: "계단 아래로" },
+};
+
+/** The FPS-style crosshair in the middle of the view; it opens up and names what it's on. */
+function Crosshair({ aim, label, sub, color, touch, onAct, actLabel }: { aim: boolean; label: string; sub: string; color: string; touch: boolean; onAct: () => void; actLabel: string }) {
+  return (
+    <>
+      <div className="pointer-events-none absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2" aria-hidden>
+        <div className="relative transition-all duration-150" style={{ width: aim ? 34 : 22, height: aim ? 34 : 22 }}>
+          {/* four ticks */}
+          {[0, 90, 180, 270].map((r) => (
+            <span key={r} className="absolute top-1/2 left-1/2 block h-[2px] origin-left rounded-full shadow-[0_0_2px_rgba(0,0,0,.9)]" style={{ width: aim ? 7 : 6, background: aim ? color : "rgba(255,255,255,.9)", transform: `rotate(${r}deg) translateX(${aim ? 10 : 5}px)` }} />
+          ))}
+          <span className="absolute top-1/2 left-1/2 block h-[5px] w-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_0_2px_rgba(0,0,0,.9)]" style={{ background: aim ? color : "rgba(255,255,255,.95)" }} />
+          {aim && <span className="absolute inset-0 rounded-full border-2" style={{ borderColor: color, boxShadow: `0 0 10px ${color}88` }} />}
+        </div>
+      </div>
+      {aim && (
+        <div className="pointer-events-none absolute top-[calc(50%+26px)] left-1/2 z-20 -translate-x-1/2 text-center" role="status" aria-live="polite">
+          <div className="rounded-xl border bg-black/75 px-3 py-1 text-sm font-black whitespace-nowrap text-white shadow-lg backdrop-blur-sm" style={{ borderColor: color }}>
+            {label}
+          </div>
+          {!touch && <div className="mt-1 text-[11px] font-bold whitespace-nowrap text-white/85 [text-shadow:0_1px_2px_#000]">{sub}</div>}
+        </div>
+      )}
+      {aim && touch && (
+        <button
+          type="button"
+          className="absolute right-3 bottom-32 z-20 flex h-16 w-16 touch-none flex-col items-center justify-center rounded-full border-2 text-[11px] font-black text-white select-none active:scale-95"
+          style={{ borderColor: color, background: `${color}55` }}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            onAct();
+          }}
+          aria-label={actLabel}
+        >
+          <span className="text-lg leading-none">🎯</span>
+          {actLabel}
+        </button>
+      )}
+    </>
+  );
+}
 
 function isTyping(t: EventTarget | null) {
   return t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
@@ -1870,10 +1950,15 @@ function isTyping(t: EventTarget | null) {
 
 export default function CorridorScene(p: CorridorSceneProps) {
   const walker = useRef<Walker>(freshWalker(new Set()));
+  const actKey = useRef<(() => void) | null>(null);
   const drag = useRef<{ x: number; y: number; id: number; moved: boolean; touch: boolean } | null>(null);
   const body = useRef<THREE.Group>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const pickAtCentre = useRef<(() => { id: string; at: THREE.Vector3 } | null) | null>(null);
+  const pickAtCentre = useRef<(() => Aim | null) | null>(null);
+  const [aim, setAim] = useState<Aim | null>(null);
+  const onAimRef = useRef<((a: Aim | null) => void) | null>(setAim);
+  /** The mouse just picked with the crosshair: the floor under it mustn't also start a walk. */
+  const floorBlockUntil = useRef(0);
   const onPickRef = useRef(p.onPick);
   const onExitRef = useRef<((m: EscapeMove) => void) | null>(p.escape?.onExit ?? null);
   const hall = p.hall ?? CLASSIC_HALL;
@@ -1891,13 +1976,39 @@ export default function CorridorScene(p: CorridorSceneProps) {
     else w.reach = { id, x: at.x, y: at.y, z: at.z, t0: -1, hit: false };
     getStrangeCorridorSound().play("reach");
   };
-  const nodes: ReactNode[] = p.props.map((x) => <PropNode key={x.id} p={x} theme={p.theme} hall={hall} selected={x.id === p.selectedId} revealed={x.id === p.revealId} onPick={p.onPick ? reachFor : null} />);
+  const canAimProps = !!p.onPick;
+  const canAimGates = !!p.escape && p.escape.open.length > 0;
+  const aimed = aim && ((aim.kind === "prop" && canAimProps) || (aim.kind === "gate" && canAimGates && !!p.escape?.open.includes(aim.move))) ? aim : null;
+  const aimedId = aimed?.kind === "prop" ? aimed.id : null;
+  /** Click / E / 🎯: act on whatever the crosshair is on right now. */
+  const actOnAim = () => {
+    const hit = pickAtCentre.current?.();
+    if (!hit) return false;
+    if (hit.kind === "prop" && onPickRef.current) {
+      reachFor(hit.id, hit.at);
+      return true;
+    }
+    if (hit.kind === "gate" && onExitRef.current && p.escape?.open.includes(hit.move) && !walker.current.exited) {
+      walker.current.exited = true;
+      onExitRef.current(hit.move);
+      return true;
+    }
+    return false;
+  };
+  const nodes: ReactNode[] = p.props.map((x) => <PropNode key={x.id} p={x} theme={p.theme} hall={hall} selected={x.id === p.selectedId} revealed={x.id === p.revealId} aimed={x.id === aimedId} onPick={p.onPick ? reachFor : null} />);
+  const aimProp = aimedId ? p.props.find((x) => x.id === aimedId) : null;
+  const picked = !!aimedId && aimedId === p.selectedId;
+  const aimText = aimed?.kind === "gate" ? (aimed.move === "up" ? p.escape!.upLabel : aimed.move === "down" ? p.escape!.downLabel : aimed.move === "forward" ? "▶ 다음 복도" : "◀ 되돌아가기") : aimProp ? `${aimProp.icon && aimProp.kind !== "poster" ? `${aimProp.icon} ` : ""}${aimProp.kind === "door" ? `${aimProp.label}호 문` : KIND_LABEL[aimProp.kind]}${aimProp.hidden ? " (있던 자리)" : ""}` : "";
+  const aimSub = aimed?.kind === "gate" ? `클릭 · E — ${GATE_AIM[aimed.move].verb}` : picked ? "✔ 지목함 · 아래에서 확정하세요" : "클릭 · E — 지목하기";
+  const aimColor = aimed?.kind === "gate" ? GATE_AIM[aimed.move].color : picked ? "#38bdf8" : "#fde047";
+  const showCrosshair = canAimProps || canAimGates;
   const high = !p.lowDetail;
   const L = LOOKS[p.theme];
 
   useEffect(() => {
     onPickRef.current = p.onPick;
     onExitRef.current = p.escape?.onExit ?? null;
+    onAimRef.current = setAim;
   }, [p.onPick, p.escape?.onExit]);
 
   // back to the entrance for every new corridor (the zoom stays)
@@ -1922,6 +2033,10 @@ export default function CorridorScene(p: CorridorSceneProps) {
       }
       if (e.code === "KeyR" && !e.repeat) {
         walker.current.turn = true;
+        return;
+      }
+      if ((e.code === "KeyE" || e.code === "KeyF") && !e.repeat) {
+        actKey.current?.();
         return;
       }
       if (!MOVE_KEYS.has(e.code)) return;
@@ -1984,8 +2099,14 @@ export default function CorridorScene(p: CorridorSceneProps) {
     };
   }, []);
 
+  useEffect(() => {
+    actKey.current = () => {
+      actOnAim();
+    };
+  });
+
   const onFloor = (e: ThreeEvent<MouseEvent>) => {
-    if (e.delta > 8 || document.pointerLockElement) return;
+    if (e.delta > 8 || document.pointerLockElement || performance.now() < floorBlockUntil.current) return;
     e.stopPropagation();
     walker.current.moveTo = [e.point.x, e.point.z];
     getStrangeCorridorSound().play("moveTo");
@@ -1995,15 +2116,14 @@ export default function CorridorScene(p: CorridorSceneProps) {
     <div
       ref={stage}
       className="relative h-full w-full"
-      style={{ touchAction: "none", cursor: locked ? "none" : p.onPick ? HAND_CURSOR : "grab" }}
+      style={{ touchAction: "none" }}
       onPointerDown={(e) => {
         if (e.pointerType === "mouse" && e.button === 2) {
           if (!locked) stage.current?.requestPointerLock?.();
           return;
         }
         if (locked && e.pointerType === "mouse" && e.button === 0) {
-          const hit = pickAtCentre.current?.();
-          if (hit && onPickRef.current) reachFor(hit.id, hit.at);
+          actOnAim();
           return;
         }
         if (drag.current) return;
@@ -2023,7 +2143,11 @@ export default function CorridorScene(p: CorridorSceneProps) {
         d.y = e.clientY;
       }}
       onPointerUp={(e) => {
-        if (drag.current?.id === e.pointerId) drag.current = null;
+        const d = drag.current;
+        if (d?.id !== e.pointerId) return;
+        drag.current = null;
+        // a mouse click (not a drag) acts on what the crosshair is on — wherever the pointer is
+        if (!d.moved && e.pointerType === "mouse" && e.button === 0 && actOnAim()) floorBlockUntil.current = performance.now() + 250;
       }}
       onPointerCancel={() => {
         drag.current = null;
@@ -2032,12 +2156,13 @@ export default function CorridorScene(p: CorridorSceneProps) {
         if (drag.current?.id === e.pointerId) drag.current = null;
       }}
     >
+      <div className="h-full w-full" style={{ cursor: showCrosshair || locked ? "none" : "default" }}>
       <Canvas onCreated={fastShaders} dpr={high ? [1, 1.75] : 1} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 62, position: [0, 1.6, START_Z], near: 0.05, far: 40 }}>
         <color attach="background" args={[L.fog]} />
         <fog attach="fog" args={dark ? [L.fog, 2.5, 12] : [L.fog, 7, Math.max(19, hall.len + 4) - p.dread * 4]} />
         <AdaptiveResolution max={1.75} />
         <CameraRig walker={walker} blocks={blocks} mode={cam} body={body} onPick={onPickRef} onExit={onExitRef} />
-        <CenterPicker pickRef={pickAtCentre} />
+        <CenterPicker pickRef={pickAtCentre} onAim={onAimRef} props={canAimProps} gates={canAimGates} />
         <Player walker={walker} body={body} seat={p.seat} lowDetail={p.lowDetail} />
         <StudioEnvironment intensity={(0.12 - p.dread * 0.05) * (dark ? 0.3 : 1)} />
         <ambientLight intensity={(0.16 - p.dread * 0.06) * (dark ? 0.35 : 1)} color={L.ambient} />
@@ -2048,8 +2173,19 @@ export default function CorridorScene(p: CorridorSceneProps) {
         {nodes}
         {high && <PostFx bloom={0.45} ao />}
       </Canvas>
-      {locked && (
-        <div className="pointer-events-none absolute top-1/2 left-1/2 z-20 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/50 bg-white/90" />
+      </div>
+      {(showCrosshair || locked) && (
+        <Crosshair
+          aim={!!aimed}
+          label={aimText}
+          sub={aimSub}
+          color={aimColor}
+          touch={touch}
+          actLabel={aimed?.kind === "gate" ? "이동" : "지목"}
+          onAct={() => {
+            actOnAim();
+          }}
+        />
       )}
       <button
         type="button"

@@ -148,7 +148,7 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
   const zoneNo = (state.zone ?? 0) + 1;
   const theme = currentTheme(state);
   const movedOn = state.phase === "study" && zoneNo > 1;
-  const hint = state.phase === "study" ? (movedOn ? `🛗 ${THEME_INFO[theme].icon} ${THEME_INFO[theme].name}(으)로 이동! 새 복도를 기억하세요` : "👀 평범한 복도예요 — 잘 기억하세요") : state.phase === "look" ? (canAnswer ? "이상한 곳을 눌러 고르거나, 이상 없음!" : "답을 냈어요 · 다른 사람을 기다리는 중") : state.phase === "reveal" ? anomalyText(lastResult ? layoutForRound(state, lastResult.round) : state.layout, lastResult?.anomaly ?? null) : "끝";
+  const hint = state.phase === "study" ? (movedOn ? `🛗 ${THEME_INFO[theme].icon} ${THEME_INFO[theme].name}(으)로 이동! 새 복도를 기억하세요` : "👀 평범한 복도예요 — 잘 기억하세요") : state.phase === "look" ? (canAnswer ? (board.view === "3d" ? "🎯 조준점을 이상한 곳에 맞추고 클릭(E) · 없으면 이상 없음(N)" : "이상한 곳을 눌러 고르거나, 이상 없음!") : "답을 냈어요 · 다른 사람을 기다리는 중") : state.phase === "reveal" ? anomalyText(lastResult ? layoutForRound(state, lastResult.round) : state.layout, lastResult?.anomaly ?? null) : "끝";
 
   return (
     <div className="flex flex-col gap-3">
@@ -198,7 +198,7 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
         <HandCheck fx={checks} />
         {flash && <div key={state.step} className="pointer-events-none absolute inset-0 animate-pulse bg-rose-700/25" />}
         <span className={`pointer-events-none absolute top-2 left-1/2 max-w-[94%] -translate-x-1/2 truncate rounded-full px-3 py-1 text-xs font-bold ${state.phase === "reveal" && lastResult?.anomaly ? "bg-rose-900/85 text-rose-50" : "bg-black/60 text-white/85"}`}>{hint}</span>
-        {board.view === "3d" && state.phase !== "reveal" && <span className="pointer-events-none absolute right-2 bottom-2 max-w-[58%] rounded-2xl bg-black/55 px-2.5 py-1 text-right text-[11px] leading-snug text-white/70"><span className="hidden sm:inline">WASD 걷기 · Shift 달리기 · Space 점프 · R 뒤돌기<br />우클릭 마우스 시점(ESC 해제) · 휠 줌 · 바닥 클릭 이동<br /></span>드래그 둘러보기 · 탭 고르기</span>}
+        {board.view === "3d" && state.phase !== "reveal" && <span className="pointer-events-none absolute right-2 bottom-2 max-w-[58%] rounded-2xl bg-black/55 px-2.5 py-1 text-right text-[11px] leading-snug text-white/70"><span className="hidden sm:inline">WASD 걷기 · Shift 달리기 · Space 점프 · R 뒤돌기<br />드래그 둘러보기 · 우클릭 마우스 시점(ESC 해제) · 휠 줌<br /></span>🎯 가운데 조준점으로 겨누고 <b>클릭 · E</b> 지목</span>}
       </div>
 
       <div className={`${PANEL} flex flex-col gap-3`}>
