@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { flashScreen, hurtVignette, shakeElement } from "@/games/shared/impact";
@@ -22,8 +23,6 @@ import {
   POINTS,
   SIGN_INFO,
   TOOL_FLASH,
-  TOOL_MIRROR,
-  TOOL_NAMES,
   type Decision,
   type EngineAction,
   type GameState,
@@ -35,6 +34,67 @@ import {
   type Sign,
 } from "./engine";
 import { ElevatorScene, MonsterFace, Portrait, type AmbientEvent } from "./ElevatorScene";
+import type { FigureMode } from "./three/PassengerFigure";
+
+const ElevatorScene3D = dynamic(() => import("./three/ElevatorScene3D"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex w-full items-center justify-center bg-black text-xs text-white/40" style={{ aspectRatio: "6 / 5" }}>
+      🛗 엘리베이터 도착 중…
+    </div>
+  ),
+});
+
+/** WebGL here at all? (else the drawn 2D hallway) — checked without loading three.js */
+function webglOk(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") ?? c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+/** phones and small laptops: no post effects, pixel ratio 1 */
+function weakDevice(): boolean {
+  const n = navigator as Navigator & { deviceMemory?: number };
+  return (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4 || /Android|iPhone|iPad|Mobile/i.test(n.userAgent);
+}
+const noSub = () => () => {};
+function useGfx(): "3d" | "low" | "2d" | null {
+  return useSyncExternalStore(
+    noSub,
+    () => (webglOk() ? (weakDevice() ? "low" : "3d") : "2d"),
+    () => null,
+  );
+}
+
+// pictures of each passenger as it came up to the doors (3D scene), for the log, the results and the scare
+const shots = new Map<string, string>();
+const shotListeners = new Set<() => void>();
+function putShot(key: string, url: string) {
+  shots.set(key, url);
+  if (shots.size > 80) shots.delete(shots.keys().next().value!);
+  for (const l of shotListeners) l();
+}
+function useShot(key: string): string | undefined {
+  return useSyncExternalStore(
+    (cb) => {
+      shotListeners.add(cb);
+      return () => shotListeners.delete(cb);
+    },
+    () => shots.get(key),
+    () => undefined,
+  );
+}
+/** stable per night and passenger (names are fresh every night) */
+const shotKey = (night: number, passengers: readonly Passenger[], i: number) => `${night}:${passengers[0]?.name ?? ""}:${i}`;
+
+function Shot({ k, p, trueForm = false, size, title }: { k: string; p: Passenger; trueForm?: boolean; size: number; title?: string }) {
+  const url = useShot(k);
+  if (!url) return <Portrait p={p} trueForm={trueForm} size={size} title={title} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={url} alt={title ?? ""} title={title} width={size} height={size} className="shrink-0 rounded-lg bg-black object-cover" style={{ width: size, height: size }} />;
+}
 import { AMBIENT_CUES, elevatorIntensity, elevatorSoundCuesFor, getHorrorElevatorSound } from "./horrorElevatorSound";
 
 export interface LiveProgress {
@@ -89,7 +149,7 @@ const reduced = () => typeof document !== "undefined" && (!!document.documentEle
 function nightNotes(n: Night): string[] {
   const out: string[] = [];
   if (n.rain) out.push("☔ 비 오는 밤 — 젖은 손님은 정상이에요 (💧 젖은 몸 징후 없음)");
-  if (n.dark) out.push("🔌 정전 — 복도가 어두워 허리 아래가 잘 안 보여요. 🔦 손전등으로 비춰 보세요");
+  if (n.dark) out.push("🔌 정전 — 복도 불이 나갔어요. 🔦 손전등을 켜야 멀리서 오는 손님이 보여요");
   if (n.visitors) out.push("🪪 방문객 — 명부에 없는 사람은 목에 방문증을 걸고 있어야 사람이에요");
   if (n.twins) out.push("👥 같은 사람이 두 번 올 수 있어요 — 두 번째가 가짜 (🗒 오늘 밤 기록 확인)");
   return out;
@@ -105,7 +165,7 @@ function RuleSheet({ n, compact, fresh }: { n: Night; compact?: boolean; fresh?:
             <span className="text-base leading-none">{info.icon}</span>
             <span>
               {fresh?.has(s) && <b className="mr-1 rounded bg-amber-300 px-1 text-[9px] font-black text-slate-900">NEW</b>}
-              <b className="text-rose-100">{info.name}</b> <span className="text-white/45">· {TOOL_NAMES[info.tool]}</span>
+              <b className="text-rose-100">{info.monster}</b> <span className="text-white/45">· {info.name}</span>
               <br />
               <span className="text-white/70">{info.how}</span>
             </span>
@@ -116,7 +176,7 @@ function RuleSheet({ n, compact, fresh }: { n: Night; compact?: boolean; fresh?:
   );
 }
 
-const HALL_NOTE = "🏚 복도에서 벌어지는 일(발소리·열리는 문·정전·핏자국)은 징후가 아니에요 — 징후는 언제나 손님의 몸·말·그림자·거울 속 모습·명부에만 있어요.";
+const HALL_NOTE = "🏚 복도에서 벌어지는 일(발소리·열리는 문·정전·핏자국)은 손님과 상관없어요 — 걸어오는 손님만 보세요.";
 
 function NoticeCard({ v, onStart, secLeft }: { v: GameState; onStart: () => void; secLeft: number | null }) {
   const n = v.tonight;
@@ -132,7 +192,7 @@ function NoticeCard({ v, onStart, secLeft }: { v: GameState; onStart: () => void
         </span>
       </div>
       <p className="break-keep text-[12px] text-white/75">
-        📢 <b>근무 수칙</b>: 사람은 태우고(🚪), 사람 흉내를 내는 괴물은 문을 닫아요(⛔). 괴물은 아래 징후 중 <b>딱 하나</b>를 갖고 있어요. 정답은 밤이 끝나야 알 수 있어요.
+        📢 <b>근무 수칙</b>: 문이 열리면 복도 끝에서 손님이 걸어와요. 사람은 태우고(🚪), 귀신·괴물은 문을 닫아요(⛔). 괴물은 모습을 숨기지 않지만 복도는 어둡고 멀어요 — <b>가까이 오기 전에</b> 알아볼수록 ⚡ 점수가 붙어요. 정답은 밤이 끝나야 알 수 있어요.
         {fresh.size > 0 && fresh.size < n.signs.length && (
           <>
             {" "}
@@ -172,9 +232,14 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   const [idx, setIdx] = useState(0);
   const [decisions, setDecisions] = useState<Decision[]>([]);
   const decisionsRef = useRef<Decision[]>([]);
+  // the flashlight stays on from passenger to passenger once switched on (a blackout needs it all night)
   const [flash, setFlash] = useState(false);
-  const [mirror, setMirror] = useState(false);
+  const flashRef = useRef(false);
+  useEffect(() => {
+    flashRef.current = flash;
+  }, [flash]);
   const toolsRef = useRef(0);
+  const gfx = useGfx();
   const [lastCall, setLastCall] = useState<boolean | null>(null);
   const [openedAt, setOpenedAt] = useState<number | null>(null);
   const [showList, setShowList] = useState(false);
@@ -268,7 +333,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
     (board: boolean | null) => {
       if (step !== "decide" || !p || openedAt === null) return;
       const ms = Math.round(Date.now() - openedAt);
-      const d: Decision = { board, ms: board === null ? n.seconds * 1000 : ms, tools: toolsRef.current };
+      const d: Decision = { board, ms: board === null ? n.seconds * 1000 : ms, tools: toolsRef.current | (flashRef.current ? TOOL_FLASH : 0) };
       const list = [...decisionsRef.current, d];
       decisionsRef.current = list;
       setDecisions(list);
@@ -298,8 +363,6 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   useEffect(() => {
     if (step !== "leave") return;
     const t = window.setTimeout(() => {
-      setFlash(false);
-      setMirror(false);
       toolsRef.current = 0;
       setLastCall(null);
       setOpenedAt(null);
@@ -315,19 +378,13 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   }, [step, idx, total, submit]);
 
   const toggleFlash = useCallback(() => {
-    if (step !== "decide") return;
+    if (step === "done") return;
     setFlash((f) => !f);
-    toolsRef.current |= TOOL_FLASH;
+    if (step === "decide") toolsRef.current |= TOOL_FLASH;
     sound().play("flash");
   }, [step, sound]);
-  const toggleMirror = useCallback(() => {
-    if (step !== "decide") return;
-    setMirror((m) => !m);
-    toolsRef.current |= TOOL_MIRROR;
-    sound().play("mirror");
-  }, [step, sound]);
 
-  // keyboard: 1/Z let in · 2/X shut · F flashlight · M mirror · L list
+  // keyboard: 1/Z let in · 2/X shut · F flashlight · L list
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -339,19 +396,24 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
       } else if (k === "1" || k === "z") decide(true);
       else if (k === "2" || k === "x") decide(false);
       else if (k === "f") toggleFlash();
-      else if (k === "m") toggleMirror();
       else if (k === "l") setShowList((s) => !s);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [step, decide, toggleFlash, toggleMirror]);
+  }, [step, decide, toggleFlash]);
 
-  if (step === "notice") {
-    return <NoticeCard v={v} onStart={() => setStep("arrive")} secLeft={noticeEnd ? Math.ceil((noticeEnd - nowMs) / 1000) : null} />;
-  }
+  const onShot = useCallback((key: string, url: string) => putShot(key, url), []);
 
   const doorOpen = (step === "decide" || (step === "leave" && lastCall === true)) && !!p;
-  const shown = step === "done" || step === "arrive" ? null : p;
+  const shown = step === "done" || step === "arrive" || step === "notice" ? null : p;
+  // 3D: the one just judged stays while the doors close on it (stepping in, or banging on them)
+  const lastBoard = decisions.length ? decisions[decisions.length - 1].board : null;
+  const figIdx = step === "decide" || step === "leave" ? idx : step === "arrive" ? idx - 1 : step === "done" ? total - 1 : -1;
+  const figP = figIdx >= 0 && figIdx < total && (step !== "done" || decisions.length === total) ? n.passengers[figIdx] : null;
+  const figMode: FigureMode = step === "decide" ? "walk" : step === "leave" ? (lastCall === true ? "in" : "shut") : lastBoard === true ? "in" : "shut";
+  // the passenger after this one loads out of sight (during the notice: the first one)
+  const nextIdx = step === "notice" || step === "arrive" ? idx : idx + 1;
+  const nextP = step !== "done" && nextIdx < total ? n.passengers[nextIdx] : null;
   const floorLed = FLOOR_LEDS[(idx * 5 + v.night * 3) % FLOOR_LEDS.length];
   const pct = Math.max(0, Math.min(100, (leftMs / (n.seconds * 1000)) * 100));
   const fastLine = pct >= (1 - FAST_FRAC) * 100;
@@ -359,10 +421,30 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
 
   return (
     <div className="flex flex-col gap-2">
+      {step === "notice" && <NoticeCard v={v} onStart={() => setStep("arrive")} secLeft={noticeEnd ? Math.ceil((noticeEnd - nowMs) / 1000) : null} />}
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_13.5rem]">
         <div className="flex flex-col gap-1.5">
           <div ref={sceneRef} className="relative overflow-hidden rounded-2xl border border-white/10 bg-black">
-            <ElevatorScene night={n} p={shown} doorOpen={doorOpen} flash={flash} mirror={mirror} stepIn={step === "leave" && lastCall === true} floorLabel={floorLed} event={hallEvent} />
+            {gfx === "2d" ? (
+              <ElevatorScene night={n} p={shown} doorOpen={doorOpen} flash={flash} mirror={false} stepIn={step === "leave" && lastCall === true} floorLabel={floorLed} event={hallEvent} />
+            ) : gfx ? (
+              <ElevatorScene3D
+                night={n}
+                p={figP}
+                pKey={figP ? shotKey(v.night, n.passengers, figIdx) : ""}
+                next={nextP}
+                nextKey={nextP ? shotKey(v.night, n.passengers, nextIdx) : undefined}
+                doorOpen={doorOpen}
+                flash={flash}
+                mode={figMode}
+                floorLabel={floorLed}
+                event={hallEvent}
+                onSnapshot={onShot}
+                lowDetail={gfx === "low"}
+              />
+            ) : (
+              <div className="w-full bg-black" style={{ aspectRatio: "6 / 5" }} />
+            )}
             {shown && step === "decide" && (
               <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-center">
                 <p className="max-w-[85%] break-keep rounded-2xl rounded-bl-sm bg-white/95 px-3 py-1.5 text-center text-[13px] font-semibold text-slate-900 shadow-lg">&ldquo;{shown.line}&rdquo;</p>
@@ -389,18 +471,15 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
             <span className="tabular-nums">{step === "decide" ? `⏱ ${secLeft}초` : ""}</span>
           </div>
           {/* tools */}
-          <div className="grid grid-cols-3 gap-1.5">
-            <button onClick={toggleFlash} disabled={step !== "decide"} aria-pressed={flash} className={`rounded-xl border px-2 py-2 text-xs font-bold transition disabled:opacity-40 ${flash ? "border-amber-300 bg-amber-300/20 text-amber-100" : "border-white/15 bg-white/5 hover:border-white/35"}`}>
-              🔦 손전등 <span className="hidden text-white/40 sm:inline">F</span>
-            </button>
-            <button onClick={toggleMirror} disabled={step !== "decide"} aria-pressed={mirror} className={`rounded-xl border px-2 py-2 text-xs font-bold transition disabled:opacity-40 ${mirror ? "border-sky-300 bg-sky-300/20 text-sky-100" : "border-white/15 bg-white/5 hover:border-white/35"}`}>
-              🪞 거울 <span className="hidden text-white/40 sm:inline">M</span>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button onClick={toggleFlash} disabled={step === "done"} aria-pressed={flash} className={`rounded-xl border px-2 py-2 text-xs font-bold transition disabled:opacity-40 ${flash ? "border-amber-300 bg-amber-300/20 text-amber-100" : "border-white/15 bg-white/5 hover:border-white/35"}`}>
+              🔦 손전등 {flash ? "켜짐" : "꺼짐"} <span className="hidden text-white/40 sm:inline">F</span>
             </button>
             <button onClick={() => setShowList((s) => !s)} aria-pressed={showList} className={`rounded-xl border px-2 py-2 text-xs font-bold transition sm:hidden ${showList ? "border-emerald-300 bg-emerald-300/15" : "border-white/15 bg-white/5"}`}>
               📋 명부
             </button>
             <button onClick={() => setShowRules((s) => !s)} aria-pressed={showRules} className="hidden rounded-xl border border-white/15 bg-white/5 px-2 py-2 text-xs font-bold hover:border-white/35 sm:block">
-              📕 징후표
+              📕 괴물 도감
             </button>
           </div>
           {/* the call */}
@@ -416,17 +495,17 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
         {/* side: list + log */}
         <div className={`${showList ? "flex" : "hidden"} flex-col gap-2 sm:flex`}>
           <ResidentList n={n} highlightFloor={p && step === "decide" ? p.floor : null} />
-          <NightLog n={n} decisions={decisions} />
+          <NightLog n={n} night={v.night} decisions={decisions} />
           {p && step === "decide" && check === "nofloor" && <p className="rounded-lg bg-rose-500/15 px-2 py-1 text-[10.5px] text-rose-100">🔢 버튼에 없는 층이에요 (지하 1층~12층)</p>}
         </div>
       </div>
       <button onClick={() => setShowRules((s) => !s)} className="rounded-xl border border-white/10 bg-white/5 py-1.5 text-[11px] text-white/65 sm:hidden">
-        📕 징후표 {showRules ? "접기" : "펼치기"}
+        📕 괴물 도감 {showRules ? "접기" : "펼치기"}
       </button>
       {showRules && (
         <div className={PANEL}>
           <div className={H}>
-            <span>📕 오늘 밤 징후표 — 괴물은 이 중 딱 하나</span>
+            <span>📕 오늘 밤 나올 수 있는 괴물</span>
           </div>
           {nightNotes(n).length > 0 && (
             <ul className="mb-1.5 flex flex-col gap-0.5 text-[11px] text-amber-100/90">
@@ -463,7 +542,7 @@ function ResidentList({ n, highlightFloor }: { n: Night; highlightFloor: string 
   );
 }
 
-function NightLog({ n, decisions }: { n: Night; decisions: Decision[] }) {
+function NightLog({ n, night, decisions }: { n: Night; night: number; decisions: Decision[] }) {
   if (!decisions.length) return null;
   return (
     <div className={`${PANEL} p-2`}>
@@ -475,7 +554,7 @@ function NightLog({ n, decisions }: { n: Night; decisions: Decision[] }) {
           const q = n.passengers[i];
           return (
             <li key={i} className="flex items-center gap-1.5 rounded-lg bg-black/25 px-1 py-0.5 text-[11px]">
-              <Portrait p={q} size={28} title={q.name} />
+              <Shot k={shotKey(night, n.passengers, i)} p={q} size={28} title={q.name} />
               <span className="min-w-0 flex-1 truncate">
                 {q.name} <span className="text-white/45">{floorText(q.floor)}</span>
               </span>
@@ -540,7 +619,7 @@ function rowSummary(r: ResultRow, total: number): string {
 }
 
 /** The scare: the first monster I let in turns around — its true face, glitching, with its name. */
-function JumpScare({ p, onDone }: { p: Passenger; onDone: () => void }) {
+function JumpScare({ p, shot, onDone }: { p: Passenger; shot?: string; onDone: () => void }) {
   const calm = reduced();
   const info = p.sign ? SIGN_INFO[p.sign] : null;
   useEffect(() => {
@@ -556,19 +635,27 @@ function JumpScare({ p, onDone }: { p: Passenger; onDone: () => void }) {
     };
   }, [onDone, calm]);
   const size = calm ? 130 : 230;
+  // the photo of it at the doors when there is one, else the drawn true face
+  const face = () =>
+    shot ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={shot} alt="" width={size} height={size} className="rounded-full object-cover" style={{ width: size, height: size, filter: "contrast(1.25) saturate(1.2)" }} />
+    ) : (
+      <MonsterFace p={p} size={size} />
+    );
   return (
     <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black/90" aria-live="assertive">
       <div className="relative" style={{ width: size, height: size }}>
         <div className={calm ? "opacity-90" : "he-scare-zoom"}>
-          <MonsterFace p={p} size={size} />
+          {face()}
         </div>
         {!calm && (
           <>
             <div className="he-glitch-a absolute inset-0" style={{ clipPath: "inset(24% 0 56% 0)" }}>
-              <MonsterFace p={p} size={size} />
+              {face()}
             </div>
             <div className="he-glitch-b absolute inset-0" style={{ clipPath: "inset(63% 0 17% 0)" }}>
-              <MonsterFace p={p} size={size} />
+              {face()}
             </div>
             <div className="he-static absolute inset-0 rounded-full" />
           </>
@@ -597,6 +684,7 @@ function NightReveal({ res, me, nameOf, deadlineMs, nowMs }: { res: NightResult;
   const [scare, setScare] = useState<Passenger | null>(firstEaten ?? null);
   const boxRef = useRef<HTMLDivElement>(null);
   const endScare = useCallback(() => setScare(null), []);
+  const scareShot = useShot(scare ? shotKey(res.night, res.passengers, res.passengers.indexOf(scare)) : "");
   useEffect(() => {
     if (scare && boxRef.current) shakeElement(boxRef.current, 0.8, 500);
   }, [scare]);
@@ -610,7 +698,7 @@ function NightReveal({ res, me, nameOf, deadlineMs, nowMs }: { res: NightResult;
   const others = res.rows.filter((r) => r.seat !== me);
   return (
     <div ref={boxRef} className={`${PANEL} relative overflow-hidden border-rose-300/40`}>
-      {scare && <JumpScare p={scare} onDone={endScare} />}
+      {scare && <JumpScare p={scare} shot={scareShot} onDone={endScare} />}
       <div className={H}>
         <span>
           🌅 {res.night}번째 밤 결과 — {res.title}
@@ -633,7 +721,7 @@ function NightReveal({ res, me, nameOf, deadlineMs, nowMs }: { res: NightResult;
           const info = p.sign ? SIGN_INFO[p.sign] : null;
           return (
             <li key={i} className={`flex items-center gap-2 rounded-lg px-1.5 py-1 text-[11.5px] ${o === "eaten" ? "bg-rose-600/25" : o && isRight(o) ? "bg-emerald-500/10" : "bg-black/25"}`}>
-              <Portrait p={p} trueForm={p.monster} size={36} title={p.name} />
+              <Shot k={shotKey(res.night, res.passengers, i)} p={p} trueForm={p.monster} size={40} title={p.name} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-1.5">
                   <b>{p.name}</b>
@@ -776,10 +864,10 @@ function CoachCard() {
       </div>
       <ul className="list-disc space-y-0.5 pl-4">
         <li>
-          문이 열리면 손님이 서 있어요. <b>사람이면 🚪 태우기, 괴물이면 ⛔ 문 닫기</b>. 시간이 다 되면 문이 저절로 닫혀요.
+          문이 열리면 복도 끝에서 손님이 걸어와요. <b>사람이면 🚪 태우기, 괴물이면 ⛔ 문 닫기</b>. 시간이 다 되면 문이 저절로 닫혀요.
         </li>
-        <li>복도에서 벌어지는 일은 징후가 아니에요 — 손님만 보세요.</li>
-        <li>괴물은 사람과 똑같이 생겼지만 📕 징후표의 이상한 점을 하나 갖고 있어요. 🔦 손전등(그림자·어두운 아래쪽), 🪞 거울, 📋 명부로 확인하세요.</li>
+        <li>복도에서 벌어지는 일은 손님과 상관없어요 — 걸어오는 손님만 보세요.</li>
+        <li>귀신·괴물은 생김새부터 달라요(📕 괴물 도감). 하지만 복도 끝은 멀고 어두워요 — 가까이 오기 전에 알아볼수록 ⚡. 불이 나간 밤엔 🔦 손전등을 켜세요.</li>
         <li>
           정답 +{POINTS.right} (⚡ 빨리 +{POINTS.fast}) · 사람 돌려보냄 {POINTS.turned} · 괴물 태움 {POINTS.eaten}. 누가 괴물이었는지는 <b>밤이 끝나야</b> 알 수 있어요.
         </li>

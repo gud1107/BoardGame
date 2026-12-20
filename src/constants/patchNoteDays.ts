@@ -28,7 +28,8 @@ export const DAY_PREVIEW_ROWS = 4;
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-20": {
-    "horror-elevator": "🛗 새 게임 공포의 엘리베이터 — 사람은 태우고 괴물은 문 닫기 · 징후 22종과 진짜 얼굴 공개 · 원근 복도와 복도 사건 · 공포 드론 배경음 · 징후표 읽을 시간과 처음엔 여유 속도",
+    "fruit-bell": "🔔 과일 종 땡! — 카드 +/− 팝업 · 땡! 연출 · 같이 친 사람은 친 순서와 늦은 시간 표시",
+    "horror-elevator": "🛗 새 게임 공포의 엘리베이터 — 3D 실사 복도에서 걸어오는 손님, 괴물 22종은 괴물처럼 · 공포 드론 배경음",
   },
   "2026-12-14": {
     common: "⛶ 게임은 전체화면으로 시작(끄기·나가기는 늘 위에) · 화면 꺼짐 방지 · 🔔 내 차례 탭 알림 · ⋯ 메뉴 · 🌀 움직임 줄이기 · 입장 화면",

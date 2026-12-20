@@ -45,3 +45,13 @@
 - 확인: 새 테스트(첫 밤 새 징후 8 = 13.6초, 느림이 더 김, 마지막 밤 0 = 4초, 3밤 둘째 밤 상한) 포함 폴더 테스트 통과, tsc·eslint 통과.
 - 운영 새 기기 확인에서 **안내 카드가 저절로 안 넘어가는 버그**를 잡음: 자동 진행 effect가 `v`(매 시계 틱마다 새 객체)에 의존해 타이머가 250ms마다 다시 걸림 → 숫자(`noticeLen`)에만 의존(87558124). 이어서 카운트다운(밤 시작 기준)과 실제 진행(화면 뜬 시각 기준)이 3초 어긋나 둘 다 밤 시작 기준 절대 시각으로 통일 — 늦게 들어온 기기도 손님 시간이 줄지 않음.
 - 운영 확인(새 기기, 혼자, 여유): 🔰 여유 미리 선택, 안내 17.2초 뒤 첫 손님(예상 16.5초 + 문 0.9초), 첫 밤 판단 42초 동안 복도 사건 0건, 콘솔 오류 0.
+
+## 후속 3 — 3D 실사 복도 · 괴물은 괴물처럼 (패치 v1.297.6)
+
+요청: "귀신은 귀신처럼, 괴물은 괴물처럼… 사람과 거의 비슷해서 헷갈리는 걸 원한 게 아닙니다 / 문앞에 서있는 게 아니라 멀리서 걸어오게 / 문이나 배경도 실제 사진처럼 / 사람도 실제 사람에 가깝게".
+
+- 판단의 축을 "닮은 꼴 찾기" → "멀고 어두운 복도에서 빨리 알아보기"로 바꿈. 자세한 설계는 룰 md §11.
+- 새 파일: [three/ElevatorScene3D.tsx](../../../src/games/horrorElevator/three/ElevatorScene3D.tsx), [three/PassengerFigure.tsx](../../../src/games/horrorElevator/three/PassengerFigure.tsx), [three/forms.ts](../../../src/games/horrorElevator/three/forms.ts), `public/textures/horror-elevator/`(Poly Haven CC0).
+- 엔진: `Body.form` 추가(괴물 = 징후, 사람 = null, 도플갱어 = "twin"), `SIGN_INFO.how`를 생김새 설명으로. 보드: 3D 장면(약한 기기 low, WebGL 없으면 2D), 다음 손님 미리 로드, 손전등 유지, 거울 제거, 스냅샷 초상화. 룰북·로비 설명·방 요약·registry 문구 갱신.
+- 확인: tsc · eslint 통과, horrorElevator + constants 테스트 170개 통과(같은 날 과일 종 땡 요약 누락으로 실패하던 patchNoteDays 테스트도 한 줄 채움). 하네스 렌더로 22종·장면 확인.
+- 남은 것: 실제 GPU 휴대폰에서 프레임·로딩 시간, 실사 모델이 6종뿐이라 같은 얼굴이 반복됨(옷 색으로만 구분), 로비 포스터·호버 영상 새 화면으로 교체.

@@ -100,28 +100,28 @@ export interface SignInfo {
 }
 
 export const SIGN_INFO: Record<Sign, SignInfo> = {
-  eyes: { tier: 1, icon: "👁", name: "새까만 눈", how: "흰자 없이 눈 전체가 새까매요", tool: "look", monster: "검은 눈의 아이", lore: "눈동자가 없는 아이들. 들여보내 달라고 문 앞에서 조용히 기다린다." },
-  smile: { tier: 1, icon: "😁", name: "찢어진 입", how: "입꼬리가 귀까지 올라가 있어요", tool: "look", monster: "웃는 사내", lore: "늘 웃고 있다. 웃음이 끝나는 곳은 귀밑이다." },
-  neck: { tier: 1, icon: "🦴", name: "꺾인 목", how: "고개가 옆으로 푹 꺾여 있어요", tool: "look", monster: "옥상의 원혼", lore: "옥상에서 떨어진 그날 밤처럼, 아직도 고개를 가누지 못한다." },
-  faceless: { tier: 1, icon: "🥚", name: "얼굴 없음", how: "눈·코·입 없이 얼굴이 달걀처럼 매끈해요", tool: "look", monster: "달걀귀신", lore: "얼굴이 없는데도 말을 한다. 어디서 소리가 나는지는 아무도 모른다." },
-  badFloor: { tier: 1, icon: "🔢", name: "없는 층", how: "이 건물에 없는 층(13층·지하 4층…)을 말해요 — 버튼은 지하 1층~12층뿐", tool: "look", monster: "13층 손님", lore: "없는 층에서 왔고, 없는 층으로 데려간다." },
-  echo: { tier: 1, icon: "🗣", name: "되풀이하는 말", how: "같은 말을 몇 번이고 되풀이해요", tool: "look", monster: "장산범", lore: "사람 목소리를 흉내 낸다. 흉내가 서툴러 같은 말을 되풀이한다." },
-  reaper: { tier: 1, icon: "📜", name: "데리러 온 손님", how: "자기 소개 대신 다른 입주민을 '데리러 왔다'고 말해요", tool: "look", monster: "저승사자", lore: "명부에 적힌 이름을 부르러 왔다. 태우면 그 집까지 함께 올라간다." },
-  redMask: { tier: 1, icon: "😷", name: "예쁘냐고 묻는 손님", how: "마스크를 쓰고 '저… 예뻐요?'라고 물어요", tool: "look", monster: "빨간 마스크", lore: "마스크 아래를 보여 주기 전에 꼭 묻는다. 예쁘냐고." },
-  fingers: { tier: 2, icon: "✋", name: "손가락 여섯", how: "오른손 손가락이 6개예요", tool: "look", monster: "흉내쟁이", lore: "사람을 꼼꼼히 흉내 냈지만 손가락 수는 세어 보지 않았다." },
-  feet: { tier: 2, icon: "🦶", name: "거꾸로 된 발", how: "발끝이 뒤를 향하고 뒤꿈치가 앞에 있어요", tool: "look", monster: "역족귀", lore: "발자국은 늘 반대로 찍힌다. 다가오는데 멀어지는 것처럼." },
-  float: { tier: 2, icon: "🎈", name: "떠 있는 발", how: "발이 바닥에 닿지 않고 살짝 떠 있어요", tool: "look", monster: "처녀귀신", lore: "긴 머리, 하얀 소복. 바닥을 밟은 적이 없다." },
-  noFeet: { tier: 2, icon: "🌫", name: "흐려지는 다리", how: "무릎 아래가 안개처럼 흐려져 발이 안 보여요", tool: "look", monster: "유령", lore: "다리 끝이 연기처럼 흩어진다. 걷는 소리가 없다." },
-  tall: { tier: 2, icon: "📏", name: "너무 큰 키", how: "머리가 문틀 위까지 닿을 만큼 키가 비정상적으로 커요", tool: "look", monster: "팔척귀신", lore: "‘포, 포, 포’ 하는 소리와 함께 담장 너머로 머리가 보인다." },
-  ashen: { tier: 2, icon: "🧟", name: "잿빛 피부", how: "피부가 잿빛·푸르스름하고 목과 손에 검은 핏줄이 있어요", tool: "look", monster: "좀비", lore: "아직 걷는다. 아직 배가 고프다." },
-  wet: { tier: 2, icon: "💧", name: "젖은 몸", how: "비도 안 오는데 흠뻑 젖어 물이 뚝뚝 떨어져요 (비 오는 밤엔 정상)", tool: "look", monster: "물귀신", lore: "저수지에서 올라왔다. 같이 들어갈 사람을 찾는다." },
-  noShadow: { tier: 2, icon: "🔦", name: "그림자 없음", how: "손전등을 비춰도 벽에 그림자가 생기지 않아요", tool: "flash", monster: "그림자 없는 자", lore: "빛이 그냥 지나간다. 거기 아무것도 없다는 듯이." },
-  notOnList: { tier: 2, icon: "📋", name: "명부에 없는 이름", how: "입주민 명부에 없는 이름인데 방문증도 없어요", tool: "list", monster: "낯선 이웃", lore: "아무도 모르는 이웃. 그런데 모두의 이름을 안다." },
-  noBlink: { tier: 3, icon: "👀", name: "깜빡이지 않는 눈", how: "사람은 몇 초마다 눈을 깜빡여요 — 한 번도 안 깜빡여요", tool: "look", monster: "마네킹 인형", lore: "지하 창고에 있던 마네킹. 눈꺼풀이 그려져 있을 뿐이다." },
-  mirror: { tier: 3, icon: "🪞", name: "거울 속 다른 모습", how: "복도 거울에 안 비치거나, 괴물 얼굴로 비쳐요", tool: "mirror", monster: "거울 귀신", lore: "거울은 거짓말을 하지 않는다." },
-  tails: { tier: 3, icon: "🦊", name: "꼬리 달린 그림자", how: "손전등을 비추면 벽 그림자에 여우 귀와 꼬리가 보여요", tool: "flash", monster: "구미호", lore: "사람의 모습은 완벽하다. 그림자만이 아홉 꼬리를 숨기지 못한다." },
-  wrongFloor: { tier: 3, icon: "🏠", name: "틀린 층", how: "명부에 있는 이름인데 사는 층이 달라요", tool: "list", monster: "사칭꾼", lore: "이웃의 이름을 훔쳤다. 집이 어딘지는 미처 훔치지 못했다." },
-  twin: { tier: 3, icon: "👥", name: "또 온 사람", how: "오늘 밤 이미 온 사람이 똑같은 모습으로 또 왔어요 — 두 번째가 가짜", tool: "log", monster: "도플갱어", lore: "진짜는 이미 올라갔다. 그럼 지금 문 앞에 선 건 누구일까." },
+  eyes: { tier: 1, icon: "👁", name: "새까만 눈", how: "창백한 아이 — 흰자 없이 새까만 눈에서 검은 눈물이 흘러요", tool: "look", monster: "검은 눈의 아이", lore: "눈동자가 없는 아이들. 들여보내 달라고 문 앞에서 조용히 기다린다." },
+  smile: { tier: 1, icon: "😁", name: "찢어진 입", how: "질린 듯 하얀 얼굴, 귀밑까지 찢어진 입에 이빨이 줄지어 있어요", tool: "look", monster: "웃는 사내", lore: "늘 웃고 있다. 웃음이 끝나는 곳은 귀밑이다." },
+  neck: { tier: 1, icon: "🦴", name: "꺾인 목", how: "고개가 옆으로 푹 꺾인 채 피를 흘리며 절뚝절뚝 걸어와요", tool: "look", monster: "옥상의 원혼", lore: "옥상에서 떨어진 그날 밤처럼, 아직도 고개를 가누지 못한다." },
+  faceless: { tier: 1, icon: "🥚", name: "얼굴 없음", how: "눈·코·입 없이 달걀처럼 매끈한 얼굴로 미끄러지듯 다가와요", tool: "look", monster: "달걀귀신", lore: "얼굴이 없는데도 말을 한다. 어디서 소리가 나는지는 아무도 모른다." },
+  badFloor: { tier: 1, icon: "🔢", name: "없는 층", how: "숯처럼 타 버린 몸, 갈라진 틈으로 불씨가 빛나고 눈이 붉어요 (말하는 층도 이 건물에 없는 층)", tool: "look", monster: "13층 손님", lore: "없는 층에서 왔고, 없는 층으로 데려간다." },
+  echo: { tier: 1, icon: "🗣", name: "되풀이하는 말", how: "하얀 갈기를 늘어뜨리고 네 발로 기듯 낮게 다가와요 (같은 말을 되풀이해요)", tool: "look", monster: "장산범", lore: "사람 목소리를 흉내 낸다. 흉내가 서툴러 같은 말을 되풀이한다." },
+  reaper: { tier: 1, icon: "📜", name: "데리러 온 손님", how: "검은 옷에 갓을 쓰고 분칠한 듯 하얀 얼굴로 미끄러지듯 와요 (누군가를 데리러 왔대요)", tool: "look", monster: "저승사자", lore: "명부에 적힌 이름을 부르러 왔다. 태우면 그 집까지 함께 올라간다." },
+  redMask: { tier: 1, icon: "😷", name: "예쁘냐고 묻는 손님", how: "빨간 옷에 긴 머리, 하얀 마스크 양옆으로 귀까지 찢어진 입이 보여요 ('저… 예뻐요?')", tool: "look", monster: "빨간 마스크", lore: "마스크 아래를 보여 주기 전에 꼭 묻는다. 예쁘냐고." },
+  fingers: { tier: 2, icon: "✋", name: "손가락 여섯", how: "팔이 무릎 아래까지 늘어지고 손이 비정상적으로 커요", tool: "look", monster: "흉내쟁이", lore: "사람을 꼼꼼히 흉내 냈지만 손가락 수는 세어 보지 않았다." },
+  feet: { tier: 2, icon: "🦶", name: "거꾸로 된 발", how: "등을 보인 채 뒷걸음질로 다가오는데, 고개만 뒤로 돌려 이쪽을 봐요", tool: "look", monster: "역족귀", lore: "발자국은 늘 반대로 찍힌다. 다가오는데 멀어지는 것처럼." },
+  float: { tier: 2, icon: "🎈", name: "떠 있는 발", how: "하얀 옷, 얼굴을 덮은 긴 머리 — 발이 바닥에서 떠서 미끄러져 와요", tool: "look", monster: "처녀귀신", lore: "긴 머리, 하얀 소복. 바닥을 밟은 적이 없다." },
+  noFeet: { tier: 2, icon: "🌫", name: "흐려지는 다리", how: "몸이 반투명하고 무릎 아래가 안개처럼 사라져 있어요", tool: "look", monster: "유령", lore: "다리 끝이 연기처럼 흩어진다. 걷는 소리가 없다." },
+  tall: { tier: 2, icon: "📏", name: "너무 큰 키", how: "문틀보다 큰 키, 하얀 옷에 챙 넓은 모자, 귀까지 찢어진 웃음", tool: "look", monster: "팔척귀신", lore: "‘포, 포, 포’ 하는 소리와 함께 담장 너머로 머리가 보인다." },
+  ashen: { tier: 2, icon: "🧟", name: "잿빛 피부", how: "잿빛 피부에 검은 핏줄, 피 묻은 입 — 두 팔을 앞으로 뻗고 비틀비틀 걸어와요", tool: "look", monster: "좀비", lore: "아직 걷는다. 아직 배가 고프다." },
+  wet: { tier: 2, icon: "💧", name: "젖은 몸", how: "푸르죽죽한 피부, 젖은 머리가 얼굴을 덮고 물이 뚝뚝 떨어져요 (비 오는 밤엔 안 나와요)", tool: "look", monster: "물귀신", lore: "저수지에서 올라왔다. 같이 들어갈 사람을 찾는다." },
+  noShadow: { tier: 2, icon: "🔦", name: "그림자 없음", how: "빛을 삼키는 새까만 사람 모양 — 하얀 눈 두 개만 빛나요", tool: "flash", monster: "그림자 없는 자", lore: "빛이 그냥 지나간다. 거기 아무것도 없다는 듯이." },
+  notOnList: { tier: 2, icon: "📋", name: "명부에 없는 이름", how: "삼베 자루를 뒤집어쓴 머리에 꿰맨 눈과 입 (명부에도 없는 이름)", tool: "list", monster: "낯선 이웃", lore: "아무도 모르는 이웃. 그런데 모두의 이름을 안다." },
+  noBlink: { tier: 3, icon: "👀", name: "깜빡이지 않는 눈", how: "반질반질한 플라스틱 마네킹 — 불이 깜빡일 때마다 자세가 바뀌며 다가와요", tool: "look", monster: "마네킹 인형", lore: "지하 창고에 있던 마네킹. 눈꺼풀이 그려져 있을 뿐이다." },
+  mirror: { tier: 3, icon: "🪞", name: "거울 속 다른 모습", how: "온몸이 거울처럼 번쩍이는 은빛이고 얼굴에 금이 가 있어요, 움직임이 지직거려요", tool: "mirror", monster: "거울 귀신", lore: "거울은 거짓말을 하지 않는다." },
+  tails: { tier: 3, icon: "🦊", name: "꼬리 달린 그림자", how: "여우 귀에 아홉 개의 꼬리, 금빛 눈", tool: "flash", monster: "구미호", lore: "사람의 모습은 완벽하다. 그림자만이 아홉 꼬리를 숨기지 못한다." },
+  wrongFloor: { tier: 3, icon: "🏠", name: "틀린 층", how: "얼굴 반쪽이 벗겨져 붉은 살과 이가 드러나 있어요 (명부와 층도 달라요)", tool: "list", monster: "사칭꾼", lore: "이웃의 이름을 훔쳤다. 집이 어딘지는 미처 훔치지 못했다." },
+  twin: { tier: 3, icon: "👥", name: "또 온 사람", how: "오늘 밤 이미 온 사람과 똑같은 모습인데 눈이 새까맣고 몸이 지직거려요 — 두 번째가 가짜", tool: "log", monster: "도플갱어", lore: "진짜는 이미 올라갔다. 그럼 지금 문 앞에 선 건 누구일까." },
 };
 
 export const TOOL_NAMES: Record<Tool, string> = { look: "👀 눈으로", flash: "🔦 손전등", mirror: "🪞 거울", list: "📋 명부", log: "🗒 오늘 밤 기록" };
@@ -200,6 +200,12 @@ export interface Body {
   legs: "full" | "fade";
   /** unnaturally tall */
   giant: boolean;
+  /**
+   * What it really looks like walking down the hall: a monster shows its true form (the sign it
+   * carries) from the far end of the corridor, a person is null. Monsters are meant to look like
+   * monsters — the challenge is the dark, the distance and the clock, not a lookalike.
+   */
+  form: Sign | null;
 }
 
 export interface Passenger {
@@ -313,6 +319,7 @@ function normalBody(rnd: () => number): Body {
     skin: "normal",
     legs: "full",
     giant: false,
+    form: null,
   };
 }
 
@@ -461,7 +468,7 @@ export function makeNight(defIdx: number, pace: Pace, rnd: () => number): Night 
             floor: o.p.floor,
             line: o.p.line,
             look: { ...o.p.look },
-            body: { ...o.p.body, tilt: o.p.body.tilt },
+            body: { ...o.p.body, form: "twin" },
             badge: false,
             monster: true,
             sign,
@@ -470,6 +477,7 @@ export function makeNight(defIdx: number, pace: Pace, rnd: () => number): Night 
           continue;
         }
       }
+      body.form = sign;
     } else {
       if (d.visitors && rnd() < 0.22) {
         name = freshName(taken, rnd);

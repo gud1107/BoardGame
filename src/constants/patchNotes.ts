@@ -64,6 +64,27 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.298.0",
+    releaseDate: "2026-12-20",
+    title: "🏃 이상한 복도 탈출 모드 — 이상하면 뒤로, 아니면 앞으로 · 2층·1층·지하",
+    changes: [
+      { game: "strange-corridor", type: "FEAT", desc: "🏃 새 탈출 모드: 달라진 곳이 있으면 뒤로, 없으면 앞으로 걸어가 출구 8까지 가장 먼저 탈출하는 레이스예요 (클래식도 그대로 고를 수 있어요)" },
+      { game: "strange-corridor", type: "FEAT", desc: "🏢 복도 끝 계단으로 🛡️ 2층(안전, 틀려도 −2) · 🔦 지하(손전등, 맞히면 +2, 틀리면 0) — 층마다 다른 건물이에요" },
+      { game: "strange-corridor", type: "IMPROVE", desc: "🎯 복도가 더 길고 넓어졌고, 목표 바·출구 칸·지난 복도 정답 알림·층 지도로 지금 할 일이 한눈에 보여요" },
+    ],
+  },
+  {
+    version: "v1.297.6",
+    releaseDate: "2026-12-20",
+    title: "🛗 공포의 엘리베이터 3D — 실사 복도, 멀리서 걸어오는 손님, 괴물은 괴물처럼",
+    changes: [
+      { game: "horror-elevator", type: "FEAT", desc: "🏚 엘리베이터 안에서 보는 3D 복도 — 사진 텍스처 바닥·벽, 깜빡이는 천장등, 번호판 달린 현관문, 비 오는 창과 번개, 정전 밤 비상등" },
+      { game: "horror-elevator", type: "FEAT", desc: "🚶 문이 열리면 손님이 복도 끝에서 걸어와요 — 가까이 오기 전에 알아볼수록 ⚡, 정전 밤엔 🔦 손전등을 켜야 멀리까지 보여요" },
+      { game: "horror-elevator", type: "FEAT", desc: "🧍 입주민은 실사 인물, 괴물 22종은 처녀귀신·좀비·역족귀·구미호·마네킹처럼 생김새와 걸음걸이부터 달라요" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "📸 기록과 결과·점프 스케어에 문 앞까지 온 손님의 실제 모습이 사진으로 남아요 · 🪞 거울 버튼은 빠지고 📕 괴물 도감으로" },
+    ],
+  },
+  {
     version: "v1.297.5",
     releaseDate: "2026-12-20",
     title: "🔔 과일 종 땡! — 같이 친 사람은 친 순서대로 · 휴대폰에서 ± 배지 안 가리게",

@@ -1,7 +1,7 @@
 "use client";
 
 import Overlay from "@/components/Overlay";
-import { DEFAULT_OPTIONS, FAST_FRAC, MAX_PLAYERS, MIN_PLAYERS, NIGHT_PLAN, NIGHTS, PACE_NAMES, PACE_SCALE, PACES, POINTS, REVEAL_MS, SIGN_INFO, SIGNS, TOOL_NAMES } from "./engine";
+import { DEFAULT_OPTIONS, FAST_FRAC, MAX_PLAYERS, MIN_PLAYERS, NIGHT_PLAN, NIGHTS, PACE_NAMES, PACE_SCALE, PACES, POINTS, REVEAL_MS, SIGN_INFO, SIGNS } from "./engine";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 light:text-slate-500 uppercase";
 const EM = "text-rose-300 light:text-rose-700";
@@ -12,41 +12,41 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
       <div className="flex flex-col gap-5 text-sm text-white/80 light:text-slate-700">
         <section>
           <p className="text-white/70 light:text-slate-600">
-            당신은 오래된 아파트의 엘리베이터 야간 관리인. 문이 열릴 때마다 복도에 손님이 서 있어요. <span className={EM}>사람은 태우고, 사람 흉내를 내는 귀신·괴물은 절대 태우지 마세요.</span> 모두 <b>똑같은 손님</b>을 같은 순서로 맞이하고, 더 정확하게(그리고 빨리) 가려낸 사람이 이겨요. {MIN_PLAYERS}명(혼자 근무)~{MAX_PLAYERS}명.
+            당신은 오래된 아파트의 엘리베이터 야간 관리인. 문이 열릴 때마다 긴 복도 끝에서 손님이 걸어와요. <span className={EM}>사람은 태우고, 귀신·괴물은 절대 태우지 마세요.</span> 괴물은 정체를 숨기지 않지만 복도는 어둡고 멀어요 — 가까이 오기 전에 알아볼수록 점수가 커요. 모두 <b>똑같은 손님</b>을 같은 순서로 맞이하고, 더 정확하게(그리고 빨리) 가려낸 사람이 이겨요. {MIN_PLAYERS}명(혼자 근무)~{MAX_PLAYERS}명.
           </p>
         </section>
 
         <section>
           <h3 className={H3}>1. 손님 한 명</h3>
           <ol className="list-decimal space-y-1 pl-5">
-            <li>띵— 문이 열리면 손님이 이름과 가는 층을 말해요 (말풍선).</li>
+            <li>띵— 문이 열리면 복도 끝에서 손님이 걸어오며 이름과 가는 층을 말해요 (말풍선). 제한 시간의 3분의 2쯤 지나면 문 앞에 도착해요.</li>
             <li>
-              살펴봐요: 👀 눈으로, 🔦 <b>손전등</b>(벽에 생기는 그림자 · 정전된 밤의 어두운 아래쪽), 🪞 <b>복도 거울</b>(비친 모습), 📋 <b>입주민 명부</b>(이름·층), 🗒 <b>오늘 밤 기록</b>(이미 온 사람).
+              살펴봐요: 👀 생김새와 걸음걸이, 🔦 <b>손전등</b>(정전된 밤엔 켜야 멀리까지 보여요 · 한 번 켜면 계속 켜져 있어요), 📋 <b>입주민 명부</b>(이름·층), 🗒 <b>오늘 밤 기록</b>(이미 온 사람).
             </li>
             <li>
               <b>🚪 태우기</b>(사람) 또는 <b>⛔ 문 닫기</b>(괴물). 손님마다 제한 시간이 있고, 다 지나면 문이 저절로 닫혀요.
             </li>
-            <li>키보드: 1/Z 태우기 · 2/X 문 닫기 · F 손전등 · M 거울 · L 명부(모바일).</li>
+            <li>키보드: 1/Z 태우기 · 2/X 문 닫기 · F 손전등 · L 명부(모바일).</li>
           </ol>
         </section>
 
         <section>
-          <h3 className={H3}>2. 괴물의 징후 — 괴물은 딱 하나만 갖고 있어요</h3>
+          <h3 className={H3}>2. 괴물 도감 — 22종, 생김새부터 달라요</h3>
           <ul className="grid gap-1 sm:grid-cols-2">
             {SIGNS.map((s) => {
               const i = SIGN_INFO[s];
               return (
                 <li key={s} className="rounded-lg bg-white/5 px-2 py-1 text-[12.5px] light:bg-slate-100">
-                  {i.icon} <b>{i.name}</b> <span className="text-white/45 light:text-slate-400">· {TOOL_NAMES[i.tool]} · 난이도 {"●".repeat(i.tier)}</span>
+                  {i.icon} <b>{i.monster}</b> <span className="text-white/45 light:text-slate-400">· {i.name} · 난이도 {"●".repeat(i.tier)}</span>
                   <br />
                   <span className="text-white/65 light:text-slate-600">{i.how}</span>
                   <br />
-                  <span className="text-[11px] text-rose-200/70 light:text-rose-700">정체: {i.monster}</span>
+                  <span className="text-[11px] text-rose-200/70 light:text-rose-700">{i.lore}</span>
                 </li>
               );
             })}
           </ul>
-          <p className="mt-1.5 text-white/60 light:text-slate-500">사람은 이 중 어느 것도 갖고 있지 않아요. 안경·마스크·우산·모자는 그냥 옷차림이에요(😷 빨간 마스크는 마스크가 아니라 &lsquo;예뻐요?&rsquo;라는 말이 징후). 그날 밤 나올 수 있는 징후만 📕 징후표에 보여요.</p>
+          <p className="mt-1.5 text-white/60 light:text-slate-500">사람은 평범한 실제 사람 모습이에요(비 오는 밤엔 젖어 있거나 우산을 들고, 방문객은 목에 방문증). 그날 밤 나올 수 있는 괴물만 📕 괴물 도감에 보여요.</p>
         </section>
 
         <section>
@@ -54,7 +54,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
           <ul className="list-disc space-y-1 pl-5">
             {NIGHT_PLAN[5].map((d, k) => {
               const n = NIGHTS[d];
-              const extra = [n.rain && "☔ 비(젖은 손님 정상)", n.dark && "🔌 정전(아래쪽이 어두움)", n.visitors && "🪪 방문객(방문증 있으면 명부에 없어도 사람)", n.twins && "👥 도플갱어"].filter(Boolean).join(" · ");
+              const extra = [n.rain && "☔ 비(젖은 손님 정상)", n.dark && "🔌 정전(🔦 손전등 필수)", n.visitors && "🪪 방문객(방문증 있으면 명부에 없어도 사람)", n.twins && "👥 도플갱어"].filter(Boolean).join(" · ");
               return (
                 <li key={d}>
                   <b>

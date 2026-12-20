@@ -391,3 +391,46 @@ describe("sound", () => {
     expect(elevatorSoundCuesFor(0)(s0, s1)).toContain("reveal");
   });
 });
+
+describe("true forms on screen", () => {
+  it("every monster walks up in its own true form, people in none", () => {
+    for (let seed = 1; seed <= 40; seed++)
+      for (let d = 0; d < NIGHTS.length; d++) {
+        const n = makeNight(d, "normal", seededRng(seed * 31 + d));
+        for (const p of n.passengers) {
+          expect(p.body.form).toBe(p.monster ? p.sign : null);
+          if (p.sign === "twin") {
+            // the copy looks exactly like the original apart from the form
+            const o = n.passengers[p.twinOf];
+            expect({ ...p.body, form: null }).toEqual({ ...o.body, form: null });
+            expect(p.look).toEqual(o.look);
+          }
+        }
+      }
+  });
+
+  it("each of the 22 forms is dressed differently from a person and from each other", async () => {
+    const { formFor } = await import("./three/forms");
+    const look = { skin: 1, hair: 2, hairColor: 0, top: 4, bottom: 3, acc: "none" as const, height: 1 };
+    const person = JSON.stringify(formFor(look, null));
+    const seen = new Set<string>([person]);
+    for (const s of SIGNS) {
+      const f = formFor(look, s);
+      const key = JSON.stringify(f);
+      expect(key, s).not.toBe(person);
+      expect(seen.has(key), s).toBe(false);
+      seen.add(key);
+      expect(f.headY).toBeGreaterThan(0.9);
+    }
+  });
+
+  it("people keep the photo-real face: no paint on the skin, eyes or mouth", async () => {
+    const { formFor } = await import("./three/forms");
+    for (let i = 0; i < 30; i++) {
+      const f = formFor({ skin: i % 5, hair: i % 6, hairColor: 0, top: i % 9, bottom: (i * 7) % 9, acc: "none", height: i % 3 }, null, { wet: i % 2 === 0, badge: i % 3 === 0 });
+      expect(f.paint.skin ?? f.paint.eyes ?? f.paint.mouth ?? f.paint.face).toBeUndefined();
+      expect(f.motion).toBe("walk");
+      expect(f.opacity).toBe(1);
+    }
+  });
+});
