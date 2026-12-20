@@ -122,12 +122,14 @@ function largestCanvas(root: HTMLElement): HTMLCanvasElement | null {
  * on a monitor those boards stayed phone-sized in the middle of the screen
  * (멍냥 방어선: 432px on 1920×1080). While fullscreen is on this lifts the cap
  * just enough for the column to reach the bottom of the window — the canvas's
- * own aspect decides the width — and never below `basePx`.
+ * own aspect decides the width — and never below `basePx`, or `minPx` where
+ * shrinking is safe (a short 1366×768 screen: the board gets a bit smaller
+ * instead of the page scrolling).
  *
  * Measures the canvas, not the column: a canvas sized in React state lags the
  * column by a render, and both its width and height come from the same render.
  */
-export function useFullscreenGrowWidth(ref: RefObject<HTMLElement | null>, basePx: number, gap = 8): boolean {
+export function useFullscreenGrowWidth(ref: RefObject<HTMLElement | null>, basePx: number, minPx = basePx, gap = 8): boolean {
   const on = useGameFullscreenOn();
   useEffect(() => {
     const el = ref.current;
@@ -141,7 +143,7 @@ export function useFullscreenGrowWidth(ref: RefObject<HTMLElement | null>, baseP
       const w0 = el.getBoundingClientRect().width;
       if (c.height < 60 || w0 <= 0) return;
       const free = window.innerHeight - (el.getBoundingClientRect().bottom + window.scrollY) - spaceBelow(el) - gap;
-      const want = Math.max(basePx, Math.floor(w0 - c.width + (c.width * (c.height + free)) / c.height));
+      const want = Math.max(minPx, Math.floor(w0 - c.width + (c.width * (c.height + free)) / c.height));
       const cur = parseFloat(el.style.maxWidth) || 0;
       if (Math.abs(want - cur) > 6) el.style.maxWidth = `${want}px`;
     };
@@ -159,6 +161,6 @@ export function useFullscreenGrowWidth(ref: RefObject<HTMLElement | null>, baseP
       window.removeEventListener("resize", schedule);
       el.style.maxWidth = "";
     };
-  }, [on, ref, basePx, gap]);
+  }, [on, ref, minPx, gap]);
   return on;
 }

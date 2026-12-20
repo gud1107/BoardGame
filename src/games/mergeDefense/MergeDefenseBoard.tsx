@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useFullscreenGrowWidth } from "@/components/common/useWideFullscreen";
+import { useFitToWindowBottom, useFullscreenGrowWidth, useWideFullscreen } from "@/components/common/useWideFullscreen";
 import {
   BOARD_H,
   BOARD_W,
@@ -431,9 +431,14 @@ export default function MergeDefenseBoard({ state, mySeat, names, onAction, auto
   const [quality] = useState(initialQuality);
   const glRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<DefenseScene | null>(null);
-  // page fullscreen: grow the 640px column until the board reaches the window's bottom
-  const columnRef = useRef<HTMLDivElement | null>(null);
-  useFullscreenGrowWidth(columnRef, 640);
+  // Page fullscreen. The stacked column already runs past a 1080p screen at 640px, so on a
+  // wide screen it splits into "HUD + board on the left | stats + shop on the right" and the
+  // left side grows (or shrinks, down to 480px) until the board meets the window's bottom.
+  // Elsewhere the 640px column just grows into any room left under it.
+  const wideFs = useWideFullscreen();
+  const growRef = useRef<HTMLDivElement | null>(null);
+  useFullscreenGrowWidth(growRef, 640, wideFs ? 480 : 640);
+  const sideRef = useFitToWindowBottom<HTMLDivElement>(wideFs);
   /** Latest board→screen map of the 3D view (null → the 2D board is drawn). */
   const projRef = useRef<BoardProj | null>(null);
   const toggleView = () => {
@@ -1392,7 +1397,13 @@ export default function MergeDefenseBoard({ state, mySeat, names, onAction, auto
   };
 
   return (
-    <div ref={columnRef} className="mx-auto flex w-full max-w-[640px] flex-col gap-2 pb-20 select-none sm:pb-0" onPointerDown={audio.unlockHitSounds}>
+    <div
+      ref={wideFs ? undefined : growRef}
+      className={wideFs ? "grid w-full grid-cols-[minmax(0,1fr)_22rem] items-start gap-3 select-none" : "mx-auto flex w-full max-w-[640px] flex-col gap-2 pb-20 select-none sm:pb-0"}
+      onPointerDown={audio.unlockHitSounds}
+    >
+      {/* left half in wide fullscreen; `contents` (no box) otherwise */}
+      <div ref={wideFs ? growRef : undefined} className={wideFs ? "mx-auto flex w-full min-w-0 flex-col gap-2" : "contents"}>
       <style>{`@keyframes md-pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}@keyframes md-gold-rise{0%{transform:translateY(4px) scale(.8);opacity:0}15%{transform:translateY(0) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translateY(-14px) scale(1);opacity:0}}@keyframes md-ready{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}@keyframes md-gold-glow{0%{text-shadow:0 0 0 rgba(250,204,21,0);transform:scale(1)}25%{text-shadow:0 0 12px rgba(250,204,21,.95);transform:scale(1.18)}100%{text-shadow:0 0 0 rgba(250,204,21,0);transform:scale(1)}}`}</style>
       {/* Wave HUD */}
       {/* Phone widths: labels collapse to icons (checked at 375px) — full words come back from sm. */}
@@ -1907,7 +1918,10 @@ export default function MergeDefenseBoard({ state, mySeat, names, onAction, auto
         )}
         <EventLog entries={eventLog} />
       </div>
+      </div>
 
+      {/* right half in wide fullscreen: scrolls inside instead of pushing the page down */}
+      <div ref={sideRef} className={wideFs ? "flex flex-col gap-2 overflow-y-auto" : "contents"}>
       {/* My stats */}
       <div className="flex flex-col gap-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 light:border-slate-200 light:bg-white">
         <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -2142,6 +2156,7 @@ export default function MergeDefenseBoard({ state, mySeat, names, onAction, auto
           </span>
           <span className="font-mono text-[10px] opacity-80">{braceLevel >= BRACE_MAX ? "MAX" : `🪙${braceCost(braceLevel)}`}</span>
         </button>
+      </div>
       </div>
 
       {rulebookOpen && <RulebookModal onClose={() => setRulebookOpen(false)} />}

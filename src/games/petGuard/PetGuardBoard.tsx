@@ -24,7 +24,7 @@ import { canBuild, H, HIT_LABEL, layoutCost, PIECES, recordSim, twistedEmitters,
 import { designFrame, drawFrame, PET_EMOJI, type DrawOpts } from "./render";
 import { eventCues, getPetGuardSound, HIT_CAUSES, petSoundCues } from "./petGuardSound";
 import { forecastOf } from "./forecast";
-import { useFullscreenGrowWidth } from "@/components/common/useWideFullscreen";
+import { useFullscreenGrowWidth, useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { FinalBanner, ForecastPanel, MiniStamp, OutcomeBurst, PetFxStyles, RoundIntro } from "./PetFx";
 
 interface Props {
@@ -176,8 +176,10 @@ function VaultLineup({ state, viewerSeat }: { state: PetState; viewerSeat: numbe
 function useBoardWidth(max: number) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [w, setW] = useState(max);
-  // page fullscreen: the column's cap grows to fill the window's height (see the hook)
-  const fs = useFullscreenGrowWidth(ref, max);
+  // page fullscreen: the column's cap follows the window's height (see the hook) — on a
+  // side-by-side (wide) screen it may also shrink a little so a 768px-tall window doesn't scroll
+  const wide = useWideFullscreen();
+  const fs = useFullscreenGrowWidth(ref, max, wide ? Math.round(max * 0.75) : max);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

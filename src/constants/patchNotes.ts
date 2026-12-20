@@ -75,10 +75,10 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
   {
     version: "v1.297.3",
     releaseDate: "2026-12-20",
-    title: "⛶ 전체화면 — 멍냥 방어선 · 머지 디펜스 보드가 화면 높이만큼 커져요",
+    title: "⛶ 전체화면 — 멍냥 방어선 · 랜덤 합성 디펜스가 화면 해상도에 맞춰요",
     changes: [
-      { game: "pet-guard", type: "IMPROVE", desc: "🐾 전체화면에서 방어선 판이 432px에 묶여 있던 걸 풀었어요. 모니터 높이에 맞춰 판이 커지고(1080p에서 약 1.5배), 오른쪽 도구 칸은 그대로예요" },
-      { game: "merge-defense", type: "IMPROVE", desc: "🏰 전체화면에서 640px 폭에 묶여 있던 보드가 화면 아래 끝까지 닿도록 넓어져요" },
+      { game: "pet-guard", type: "IMPROVE", desc: "🐾 전체화면에서 방어선 판이 432px에 묶여 있던 걸 풀었어요. 화면 높이에 맞춰 커지고(1080p 약 1.4배), 낮은 화면(768p)에선 살짝 줄어 스크롤이 없어요" },
+      { game: "merge-defense", type: "IMPROVE", desc: "🏰 넓은 화면 전체화면은 '보드 왼쪽 | 능력치·상점 오른쪽'으로 나뉘어 스크롤 없이 한눈에 보여요. 보드는 화면 높이에 맞춰 커져요" },
     ],
   },
   {
