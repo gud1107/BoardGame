@@ -76,7 +76,7 @@ export default function GameCard({
         {game.playable && <FreshnessBadge badge={badge} />}
         <FeaturedBadge featured={isFeatured(game)} />
         {!game.playable && (
-          <span className="absolute top-2 right-2 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-medium text-white/80 backdrop-blur">
+          <span className="absolute top-2 right-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-medium text-white/80">
             준비중
           </span>
         )}

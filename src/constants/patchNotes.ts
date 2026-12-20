@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.298.5",
+    releaseDate: "2026-12-20",
+    title: "⚡ 렉 줄이기 — 로비 스크롤이 가벼워지고 3D 테이블이 덜 버벅여요",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "⚡ 로비 스크롤 렉 개선: 포스터 카드마다 쌓이던 화면 합성 레이어를 700여 개에서 30개 안팎으로 줄였어요 (휴대폰 상단 바 흐림 효과도 끔)" },
+      { game: "common", type: "IMPROVE", desc: "⚡ 3D 테이블 게임: 램프 그림자를 매 프레임 다시 그리지 않고 카드·말이 움직일 때만 그리고, 스크롤로 화면 밖에 나간 테이블은 잠시 멈춰요" },
+    ],
+  },
+  {
     version: "v1.298.4",
     releaseDate: "2026-12-20",
     title: "🎯 이상한 복도 조준점 지목 — 가운데 조준점이 가리키는 걸 클릭·E로",

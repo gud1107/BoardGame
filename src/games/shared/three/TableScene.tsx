@@ -11,6 +11,7 @@ import { useRoomCharacter } from "@/lib/character/roomCharacters";
 import VrmPerson, { VRM_NAME_Y } from "./VrmPerson";
 import ScreenSprite from "./ScreenSprite";
 import { fastShaders } from "./glSetup";
+import { useOnScreen } from "./useOnScreen";
 import SpeechBubble from "./SpeechBubble";
 import { AdaptiveResolution, BlobShadow, PerfHud, PostFx, PrewarmGate, StudioEnvironment } from "./sceneFx";
 import { labelTexture, polar, seatAngle, type BubbleStyle } from "./tableKit";
@@ -661,6 +662,8 @@ function CameraOverlay({ cam, me }: { cam: ReturnType<typeof useCameraView>; me:
 export default function TableScene(props: TableSceneProps) {
   const [warm, setWarm] = useState(false);
   const onWarm = useCallback(() => setWarm(true), []);
+  // scrolled out of view: stop drawing (the table only shows state, nothing advances in frames)
+  const [canvasRef, onScreen] = useOnScreen<HTMLCanvasElement>();
   const high = !props.lowDetail;
   // the scene owns the camera choice only when the game hasn't wired its own (5 오이 has)
   const managed = !!props.cameraKey && props.firstPerson === undefined && props.selfBody === undefined;
@@ -678,7 +681,8 @@ export default function TableScene(props: TableSceneProps) {
   const canvas = (
     <Canvas
       // held until the opening scene is compiled + uploaded in the background (PrewarmGate)
-      frameloop={warm ? "always" : "never"}
+      ref={canvasRef}
+      frameloop={warm && onScreen ? "always" : "never"}
       shadows={high}
       // AdaptiveResolution picks the real ratio (≤ 2) and steps it down on a slow device;
       // MSAA stays on for phones too — it's cheap on tile GPUs and the tags/edges jagged without it

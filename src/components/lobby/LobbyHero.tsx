@@ -333,7 +333,7 @@ function Slide({
         )}
         <span className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-white/10" />
         {clip && (
-          <span className="absolute top-2 right-2 hidden items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white/90 backdrop-blur sm:flex">
+          <span className="absolute top-2 right-2 hidden items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white/90 sm:flex">
             <span className={`h-1.5 w-1.5 rounded-full ${playClip && clipReady ? "animate-pulse bg-rose-500" : "bg-white/50"}`} />
             플레이 영상
           </span>
@@ -348,7 +348,7 @@ function Slide({
         }`}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-amber-200 ring-1 ring-amber-200/30 backdrop-blur">
+          <span className="rounded-full bg-black/40 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-amber-200 ring-1 ring-amber-200/30">
             {reason}
           </span>
           {genre && (

@@ -353,7 +353,7 @@ export default function DashboardPage() {
           in-flow, not stickied — mentioned in no report, and would eat a
           second wrapped line of permanent header height on narrow phones. */}
       <div
-        className="sticky z-30 -mx-4 -mt-8 flex flex-col gap-2 border-b border-amber-500/15 bg-neutral-950/80 px-4 py-3 backdrop-blur sm:hidden light:border-slate-200 light:bg-white/90"
+        className="sticky z-30 -mx-4 -mt-8 flex flex-col gap-2 border-b border-amber-500/15 bg-neutral-950/95 px-4 py-3 sm:hidden light:border-slate-200 light:bg-white/95"
         style={{ top: "var(--site-header-h, 96px)" }}
       >
         <div className="relative w-full">

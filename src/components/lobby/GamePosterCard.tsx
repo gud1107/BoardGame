@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { GameMeta } from "@/games/types";
@@ -36,7 +37,7 @@ function formatTime(g: GameMeta) {
  * light rays in the same colors. Posters stay dark in light mode too — they
  * are artwork, like the box photos they replace.
  */
-export default function GamePosterCard({
+function GamePosterCard({
   game,
   badge = null,
   plays = 0,
@@ -106,8 +107,13 @@ export default function GamePosterCard({
       key: "genre",
       node: (
         <span
-          className="rounded-full border px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm"
-          style={{ borderColor: `${GENRE_META[genre].accent}88`, backgroundColor: `${GENRE_META[genre].accent}40` }}
+          className="rounded-full border px-2 py-0.5 text-[11px] font-bold text-white"
+          // Solid tint over a dark base instead of backdrop-blur: one blurred chip per card
+          // forced ~600 extra compositor layers in the lobby (2026-12-20 scroll-lag pass).
+          style={{
+            borderColor: `${GENRE_META[genre].accent}88`,
+            background: `linear-gradient(${GENRE_META[genre].accent}55, ${GENRE_META[genre].accent}55), rgba(0,0,0,0.55)`,
+          }}
         >
           {GENRE_META[genre].emoji} {GENRE_META[genre].label}
         </span>
@@ -162,9 +168,11 @@ export default function GamePosterCard({
       )}
       {hoverVideo.layer}
 
-      {/* Color grade in the game's colors + readability gradients. */}
+      {/* Color grade in the game's colors + readability gradients. Plain alpha, not
+          mix-blend-mode: blend layers on every card multiplied the lobby's compositor
+          layers (724 → 28 without them) and made scrolling stutter (2026-12-20). */}
       <div
-        className={`pointer-events-none absolute inset-0 mix-blend-soft-light ${framed ? "opacity-15" : poster ? "opacity-35" : "opacity-70"}`}
+        className={`pointer-events-none absolute inset-0 ${framed ? "opacity-[0.08]" : poster ? "opacity-[0.16]" : "opacity-40"}`}
         style={{ background: `linear-gradient(155deg, ${colorA} 0%, transparent 45%, ${colorB} 100%)` }}
       />
       <div className={`pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b ${framed ? "from-black/45" : "from-black/70"} to-transparent`} />
@@ -176,7 +184,7 @@ export default function GamePosterCard({
       {framed && game.playable && <div className="poster-holo pointer-events-none absolute inset-0" />}
       {/* Bottom glow strip in the game's color. */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 opacity-50 mix-blend-screen"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 opacity-30"
         style={{ background: `radial-gradient(80% 100% at 50% 100%, ${colorA}66, transparent 70%)` }}
       />
       {game.playable && <div className="poster-shine pointer-events-none absolute inset-0" />}
@@ -191,7 +199,7 @@ export default function GamePosterCard({
       {game.playable ? (
         <FreshnessBadge badge={badge} />
       ) : (
-        <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white/90 backdrop-blur">
+        <span className="absolute top-2 right-2 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white/90">
           준비중
         </span>
       )}
@@ -251,3 +259,7 @@ export default function GamePosterCard({
     </Link>
   );
 }
+
+/** Memoized: the lobby mounts 400+ of these, and every realtime room/presence update
+ * re-rendered all of them (props are primitives + a stable `game`). */
+export default memo(GamePosterCard);

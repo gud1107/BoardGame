@@ -89,7 +89,7 @@ export default function SiteHeader() {
     <header
       data-site-chrome
       ref={headerRef}
-      className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#0b0b12]/80 backdrop-blur-xl light:border-slate-900/[0.07] light:bg-[#eceff3]/85"
+      className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#0b0b12]/95 sm:bg-[#0b0b12]/80 sm:backdrop-blur-xl light:border-slate-900/[0.07] light:bg-[#eceff3]/95 sm:light:bg-[#eceff3]/85"
     >
       {/* Hairline gold rule under the bar — the one accent the chrome keeps. */}
       <div

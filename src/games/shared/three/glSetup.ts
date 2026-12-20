@@ -1,5 +1,6 @@
 import type { RootState } from "@react-three/fiber";
 import type * as THREE from "three";
+import { shadowsOnChange } from "./shadowOnChange";
 
 /**
  * `onCreated` for every 3D `<Canvas>`: production builds skip three's shader error check.
@@ -10,9 +11,12 @@ import type * as THREE from "three";
  * A VRM table builds ~100 programs on its opening, so that check alone froze the page for
  * ~9 s in 1–3 s chunks, and it also defeats background compiling ({@link compileInBackground}).
  * three recommends turning it off in production; development keeps it for real error messages.
+ * Also installs {@link shadowsOnChange}.
  */
 export function fastShaders({ gl }: Pick<RootState, "gl">) {
   gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
+  // shadow maps only redrawn when a caster moved (shadowOnChange.ts, 2026-12-20)
+  shadowsOnChange(gl);
 }
 
 /**

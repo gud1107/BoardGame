@@ -76,7 +76,13 @@ function Section({
   };
 
   return (
-    <section aria-labelledby={`lobby-section-${layout}-${section.id}`}>
+    // content-visibility: the browser skips style/layout/paint for sections far off screen
+    // (the catalog is 400+ cards); `auto` keeps each section's last real height once seen.
+    // The -m-4/p-4 pair widens the paint-containment box so hover lift + glow aren't clipped.
+    <section
+      aria-labelledby={`lobby-section-${layout}-${section.id}`}
+      className="-m-4 p-4 [contain-intrinsic-size:auto_820px] [content-visibility:auto]"
+    >
       {/* scroll-mt clears the phone layout's sticky header + search bar. */}
       <header ref={headerRef} className="mb-4 flex scroll-mt-64 items-center gap-3 xl:scroll-mt-4">
         <span
