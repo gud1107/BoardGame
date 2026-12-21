@@ -32,6 +32,7 @@ import {
   type GameState,
   type Night,
 } from "./engine";
+import { reopenDoors } from "./engine";
 import { botHasWork, chooseBotAction } from "./bot";
 import { playOut } from "./selfPlay";
 import { elevatorSecure } from "./secure";
@@ -385,7 +386,7 @@ describe("secure def", () => {
 
 describe("sound", () => {
   it("suite has the cues the board plays", () => {
-    for (const cue of ["door", "ding", "board", "shut", "flash", "mirror", "page", "scare", "safe", "night", "reveal", "tick", "victory", "move", "growl", "bang", ...AMBIENT_CUES]) expect(HORROR_ELEVATOR_SUITE.sfx[cue]).toBeDefined();
+    for (const cue of ["button", "door", "ding", "board", "shut", "flash", "mirror", "page", "scare", "safe", "night", "reveal", "tick", "victory", "move", "growl", "bang", ...AMBIENT_CUES]) expect(HORROR_ELEVATOR_SUITE.sfx[cue]).toBeDefined();
   });
   it("cues on night start / reveal / end", () => {
     const s0 = startGame(1, 1, { nights: 3, pace: "normal" });
@@ -483,5 +484,18 @@ describe("the hidden one (🕳 5층의 여자)", () => {
     const m = maskPassenger(p);
     expect(m.sign).toBeNull();
     expect(m.monster).toBe(false);
+  });
+});
+
+describe("door buttons", () => {
+  const shut = { board: false, ms: 3000, tools: 1 };
+  it("◀▶ while closing turns a shut call into a let-in, timed at the second press", () => {
+    expect(reopenDoors(shut, 3600.4, 13)).toEqual({ board: true, ms: 3600, tools: 1 });
+  });
+  it("never undoes a let-in or a timeout, and never past the passenger's time", () => {
+    expect(reopenDoors({ ...shut, board: true }, 3600, 13)).toBeNull();
+    expect(reopenDoors({ ...shut, board: null }, 3600, 13)).toBeNull();
+    expect(reopenDoors(undefined, 3600, 13)).toBeNull();
+    expect(reopenDoors(shut, 13000, 13)).toBeNull();
   });
 });

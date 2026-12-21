@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { DOOR_KEY_LABEL, type DoorControls, type LiftDir } from "./DoorPanel";
 import { CLOTH_COUNT, HAIR_COLOR_COUNT, SKIN_COUNT, type Body, type Look, type Night, type Passenger, type Sign } from "./engine";
 
 /**
@@ -911,6 +912,9 @@ export interface SceneProps {
   stepIn: boolean;
   /** shown on the LED panel */
   floorLabel: string;
+  floorDir?: LiftDir;
+  /** the car's door buttons (on the wall, right) */
+  doors?: DoorControls;
   /** a cosmetic scare playing right now (key restarts it) */
   event?: { kind: AmbientEvent; key: number } | null;
   children?: ReactNode;
@@ -1063,9 +1067,9 @@ function HallEvent({ kind }: { kind: AmbientEvent }) {
   }
 }
 
-export function ElevatorScene({ night, p, doorOpen, flash, mirror, stepIn, floorLabel, event, children }: SceneProps) {
+export function ElevatorScene({ night, p, doorOpen, flash, mirror, stepIn, floorLabel, floorDir, doors, event, children }: SceneProps) {
   const lit = !night.dark || flash;
-  const doorT: CSSProperties = { transition: "transform 650ms cubic-bezier(.5,.1,.3,1)" };
+  const doorT: CSSProperties = { transition: "transform 800ms cubic-bezier(.5,.1,.3,1)" };
   const castShadow = !!p && flash && p.body.shadow !== "none";
   return (
     <svg viewBox="0 0 360 300" className="block h-auto w-full select-none" role="img" aria-label="엘리베이터 문 앞 복도">
@@ -1254,26 +1258,46 @@ export function ElevatorScene({ night, p, doorOpen, flash, mirror, stepIn, floor
       {/* LED floor panel */}
       <rect x={150} y={8} width={60} height={18} rx={3} fill="#070708" stroke="#3f3f46" />
       <text x={180} y={21.5} textAnchor="middle" fontSize={12} fontWeight={700} fill="#f87171" className="he-led" fontFamily="monospace">
+        {floorDir === "up" ? "▲" : floorDir === "down" ? "▼" : ""}
         {floorLabel}
       </text>
-      {/* side panel */}
-      <rect x={310} y={110} width={26} height={90} rx={4} fill="#17191d" stroke="#4b5563" />
-      {["▲", "▼"].map((t, i) => (
-        <g key={t}>
-          <circle cx={323} cy={140 + i * 26} r={8} fill="#2b2f36" stroke="#6b7280" />
-          <text x={323} y={144 + i * 26} textAnchor="middle" fontSize={9} fill="#9ca3af">
-            {t}
-          </text>
-        </g>
-      ))}
-      <circle cx={323} cy={190} r={4} fill="#3b0d0d" stroke="#7f1d1d" />
-
       {/* cabin light stutter, film grain, vignette */}
       <rect className="he-cabin" x={0} y={0} width={360} height={300} fill="#000" opacity={0} pointerEvents="none" />
       <rect x={0} y={0} width={360} height={300} filter="url(#he-grain)" opacity={0.07} pointerEvents="none" />
       <rect x={0} y={0} width={360} height={300} fill="url(#he-vignette)" pointerEvents="none" />
+      {/* on top of the vignette, so they stay readable and pressable */}
+      {doors && <WallDoorKeys doors={doors} />}
       {children}
     </svg>
+  );
+}
+
+/** ◀▶ / ▶◀ on the wall — the panel under the scene has the labelled, focusable pair */
+function WallDoorKeys({ doors }: { doors: DoorControls }) {
+  return (
+    <g aria-hidden>
+      <rect x={298} y={92} width={50} height={112} rx={5} fill="#17191d" stroke="#6b7280" />
+      {(["open", "close"] as const).map((k, i) => {
+        const lit = doors.lit === k;
+        const can = k === "open" ? doors.canOpen : doors.canClose;
+        const c = k === "open" ? "#6ee7b7" : "#fda4af";
+        const y = 118 + i * 54;
+        return (
+          <g key={k} onClick={can ? () => doors.onPress(k) : undefined} style={{ cursor: can ? "pointer" : "default" }}>
+            <rect x={299} y={y - 25} width={48} height={52} fill="transparent" />
+            <circle cx={323} cy={y} r={lit ? 15 : 16} fill={lit ? c : "#2b2f36"} stroke={c} strokeWidth={1.6} />
+            <path
+              d={k === "open" ? "M-3.4,-5 L-3.4,5 L-10.5,0Z M3.4,-5 L3.4,5 L10.5,0Z M-0.9,-7 h1.8 v14 h-1.8Z" : "M-10.5,-5 L-10.5,5 L-3.4,0Z M10.5,-5 L10.5,5 L3.4,0Z M-0.9,-7 h1.8 v14 h-1.8Z"}
+              transform={`translate(323 ${y})`}
+              fill={lit ? "#0b0d10" : c}
+            />
+            <text x={323} y={y + 25} textAnchor="middle" fontSize={8} fontWeight={700} fill="#e5e7eb">
+              {DOOR_KEY_LABEL[k]}
+            </text>
+          </g>
+        );
+      })}
+    </g>
   );
 }
 

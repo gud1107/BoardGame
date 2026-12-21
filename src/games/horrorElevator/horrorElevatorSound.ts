@@ -76,6 +76,8 @@ const whisperBurst = (at: number, f: number, len: number) => ({
 
 const SFX = {
   ui: [fx.click(1500, 0.1)],
+  /** a door button on the car panel: the plastic key bottoms out, the lamp beeps on */
+  button: [fx.click(1900, 0.26), fx.thud(210, 0.05, 0.16), { wave: "sine", freq: 988, at: 0.04, dur: 0.12, peak: 0.07, attack: 0.003 }, fx.click(1300, 0.1, 0.12)],
   /** steel doors sliding (a rattle on the rail), then the stop */
   door: [
     fx.whoosh(420, 1100, 0.6, 0.11),

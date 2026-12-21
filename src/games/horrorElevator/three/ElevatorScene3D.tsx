@@ -5,7 +5,8 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { fastShaders } from "@/games/shared/three/glSetup";
 import { AdaptiveResolution, PostFx, StudioEnvironment } from "@/games/shared/three/sceneFx";
-import type { Night, Passenger } from "../engine";
+import { DOOR_KEY_LABEL, type DoorControls, type DoorKey, type LiftDir } from "../DoorPanel";
+import { FLOORS, type Night, type Passenger } from "../engine";
 import PassengerFigure, { type FigureHead, type FigureMode } from "./PassengerFigure";
 
 /**
@@ -36,6 +37,11 @@ export interface ElevatorScene3DProps {
   flash: boolean;
   mode: FigureMode;
   floorLabel: string;
+  floorDir?: LiftDir;
+  /** the floor button lit on the wall panel (a passenger on board) */
+  litFloor?: string | null;
+  /** ◀▶ / ▶◀ on the wall panel */
+  doors?: DoorControls;
   event?: { kind: AmbientEvent; key: number } | null;
   /** a picture of the passenger's head and shoulders, as close as it came */
   onSnapshot?: (key: string, dataUrl: string) => void;
@@ -52,6 +58,8 @@ const CAR_H = 2.35;
 const OPEN_W = 0.96;
 const OPEN_H = 2.1;
 const CAM: [number, number, number] = [0, 1.56, 2.2];
+const LOOK: [number, number, number] = [0, 1.32, -8];
+const FOV = 54;
 const LAMP_Z = [-1.6, -5.4, -9.2, -13, -16.8, -20.6];
 const UNIT_DOORS: { side: -1 | 1; z: number; no: string }[] = [
   { side: -1, z: -3.4, no: "1201" },
@@ -250,8 +258,8 @@ function handTex() {
   });
 }
 
-function ledTex(label: string) {
-  return canvasTex(`led-${label}`, 128, 64, (g) => {
+function ledTex(label: string, dir: LiftDir) {
+  return canvasTex(`led-${label}-${dir}`, 128, 64, (g) => {
     g.fillStyle = "#050404";
     g.fillRect(0, 0, 128, 64);
     g.fillStyle = "#ff3b1f";
@@ -260,13 +268,66 @@ function ledTex(label: string) {
     g.font = "bold 40px monospace";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText(label, 76, 34);
+    g.fillText(label, dir ? 80 : 64, 34);
+    if (!dir) return;
+    const [tip, base] = dir === "up" ? [20, 42] : [44, 22];
     g.beginPath();
-    g.moveTo(16, 40);
-    g.lineTo(28, 22);
-    g.lineTo(40, 40);
+    g.moveTo(14, base);
+    g.lineTo(27, tip);
+    g.lineTo(40, base);
     g.closePath();
     g.fill();
+  });
+}
+
+/** a round floor button, its number backlit when the floor is called */
+function floorKeyTex(label: string, lit: boolean) {
+  return canvasTex(`fkey-${label}-${lit}`, 64, 64, (g) => {
+    g.fillStyle = lit ? "#ffcf70" : "#33373c";
+    g.fillRect(0, 0, 64, 64);
+    g.strokeStyle = lit ? "#fff3d0" : "#7d848b";
+    g.lineWidth = 5;
+    g.beginPath();
+    g.arc(32, 32, 28, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = lit ? "#3b2400" : "#c3c9cf";
+    g.font = "bold 28px sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(label, 32, 34);
+  });
+}
+
+/** a door button: arrows + 열림 / 닫힘, dimly backlit, bright once pressed */
+function doorKeyTex(k: DoorKey, lit: boolean) {
+  return canvasTex(`dkey-${k}-${lit}`, 256, 128, (g) => {
+    const c = k === "open" ? "#6ee7b7" : "#fda4af";
+    g.fillStyle = lit ? c : "#1f2327";
+    g.fillRect(0, 0, 256, 128);
+    g.strokeStyle = lit ? "#ffffff" : c;
+    g.lineWidth = 7;
+    g.strokeRect(5, 5, 246, 118);
+    g.fillStyle = lit ? "#0b0d10" : c;
+    const tri = (x: number, w: number) => {
+      g.beginPath();
+      g.moveTo(x, 34);
+      g.lineTo(x, 94);
+      g.lineTo(x + w, 64);
+      g.closePath();
+      g.fill();
+    };
+    g.fillRect(62, 26, 8, 76);
+    if (k === "open") {
+      tri(54, -34);
+      tri(78, 34);
+    } else {
+      tri(20, 34);
+      tri(112, -34);
+    }
+    g.font = "bold 54px sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(DOOR_KEY_LABEL[k], 184, 67);
   });
 }
 
@@ -612,7 +673,8 @@ interface CarLive {
 
 function tickCar(c: CarLive, doorOpen: boolean, t: number, dt: number, blink: number) {
   const want = doorOpen ? 1 : 0;
-  const speed = doorOpen ? 1.6 : 2.4;
+  // closing takes ~0.85 s: long enough to press ◀▶ and catch it
+  const speed = doorOpen ? 1.6 : 1.2;
   c.open.current += Math.sign(want - c.open.current) * Math.min(Math.abs(want - c.open.current), dt * speed);
   const k = c.open.current;
   const e = k * k * (3 - 2 * k);
@@ -626,7 +688,67 @@ function tickCar(c: CarLive, doorOpen: boolean, t: number, dt: number, blink: nu
   if (c.panel) c.panel.emissiveIntensity = out ? 0.25 : 1.1 * flick;
 }
 
-function Car({ doorOpen, floorLabel, blinkRef }: { doorOpen: boolean; floorLabel: string; blinkRef: NumRef }) {
+/** the wall panel beside the doors (world units; the front wall is at z = 0) */
+const PANEL_X = OPEN_W / 2 + (CAR_W - OPEN_W) / 4;
+const PANEL_Z = 0.035;
+const DOOR_KEYS: { k: DoorKey; y: number }[] = [
+  { k: "open", y: 1.19 },
+  { k: "close", y: 1.03 },
+];
+const DOOR_KEY_W = 0.27;
+const DOOR_KEY_H = 0.135;
+const FLOOR_KEY_ROWS: string[][] = [["10", "11", "12"], ["7", "8", "9"], ["4", "5", "6"], ["1", "2", "3"], ["B1"]];
+
+function WallPanel({ litFloor, lit }: { litFloor: string | null; lit: DoorKey | null }) {
+  return (
+    <group position={[PANEL_X, 0, PANEL_Z]}>
+      <mesh position={[0, 1.315, 0]}>
+        <boxGeometry args={[0.32, 0.78, 0.012]} />
+        <meshStandardMaterial color="#24272a" metalness={0.6} roughness={0.35} />
+      </mesh>
+      {FLOOR_KEY_ROWS.map((row, r) =>
+        row.filter((f) => (FLOORS as readonly string[]).includes(f)).map((f, c) => (
+          <mesh key={f} position={[(c - (row.length - 1) / 2) * 0.092, 1.655 - r * 0.08, 0.009]}>
+            <circleGeometry args={[0.034, 24]} />
+            <meshBasicMaterial map={floorKeyTex(f, f === litFloor)} toneMapped={false} />
+          </mesh>
+        )),
+      )}
+      {DOOR_KEYS.map(({ k, y }) => (
+        <group key={k} position={[0, y, lit === k ? 0.002 : 0.012]} scale={lit === k ? 0.95 : 1}>
+          <mesh>
+            <boxGeometry args={[DOOR_KEY_W, DOOR_KEY_H, 0.016]} />
+            <meshStandardMaterial color="#6f757b" metalness={0.8} roughness={0.3} />
+          </mesh>
+          <mesh position={[0, 0, 0.0085]}>
+            <planeGeometry args={[DOOR_KEY_W - 0.012, DOOR_KEY_H - 0.012]} />
+            <meshBasicMaterial map={doorKeyTex(k, lit === k)} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Where the wall's door buttons land in the picture, in % (fixed camera, fixed 6:5 frame). Real DOM
+ * hit areas over the canvas instead of raycasting: the fullscreen mode scales the page with CSS
+ * zoom, which throws canvas pointer coordinates off.
+ */
+const DOOR_KEY_BOXES = (() => {
+  const cam = new THREE.PerspectiveCamera(FOV, 6 / 5, 0.05, 60);
+  cam.position.set(...CAM);
+  cam.lookAt(...LOOK);
+  cam.updateMatrixWorld();
+  return DOOR_KEYS.map(({ k, y }) => {
+    const a = new THREE.Vector3(PANEL_X - 0.16, y + 0.08, PANEL_Z).project(cam);
+    const b = new THREE.Vector3(PANEL_X + 0.16, y - 0.08, PANEL_Z).project(cam);
+    const pct = (n: number) => `${(n * 50).toFixed(2)}%`;
+    return { k, box: { left: pct(a.x + 1), top: pct(1 - a.y), width: pct(b.x - a.x), height: pct(a.y - b.y) } };
+  });
+})();
+
+function Car({ doorOpen, floorLabel, floorDir, litFloor, lit, blinkRef }: { doorOpen: boolean; floorLabel: string; floorDir: LiftDir; litFloor: string | null; lit: DoorKey | null; blinkRef: NumRef }) {
   const steel = useMemo(() => {
     const t = brushed();
     return new THREE.MeshStandardMaterial({ map: t, metalness: 0.5, roughness: 0.5, color: "#5a5e62" });
@@ -674,21 +796,9 @@ function Car({ doorOpen, floorLabel, blinkRef }: { doorOpen: boolean; floorLabel
       </mesh>
       <mesh position={[0, OPEN_H + 0.12, 0.035]}>
         <planeGeometry args={[0.22, 0.11]} />
-        <meshBasicMaterial map={ledTex(floorLabel)} toneMapped={false} />
+        <meshBasicMaterial map={ledTex(floorLabel, floorDir)} toneMapped={false} />
       </mesh>
-      {/* call panel */}
-      <group position={[OPEN_W / 2 + sideW / 2, 1.15, 0.035]}>
-        <mesh>
-          <planeGeometry args={[0.16, 0.5]} />
-          <meshStandardMaterial color="#1a1b1d" metalness={0.6} roughness={0.3} />
-        </mesh>
-        {Array.from({ length: 14 }, (_, i) => (
-          <mesh key={i} position={[(i % 2 ? 0.035 : -0.035), 0.2 - Math.floor(i / 2) * 0.06, 0.003]}>
-            <circleGeometry args={[0.016, 16]} />
-            <meshStandardMaterial color="#9aa0a6" metalness={0.8} roughness={0.25} emissive={i === 11 ? "#ffa64d" : "#000"} emissiveIntensity={i === 11 ? 1.5 : 0} />
-          </mesh>
-        ))}
-      </group>
+      <WallPanel litFloor={litFloor} lit={lit} />
       {/* the doors (just outside the front wall, they slide behind it) */}
       <mesh ref={left} position={[-OPEN_W / 4, OPEN_H / 2, -0.045]} material={doorSteel}>
         <boxGeometry args={[OPEN_W / 2 + 0.01, OPEN_H, 0.03]} />
@@ -738,7 +848,7 @@ function tickRig(camera: THREE.Camera, spot: THREE.SpotLight | null, target: THR
 function Rig({ flash, doorOpen, headRef, dark }: { flash: boolean; doorOpen: boolean; headRef: MutableRefObject<FigureHead>; dark: boolean }) {
   const spot = useRef<THREE.SpotLight>(null);
   const target = useMemo(() => new THREE.Object3D(), []);
-  const look = useMemo(() => new THREE.Vector3(0, 1.32, -8), []);
+  const look = useMemo(() => new THREE.Vector3(...LOOK), []);
   const aim = useMemo(() => new THREE.Vector3(0, 1.2, -6), []);
   const tmp = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ clock, scene, camera }) => tickRig(camera, spot.current, target, scene, clock.elapsedTime, flash, doorOpen, dark, headRef.current, look, aim, tmp));
@@ -834,7 +944,7 @@ function SceneContents(props: ElevatorScene3DProps) {
       <ambientLight intensity={night.dark ? 0.015 : 0.05} color="#9fb0c8" />
       <hemisphereLight args={["#8090a8", "#1a1612", night.dark ? 0.02 : 0.08]} />
       <Hall night={night} lightsRef={lightsRef} blinkRef={blinkRef} evRef={evRef} />
-      <Car doorOpen={props.doorOpen} floorLabel={floorLabel} blinkRef={blinkRef} />
+      <Car doorOpen={props.doorOpen} floorLabel={floorLabel} floorDir={props.floorDir ?? null} litFloor={props.litFloor ?? null} lit={props.doors?.lit ?? null} blinkRef={blinkRef} />
       <Lightning lightsRef={lightsRef} on={night.rain} />
       <Rig flash={flash} doorOpen={props.doorOpen} headRef={headRef} dark={night.dark} />
       {p && <PassengerFigure key={pKey} p={p} seconds={night.seconds} mode={mode} blinkRef={blinkRef} headRef={headRef} />}
@@ -856,7 +966,7 @@ export default function ElevatorScene3D(props: ElevatorScene3DProps) {
         onCreated={fastShaders}
         dpr={low ? 1 : [1, 1.6]}
         gl={{ antialias: !low, powerPreference: "high-performance", preserveDrawingBuffer: true }}
-        camera={{ fov: 54, position: CAM, near: 0.05, far: 60 }}
+        camera={{ fov: FOV, position: CAM, near: 0.05, far: 60 }}
       >
         <AdaptiveResolution max={1.6} />
         <SceneContents {...props} />
@@ -867,6 +977,21 @@ export default function ElevatorScene3D(props: ElevatorScene3DProps) {
         <div key={props.event.key} className="he3-breath pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 45% 32% at 50% 62%, rgba(200,210,220,.3), rgba(200,210,220,.1) 55%, transparent 75%)" }} />
       )}
       <style>{`@keyframes he3-breath { 0% { opacity: 0 } 20% { opacity: 1 } 70% { opacity: .8 } 100% { opacity: 0 } } .he3-breath { animation: he3-breath 1.6s ease-out forwards; }`}</style>
+      {/* the wall's ◀▶ / ▶◀ buttons (the labelled, focusable pair is on the panel below) */}
+      {props.doors &&
+        DOOR_KEY_BOXES.map(({ k, box }) => (
+          <button
+            key={k}
+            type="button"
+            aria-hidden
+            tabIndex={-1}
+            data-wall-key={k}
+            disabled={k === "open" ? !props.doors!.canOpen : !props.doors!.canClose}
+            onClick={() => props.doors!.onPress(k)}
+            className="absolute z-10 cursor-pointer rounded-md border-0 bg-transparent p-0 enabled:hover:bg-white/15 enabled:hover:ring-2 enabled:hover:ring-white/60 disabled:cursor-default"
+            style={box}
+          />
+        ))}
       {props.children}
     </div>
   );

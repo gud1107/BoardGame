@@ -7,7 +7,9 @@ import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { flashScreen, hurtVignette, shakeElement } from "@/games/shared/impact";
 import {
   computeRankings,
+  DOOR_CLOSE_MS,
   DOOR_MS,
+  DOOR_OPEN_MS,
   FAST_FRAC,
   floorText,
   isRight,
@@ -21,6 +23,7 @@ import {
   passengerSlotMs,
   pendingSeats,
   POINTS,
+  reopenDoors,
   HIDDEN_SIGN,
   SIGN_INFO,
   TOOL_FLASH,
@@ -35,6 +38,7 @@ import {
   type Sign,
 } from "./engine";
 import { ElevatorScene, MonsterFace, Portrait, type AmbientEvent } from "./ElevatorScene";
+import DoorPanel, { type DoorControls, type DoorKey, type LiftDir } from "./DoorPanel";
 import type { FigureMode } from "./three/PassengerFigure";
 import { markHiddenSeen, monsterImg, MonsterThumb } from "./MonsterArt";
 import { setVoiceOn, speakPassenger, speakScare, speakWhisper, stopVoice, subscribeVoice, voiceOn } from "./horrorVoice";
@@ -210,7 +214,7 @@ function NoticeCard({ v, onStart, secLeft }: { v: GameState; onStart: () => void
         </span>
       </div>
       <p className="break-keep text-[12px] text-white/75">
-        📢 <b>근무 수칙</b>: 문이 열리면 복도 끝에서 손님이 걸어와요. 사람은 태우고(🚪), 귀신·괴물은 문을 닫아요(⛔). 괴물은 모습을 숨기지 않지만 복도는 어둡고 멀어요 — <b>가까이 오기 전에</b> 알아볼수록 ⚡ 점수가 붙어요. 정답은 밤이 끝나야 알 수 있어요.
+        📢 <b>근무 수칙</b>: 문이 열리면 복도 끝에서 손님이 걸어와요. 사람은 ◀▶ 열림으로 태우고, 귀신·괴물은 ▶◀ 닫힘으로 문을 닫아요. 괴물은 모습을 숨기지 않지만 복도는 어둡고 멀어요 — <b>가까이 오기 전에</b> 알아볼수록 ⚡ 점수가 붙어요. 정답은 밤이 끝나야 알 수 있어요.
         {fresh.size > 0 && fresh.size < n.signs.length && (
           <>
             {" "}
@@ -239,6 +243,8 @@ function NoticeCard({ v, onStart, secLeft }: { v: GameState; onStart: () => void
 
 type Step = "notice" | "arrive" | "decide" | "leave" | "done";
 
+/** the display counts this many times between two passengers */
+const RIDE_STEPS = 6;
 const FLOOR_LEDS = ["B1", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
 
 function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: GameState; me: Seat; deadlineMs: number | null; nowMs: number; onAction: (a: EngineAction) => void; onProgress: (p: LiveProgress) => void }) {
@@ -260,6 +266,8 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   const gfx = useGfx();
   const [lastCall, setLastCall] = useState<boolean | null>(null);
   const [openedAt, setOpenedAt] = useState<number | null>(null);
+  // floors passed on the way to the next passenger (the display counts them)
+  const [ride, setRide] = useState(0);
   const [showList, setShowList] = useState(false);
   const [showRules, setShowRules] = useState(v.night === 1);
   const sentRef = useRef(already);
@@ -352,8 +360,10 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
     const t2 = window.setTimeout(() => {
       setOpenedAt(Date.now());
       setStep("decide");
-    }, 900);
+    }, DOOR_OPEN_MS);
+    const floors = Array.from({ length: RIDE_STEPS }, (_, i) => window.setTimeout(() => setRide(i + 1), (i + 1) * 95));
     return () => {
+      for (const f of floors) window.clearTimeout(f);
       window.clearTimeout(t0);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
@@ -362,6 +372,20 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
 
   const decide = useCallback(
     (board: boolean | null) => {
+      // ◀▶ while the doors are still closing: they stop and open again
+      if (step === "leave" && board === true && openedAt !== null && !sentRef.current) {
+        const prev = decisionsRef.current;
+        const again = reopenDoors(prev[prev.length - 1], Date.now() - openedAt, n.seconds);
+        if (!again) return;
+        const list = [...prev.slice(0, -1), again];
+        decisionsRef.current = list;
+        setDecisions(list);
+        setLastCall(true);
+        sound().play("button");
+        sound().play("door");
+        sound().play("board");
+        return;
+      }
       if (step !== "decide" || !p || openedAt === null) return;
       const ms = Math.round(Date.now() - openedAt);
       const d: Decision = { board, ms: board === null ? n.seconds * 1000 : ms, tools: toolsRef.current | (flashRef.current ? TOOL_FLASH : 0) };
@@ -369,6 +393,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
       decisionsRef.current = list;
       setDecisions(list);
       setLastCall(board);
+      if (board !== null) sound().play("button");
       sound().play(board ? "board" : "shut");
       if (board === false && sceneRef.current) shakeElement(sceneRef.current, 0.18, 220);
       onProgress({ stage: v.stage, done: list.length });
@@ -390,7 +415,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   const voice = useSyncExternalStore(subscribeVoice, voiceOn, () => true);
 
   // passenger timer
-  const leftMs = step === "decide" && openedAt !== null ? Math.max(0, n.seconds * 1000 - (nowMs - openedAt)) : n.seconds * 1000;
+  const leftMs = (step === "decide" || step === "leave") && openedAt !== null ? Math.max(0, n.seconds * 1000 - (nowMs - openedAt)) : n.seconds * 1000;
   useEffect(() => {
     if (step === "decide" && leftMs <= 0) decide(null);
   }, [step, leftMs, decide]);
@@ -402,6 +427,11 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
     sound().play("tick");
   }, [step, secLeft, idx, sound]);
 
+  // read through a ref: a new callback from the parent must not restart the closing doors
+  const submitRef = useRef(submit);
+  useEffect(() => {
+    submitRef.current = submit;
+  });
   // after a call: walk in / doors close → next passenger or done
   useEffect(() => {
     if (step !== "leave") return;
@@ -409,16 +439,18 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
       toolsRef.current = 0;
       setLastCall(null);
       setOpenedAt(null);
+      setRide(0);
       if (idx + 1 >= total) {
         setStep("done");
-        submit(decisionsRef.current);
+        submitRef.current(decisionsRef.current);
       } else {
         setIdx(idx + 1);
         setStep("arrive");
       }
-    }, DOOR_MS - 900);
+    }, DOOR_CLOSE_MS);
     return () => window.clearTimeout(t);
-  }, [step, idx, total, submit]);
+    // lastCall: doors opened again → the passenger gets the full time to walk in
+  }, [step, lastCall, idx, total]);
 
   const toggleFlash = useCallback(() => {
     if (step === "done") return;
@@ -427,7 +459,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
     sound().play("flash");
   }, [step, sound]);
 
-  // keyboard: 1/Z let in · 2/X shut · F flashlight · L list
+  // keyboard: 1/Z ◀▶ open (let in) · 2/X ▶◀ close · F flashlight · L list
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -445,6 +477,8 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
     return () => window.removeEventListener("keydown", onKey);
   }, [step, decide, toggleFlash]);
 
+  const pressDoor = useCallback((k: DoorKey) => decide(k === "open"), [decide]);
+
   const onShot = useCallback((key: string, url: string) => putShot(key, url), []);
 
   const doorOpen = (step === "decide" || (step === "leave" && lastCall === true)) && !!p;
@@ -457,7 +491,34 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   // the passenger after this one loads out of sight (during the notice: the first one)
   const nextIdx = step === "notice" || step === "arrive" ? idx : idx + 1;
   const nextP = step !== "done" && nextIdx < total ? n.passengers[nextIdx] : null;
-  const floorLed = FLOOR_LEDS[(idx * 5 + v.night * 3) % FLOOR_LEDS.length];
+  const floorAt = (i: number) => (i * 5 + v.night * 3) % FLOOR_LEDS.length;
+  const from = idx > 0 ? floorAt(idx - 1) : 0;
+  const to = floorAt(idx);
+  const riding = step === "arrive" && ride < RIDE_STEPS;
+  const floorLed = FLOOR_LEDS[step === "arrive" ? Math.round(from + ((to - from) * ride) / RIDE_STEPS) : to];
+  const floorDir: LiftDir = !riding || from === to ? null : to > from ? "up" : "down";
+  const closing = step === "leave" && lastCall === false;
+  const doors: DoorControls = {
+    lit: step === "leave" && lastCall !== null ? (lastCall ? "open" : "close") : null,
+    canOpen: (step === "decide" || (closing && leftMs > 0)) && !!p,
+    canClose: step === "decide" && !!p,
+    onPress: pressDoor,
+  };
+  const litFloor = step === "leave" && lastCall === true && p ? p.floor : null;
+  const doorStatus =
+    step === "decide"
+      ? "문이 열려 있어요 — 태울까요, 닫을까요?"
+      : step === "leave"
+        ? lastCall
+          ? "손님이 타고 있어요…"
+          : lastCall === false
+            ? "문이 닫히는 중 — 열림을 누르면 다시 열려요"
+            : "시간 초과 — 문이 저절로 닫혀요"
+        : step === "arrive"
+          ? "다음 층으로 이동 중…"
+          : step === "done"
+            ? "오늘 밤 운행 종료"
+            : "운행 대기 중";
   const pct = Math.max(0, Math.min(100, (leftMs / (n.seconds * 1000)) * 100));
   const fastLine = pct >= (1 - FAST_FRAC) * 100;
   const check = p ? listCheck(n, p) : "ok";
@@ -469,7 +530,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
         <div className="flex flex-col gap-1.5">
           <div ref={sceneRef} className="relative overflow-hidden rounded-2xl border border-white/10 bg-black">
             {gfx === "2d" ? (
-              <ElevatorScene night={n} p={shown} doorOpen={doorOpen} flash={flash} mirror={false} stepIn={step === "leave" && lastCall === true} floorLabel={floorLed} event={hallEvent} />
+              <ElevatorScene night={n} p={shown} doorOpen={doorOpen} flash={flash} mirror={false} stepIn={step === "leave" && lastCall === true} floorLabel={floorLed} floorDir={floorDir} doors={doors} event={hallEvent} />
             ) : gfx ? (
               <ElevatorScene3D
                 night={n}
@@ -481,6 +542,9 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
                 flash={flash}
                 mode={figMode}
                 floorLabel={floorLed}
+                floorDir={floorDir}
+                litFloor={litFloor}
+                doors={doors}
                 event={hallEvent}
                 onSnapshot={onShot}
                 lowDetail={gfx === "low"}
@@ -538,15 +602,8 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
               🗣 음성 {voice ? "켜짐" : "꺼짐"}
             </button>
           </div>
-          {/* the call */}
-          <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => decide(true)} disabled={step !== "decide"} className="rounded-2xl border-2 border-emerald-300/60 bg-emerald-600 py-3.5 text-base font-black text-white shadow-lg transition hover:bg-emerald-500 disabled:opacity-40">
-              🚪 태우기 <span className="text-xs font-semibold text-white/60">(사람) 1</span>
-            </button>
-            <button onClick={() => decide(false)} disabled={step !== "decide"} className="rounded-2xl border-2 border-rose-300/60 bg-rose-700 py-3.5 text-base font-black text-white shadow-lg transition hover:bg-rose-600 disabled:opacity-40">
-              ⛔ 문 닫기 <span className="text-xs font-semibold text-white/60">(괴물) 2</span>
-            </button>
-          </div>
+          {/* the call: the car's own door buttons */}
+          <DoorPanel floorLabel={floorLed} dir={floorDir} litFloor={litFloor} doors={doors} status={doorStatus} />
         </div>
         {/* side: list + log */}
         <div className={`${showList ? "flex" : "hidden"} flex-col gap-2 sm:flex`}>
@@ -928,7 +985,7 @@ function CoachCard() {
       </div>
       <ul className="list-disc space-y-0.5 pl-4">
         <li>
-          문이 열리면 복도 끝에서 손님이 걸어와요. <b>사람이면 🚪 태우기, 괴물이면 ⛔ 문 닫기</b>. 시간이 다 되면 문이 저절로 닫혀요.
+          문이 열리면 복도 끝에서 손님이 걸어와요. <b>사람이면 ◀▶ 열림, 괴물이면 ▶◀ 닫힘</b> 버튼을 눌러요(벽의 버튼도 눌려요). 문이 닫히는 중엔 열림으로 다시 열 수 있어요. 시간이 다 되면 문이 저절로 닫혀요.
         </li>
         <li>복도에서 벌어지는 일은 손님과 상관없어요 — 걸어오는 손님만 보세요.</li>
         <li>귀신·괴물은 생김새부터 달라요(📕 괴물 도감). 하지만 복도 끝은 멀고 어두워요 — 가까이 오기 전에 알아볼수록 ⚡. 불이 나간 밤엔 🔦 손전등을 켜세요.</li>

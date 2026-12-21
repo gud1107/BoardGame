@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.300.0",
+    releaseDate: "2026-12-22",
+    title: "🛗 공포의 엘리베이터 — 진짜 엘리베이터처럼 열림·닫힘 버튼",
+    changes: [
+      { game: "horror-elevator", type: "FEAT", desc: "◀▶ 열림(태우기)·▶◀ 닫힘(안 태우기) 버튼이 달린 조작반 — 화면 속 벽의 버튼도 직접 눌려요" },
+      { game: "horror-elevator", type: "FEAT", desc: "잘못 닫았다면 문이 닫히는 약 1초 동안 열림을 눌러 다시 열 수 있어요" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "누른 버튼과 손님이 가는 층에 불이 켜지고, 이동 중엔 층 표시가 ▲▼로 넘어가요" },
+    ],
+  },
+  {
     version: "v1.299.2",
     releaseDate: "2026-12-20",
     title: "⏳ 기다림이 덜 답답하게 — 3D 테이블 입장 단계 표시, 포스터 부드럽게, 생각 중 표시",

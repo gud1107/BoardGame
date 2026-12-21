@@ -43,8 +43,12 @@ export const NOTICE_MS = 4000;
 /** extra notice time per sign the player meets for the first time this game (× pace) */
 export const NEW_SIGN_MS = 1200;
 export const NOTICE_MAX_MS = 18000;
+/** the car arriving and the doors opening on a passenger */
+export const DOOR_OPEN_MS = 900;
+/** the doors sliding shut after the call — ◀▶ pressed in this time opens them again */
+export const DOOR_CLOSE_MS = 1000;
 /** doors opening + closing around each passenger */
-export const DOOR_MS = 1500;
+export const DOOR_MS = DOOR_OPEN_MS + DOOR_CLOSE_MS;
 /** slack at the end of a night (network, slow devices) */
 export const NIGHT_SLACK_MS = 4000;
 export const REVEAL_MS = 16000;
@@ -545,6 +549,16 @@ export function listCheck(n: Pick<Night, "roster">, p: Pick<Passenger, "name" | 
 }
 
 // ───────────────────────── decisions & scoring ─────────────────────────
+
+/**
+ * ◀▶ while the doors are still sliding shut: a "shut" call may turn into "let in" (never the other
+ * way — whoever is in is in), as long as the passenger's own time isn't up, so it never costs the
+ * night window extra. Gives the replacement decision (timed at the second press), or null.
+ */
+export function reopenDoors(last: Decision | undefined, msNow: number, seconds: number): Decision | null {
+  if (!last || last.board !== false || msNow >= seconds * 1000) return null;
+  return { ...last, board: true, ms: Math.round(msNow) };
+}
 
 export interface Decision {
   /** true = let in, false = shut the door, null = timed out (door closes) */
