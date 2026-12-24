@@ -400,6 +400,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "✨ 공명 · 🌟 단독 해제 · 🗝 연 룬", value: (d) => `${n(d.pairs)} · ${n(d.solos)} · ${n(d.revealed)}` },
     { label: "💥 빗나감 · ☠ 저주석 · 🎯 최고 연속 · 💎 무결점", value: (d) => `${n(d.misses)} · ${n(d.curses)} · ${n(d.maxStreak)} · ${n(d.flawless)}` },
   ],
+  "tiger-pass": [
+    { label: "승리 · 라운드 · 🥇 1등", value: (d) => `${n(d.gamesWon)} · ${n(d.rounds)} · ${n(d.firstOut)}` },
+    { label: "🗣 장담 (성공/시도) · 📣 큰 장담", value: (d) => `${n(d.smallWins)}/${n(d.smallCalls)} · ${n(d.grandWins)}/${n(d.grandCalls)}` },
+    { label: "🏔️ 쌍봉 등정 · 💣 산사태 · 🐯 호랑이 트릭", value: (d) => `${n(d.doubles)} · ${n(d.bombs)} · ${n(d.tigerTricks)}` },
+    { label: "🧺 딴 카드 점수 · 최고 라운드 팀 점수", value: (d) => `${n(d.cardPoints)} · ${n(d.maxRoundTeam)}점` },
+  ],
   "mind-frequency": [
     { label: "🏆 1등 / ⭐ 최고 점수 · 💥 한 라운드 최고", value: (d) => `${n(d.gamesWon)} / ⭐${n(d.maxScore)} · ${n(d.maxRound)}점` },
     { label: "📡 완벽 수신 · 🎵 3점 이상 · 🔇 불통 / 맞춘 판", value: (d) => `${n(d.perfects)} · ${n(d.clears)} · ${n(d.lost)} / ${n(d.tuned)}` },

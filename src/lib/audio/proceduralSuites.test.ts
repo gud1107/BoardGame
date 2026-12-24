@@ -120,7 +120,8 @@ describe("game sound suites", () => {
     // + seal breakers (봉인 해제단).
     // + bullet parcel (탄막 택배).
     // + mind frequency (마음 주파수).
-    expect(suites.length).toBe(115);
+    // + tiger pass (호랑이 고개).
+    expect(suites.length).toBe(116);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

@@ -2142,6 +2142,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "tiger-pass",
+    name: "호랑이 고개",
+    nameEn: "Tiger Pass",
+    description:
+      "마주 앉은 짝꿍과 2:2로 겨루는 팀 클라이밍 카드 게임! 바닥에 깔린 조합과 같은 모양·같은 장수로 한 단계씩 더 높게 올라타며 손패를 비워요 — 한 장·페어·트리플·풀하우스·스트레이트·계단. 🧭 나침반은 첫 트릭을 열고 소원 숫자를 지목하고, 🪢 밧줄은 선을 짝꿍에게, 🦊 여우는 만능(−25), 🐯 호랑이는 가장 센 한 장(+25)이지만 그 트릭은 상대에게 넘겨야 해요. 💣 산사태(포카드·스트레이트 플러시)는 차례가 아니어도 언제든 끼어들어 판을 뒤집어요. 8장만 보고 📣 큰 장담(±200), 14장을 보고 🗣 장담(±100), 짝꿍과 1·2등이면 🏔️ 쌍봉 등정 +200! 카드 교환 · 라운드 정산 · 목표 300/500/1000점 · 4인 고정 · 🔒 서버 판정 · AI 봇 Lv.1~10 · 💡 추천 수.",
+    players: { min: 4, max: 4 },
+    playTime: { minMinutes: 15, maxMinutes: 60 },
+    category: "card",
+    thumbnail: { emoji: "🐯", gradient: ["#f97316", "#1c0f05"] },
+    tags: ["팀전", "2대2", "클라이밍", "카드", "조합", "장담", "폭탄", "숨김정보", "턴제", "AI봇", "색각배려"],
+    genres: ["brain", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "mind-frequency",
     name: "마음 주파수",
     nameEn: "Mind Frequency",

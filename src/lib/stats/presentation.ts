@@ -391,6 +391,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "단독 해제", key: "solos", unit: "번" },
     { label: "최고 연속", key: "maxStreak", unit: "번" },
   ],
+  "tiger-pass": [
+    { label: "승리", key: "gamesWon", unit: "판" },
+    { label: "1등 탈출", key: "firstOut", unit: "번" },
+    { label: "장담 성공", key: "smallWins", unit: "번" },
+    { label: "산사태", key: "bombs", unit: "번" },
+  ],
   "mind-frequency": [
     { label: "1등", key: "gamesWon", unit: "번" },
     { label: "완벽 수신", key: "perfects", unit: "번" },
@@ -883,6 +889,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "seal-breakers": [
     { id: "sb-clears", label: "🔓 봉인 해제", num: "gamesWon", format: "count", unit: "번" },
     { id: "sb-pairs", label: "✨ 공명", num: "pairs", format: "count", unit: "번" },
+  ],
+  "tiger-pass": [
+    { id: "tp-wins", label: "🐯 승리", num: "gamesWon", format: "count", unit: "판" },
+    { id: "tp-first", label: "🥇 라운드 1등", num: "firstOut", format: "count", unit: "번" },
   ],
   "mind-frequency": [
     { id: "mf-perfects", label: "📡 완벽 수신", num: "perfects", format: "count", unit: "번" },

@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.311.0",
+    releaseDate: "2026-12-25",
+    title: "🐯 새 게임 호랑이 고개 — 짝꿍과 함께 넘는 2:2 팀 클라이밍",
+    changes: [
+      { game: "tiger-pass", type: "FEAT", desc: "🐯 새 게임 호랑이 고개 — 마주 앉은 짝꿍과 2:2로, 같은 모양을 한 단계씩 더 높게 올라타며 손패를 비우는 팀 클라이밍 카드 게임" },
+      { game: "tiger-pass", type: "FEAT", desc: "산신 카드 4장: 🧭 나침반(첫 선·소원 지목) · 🪢 밧줄(선을 짝꿍에게) · 🦊 여우(만능, −25) · 🐯 호랑이(최강, +25지만 트릭은 상대에게)" },
+      { game: "tiger-pass", type: "FEAT", desc: "💣 산사태는 차례가 아니어도 끼어들기 · 🗣 장담 ±100 · 📣 큰 장담 ±200 · 🏔️ 쌍봉 등정 +200 · 카드 교환 · 목표 300/500/1000점" },
+      { game: "tiger-pass", type: "FEAT", desc: "🔒 서버 판정 · AI 봇 Lv.1~10 · 💡 추천 수 · 가야금·장구풍 BGM과 모든 동작 효과음 · 산사태 타격감 · 업적 8개" },
+    ],
+  },
+  {
     version: "v1.309.0",
     releaseDate: "2026-12-25",
     title: "📻 새 게임 마음 주파수 — 단어 하나로 비밀 주파수를 맞혀라",

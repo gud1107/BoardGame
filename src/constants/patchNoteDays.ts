@@ -28,6 +28,7 @@ export const DAY_PREVIEW_ROWS = 4;
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-25": {
+    "tiger-pass": "🐯 새 게임 호랑이 고개 — 짝꿍과 2:2로 한 단계씩 올라타는 팀 클라이밍, 산사태·장담·쌍봉 등정",
     "mind-frequency": "📻 새 게임 마음 주파수 — DJ의 단어 하나로 비밀 주파수를 맞히는 2~8인 감 맞히기 파티",
     "bullet-parcel": "📦 새 게임 탄막 택배 — 피하면서 주운 ⭐를 상대 마당에 탄막으로 보내는 2~6인 실시간 서바이벌",
     "seal-breakers": "🔮 새 게임 봉인 해제단 — 내 숫자는 나만 아는 2~5인 협동 추리, 틀리면 균열과 ↑/↓ 표식",
