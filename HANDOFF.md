@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 126종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 298개 |
-| 최신 패치노트 | v1.305.1 |
-| 세션 기록 (`docs/sessions/`) | 120개 |
+| `GAME_REGISTRY` 게임 | 127종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 300개 |
+| 최신 패치노트 | v1.306.0 |
+| 세션 기록 (`docs/sessions/`) | 121개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-24 [🛟 딱 맞춰 타! (새 게임)](./docs/sessions/2026-12/2026-12-24-lifeboat-rush.md)
 - 2026-12-24 [🤖 로봇청소기 대소동 (새 게임)](./docs/sessions/2026-12/2026-12-24-robo-vacuum.md)
 - 2026-12-24 [🔥 횃불 원정대 (새 게임)](./docs/sessions/2026-12/2026-12-24-torch-expedition.md)
 - 2026-12-24 [🏮 포장마차 대소동 (새 게임)](./docs/sessions/2026-12/2026-12-24-pocha-panic.md)
@@ -66,7 +67,6 @@
 - 2026-12-20 [🏃 이상한 복도 탈출 모드](./docs/sessions/2026-12/2026-12-20-strange-corridor-escape.md)
 - 2026-12-20 [🛗 공포의 엘리베이터 (새 게임)](./docs/sessions/2026-12/2026-12-20-horror-elevator.md)
 - 2026-12-17 [🔒 보안 점검과 강화](./docs/sessions/2026-12/2026-12-17-security-hardening.md)
-- 2026-12-13 [🪢 엉킨 줄 풀기 (새 게임)](./docs/sessions/2026-12/2026-12-13-rope-untangle.md)
 <!-- /handoff:recent -->
 
 ## 4. Next Action Items (우선순위 순)

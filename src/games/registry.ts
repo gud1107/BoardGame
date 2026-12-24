@@ -445,6 +445,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "lifeboat-rush",
+    name: "딱 맞춰 타!",
+    nameEn: "Lifeboat Rush",
+    description:
+      "폭풍 치는 유람선 갑판, 음악이 멈추고 “3명!” 소리가 나면 구명보트로 뛰어요. 열린 보트에 딱 그 인원이 타야 문이 잠겨 살아남고, 한 명이라도 많거나 모자라면 바다로 풍덩! 3~12인 실시간 3D 짝짓기 서바이벌. 🤚 밀치기로 넘친 보트에서 밀어내고, 🔁 정정 방송·🕳️ 구멍 난 보트·🌊 큰 파도·🎩 모자 규칙 돌발 상황까지. 탈락하면 🐦 유령 갈매기로 살아남을 보트를 맞혀요. 🛟 서바이벌·❤️ 목숨 3개·🏅 점수전, 🔢 숫자·📯 뱃고동 세기·➗ 계산식, 혼자 연습·AI 봇 Lv.1~10.",
+    players: { min: 3, max: 12 },
+    playTime: { minMinutes: 1, maxMinutes: 5 },
+    category: "party",
+    thumbnail: { emoji: "🛟", gradient: ["#f97316", "#0b2a4a"] },
+    tags: ["짝짓기", "눈치", "인원 맞추기", "실시간", "액션", "파티", "서바이벌", "대인원", "3D", "AI봇"],
+    genres: ["action", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "thin-ice-party",
     name: "살얼음 파티",
     nameEn: "Thin Ice Party",

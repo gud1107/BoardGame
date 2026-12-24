@@ -28,6 +28,7 @@ export const DAY_PREVIEW_ROWS = 4;
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-24": {
+    "lifeboat-rush": "🛟 새 게임 딱 맞춰 타! — 부른 인원만큼 딱 맞춰 구명보트에 타야 사는 3~12인 실시간 3D 서바이벌",
     "robo-vacuum": "🤖 새 게임 로봇청소기 대소동 — 카드 5장을 몰래 꽂아 동시에 움직이고, 먼지는 충전기에 비워야 점수",
     "torch-expedition": "🔥 새 게임 횃불 원정대 — 1~4명이 카드로 싸우며 던전을 내려가는 협동 로그라이크, 횃불이 꺼지기 전에 보스까지",
     "pocha-panic": "🏮 새 게임 포장마차 대소동 — 썰고·익히고·담고·서빙, 불 끄고 설거지까지 실시간 3D 협동 요리",

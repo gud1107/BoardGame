@@ -64,6 +64,18 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.306.0",
+    releaseDate: "2026-12-24",
+    title: "🛟 새 게임 — 딱 맞춰 타! (인원 맞춰 구명보트 타기)",
+    changes: [
+      { game: "lifeboat-rush", type: "FEAT", desc: "🛟 음악이 멈추고 “3명!” 하면 구명보트로 — 열린 보트에 딱 그 인원이 타야 문이 잠겨 살아남는 3~12인 실시간 3D 서바이벌" },
+      { game: "lifeboat-rush", type: "FEAT", desc: "🤚 밀치기로 넘친 보트에서 밀어내기 · 🔒 딱 맞으면 1.2초 잠금 게이지 · 두 명 남으면 🏁 결승 “1명!” · 아무도 못 타면 무효" },
+      { game: "lifeboat-rush", type: "FEAT", desc: "🚨 돌발 상황 — 🔁 정정 방송 · 🕳️ 구멍 난 보트 · 🌊 큰 파도 · 🎩 같은 모자끼리 · 탈락하면 🐦 유령 갈매기로 살아남을 보트 맞히기" },
+      { game: "lifeboat-rush", type: "FEAT", desc: "🛟 서바이벌 · ❤️ 목숨 3개 · 🏅 점수전 / 🔢 숫자 · 📯 뱃고동 세기 · ➗ 계산식 · 3D·2D 보기 · 혼자 연습 · AI 봇 Lv.1~10" },
+      { game: "lifeboat-rush", type: "FEAT", desc: "🔊 3박자 뱃노래 배경음(호출·마지막 3초·판정마다 고조) + 뱃고동·문·잠금·밀치기·풍덩 등 모든 행동에 효과음과 타격 연출" },
+    ],
+  },
+  {
     version: "v1.305.1",
     releaseDate: "2026-12-24",
     title: "🔔 내 차례 배너 크기 설정 · 야구는 '던질 차례!/칠 차례!'",

@@ -215,6 +215,13 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🎁 아이템 · 🍌 미끄러뜨림 · 🌀 점프대", value: (d) => `${n(d.items)} · ${n(d.bananaHits)} · ${n(d.padJumps)}` },
     { label: "💀 저주 쌓인 시간 · 저주 모드 1등", value: (d) => `${n(d.curseSec)}초 · ${n(d.curseWins)}` },
   ],
+  "lifeboat-rush": [
+    { label: "🛟 살아남은 라운드 / 참가 · 한 판 최다", value: (d) => `${n(d.survived)} / ${n(d.rounds)} · ${n(d.maxSurvived)}` },
+    { label: "🏆 1등 (서바이벌 · 목숨 · 점수전) · 🏁 결승", value: (d) => `${n(d.wins)} (${n(d.survivalWins)} · ${n(d.livesWins)} · ${n(d.scoreWins)}) · ${n(d.finals)}` },
+    { label: "🔒 잠금 · 🚌 막차 · ⏱️ 아슬아슬 · 💯 무실수", value: (d) => `${n(d.locks)} · ${n(d.lastIn)} · ${n(d.clutch)} · ${n(d.perfect)}` },
+    { label: "🤚 밀치기 (맞힘) · 밀어냄 · 💫 밀쳐짐", value: (d) => `${n(d.pushes)} (${n(d.pushHits)}) · ${n(d.kickOuts)} · ${n(d.shoved)}` },
+    { label: "⭐ 흥 · 🕳️ 구멍 보트 · 🐦 예측 (적중)", value: (d) => `${n(d.danceSec)}초 · ${n(d.leaks)} · ${n(d.bets)} (${n(d.betWins)})` },
+  ],
   "bomb-range": [
     { label: "🏁 작전 성공 · 해체한 보스 · ✂ 마지막 전선", value: (d) => `${n(d.clears)} · ${n(d.stagesCleared)} · ${n(d.lastCuts)}` },
     { label: "🧯 해체 · ⏱️ 간발 · ⛓ 쌍둥이", value: (d) => `${n(d.defuses)} · ${n(d.clutch)} · ${n(d.twins)}` },
