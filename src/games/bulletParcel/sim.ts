@@ -5,6 +5,8 @@ import {
   EDGE,
   FOCUS_SPEED,
   GRAZE_PER_STAR,
+  GUST_CD_MS,
+  GUST_FIRST_MS,
   H,
   HARD_CAP_MS,
   HIT_R,
@@ -58,6 +60,8 @@ export interface PlayerStats {
   /** ⭐5 컨테이너 발송 */
   containers: number;
   bubbles: number;
+  /** 탈락 뒤 👻 유령 돌풍 */
+  gusts: number;
   /** 받은 택배 (도착한 것) */
   received: number;
   survivedMs: number;
@@ -80,6 +84,8 @@ export interface PlayerState {
   bubble: number;
   /** 뽁뽁이를 쓴 시각 (0 = 안 씀) */
   bubbleAt: number;
+  /** 탈락한 뒤 다음 👻 유령 돌풍을 쓸 수 있는 시각 */
+  gustReadyAt: number;
   invulnUntil: number;
   alive: boolean;
   outAt: number;
@@ -116,6 +122,7 @@ export type EventBody =
   | { k: "pick"; s: number }
   | { k: "grazeStar"; s: number }
   | { k: "bubble"; s: number }
+  | { k: "gust"; s: number }
   | { k: "level"; n: number }
   | { k: "rush" }
   | { k: "over"; winner: number };
@@ -160,7 +167,7 @@ export function rnd(s: { rng: number }): number {
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export function emptyStats(): PlayerStats {
-  return { sent: 0, starsSent: 0, offsetStars: 0, offsets: 0, kos: 0, hits: 0, grazes: 0, picks: 0, containers: 0, bubbles: 0, received: 0, survivedMs: 0 };
+  return { sent: 0, starsSent: 0, offsetStars: 0, offsets: 0, kos: 0, hits: 0, grazes: 0, picks: 0, containers: 0, bubbles: 0, gusts: 0, received: 0, survivedMs: 0 };
 }
 
 export function createMatch(seed: number, seats: SeatSpec[], options: Partial<GameOptions> = {}): MatchState {
@@ -179,6 +186,7 @@ export function createMatch(seed: number, seats: SeatSpec[], options: Partial<Ga
     graze: 0,
     bubble: 1,
     bubbleAt: 0,
+    gustReadyAt: 0,
     invulnUntil: 0,
     alive: true,
     outAt: 0,
@@ -261,11 +269,13 @@ export interface PlayerInput {
   send: number;
   /** 뽁뽁이 누른 횟수 (누적) */
   bubble: number;
+  /** 👻 유령 돌풍 누른 횟수 (누적, 탈락 뒤) */
+  gust: number;
   target: number;
 }
 
 export function idleInput(): PlayerInput {
-  return { x: -1, y: -1, focus: false, hits: 0, hf: -1, grazes: 0, picks: [], send: 0, bubble: 0, target: -1 };
+  return { x: -1, y: -1, focus: false, hits: 0, hf: -1, grazes: 0, picks: [], send: 0, bubble: 0, gust: 0, target: -1 };
 }
 
 export interface BotMemory {
@@ -282,7 +292,7 @@ export interface BotMemory {
 
 export interface HostRuntime {
   state: MatchState;
-  seen: { hits: number; grazes: number; send: number; bubble: number }[];
+  seen: { hits: number; grazes: number; send: number; bubble: number; gust: number }[];
   posAt: number[];
   acc: number;
   bots: BotMemory[];
@@ -292,7 +302,7 @@ export interface HostRuntime {
 }
 
 /** −1 = 아직 그 사람 입력을 못 받음 → 첫 입력의 누적값을 기준으로 잡는다 (재시작·방장 승계 때 옛 누적값이 한꺼번에 처리되지 않게) */
-const freshSeen = () => ({ hits: -1, grazes: -1, send: -1, bubble: -1 });
+const freshSeen = () => ({ hits: -1, grazes: -1, send: -1, bubble: -1, gust: -1 });
 export const freshBot = (): BotMemory => ({ nextThinkAt: 0, mx: 0, my: 0, focus: false, sendAt: 0, holdTo: 0, grazed: new Set(), hidden: new Set() });
 
 export function createHost(state: MatchState, think: HostRuntime["think"] = null): HostRuntime {
@@ -321,6 +331,7 @@ export function applyInput(rt: HostRuntime, seat: number, inp: Partial<PlayerInp
     seen.grazes = Number(inp.grazes) || 0;
     seen.send = Number(inp.send) || 0;
     seen.bubble = Number(inp.bubble) || 0;
+    seen.gust = Number(inp.gust) || 0;
   }
   const x = Number(inp.x);
   const y = Number(inp.y);
@@ -342,6 +353,11 @@ export function applyInput(rt: HostRuntime, seat: number, inp: Partial<PlayerInp
   p.focus = !!inp.focus;
   const tg = Number(inp.target);
   if (Number.isInteger(tg) && tg >= -1 && tg < s.seatCount && tg !== seat) p.target = tg;
+  const gu = Number(inp.gust) || 0;
+  if (gu > seen.gust) {
+    seen.gust = gu;
+    ghostGust(s, seat);
+  }
   if (s.phase !== "play" || !p.alive) {
     // 탈락했거나 시작 전 — 누적값만 따라간다 (돌아와서 한꺼번에 처리되지 않게)
     seen.hits = Math.max(seen.hits, Number(inp.hits) || 0);
@@ -409,6 +425,7 @@ function knockOut(s: MatchState, p: PlayerState) {
   p.hp = 0;
   p.alive = false;
   p.outAt = s.t;
+  p.gustReadyAt = s.t + GUST_FIRST_MS;
   p.stats.survivedMs = Math.round(playMs(s));
   const by = p.lastHitFrom;
   if (by >= 0 && s.players[by]) s.players[by].stats.kos++;
@@ -500,6 +517,25 @@ export function popBubble(s: MatchState, seat: number): boolean {
   p.invulnUntil = Math.max(p.invulnUntil, s.t + BUBBLE_INVULN_MS);
   p.stats.bubbles++;
   emit(s, { k: "bubble", s: seat });
+  return true;
+}
+
+/** 탈락한 사람이 지금 👻 유령 돌풍을 쓸 수 있나 (화면 예측에도 쓴다) */
+export const canGust = (p: PlayerState, s: Pick<MatchState, "phase" | "t">) => s.phase === "play" && !p.alive && s.t >= p.gustReadyAt;
+
+/**
+ * 👻 유령 돌풍 (룰북 §7): 탈락한 사람이 10초마다, 살아 있는 **모두의** 마당에 같은 탄 비를 내린다.
+ * 특정인을 돕거나 노릴 수 없어서 킹메이킹이 없고, 막판을 앞당겨 기다림이 줄어든다.
+ */
+export function ghostGust(s: MatchState, seat: number): boolean {
+  const p = s.players[seat];
+  if (!p || !canGust(p, s)) return false;
+  p.gustReadyAt = s.t + GUST_CD_MS;
+  p.stats.gusts++;
+  const seed = Math.floor(rnd(s) * 1e9) + 1;
+  const sp = 96 * PACE[s.options.pace].speed;
+  for (const q of s.players) if (q.alive) addVolley(s, q.seat, -1, "rain", s.t + TELEGRAPH_MS, 0, 0, 0, 6, sp, 1, seed);
+  emit(s, { k: "gust", s: seat });
   return true;
 }
 

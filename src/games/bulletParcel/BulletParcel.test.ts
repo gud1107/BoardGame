@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { botThink } from "./bot";
-import { ARRIVE_MS, GRAZE_PER_STAR, INTRO_MS, INVULN_MS, MAX_STARS, STEP_MS, W } from "./data";
+import { ARRIVE_MS, GRAZE_PER_STAR, GUST_CD_MS, GUST_FIRST_MS, INTRO_MS, INVULN_MS, MAX_STARS, STEP_MS, W } from "./data";
 import { SnapBuffer, isSnap, makeSnap, stateFromSnap } from "./net";
 import { expand, liveBullets, type LiveBullet, type Volley } from "./patterns";
-import { applyInput, autoTarget, createHost, createMatch, hitPlayer, sendParcel, step, popBubble, type HostRuntime, type MatchState } from "./sim";
+import { applyInput, autoTarget, canGust, createHost, createMatch, ghostGust, hitPlayer, sendParcel, step, popBubble, type HostRuntime, type MatchState } from "./sim";
 import { bulletParcelStatDetails } from "./stats";
 
 function run(rt: HostRuntime, ms: number) {
@@ -166,6 +166,49 @@ describe("탄막 택배 — 진행", () => {
     }
     expect(s.phase).toBe("gameOver");
     expect(bulletParcelStatDetails(s, 0).soloRuns).toBe(1);
+  });
+});
+
+describe("탄막 택배 — 👻 유령 돌풍", () => {
+  const knock = (s: MatchState, rt: HostRuntime, seat: number) => {
+    for (let i = 0; i < 3; i++) {
+      hitPlayer(s, s.players[seat], 0);
+      run(rt, INVULN_MS + 20);
+    }
+  };
+  it("살아 있는 사람은 못 쓰고, 탈락하면 3초 뒤부터 10초마다 쓸 수 있다", () => {
+    const { s, rt } = playing(4);
+    expect(ghostGust(s, 3)).toBe(false);
+    knock(s, rt, 3);
+    expect(s.players[3].alive).toBe(false);
+    run(rt, GUST_FIRST_MS - INVULN_MS - 100);
+    expect(canGust(s.players[3], s)).toBe(false);
+    run(rt, 200);
+    expect(ghostGust(s, 3)).toBe(true);
+    expect(ghostGust(s, 3)).toBe(false);
+    run(rt, GUST_CD_MS + 20);
+    expect(ghostGust(s, 3)).toBe(true);
+    expect(s.players[3].stats.gusts).toBe(2);
+  });
+  it("살아 있는 모두의 마당에 같은 탄 비가 내린다 (탈락자 마당 제외)", () => {
+    const { s, rt } = playing(4);
+    knock(s, rt, 3);
+    run(rt, GUST_FIRST_MS);
+    const before = s.volleys.length;
+    ghostGust(s, 3);
+    const added = s.volleys.slice(before);
+    expect(added.map((v) => v.seat).sort()).toEqual([0, 1, 2]);
+    expect(new Set(added.map((v) => v.seed)).size).toBe(1);
+  });
+  it("손님 입력 누적값도 첫 입력은 기준으로만 잡는다", () => {
+    const { s, rt } = playing(3);
+    applyInput(rt, 2, { gust: 5 });
+    knock(s, rt, 2);
+    run(rt, GUST_FIRST_MS);
+    applyInput(rt, 2, { gust: 5 });
+    expect(s.players[2].stats.gusts).toBe(0);
+    applyInput(rt, 2, { gust: 6 });
+    expect(s.players[2].stats.gusts).toBe(1);
   });
 });
 

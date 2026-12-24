@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { impact } from "@/games/shared/impact";
-import { ARRIVE_MS, GRAZE_PER_STAR, MAX_STARS, PACE, SEAT_COLORS, SEAT_SYMBOLS, powerOf, tierOf } from "./data";
+import { ARRIVE_MS, GRAZE_PER_STAR, GUST_CD_MS, MAX_STARS, PACE, SEAT_COLORS, SEAT_SYMBOLS, powerOf, tierOf } from "./data";
 import type { Snap, SnapBuffer } from "./net";
-import { canBubble, canSend, targetOf, type GameEvent, type PlayerInput, type PlayerState } from "./sim";
+import { canBubble, canGust, canSend, targetOf, type GameEvent, type PlayerInput, type PlayerState } from "./sim";
 import { getBulletParcelSound } from "./bulletParcelSound";
 import Field, { type FieldReport, type LocalControls, type SelfState } from "./Field";
 import RulebookModal from "./RulebookModal";
@@ -73,7 +73,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
   const selfRef = useRef<SelfState | null>(null);
   const controls = useRef<LocalControls>({ mx: 0, my: 0, focus: false, dragX: 0, dragY: 0 });
   const minis = useRef(new Map<number, HTMLCanvasElement>());
-  const inputRef = useRef<PlayerInput>({ x: -1, y: -1, focus: false, hits: 0, hf: -1, grazes: 0, picks: [], send: 0, bubble: 0, target: -1 });
+  const inputRef = useRef<PlayerInput>({ x: -1, y: -1, focus: false, hits: 0, hf: -1, grazes: 0, picks: [], send: 0, bubble: 0, gust: 0, target: -1 });
   const lastSent = useRef(0);
   const lastKey = useRef("");
   const [banners, setBanners] = useState<Banner[]>([]);
@@ -83,6 +83,8 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
   const [reduceMotion, setReduceMotion] = useState(false);
   const [clock, setClock] = useState(0);
   const [watch, setWatch] = useState<number | null>(null);
+  /** 이번 판 첫 ⭐를 주운 직후 발송 버튼 강조 (온보딩) */
+  const [starPulse, setStarPulse] = useState(false);
   const onInputRef = useRef(onInput);
   useEffect(() => {
     onInputRef.current = onInput;
@@ -183,6 +185,10 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
         case "grazeStar":
           if (e.s === mySeat) s.play("grazeStar");
           break;
+        case "gust":
+          s.play("gust");
+          showBanner(e.s === mySeat ? "👻 유령 돌풍!" : `👻 ${nm(e.s)}의 유령 돌풍`, "info", "살아 있는 모두의 마당에 탄 비", 1200);
+          break;
         case "bubble":
           if (e.s === mySeat) s.play("bubble");
           break;
@@ -215,6 +221,36 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
       sound().play("count");
     }
   }, [t, snap.phase, snap.phaseEnd, sound]);
+
+  /* ── 첫 ⭐ 안내 (온보딩): 이번 판 처음 ⭐가 생기면 발송 버튼을 강조, 처음 3판은 설명 배너 ── */
+  const firstStar = useRef<{ seed: number; done: boolean }>({ seed: -1, done: false });
+  const myStars = me?.stars ?? 0;
+  useEffect(() => {
+    if (firstStar.current.seed !== snap.seed) firstStar.current = { seed: snap.seed, done: false };
+    if (firstStar.current.done || myStars < 1 || snap.phase !== "play") return;
+    firstStar.current.done = true;
+    let games = 0;
+    try {
+      games = Number(window.localStorage.getItem("bullet-parcel:games")) || 0;
+    } catch {
+      /* 없음 */
+    }
+    if (games < 3) showBanner("⭐ 주웠어요!", "good", touch ? "노란 📦 발송 버튼 → 상대 마당에 탄막이 가요" : "Space(📦 발송) → 상대 마당에 탄막이 가요", 2800);
+    setStarPulse(true);
+    const id = window.setTimeout(() => setStarPulse(false), 3500);
+    return () => window.clearTimeout(id);
+  }, [myStars, snap.seed, snap.phase, showBanner, touch]);
+  // 끝난 판 수 (첫 판 안내를 몇 판까지 보여 줄지)
+  const countedSeed = useRef(-1);
+  useEffect(() => {
+    if (snap.phase !== "gameOver" || countedSeed.current === snap.seed) return;
+    countedSeed.current = snap.seed;
+    try {
+      window.localStorage.setItem("bullet-parcel:games", String((Number(window.localStorage.getItem("bullet-parcel:games")) || 0) + 1));
+    } catch {
+      /* 저장 못 해도 됨 */
+    }
+  }, [snap.phase, snap.seed]);
 
   /* ── 보고 (Field → 방장) ── */
   const grazeSoundAt = useRef(0);
@@ -250,6 +286,15 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
   const pressSend = useCallback(() => {
     const latest = buf.latest();
     const server = latest?.players[mySeat];
+    if (latest && server && !server.alive) {
+      if (!canGust(server, { phase: latest.phase, t: buf.simNow(performance.now()) })) {
+        sound().play("denied");
+        return;
+      }
+      inputRef.current.gust++;
+      send(true);
+      return;
+    }
     if (!latest || !server || !canSend(server, latest.phase)) {
       sound().play("denied");
       return;
@@ -400,7 +445,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
         type="button"
         onClick={() => (me?.alive ? setTarget(p.seat) : setWatch(p.seat))}
         disabled={!p.alive && !!me?.alive}
-        className={`relative flex min-w-0 flex-col gap-1 rounded-xl border p-1 text-left transition ${isTarget ? "bg-white/10" : "bg-slate-950/60 hover:bg-white/5"} ${!p.alive ? "opacity-60" : ""}`}
+        className={`relative flex min-w-0 flex-col gap-1 rounded-xl border p-1 text-left transition ${isTarget ? "bg-[#1a2540]" : "bg-[#0b1326] hover:bg-[#121c33]"} ${!p.alive ? "opacity-60" : ""}`}
         style={{ borderColor: isTarget ? col : "rgba(255,255,255,.12)", boxShadow: isTarget ? `0 0 0 2px ${col}66` : undefined }}
         aria-label={`${names[p.seat] ?? ""} 마당${isTarget ? " · 내 표적" : ""}${me?.alive ? " — 눌러서 표적으로" : " — 눌러서 관전"}`}
         aria-pressed={isTarget}
@@ -425,8 +470,18 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
           {p.away && <span className="rounded bg-white/15 px-1 text-[9px] text-white/70">🤖대신</span>}
         </div>
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-          {p.alive ? <Hearts hp={p.hp} max={p.maxHp} size={9} /> : <span className="text-[10px] font-bold text-white/60">{snap.ranks?.[p.seat] ?? "-"}등</span>}
-          {p.alive && <Stars n={p.stars} size="text-[9px]" />}
+          {p.alive ? (
+            <>
+              <span className={`rounded px-1 text-[11px] leading-4 font-black tabular-nums ${p.hp <= 1 ? "bg-rose-500 text-white" : "bg-rose-500/25 text-rose-100"}`} aria-label={`체력 ${p.hp}/${p.maxHp}`}>
+                ♥{p.hp}
+              </span>
+              <span className="rounded bg-amber-400/25 px-1 text-[11px] leading-4 font-black text-amber-100 tabular-nums" aria-label={`별 ${p.stars}개`}>
+                ★{p.stars}
+              </span>
+            </>
+          ) : (
+            <span className="text-[11px] font-bold text-white/70">{snap.ranks?.[p.seat] ?? "-"}등</span>
+          )}
         </div>
       </button>
     );
@@ -462,7 +517,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
         <div className="flex w-full flex-col items-center gap-2 lg:order-1 lg:max-w-[560px] lg:flex-1">
           {/* 내 상태 */}
           {me && (
-            <div className="flex w-full max-w-[560px] flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-white" style={{ borderColor: `${SEAT_COLORS[mySeat]}66`, background: "rgba(2,6,23,.6)" }}>
+            <div className="flex w-full max-w-[560px] flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-white" style={{ borderColor: `${SEAT_COLORS[mySeat]}66`, background: "#0b1326" }}>
               <span className="flex items-center gap-2">
                 <span className="text-sm font-black" style={{ color: SEAT_COLORS[mySeat] }}>
                   {SEAT_SYMBOLS[mySeat]} 나
@@ -590,7 +645,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
                   e.preventDefault();
                   pressBubble();
                 }}
-                className={`flex min-h-14 w-24 flex-col items-center justify-center rounded-2xl border-2 text-xs font-black ${bubbleReady ? "border-sky-200 bg-sky-500/30 text-sky-50" : "border-white/10 bg-slate-950/60 text-white/50"}`}
+                className={`flex min-h-14 w-24 flex-col items-center justify-center rounded-2xl border-2 text-xs font-black ${bubbleReady ? "border-sky-200 bg-sky-600 text-white" : "border-white/10 bg-[#0b1326] text-white/60"}`}
                 aria-label={`뽁뽁이 ${me.bubble}개 남음`}
               >
                 <span className="text-lg leading-none">🫧</span>
@@ -603,7 +658,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
                   e.preventDefault();
                   pressSend();
                 }}
-                className={`flex min-h-14 flex-1 flex-col items-center justify-center rounded-2xl border-2 px-2 text-sm font-black ${sendReady ? (incomingToMe > 0 ? "animate-pulse border-emerald-200 bg-emerald-500/80 text-slate-900" : "border-amber-200 bg-amber-400/90 text-slate-900") : "border-white/10 bg-slate-950/60 text-white/50"}`}
+                className={`flex min-h-14 flex-1 flex-col items-center justify-center rounded-2xl border-2 px-2 text-sm font-black ${sendReady ? (incomingToMe > 0 ? "animate-pulse border-emerald-200 bg-emerald-500/80 text-slate-900" : "border-amber-200 bg-amber-400/90 text-slate-900") : "border-white/10 bg-[#0b1326] text-white/60"} ${starPulse && sendReady ? "ring-4 ring-amber-200 ring-offset-2 ring-offset-transparent" : ""}`}
                 aria-label="발송"
               >
                 <span>
@@ -616,17 +671,38 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
               </button>
             </div>
           )}
-          {touch && me?.alive && snap.phase === "play" && <p className="text-center text-[11px] text-white/55">마당을 끌면 따라와요 · 두 손가락 = 천천히 · 위 마당을 누르면 표적</p>}
+          {me && !me.alive && snap.phase === "play" && !solo && (
+            <div className="flex w-full max-w-[560px] flex-col items-stretch gap-1" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  pressSend();
+                }}
+                className={`flex min-h-14 flex-col items-center justify-center rounded-2xl border-2 px-2 text-sm font-black ${t >= me.gustReadyAt ? "border-violet-200 bg-violet-600 text-white" : "border-white/10 bg-[#0b1326] text-white/60"}`}
+                aria-label="유령 돌풍"
+              >
+                <span>
+                  👻 유령 돌풍{t >= me.gustReadyAt ? "" : ` — ${Math.ceil((me.gustReadyAt - t) / 1000)}초`}
+                  {!touch && <span className="ml-1 text-[10px] opacity-60">Space</span>}
+                </span>
+                <span className="text-[10px] font-bold opacity-80">살아 있는 모두의 마당에 똑같이 탄 비 · {GUST_CD_MS / 1000}초마다</span>
+              </button>
+              <p className="text-center text-[11px] text-white/55 light:text-slate-500">탈락했어도 판에 참여해요 — 누구 편도 들 수 없어서 공평해요 · 위 마당을 누르면 관전</p>
+            </div>
+          )}
+          {touch && me?.alive && snap.phase === "play" && <p className="text-center text-[11px] text-white/55 light:text-slate-500">마당을 끌면 따라와요 · 두 손가락 = 천천히 · 위 마당을 누르면 표적</p>}
         </div>
 
         {/* 조작 안내 (넓은 화면) */}
-        <div className="hidden w-56 flex-col gap-2 rounded-xl border border-white/10 bg-slate-950/60 p-3 text-[11px] text-white/70 lg:order-3 lg:flex">
+        <div className="hidden w-56 flex-col gap-2 rounded-xl border border-white/10 bg-[#0b1326] p-3 text-[11px] text-white/70 lg:order-3 lg:flex">
           <b className="text-white">🎮 조작</b>
           <span>WASD / 방향키 — 이동 · 마우스로 끌어도 돼요</span>
           <span>Shift — 천천히 (판정점 크게)</span>
           <span>Space / J — 📦 발송 (⭐ 전부)</span>
           <span>X / K — 🫧 뽁뽁이 (한 판 1번)</span>
           <span>E / Tab — 🎯 표적 바꾸기 (상대 마당을 눌러도 돼요)</span>
+          <span>탈락 후 Space — 👻 유령 돌풍 (10초마다, 살아 있는 모두에게 똑같이)</span>
           <b className="mt-1 text-white">💡 팁</b>
           <span>판정점은 가운데 흰 점뿐 — 몸에 겹쳐도 점에 안 닿으면 괜찮아요. 아슬아슬하게 스치면 ✨ 게이지가 차서 ⭐가 돼요.</span>
           <span>⭐는 모아 보낼수록 세지만, 맞으면 든 ⭐ 절반을 잃어요.</span>

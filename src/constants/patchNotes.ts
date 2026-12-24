@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.308.1",
+    releaseDate: "2026-12-25",
+    title: "📦 탄막 택배 — 탈락해도 👻 유령 돌풍, 라이트 모드에서도 또렷하게",
+    changes: [
+      { game: "bullet-parcel", type: "FEAT", desc: "👻 유령 돌풍 — 탈락해도 10초마다 살아 있는 모두의 마당에 똑같은 탄 비를 내려요(특정인은 못 노려요)" },
+      { game: "bullet-parcel", type: "IMPROVE", desc: "상대 카드에 ♥체력·★별 숫자를 크게(체력 1칸이면 빨간 칸) · 라이트 모드에서 흐리던 패널을 짙은 색으로" },
+      { game: "bullet-parcel", type: "IMPROVE", desc: "그 판 처음 ⭐를 주우면 📦 발송 버튼이 반짝여요(처음 3판은 설명도)" },
+    ],
+  },
+  {
     version: "v1.308.0",
     releaseDate: "2026-12-25",
     title: "📦 새 게임 탄막 택배 — 피하고, 줍고, 상대 마당으로 보내라",

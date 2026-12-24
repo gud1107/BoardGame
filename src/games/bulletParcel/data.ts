@@ -26,6 +26,10 @@ export const FOCUS_SPEED = 72;
 export const EDGE = 8;
 
 export const INVULN_MS = 1500;
+
+/** 👻 유령 돌풍: 탈락 3초 뒤부터, 10초마다 (살아 있는 모두에게 같은 탄 비 6발) */
+export const GUST_FIRST_MS = 3000;
+export const GUST_CD_MS = 10000;
 export const BUBBLE_INVULN_MS = 1200;
 
 export const MAX_STARS = 5;

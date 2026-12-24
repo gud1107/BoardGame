@@ -63,6 +63,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
               <li>천천히: Shift, 휴대폰은 두 손가락. 판정점이 크게 보여요</li>
               <li>📦 발송: Space / J 또는 큰 노란 버튼. 들고 있는 ⭐를 한 번에 전부 보내요</li>
               <li>🫧 뽁뽁이: X / K. 한 판에 1번, 지금 내 마당에 나와 있는 탄을 모두 지우고 {s(BUBBLE_INVULN_MS)} 무적이에요</li>
+              <li>👻 유령 돌풍: 탈락한 뒤 Space 또는 보라 버튼. 10초마다 살아 있는 <b>모두의</b> 마당에 똑같은 탄 비를 내려요 — 누구 편도 들 수 없어 공평하고, 막판이 빨리 와요</li>
               <li>🎯 표적: 위(넓은 화면은 오른쪽) 상대 마당을 누르거나 E / Tab. 같은 마당을 한 번 더 누르면 자동 표적(체력이 가장 많은 상대)으로 돌아가요</li>
             </ul>
           </section>

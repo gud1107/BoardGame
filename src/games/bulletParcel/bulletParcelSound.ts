@@ -52,6 +52,8 @@ const SFX = {
   ko: [...fx.arp("brass", ["E4", "B4", "E5"], 0.07, 0.4, 0.6), { inst: "clap", note: 1, at: 0.2, gain: 0.6 }],
   /** 🫧 뽁뽁이 — 톡톡톡 터짐 */
   bubble: [0, 0.04, 0.09, 0.13, 0.18, 0.24, 0.29].map((at, i) => fx.pop(700 + (i % 3) * 260, 1600 + (i % 2) * 500, 0.12, at)),
+  /** 👻 유령 돌풍 (탈락자가 모두에게 탄 비) */
+  gust: [fx.whoosh(300, 1800, 0.6, 0.12), { wave: "sine", freq: 520, to: 380, glide: 0.5, dur: 0.6, peak: 0.05, attack: 0.08, vibrato: { rate: 6, depth: 0.04 } }],
   /** 레이저 예고 */
   laserWarn: [{ wave: "sawtooth", freq: 900, to: 1800, glide: 0.6, dur: 0.7, peak: 0.03, attack: 0.05, filter: { type: "bandpass", freq: 1600, q: 3 } }],
   /** 물량 단계 오름 */
