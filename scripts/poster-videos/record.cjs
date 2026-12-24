@@ -48,6 +48,16 @@ const VW = 960, VH = 1200;
     });
     const page = await ctx.newPage();
     page.on('dialog', (d) => d.accept().catch(() => {}));
+    // Headless Chrome never grants pointer lock, so a first-person game stays
+    // behind its "클릭하면 시작" cover and never takes input. DRIVE fakes it:
+    // requestPointerLock succeeds and pointerLockElement reports the element.
+    if (DRIVE) await page.addInitScript(() => {
+      let locked = null;
+      const fire = () => document.dispatchEvent(new Event('pointerlockchange'));
+      Element.prototype.requestPointerLock = function () { locked = this; setTimeout(fire, 0); return Promise.resolve(); };
+      Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get: () => locked });
+      Document.prototype.exitPointerLock = function () { locked = null; setTimeout(fire, 0); };
+    });
     await page.goto(base + '/games/' + id, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await page.waitForTimeout(3500);
     // Heavy pages (3D games) may still be hydrating at 3.5s; the "started"
@@ -194,6 +204,18 @@ const VW = 960, VH = 1200;
         } else {
           await page.mouse.move(cx + dx, cy, { steps: 14 });
         }
+        // CDP mouse moves carry no movementX, so pointer-lock look never turns:
+        // send a smooth turn as mousemove events with explicit deltas.
+        await page.evaluate(async (dx) => {
+          const t = document.pointerLockElement || document;
+          for (let i = 0; i < 20; i++) {
+            const ev = new MouseEvent('mousemove', { bubbles: true, clientX: innerWidth / 2, clientY: innerHeight / 2 });
+            Object.defineProperty(ev, 'movementX', { value: dx / 20 });
+            Object.defineProperty(ev, 'movementY', { value: 0 });
+            t.dispatchEvent(ev);
+            await new Promise((r) => setTimeout(r, 30));
+          }
+        }, dx * 1.5).catch(() => {});
         // tap the action keys while moving (attacks in a side-scroller)
         const holdUntil = Date.now() + 700 + Math.random() * 1300;
         while (Date.now() < holdUntil) {

@@ -875,6 +875,18 @@
     "speed": 1.5,
     "stillAt": 118
   },
+  "possession-night": {
+    "from": 497.8,
+    "to": 521.8,
+    "crop": [240, 357, 480, 600],
+    "speed": 3
+  },
+  "strange-corridor": {
+    "from": 520,
+    "to": 552,
+    "crop": [240, 151, 480, 600],
+    "speed": 4
+  },
   "bullet-parcel": {
     "from": 63,
     "to": 71.5,
@@ -887,5 +899,11 @@
     "crop": [20, 180, 720, 900],
     "speed": 3,
     "stillAt": 38
+  },
+  "prism-five": {
+    "from": 66,
+    "to": 90,
+    "crop": [248, 0, 464, 580],
+    "speed": 3
   }
 }
