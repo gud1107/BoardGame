@@ -1157,29 +1157,36 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
     }
   }
   ext = Math.min(ext, L.W * 0.56);
+  const aspect = size.width / Math.max(1, size.height);
+  const persp = camera as THREE.PerspectiveCamera;
+  const vfov = (persp.fov * Math.PI) / 180;
+  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
+  const fitFov = Math.min(vfov, hfov);
+  const pitch = aspect < 0.8 ? 1.2 : 1.1;
+  // 앞뒤(z)로는 뒷벽 조리대부터 거리 테이블까지 늘 다 보이게: 가게 가운데에 묶고, 그 길이가 들어갈 만큼 물러난다
+  const zTop = -L.H / 2;
+  const zBot = (L.tables[0]?.z ?? L.H / 2) + 1.4;
+  const midZ = (zTop + zBot) / 2;
+  cz = midZ + (cz - midZ) * 0.15;
+  const spanHalf = (zBot - zTop) / 2;
+  ext = Math.max(ext, (spanHalf * Math.sin(pitch) * Math.tan(fitFov / 2)) / (1.05 * Math.tan(vfov / 2)));
   if (snap.phase === "gameOver" || snap.phase === "countdown") {
     cx = 0;
-    cz = 0;
-    ext = L.W * 0.52;
+    cz = midZ;
+    ext = Math.max(ext, L.W * 0.52);
   }
   const k = st.init ? 1 - Math.exp(-dt * 2.4) : 1;
   st.init = true;
   st.cx += (cx - st.cx) * k;
   st.cz += (cz - st.cz) * k;
   st.ext += (ext - st.ext) * k;
-  const aspect = size.width / Math.max(1, size.height);
-  const persp = camera as THREE.PerspectiveCamera;
-  const vfov = (persp.fov * Math.PI) / 180;
-  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
-  const fitFov = Math.min(vfov, hfov);
   const dist = (st.ext * 1.05) / Math.tan(fitFov / 2);
-  const pitch = aspect < 0.8 ? 1.2 : 1.1;
   const shake = sh.shake;
   sh.shake = Math.max(0, shake - dt * 2.5);
   const jx = shake > 0 ? (Math.sin(now * 0.09) + Math.sin(now * 0.23)) * 0.12 * shake : 0;
   const jy = shake > 0 ? Math.cos(now * 0.11) * 0.1 * shake : 0;
   camera.position.set(st.cx + jx, Math.sin(pitch) * dist + jy, st.cz + Math.cos(pitch) * dist);
-  camera.lookAt(st.cx + jx * 0.5, 0, st.cz - 0.6);
+  camera.lookAt(st.cx + jx * 0.5, 0, st.cz);
   applyCameraKick(camera, 0.3, now);
   for (let seat = 0; seat < sh.labels.length; seat++) {
     const el = sh.labels[seat];
