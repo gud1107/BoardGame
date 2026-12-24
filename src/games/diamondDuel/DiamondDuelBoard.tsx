@@ -858,7 +858,7 @@ export default function DiamondDuelBoard({ state: v, viewerSeat: me, names, dead
   return (
     <div className="relative flex flex-col gap-2 overflow-hidden rounded-3xl bg-gradient-to-b from-[#0d1b2e] via-[#0f2a1c] to-[#0a1a10] p-2 text-white sm:p-3">
       {/* pitch only (the result screen's "다음" ack is not a turn); pitcher and batter choose at once, so say which job it is */}
-      <MyTurnOverlay isMyTurn={myTurn && v.phase === "pitch"} label={me === v.pitcher ? "⚾ 던질 차례!" : "🏏 칠 차례!"} />
+      <MyTurnOverlay isMyTurn={myTurn && v.phase === "pitch"} frequent label={me === v.pitcher ? "⚾ 던질 차례!" : "🏏 칠 차례!"} />
       <style>{`@keyframes dd-stamp{0%{transform:scale(1.7) rotate(-6deg);opacity:0}100%{transform:scale(1) rotate(-2deg);opacity:1}}@keyframes dd-trace{to{stroke-dashoffset:0}}@keyframes dd-pop{to{opacity:1}}@keyframes dd-ball{0%{transform:scale(0.2);opacity:0}100%{transform:scale(1);opacity:1}}`}</style>
       {callout && !ended && !calloutInScene && <CalloutBadge c={callout} inScene={false} />}
 

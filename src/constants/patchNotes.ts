@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.306.2",
+    releaseDate: "2026-12-24",
+    title: "🔔 내 차례 배너 — 사운드 설정에서도 바꾸고, 자주 뜨는 게임은 자동으로 작게",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🔊 사운드 설정(⚙)에도 '🔔 내 차례 배너' 자동·크게·작게·끔 — 전체화면을 꺼도 바꿀 수 있어요" },
+      { game: "common", type: "IMPROVE", desc: "🔔 기본은 '자동': 매번 고르는 커닝 시험·야구 수싸움, 몇 초마다 차례가 오는 과일 종은 위쪽에 작게 떠요" },
+    ],
+  },
+  {
     version: "v1.306.1",
     releaseDate: "2026-12-24",
     title: "🔔 '다음' 확인 화면에선 내 차례 배너가 안 떠요",

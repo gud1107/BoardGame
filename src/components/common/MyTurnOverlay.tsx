@@ -8,20 +8,31 @@ const VISIBLE_MS = 1200;
 /** Banner text for a phase where several seats choose at once (no turn order). */
 export const SIMULTANEOUS_LABEL = "골라주세요!";
 
-/* ── 내 차례 배너 크기 설정 (⋯ 메뉴, 2026-12-24) ─────────────────────────── */
+/* ── 내 차례 배너 크기 설정 (⋯ 메뉴 + 🔊 사운드 설정, 2026-12-24) ────────── */
 
-export type MyTurnBannerPref = "big" | "small" | "off";
+export type MyTurnBannerPref = "auto" | "big" | "small" | "off";
 const BANNER_KEY = "my-turn-banner-pref";
-export const MY_TURN_BANNER_LABEL: Record<MyTurnBannerPref, string> = { big: "크게", small: "작게", off: "끔" };
+export const MY_TURN_BANNER_PREFS: MyTurnBannerPref[] = ["auto", "big", "small", "off"];
+export const MY_TURN_BANNER_LABEL: Record<MyTurnBannerPref, string> = { auto: "자동", big: "크게", small: "작게", off: "끔" };
+export const MY_TURN_BANNER_HELP = "자동: 보통은 크게, 매번 내가 고르는 게임(커닝 시험·야구 수싸움)과 몇 초마다 차례가 돌아오는 과일 종은 작게 · 벨소리는 소리 설정을 따라요";
 
-/** big = center pop + shockwave (default) · small = slim chip at the top, board stays clear · off = no banner (the chime still follows the sound settings). */
+/**
+ * auto (default) = big, or small in a game that passes `frequent` ·
+ * big = center pop + shockwave · small = slim chip at the top, board stays clear ·
+ * off = no banner (the chime still follows the sound settings).
+ */
 export function readMyTurnBannerPref(): MyTurnBannerPref {
   try {
     const v = localStorage.getItem(BANNER_KEY);
-    return v === "small" || v === "off" ? v : "big";
+    return v === "big" || v === "small" || v === "off" ? v : "auto";
   } catch {
-    return "big";
+    return "auto";
   }
+}
+
+/** The size a banner shows at, given the saved setting and whether this game fires it very often. */
+export function resolveMyTurnBanner(pref: MyTurnBannerPref, frequent: boolean): "big" | "small" | "off" {
+  return pref === "auto" ? (frequent ? "small" : "big") : pref;
 }
 
 export function writeMyTurnBannerPref(pref: MyTurnBannerPref) {
@@ -68,7 +79,7 @@ export function myTurnAlertStep(memo: MyTurnAlertMemo, isMyTurn: boolean, hidden
  * 직접 쓸 필요 없이 컴포넌트만 렌더하면 된다. 사운드/타이밍만 별도로
  * 재사용하고 싶은 특수 케이스를 위해 훅도 함께 export.
  */
-export function useMyTurnAlert(isMyTurn: boolean, sound = true, label = "MY TURN!") {
+export function useMyTurnAlert(isMyTurn: boolean, sound = true, label = "MY TURN!", frequent = false) {
   const [token, setToken] = useState(0);
   const [visible, setVisible] = useState(false);
   const [shownLabel, setShownLabel] = useState(label);
@@ -76,14 +87,14 @@ export function useMyTurnAlert(isMyTurn: boolean, sound = true, label = "MY TURN
   const memoRef = useRef<MyTurnAlertMemo>({ was: false, deferred: false });
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Latest props for the visibilitychange listener (bound once).
-  const latestRef = useRef({ isMyTurn, sound, label });
+  const latestRef = useRef({ isMyTurn, sound, label, frequent });
   useEffect(() => {
-    latestRef.current = { isMyTurn, sound, label }; // declared first, so it runs before the edge effect below
+    latestRef.current = { isMyTurn, sound, label, frequent }; // declared first, so it runs before the edge effect below
   });
 
   useEffect(() => {
     const run = () => {
-      const { isMyTurn: mine, sound: withSound, label: text } = latestRef.current;
+      const { isMyTurn: mine, sound: withSound, label: text, frequent: often } = latestRef.current;
       const step = myTurnAlertStep(memoRef.current, mine, typeof document !== "undefined" && document.hidden);
       memoRef.current = step.memo;
       if (step.chime && withSound) {
@@ -92,9 +103,9 @@ export function useMyTurnAlert(isMyTurn: boolean, sound = true, label = "MY TURN
         engine.playMyTurnChime();
       }
       if (!step.banner) return;
-      const pref = readMyTurnBannerPref();
-      if (pref === "off") return;
-      setSize(pref);
+      const shown = resolveMyTurnBanner(readMyTurnBannerPref(), often);
+      if (shown === "off") return;
+      setSize(shown);
       setShownLabel(text); // frozen for this banner, even if the phase changes mid-animation
       setToken((t) => t + 1);
       setVisible(true);
@@ -132,12 +143,16 @@ export function useMyTurnAlert(isMyTurn: boolean, sound = true, label = "MY TURN
  *
  * `label`: 여러 명이 동시에 고르는 단계는 순서가 있는 것처럼 보이지 않게
  * `SIMULTANEOUS_LABEL`("골라주세요!")을 넘긴다.
+ *
+ * `frequent`: 매 순간·매 투구마다 내가 고르는 게임(커닝 시험 4인 기준 판당 22회, 야구 수싸움
+ * 판당 평균 76회 — 봇 셀프플레이 측정 2026-12-24)이나 한 차례가 최대 4초(TURN_MS)라 몇 초마다 차례가 돌아오는 과일 종처럼
+ * 배너가 새 정보를 주지 못하는 게임은 설정이 "자동"일 때 작게 띄운다. 플레이어가 크게/작게/끔을 직접 고르면 그게 우선.
  */
-export default function MyTurnOverlay({ isMyTurn, sound = true, label }: { isMyTurn: boolean; sound?: boolean; label?: string }) {
-  const alert = useMyTurnAlert(isMyTurn, sound, label);
+export default function MyTurnOverlay({ isMyTurn, sound = true, label, frequent = false }: { isMyTurn: boolean; sound?: boolean; label?: string; frequent?: boolean }) {
+  const alert = useMyTurnAlert(isMyTurn, sound, label, frequent);
   if (!alert.visible) return null;
   if (alert.size === "small") {
-    // ⋯ 메뉴 "작게": 윗부분의 얇은 칩 — 충격파 없이, 판을 가리지 않게
+    // "작게"(또는 자동 + frequent): 윗부분의 얇은 칩 — 충격파 없이, 판을 가리지 않게
     return (
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-14 z-[97] flex justify-center sm:top-16">
         <span

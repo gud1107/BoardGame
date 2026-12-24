@@ -3,6 +3,7 @@
 import Overlay from "@/components/Overlay";
 import { useAudioSettingsStore } from "@/lib/audio/audioSettings";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
+import MyTurnBannerPicker from "@/components/common/MyTurnBannerPicker";
 
 /**
  * BGM/SFX individual volume sliders + mute toggles, per this session's
@@ -98,6 +99,8 @@ export default function SoundSettingsModal({ onClose }: { onClose: () => void })
             버튼·게임 카드를 고를 때 나는 짧은 소리예요. 전체 음소거와 따로 켜고 끌 수 있어요.
           </p>
         </section>
+
+        <MyTurnBannerPicker />
 
         <p className="text-xs text-white/55 light:text-slate-400">
           체크박스가 켜져 있으면(✓) 음소거 상태입니다. 설정은 이 브라우저에 저장되어 다음 방문에도 유지됩니다.

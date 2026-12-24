@@ -5,9 +5,9 @@ import BugReportModal from "@/components/bugReport/BugReportModal";
 import { useBettingStore } from "@/store/bettingStore";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import { applyReduceMotionPref, readReduceMotionPref } from "./GameImmersive";
-import { MY_TURN_BANNER_LABEL, readMyTurnBannerPref, writeMyTurnBannerPref, type MyTurnBannerPref } from "./MyTurnOverlay";
+import { MY_TURN_BANNER_HELP, MY_TURN_BANNER_LABEL, readMyTurnBannerPref, writeMyTurnBannerPref, type MyTurnBannerPref } from "./MyTurnOverlay";
 
-const NEXT_BANNER: Record<MyTurnBannerPref, MyTurnBannerPref> = { big: "small", small: "off", off: "big" };
+const NEXT_BANNER: Record<MyTurnBannerPref, MyTurnBannerPref> = { auto: "big", big: "small", small: "off", off: "auto" };
 
 /**
  * "•••" (더보기) in the fullscreen top bar. Fullscreen hides the floating 🐛 / 🎲
@@ -116,7 +116,7 @@ export function GameMoreMenu({ gameId, gameName }: { gameId: string; gameName: s
             </span>
           </button>
           <p className="px-3 pt-1 pb-1.5 text-[11px] leading-snug text-white/45 light:text-slate-500">
-            누를 때마다 크게 → 작게(위쪽 작은 표시) → 끔 · 벨소리는 소리 설정을 따라요
+            누를 때마다 자동 → 크게 → 작게(위쪽 작은 표시) → 끔 · {MY_TURN_BANNER_HELP}
           </p>
           {/* 폰 전체화면에선 윗줄의 테마 버튼이 빠지므로 여기서 */}
           <div className="flex items-center justify-between px-3 py-2 text-sm text-white/85 sm:hidden light:text-slate-700">

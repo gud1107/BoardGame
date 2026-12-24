@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { myTurnAlertStep, type MyTurnAlertMemo } from "./MyTurnOverlay";
+import { myTurnAlertStep, readMyTurnBannerPref, resolveMyTurnBanner, type MyTurnAlertMemo } from "./MyTurnOverlay";
+
+describe("banner size setting", () => {
+  it("auto is the default and shrinks only frequent games", () => {
+    expect(readMyTurnBannerPref()).toBe("auto"); // no localStorage in node → default
+    expect(resolveMyTurnBanner("auto", false)).toBe("big");
+    expect(resolveMyTurnBanner("auto", true)).toBe("small");
+  });
+
+  it("an explicit choice wins over the game's frequent flag", () => {
+    expect(resolveMyTurnBanner("big", true)).toBe("big");
+    expect(resolveMyTurnBanner("small", false)).toBe("small");
+    expect(resolveMyTurnBanner("off", true)).toBe("off");
+  });
+});
 
 /** Feed a sequence of (isMyTurn, hidden) samples and count chimes/banners. */
 function run(samples: [boolean, boolean][]) {
