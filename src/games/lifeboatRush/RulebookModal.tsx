@@ -7,6 +7,7 @@ import {
   CALL_MIN,
   CALL_STYLE_INFO,
   CORRECTION_AT_MS,
+  DOOR_GRACE_MS,
   HAT_INFO,
   INCIDENT_CHANCE,
   INCIDENT_FROM_ROUND,
@@ -153,7 +154,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
                 <li>게이지가 차는 동안 누가 들어오거나 나가면 게이지가 처음부터 다시 시작해요 (“뚝” 소리).</li>
                 <li>잠긴 보트는 문이 닫혀서 아무도 들어가거나 나올 수 없어요. 안에서는 밀치기도 못 해요.</li>
                 <li>
-                  시간이 끝나는 순간 아직 잠기지 않았더라도 <b>인원이 딱 맞는 열린 보트</b>에 있으면 살아요 (막판 0.1초 탑승도 인정 — ⏱ 아슬아슬).
+                  시간이 끝나는 순간 아직 잠기지 않았더라도 <b>인원이 딱 맞는 열린 보트</b>에 있으면 살아요. 시계가 0이 된 뒤 {sec(DOOR_GRACE_MS)} 동안은 “🚪 문 닫히는 중” — 휴대폰·느린 인터넷의 입력이 방장에게 닿는 시간이라 그때까지 탄 것도 인정해요 (⏱ 아슬아슬).
                 </li>
                 <li>인원이 넘친 보트, 모자란 보트, 닫힌 보트 근처, 갑판 위 — 모두 실패예요.</li>
               </ul>

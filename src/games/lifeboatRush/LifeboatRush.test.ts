@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOCK_MS, LEAK_REVEAL_FRAC, PUSH_CD_MS, sanitizeOptions, type GameOptions } from "./data";
+import { DOOR_GRACE_MS, LOCK_MS, LEAK_REVEAL_FRAC, PUSH_CD_MS, sanitizeOptions, type GameOptions } from "./data";
 import { POD_R, boatInside, deckFor, podAt } from "./deck";
 import { isSnap, makeSnap, stateFromSnap } from "./net";
 import {
@@ -208,7 +208,7 @@ describe("🔒 잠금", () => {
     stepMs(rt, LOCK_MS * (LEAK_REVEAL_FRAC + 0.05));
     expect(s.boats[0].state).toBe("leaky");
     expect(s.players[0].stats.leaks).toBe(1);
-    s.phaseEnd = s.t;
+    s.phaseEnd = s.t - DOOR_GRACE_MS; // 시계 0 + 문 닫힘까지 끝난 상태로
     step(rt);
     expect(s.phase).toBe("judge");
     expect(s.players[0].alive).toBe(false);
@@ -237,7 +237,7 @@ describe("⚖️ 판정", () => {
     board(s, 0, [0, 1]);
     board(s, 1, [2, 3, 4]);
     stepMs(rt, LOCK_MS + 100);
-    s.phaseEnd = s.t;
+    s.phaseEnd = s.t - DOOR_GRACE_MS; // 시계 0 + 문 닫힘까지 끝난 상태로
     step(rt);
     expect(s.phase).toBe("judge");
     expect(s.players.filter((p) => p.alive).map((p) => p.seat)).toEqual([0, 1]);
@@ -251,17 +251,31 @@ describe("⚖️ 판정", () => {
     toRun(rt, 2, [0, 1]);
     s.phaseEnd = s.t + 300;
     board(s, 1, [3, 4]);
-    stepMs(rt, 400);
+    stepMs(rt, 300 + DOOR_GRACE_MS + 50);
     expect(s.phase).toBe("judge");
     expect(s.players[3].alive && s.players[4].alive).toBe(true);
     expect(s.players[3].stats.clutch).toBe(1);
     expect(aliveCount(s)).toBe(2);
   });
 
+  it(`시계가 0이 된 뒤 ${DOOR_GRACE_MS}ms(문 닫히는 중) 안에 들어온 것도 인정 — 손님 입력 지연 흡수`, () => {
+    const { s, rt } = humans(6);
+    toRun(rt, 2, [0, 1]);
+    board(s, 0, [0, 1]);
+    stepMs(rt, LOCK_MS + 100);
+    s.phaseEnd = s.t;
+    stepMs(rt, DOOR_GRACE_MS - 100);
+    expect(s.phase).toBe("run");
+    board(s, 1, [3, 4]);
+    stepMs(rt, 150);
+    expect(s.phase).toBe("judge");
+    expect(s.players[3].alive && s.players[4].alive).toBe(true);
+  });
+
   it("아무도 못 타면 무효 — 아무도 탈락하지 않는다", () => {
     const { s, rt } = humans(5);
     toRun(rt, 2, [0, 1]);
-    s.phaseEnd = s.t;
+    s.phaseEnd = s.t - DOOR_GRACE_MS; // 시계 0 + 문 닫힘까지 끝난 상태로
     step(rt);
     expect(s.events.some((e) => e.k === "judge" && e.void)).toBe(true);
     expect(aliveCount(s)).toBe(5);
@@ -273,7 +287,7 @@ describe("⚖️ 판정", () => {
     toRun(rt, 2, [0, 1]);
     board(s, 0, [0, 1]);
     stepMs(rt, LOCK_MS + 100);
-    s.phaseEnd = s.t;
+    s.phaseEnd = s.t - DOOR_GRACE_MS; // 시계 0 + 문 닫힘까지 끝난 상태로
     step(rt);
     expect(s.players[3].lives).toBe(2);
     expect(s.players[3].alive).toBe(true);
@@ -283,7 +297,7 @@ describe("⚖️ 판정", () => {
   it("점수전: 아무도 탈락하지 않고, 전원 실패도 무효가 아니다", () => {
     const { s, rt } = humans(5, { mode: "score" });
     toRun(rt, 2, [0, 1]);
-    s.phaseEnd = s.t;
+    s.phaseEnd = s.t - DOOR_GRACE_MS; // 시계 0 + 문 닫힘까지 끝난 상태로
     step(rt);
     expect(s.events.some((e) => e.k === "judge" && !e.void)).toBe(true);
     expect(aliveCount(s)).toBe(5);
@@ -349,7 +363,7 @@ describe("🐦 유령 갈매기", () => {
     board(s, 0, [0, 1]);
     stepMs(rt, LOCK_MS + 100);
     expect(canBet(s, 5)).toBe(s.t < s.runStart + 3000);
-    s.phaseEnd = s.t;
+    s.phaseEnd = s.t - DOOR_GRACE_MS; // 시계 0 + 문 닫힘까지 끝난 상태로
     step(rt);
     expect(s.players[5].gull).toBe(1);
     expect(s.players[5].stats.betWins).toBe(1);

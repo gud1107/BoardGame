@@ -642,11 +642,19 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
   const myGauge = myPod >= 0 && snap.phase === "run" && snap.boats[myPod]?.state === "open" ? lockFrac(snap, myPod) : 0;
   const gaugeStep = Math.floor(myGauge * 4);
   const lastGauge = useRef(0);
+  const gaugeHinted = useRef(false);
   useEffect(() => {
     if (gaugeStep > 0 && gaugeStep !== lastGauge.current && gaugeStep < 4) sound().play("gauge", gaugeStep / 4);
-    if (gaugeStep === 0 && lastGauge.current > 0 && myPod >= 0 && snap.boats[myPod]?.state === "open") sound().play("gaugeBreak");
+    if (gaugeStep === 0 && lastGauge.current > 0 && myPod >= 0 && snap.boats[myPod]?.state === "open") {
+      sound().play("gaugeBreak");
+      // 한 판에 한 번: 왜 게이지가 0이 됐는지 글로 (처음 하는 사람은 소리만으론 모름)
+      if (!gaugeHinted.current) {
+        gaugeHinted.current = true;
+        showBanner("🔄 잠금 게이지가 처음부터!", "info", "누가 들어오거나 나가서 인원이 바뀌었어요 — 딱 맞는 채로 1.2초", 2200);
+      }
+    }
     lastGauge.current = gaugeStep;
-  }, [gaugeStep, myPod, snap.boats, sound]);
+  }, [gaugeStep, myPod, snap.boats, sound, showBanner]);
 
   // 밀치기 다시 쓸 수 있게 되면 띵 (밀치기 단계에서만)
   const pushReady = !!me && meIn && snap.options.push && (snap.phase === "call" || snap.phase === "run") && snap.t >= me.pushCdAt;
@@ -707,7 +715,9 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
         : snap.phase === "call"
           ? "📢 호출!"
           : snap.phase === "run"
-            ? `🏃 남은 ${fmtSec(runLeftMs)}초`
+            ? runLeftMs > 0
+              ? `🏃 남은 ${fmtSec(runLeftMs)}초`
+              : "🚪 문 닫히는 중!"
             : snap.phase === "judge"
               ? "⚖️ 판정"
               : "끝";
@@ -864,7 +874,7 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
                     </span>
                   )}
                   {frac > 0 && <span className="tabular-nums">{Math.round(frac * 100)}%</span>}
-                  {c?.hats && open && snap.phase !== "wander" && <span aria-label="모자 규칙">🎩</span>}
+                  {c?.hats && open && snap.phase !== "wander" && <HatMix snap={snap} b={b.i} />}
                 </div>
               </div>
             );
@@ -888,11 +898,7 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
                   <span style={{ color: col(p.seat) }} aria-hidden>
                     {sym(p.seat)}
                   </span>
-                  {p.hat >= 0 && (
-                    <span style={{ color: HAT_INFO[p.hat].color }} aria-label={HAT_INFO[p.hat].name}>
-                      {HAT_INFO[p.hat].symbol}
-                    </span>
-                  )}
+                  {p.hat >= 0 && <HatChip hat={p.hat} />}
                   <span className="max-w-[5.5rem] truncate">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
                   {mode === "lives" && <span className="text-[9px]">{"❤️".repeat(p.lives)}</span>}
                   {lockedIn && <span aria-label="안전">🔒</span>}
@@ -918,7 +924,16 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
           <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-col items-center gap-1 px-3">
             <div className={`rounded-2xl px-5 py-1.5 text-center text-white shadow-2xl ${snap.phase === "call" ? "animate-[lr-pop_0.35s_ease-out] bg-rose-600/90" : "bg-slate-950/70"}`}>
               <CallText snap={snap} big={snap.phase === "call"} />
-              {c.hats && <div className="text-[11px] font-bold">🎩 같은 모자끼리!</div>}
+              {c.hats && (
+                <div className="mt-0.5 flex items-center justify-center gap-1.5 text-[12px] font-bold">
+                  🎩 같은 모자끼리!
+                  {me && me.hat >= 0 && meIn && (
+                    <span className="inline-flex items-center gap-1">
+                      · 나는 <HatChip hat={me.hat} big />
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
             {snap.phase === "run" && (
               <div className="h-1.5 w-40 overflow-hidden rounded-full bg-white/20">
@@ -999,6 +1014,8 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
         {/* 최종 결과 */}
         {snap.phase === "gameOver" && <FinalPanel snap={snap} names={names} mySeat={mySeat} />}
 
+        <Coach snap={snap} mySeat={mySeat} />
+
         {notice && <div className="absolute inset-x-0 top-12 z-30 mx-auto w-fit rounded-full bg-amber-500/90 px-3 py-1 text-xs font-bold text-slate-900">{notice}</div>}
 
         {/* 전체화면 */}
@@ -1036,8 +1053,8 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
               <span>⭐ 흥 {Math.floor(me.stats.danceMs / 1000)}초 (동점 판정{mode === "score" ? "·점수전 보조" : ""})</span>
               {mode === "lives" && <span>❤️ 목숨 {me.lives}/{LIVES}</span>}
               {me.hat >= 0 && (
-                <span style={{ color: HAT_INFO[me.hat].color }}>
-                  🎩 내 모자 {HAT_INFO[me.hat].symbol} {HAT_INFO[me.hat].name}
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  🎩 내 모자 <HatChip hat={me.hat} big /> {HAT_INFO[me.hat].name}
                 </span>
               )}
             </>
@@ -1067,6 +1084,92 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
         @keyframes lr-pop { 0% { transform: scale(0.6); opacity: 0 } 60% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
         @keyframes lr-flash { 0% { opacity: 1 } 100% { opacity: 0 } }
       `}</style>
+    </div>
+  );
+}
+
+/**
+ * 🎩 모자 표시: 자리 기호(색 글자)와 헷갈리지 않게 **흰 배지 + 검은 굵은 기호 + 색 테두리**.
+ * 색을 못 봐도 ○/△ 모양만으로 구분되고, 동그라미는 둥근 배지·세모는 각진 배지라 윤곽으로도 갈린다.
+ */
+function HatChip({ hat, big }: { hat: number; big?: boolean }) {
+  const h = HAT_INFO[hat];
+  return (
+    <span
+      aria-label={h.name}
+      className={`inline-flex items-center justify-center bg-white font-black leading-none text-slate-900 ${hat === 0 ? "rounded-full" : "rounded-[3px]"} ${big ? "h-6 min-w-6 px-1 text-base" : "h-4 min-w-4 px-0.5 text-[12px]"}`}
+      style={{ boxShadow: `0 0 0 2px ${h.color}` }}
+    >
+      {h.symbol}
+    </span>
+  );
+}
+
+/** 모자 라운드 보트 번호표: 안에 탄 모자 구성 (섞이면 잠기지 않는다는 걸 글자로) */
+function HatMix({ snap, b }: { snap: Snap; b: number }) {
+  const inside = snap.players.filter((p) => inGame(snap, p) && p.pod === b && p.hat >= 0);
+  if (inside.length === 0) return <span aria-label="모자 규칙">🎩</span>;
+  const cnt = [0, 1].map((h) => inside.filter((p) => p.hat === h).length);
+  const mixed = cnt[0] > 0 && cnt[1] > 0;
+  return (
+    <span className={`inline-flex items-center gap-0.5 ${mixed ? "rounded bg-rose-700/90 px-1" : ""}`}>
+      {[0, 1].map((h) =>
+        cnt[h] > 0 ? (
+          <span key={h} className="inline-flex items-center gap-px">
+            <HatChip hat={h} />
+            {cnt[h]}
+          </span>
+        ) : null,
+      )}
+      {mixed && <span>섞임</span>}
+    </span>
+  );
+}
+
+/** 처음 두 판: 단계마다 짧은 안내 (끄기 가능) */
+const COACH_KEY = "lifeboat-rush:games";
+
+function Coach({ snap, mySeat }: { snap: Snap; mySeat: number }) {
+  const [games, setGames] = useState(99);
+  const [off, setOff] = useState(false);
+  useEffect(() => {
+    try {
+      // 끝낸 판 수는 마운트 뒤에 읽는다 (서버 렌더와 맞추기)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setGames(Number(window.localStorage.getItem(COACH_KEY) ?? 0) || 0);
+    } catch {
+      /* 저장소 없음 */
+    }
+  }, []);
+  const over = snap.phase === "gameOver";
+  useEffect(() => {
+    if (!over) return;
+    try {
+      window.localStorage.setItem(COACH_KEY, String((Number(window.localStorage.getItem(COACH_KEY) ?? 0) || 0) + 1));
+    } catch {
+      /* 저장소 없음 */
+    }
+  }, [over]);
+  const me = snap.players[mySeat];
+  if (off || games >= 2 || !me || !inGame(snap, me) || snap.round > 2) return null;
+  const n = snap.call?.n ?? 0;
+  let text: ReactNode = null;
+  if (snap.phase === "wander" && snap.round === 1) text = <>🎵 음악이 멈추면 인원을 불러요. 그 전엔 가운데 <b>댄스 원</b>에서 흥 ⭐을 모아요 (동점 판정용).</>;
+  else if (snap.phase === "call") text = <>📢 노란 번호표 보트가 곧 열려요 — 어디로 갈지 골라요!</>;
+  else if (snap.phase === "run" && me.pod >= 0 && snap.boats[me.pod]?.state === "open")
+    text = (
+      <>
+        🔒 보트 안이 <b>딱 {n}명</b>이면 번호표 %가 차고, <b>1.2초</b> 뒤 문이 잠겨 안전해요. 그 사이 누가 들어오거나 나가면 처음부터!
+      </>
+    );
+  else if (snap.phase === "run" && me.pod < 0) text = <>🏃 노란 번호표 🚪 보트로! 숫자는 “안에 있는 사람/{n}”. 넘친 보트는 🤚 밀치기로 정리해요.</>;
+  if (!text) return null;
+  return (
+    <div className="pointer-events-auto absolute top-12 left-2 z-30 flex max-w-[16rem] items-start gap-1.5 rounded-xl border border-amber-300/50 bg-slate-950/85 px-2.5 py-1.5 text-[11px] leading-snug text-white shadow-lg">
+      <span className="break-keep">{text}</span>
+      <button type="button" onClick={() => setOff(true)} aria-label="안내 끄기" className="shrink-0 rounded px-1 text-white/60 hover:text-white">
+        ✕
+      </button>
     </div>
   );
 }

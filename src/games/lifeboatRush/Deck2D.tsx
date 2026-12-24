@@ -166,6 +166,28 @@ export default function Deck2D({ shared }: { shared: MutableRefObject<SceneShare
         g.lineWidth = 2;
         g.strokeStyle = p.seat === sh.mySeat ? "#ffffff" : "#0f172a";
         g.stroke();
+        // 🎩 모자 라운드: 몸 바깥 윤곽을 ○ 원 / △ 세모로 (색을 못 봐도 모양으로)
+        if (p.hat >= 0) {
+          const R = r * 1.75;
+          g.beginPath();
+          if (p.hat === 0) g.arc(X(b.x), Y(b.z), R, 0, Math.PI * 2);
+          else {
+            for (let k = 0; k < 3; k++) {
+              const a = -Math.PI / 2 + (k * Math.PI * 2) / 3;
+              const px = X(b.x) + Math.cos(a) * R * 1.15;
+              const py = Y(b.z) + Math.sin(a) * R * 1.15;
+              if (k === 0) g.moveTo(px, py);
+              else g.lineTo(px, py);
+            }
+            g.closePath();
+          }
+          g.lineWidth = 4;
+          g.strokeStyle = "#0f172a";
+          g.stroke();
+          g.lineWidth = 2;
+          g.strokeStyle = HAT_INFO[p.hat].color;
+          g.stroke();
+        }
         g.fillStyle = "#ffffff";
         g.font = `bold ${Math.max(9, Math.round(r * 1.1))}px sans-serif`;
         g.textAlign = "center";

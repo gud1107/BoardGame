@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.306.5",
+    releaseDate: "2026-12-24",
+    title: "🛟 딱 맞춰 타! — 문 닫히는 0.3초 · 처음 두 판 안내 · 모자 배지",
+    changes: [
+      { game: "lifeboat-rush", type: "IMPROVE", desc: "🚪 시계가 0이 된 뒤 0.3초 '문 닫히는 중' — 휴대폰·느린 인터넷에서 막판에 탄 것도 인정돼요" },
+      { game: "lifeboat-rush", type: "IMPROVE", desc: "🔒 처음 두 판은 단계마다 짧은 안내(딱 N명 1.2초면 잠김) · 게이지가 0이 되면 이유를 알려 줘요" },
+      { game: "lifeboat-rush", type: "IMPROVE", desc: "🎩 모자를 흰 배지 ○/△로 크게 · 보트 번호표에 안의 모자 구성(섞이면 '섞임') · 2D는 몸 윤곽이 원/세모" },
+    ],
+  },
+  {
     version: "v1.306.4",
     releaseDate: "2026-12-24",
     title: "🤖 로봇청소기 대소동 — 첫 판 안내 · 실행 장면 ×2 배속",

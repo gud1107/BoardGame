@@ -39,6 +39,7 @@ import {
   sanitizeOptions,
   type GameOptions,
   type IncidentKind,
+  DOOR_GRACE_MS,
 } from "./data";
 
 /**
@@ -568,7 +569,8 @@ export function step(rt: HostRuntime) {
       } else {
         runIncidents(s);
         updateBoats(s);
-        if (s.t >= s.phaseEnd || allSettled(s)) judge(s);
+        // 시계가 0이 된 뒤 DOOR_GRACE_MS 동안 문이 닫히는 중 — 손님 입력이 네트워크를 건너오는 시간
+        if (s.t >= s.phaseEnd + DOOR_GRACE_MS || allSettled(s)) judge(s);
       }
       break;
     case "judge":

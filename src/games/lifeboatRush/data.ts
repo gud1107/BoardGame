@@ -85,6 +85,8 @@ export const CALL_READ_MS = 600;
 export const HORN_GAP_MS = 520;
 /** 🏃 질주 시간 (문이 열린 뒤) — 갑판 크기별 */
 export const RUN_MS = { small: 9000, mid: 10_000, large: 11_000 } as const;
+/** ⏱ 시계가 0이 된 뒤 문이 닫히기까지 (휴대폰 손님의 입력 지연 흡수: 스냅샷 0.1초 + 왕복 0.1~0.2초) */
+export const DOOR_GRACE_MS = 300;
 /** ⚖️ 판정 연출 */
 export const JUDGE_MS = 3200;
 /** 무효 라운드(전원 실패)는 조금 짧게 */
