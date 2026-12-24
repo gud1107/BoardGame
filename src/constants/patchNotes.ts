@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.308.0",
+    releaseDate: "2026-12-25",
+    title: "📦 새 게임 탄막 택배 — 피하고, 줍고, 상대 마당으로 보내라",
+    changes: [
+      { game: "bullet-parcel", type: "FEAT", desc: "📦 새 게임 탄막 택배 — 각자 마당에서 탄을 피하다 주운 ⭐를 발송하면 상대 마당에 탄막이 배송되는 2~6인 실시간 서바이벌" },
+      { game: "bullet-parcel", type: "FEAT", desc: "⭐ 모아 보낼수록 세져요(⭐5 = 🚛 특급 컨테이너) · 🚚 오는 중에 맞발송하면 ↩️ 반송(상쇄) · 맞으면 든 ⭐ 절반을 잃어요" },
+      { game: "bullet-parcel", type: "FEAT", desc: "✨ 스침으로도 ⭐ · 🫧 뽁뽁이 한 번 · 🎯 상대 마당을 눌러 표적 · 20초마다 물량 증가, 2분 뒤 🚨 택배 폭주" },
+      { game: "bullet-parcel", type: "FEAT", desc: "동그라미 = 기본 탄, 네모 상자 = 택배 탄(보낸 사람 색·기호) · 혼자 버티기 · AI 봇 Lv.1~10 · 칩튠 BGM·효과음 · 업적 7개" },
+    ],
+  },
+  {
     version: "v1.307.0",
     releaseDate: "2026-12-25",
     title: "🔮 새 게임 봉인 해제단 — 내 숫자는 나만 아는 협동 추리",

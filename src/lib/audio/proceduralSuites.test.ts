@@ -118,7 +118,8 @@ describe("game sound suites", () => {
     // + robo vacuum (로봇청소기 대소동).
     // + lifeboat rush (딱 맞춰 타!).
     // + seal breakers (봉인 해제단).
-    expect(suites.length).toBe(113);
+    // + bullet parcel (탄막 택배).
+    expect(suites.length).toBe(114);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

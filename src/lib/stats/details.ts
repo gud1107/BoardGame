@@ -215,6 +215,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🎁 아이템 · 🍌 미끄러뜨림 · 🌀 점프대", value: (d) => `${n(d.items)} · ${n(d.bananaHits)} · ${n(d.padJumps)}` },
     { label: "💀 저주 쌓인 시간 · 저주 모드 1등", value: (d) => `${n(d.curseSec)}초 · ${n(d.curseWins)}` },
   ],
+  "bullet-parcel": [
+    { label: "🏆 1등 · ⏱ 최장 생존 · 혼자 버티기 최고", value: (d) => `${n(d.wins)} · ${n(d.maxSurviveSec)}초 · ${n(d.maxSoloSec)}초` },
+    { label: "📦 발송 (보낸 공격력) · 🚛 컨테이너", value: (d) => `${n(d.sent)} (${n(d.starsSent)}) · ${n(d.containers)}` },
+    { label: "↩️ 반송 (지운 공격력) · 🚚 받은 택배", value: (d) => `${n(d.offsets)} (${n(d.offsetStars)}) · ${n(d.received)}` },
+    { label: "💥 KO · 💔 맞음 · ✨ 스침 · ⭐ 주움 · 🫧", value: (d) => `${n(d.kos)} · ${n(d.hits)} · ${n(d.grazes)} · ${n(d.picks)} · ${n(d.bubbles)}` },
+  ],
   "lifeboat-rush": [
     { label: "🛟 살아남은 라운드 / 참가 · 한 판 최다", value: (d) => `${n(d.survived)} / ${n(d.rounds)} · ${n(d.maxSurvived)}` },
     { label: "🏆 1등 (서바이벌 · 목숨 · 점수전) · 🏁 결승", value: (d) => `${n(d.wins)} (${n(d.survivalWins)} · ${n(d.livesWins)} · ${n(d.scoreWins)}) · ${n(d.finals)}` },

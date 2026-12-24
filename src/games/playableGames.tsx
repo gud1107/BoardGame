@@ -60,6 +60,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "domino-chain": dynamic(() => import("./dominoChain/DominoGame"), { ssr: false, loading: GameLoading }),
   "snowball-fort": dynamic(() => import("./snowballFort/SnowballGame"), { ssr: false, loading: GameLoading }),
   "crown-thief": dynamic(() => import("./crownThief/CrownThiefGame"), { ssr: false, loading: GameLoading }),
+  "bullet-parcel": dynamic(() => import("./bulletParcel/BulletParcelGame"), { ssr: false, loading: GameLoading }),
   "lifeboat-rush": dynamic(() => import("./lifeboatRush/LifeboatRushGame"), { ssr: false, loading: GameLoading }),
   "toy-room-race": dynamic(() => import("./toyRace/ToyRaceGame"), { ssr: false, loading: GameLoading }),
   "parcel-panic": dynamic(() => import("./parcelPanic/ParcelPanicGame"), { ssr: false, loading: GameLoading }),

@@ -213,6 +213,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최장 집권", key: "bestReignSec", unit: "초" },
     { label: "떨어뜨림", key: "kos", unit: "명" },
   ],
+  "bullet-parcel": [
+    { label: "보낸 공격력", key: "starsSent", unit: "" },
+    { label: "반송", key: "offsetStars", unit: "" },
+    { label: "KO", key: "kos", unit: "명" },
+    { label: "생존", key: "maxSurviveSec", unit: "초" },
+  ],
   "lifeboat-rush": [
     { label: "생존 라운드", key: "survived", unit: "번" },
     { label: "막차", key: "lastIn", unit: "번" },
@@ -751,6 +757,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "crown-thief": [
     { id: "ct-steals", label: "🦹 왕관 뺏기", num: "steals", format: "count", unit: "번" },
     { id: "ct-crown", label: "👑 왕관 시간", num: "crownSec", format: "count", unit: "초" },
+  ],
+  "bullet-parcel": [
+    { id: "bp-sent", label: "📦 보낸 공격력", num: "starsSent", format: "count", unit: "" },
+    { id: "bp-kos", label: "💥 KO", num: "kos", format: "count", unit: "명" },
   ],
   "lifeboat-rush": [
     { id: "lr-survived", label: "🛟 살아남은 라운드", num: "survived", format: "count", unit: "번" },

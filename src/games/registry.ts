@@ -445,6 +445,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "bullet-parcel",
+    name: "탄막 택배",
+    nameEn: "Bullet Parcel",
+    description:
+      "각자 자기 택배 마당에서 쏟아지는 탄을 피하다가, 주운 ⭐를 📦 발송하면 그만큼 탄막이 상대 마당으로 배송되는 2~6인 실시간 탄막 서바이벌! 모아 보낼수록 세지고(⭐5 = 🚛 특급 컨테이너), 🚚 택배가 오는 중에 맞발송하면 반송(상쇄)돼요. 아슬아슬하게 스치면 ⭐가 차고, 🫧 뽁뽁이 한 번으로 위기 탈출. 20초마다 늘어나는 물량, 2분 뒤 🚨 택배 폭주. 동그라미 = 기본 탄, 네모 상자 = 누가 보낸 택배 탄. 혼자 버티기 기록 도전·AI 봇 Lv.1~10.",
+    players: { min: 2, max: 6 },
+    playTime: { minMinutes: 1, maxMinutes: 4 },
+    category: "party",
+    thumbnail: { emoji: "📦", gradient: ["#ffd43b", "#101a33"] },
+    tags: ["탄막", "피하기", "공격 주고받기", "상쇄", "실시간", "액션", "서바이벌", "색각배려", "혼자", "AI봇"],
+    genres: ["action", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "lifeboat-rush",
     name: "딱 맞춰 타!",
     nameEn: "Lifeboat Rush",

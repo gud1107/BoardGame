@@ -23,6 +23,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "domino-chain": "먼저 닿는 사슬이 다 가져간다",
   "snowball-fort": "뭉치고, 던지고, 무너뜨려라!",
   "crown-thief": "만지면 왕, 뺏기면 거지!",
+  "bullet-parcel": "피하고, 줍고, 보내라!",
   "lifeboat-rush": "딱 그 인원만 살아남는다!",
   "toy-room-race": "자동으로 달린다, 핸들만 잡아!",
   "parcel-panic": "라벨 보고, 던지고, 실어라!",
