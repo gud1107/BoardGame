@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.306.6",
+    releaseDate: "2026-12-24",
+    title: "🤖 로봇청소기 대소동 — 효과음 음량 정리 · 마지막 라운드 음악",
+    changes: [
+      { game: "robo-vacuum", type: "IMPROVE", desc: "🔊 쿵·밀치기·추락이 너무 커서 줄이고, 새 먼지·가득!·회전·고양이 발소리처럼 묻히던 소리는 키웠어요" },
+      { game: "robo-vacuum", type: "IMPROVE", desc: "🎺 마지막 라운드 음악이 확실히 달라져요 — 브라스·리드를 키우고 박수·킥 한 겹 추가" },
+    ],
+  },
+  {
     version: "v1.306.5",
     releaseDate: "2026-12-24",
     title: "🛟 딱 맞춰 타! — 문 닫히는 0.3초 · 처음 두 판 안내 · 모자 배지",
