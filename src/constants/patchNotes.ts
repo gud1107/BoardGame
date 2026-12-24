@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.301.1",
+    releaseDate: "2026-12-24",
+    title: "🔔 내 차례 배너 다듬기 — 동시 선택은 '골라주세요!', 다른 탭·재접속도 놓치지 않게",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🙋 모두가 동시에 고르는 단계(커닝 시험·연금술 공방·한양성벽 등)는 'MY TURN!' 대신 '골라주세요!'가 떠요" },
+      { game: "common", type: "IMPROVE", desc: "👀 다른 탭에 있다 돌아오면 그때 배너가 떠요 · 새로고침·재접속으로 들어와도 내 차례면 바로 떠요" },
+      { game: "common", type: "IMPROVE", desc: "🌤️ 배너 글자 뒤에 어두운 판과 외곽선 — 밝은 테이블·라이트 모드에서도 잘 보여요" },
+    ],
+  },
+  {
     version: "v1.301.0",
     releaseDate: "2026-12-24",
     title: "🔔 MY TURN! — 턴제 게임 44개에 내 차례 배너",

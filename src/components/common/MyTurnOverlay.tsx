@@ -5,6 +5,28 @@ import { getSoundEngine } from "@/lib/audio/soundEngine";
 
 const VISIBLE_MS = 1200;
 
+/** Banner text for a phase where several seats choose at once (no turn order). */
+export const SIMULTANEOUS_LABEL = "골라주세요!";
+
+export interface MyTurnAlertMemo {
+  /** isMyTurn as of the last step. */
+  was: boolean;
+  /** The turn arrived while the tab was hidden; show the banner once the tab is visible again. */
+  deferred: boolean;
+}
+
+/**
+ * Pure edge logic behind `useMyTurnAlert` (unit-tested in MyTurnOverlay.test.ts).
+ * `chime`: play the bell now (also while hidden, so the player in another tab hears it).
+ * `banner`: show the banner now (never while hidden: the animation would run unseen).
+ */
+export function myTurnAlertStep(memo: MyTurnAlertMemo, isMyTurn: boolean, hidden: boolean): { memo: MyTurnAlertMemo; chime: boolean; banner: boolean } {
+  if (!isMyTurn) return { memo: { was: false, deferred: false }, chime: false, banner: false };
+  if (!memo.was) return { memo: { was: true, deferred: hidden }, chime: true, banner: !hidden };
+  if (memo.deferred && !hidden) return { memo: { was: true, deferred: false }, chime: false, banner: true };
+  return { memo, chime: false, banner: false };
+}
+
 /**
  * Hub-wide "내 턴입니다" 알림 훅 (2026-09-05 세션) — 턴이 *막* 나에게 넘어온
  * 순간(false→true 전환)에만 배너를 띄우고 공용 `playMyTurnChime()` 벨소리를
@@ -14,32 +36,47 @@ const VISIBLE_MS = 1200;
  * 승격한 것. `token`은 나→남→나로 여러 번 턴이 돌아와도 매번 배너 CSS
  * 애니메이션이 새로 재생되도록 배너의 `key`로 꽂는 용도.
  *
+ * 마운트 시점에 이미 내 차례면(새로고침·재접속·봇 대신하기에서 복귀) 그
+ * 자리에서 바로 한 번 뜬다. 다른 탭에 있는 동안 차례가 오면 벨만 먼저 울리고
+ * 배너는 탭으로 돌아온 순간 띄운다(2026-12-24).
+ *
  * `<MyTurnOverlay>`가 이 훅을 내부에서 이미 쓰므로, 대부분의 보드는 훅을
  * 직접 쓸 필요 없이 컴포넌트만 렌더하면 된다. 사운드/타이밍만 별도로
  * 재사용하고 싶은 특수 케이스를 위해 훅도 함께 export.
  */
-export function useMyTurnAlert(isMyTurn: boolean, sound = true) {
+export function useMyTurnAlert(isMyTurn: boolean, sound = true, label = "MY TURN!") {
   const [token, setToken] = useState(0);
   const [visible, setVisible] = useState(false);
-  const wasMyTurnRef = useRef(false);
+  const [shownLabel, setShownLabel] = useState(label);
+  const memoRef = useRef<MyTurnAlertMemo>({ was: false, deferred: false });
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Latest props for the visibilitychange listener (bound once).
+  const latestRef = useRef({ isMyTurn, sound, label });
+  useEffect(() => {
+    latestRef.current = { isMyTurn, sound, label }; // declared first, so it runs before the edge effect below
+  });
 
   useEffect(() => {
-    const justBecameMyTurn = isMyTurn && !wasMyTurnRef.current;
-    wasMyTurnRef.current = isMyTurn;
-    if (!justBecameMyTurn) return;
-
-    setToken((t) => t + 1);
-    setVisible(true);
-    if (sound) {
-      const engine = getSoundEngine();
-      engine.unlock(); // best-effort — a user gesture already happened earlier in the room lobby
-      engine.playMyTurnChime();
-    }
-
-    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    hideTimerRef.current = setTimeout(() => setVisible(false), VISIBLE_MS);
-  }, [isMyTurn, sound]);
+    const run = () => {
+      const { isMyTurn: mine, sound: withSound, label: text } = latestRef.current;
+      const step = myTurnAlertStep(memoRef.current, mine, typeof document !== "undefined" && document.hidden);
+      memoRef.current = step.memo;
+      if (step.chime && withSound) {
+        const engine = getSoundEngine();
+        engine.unlock(); // best-effort — a user gesture already happened earlier in the room lobby
+        engine.playMyTurnChime();
+      }
+      if (!step.banner) return;
+      setShownLabel(text); // frozen for this banner, even if the phase changes mid-animation
+      setToken((t) => t + 1);
+      setVisible(true);
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = setTimeout(() => setVisible(false), VISIBLE_MS);
+    };
+    run();
+    document.addEventListener("visibilitychange", run);
+    return () => document.removeEventListener("visibilitychange", run);
+  }, [isMyTurn]);
 
   useEffect(
     () => () => {
@@ -48,7 +85,7 @@ export function useMyTurnAlert(isMyTurn: boolean, sound = true) {
     [],
   );
 
-  return { visible, token };
+  return { visible, token, label: shownLabel };
 }
 
 /**
@@ -58,21 +95,27 @@ export function useMyTurnAlert(isMyTurn: boolean, sound = true) {
  * 1.2초 시점에 위로 페이드아웃. `pointer-events-none`을 강제해 배너가 떠
  * 있는 동안에도 카드/주사위/말 등 게임 조작이 즉시 가능하다.
  *
+ * 글자 뒤 반투명 검은 판 + 짙은 외곽선: 라이트 모드·하늘색 테이블처럼 밝은
+ * 배경에서도 금색 글자가 묻히지 않게(2026-12-24).
+ *
  * `sound={false}`: 게임 자체 사운드 세트에 이미 "내 차례" 효과음이 있는
  * 보드(오목·산토리니 등)는 배너만 띄우고 공용 벨소리는 생략 — 두 소리가
  * 겹쳐 울리지 않게.
+ *
+ * `label`: 여러 명이 동시에 고르는 단계는 순서가 있는 것처럼 보이지 않게
+ * `SIMULTANEOUS_LABEL`("골라주세요!")을 넘긴다.
  */
-export default function MyTurnOverlay({ isMyTurn, sound = true }: { isMyTurn: boolean; sound?: boolean }) {
-  const { visible, token } = useMyTurnAlert(isMyTurn, sound);
-  if (!visible) return null;
+export default function MyTurnOverlay({ isMyTurn, sound = true, label }: { isMyTurn: boolean; sound?: boolean; label?: string }) {
+  const alert = useMyTurnAlert(isMyTurn, sound, label);
+  if (!alert.visible) return null;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[97] flex items-center justify-center">
-      <div key={`wave-${token}`} className="my-turn-shockwave absolute h-24 w-24 rounded-full border-amber-300/70 sm:h-32 sm:w-32" />
+      <div key={`wave-${alert.token}`} className="my-turn-shockwave absolute h-24 w-24 rounded-full border-amber-300/70 sm:h-32 sm:w-32" />
       <span
-        key={`text-${token}`}
-        className="my-turn-pop-fade relative text-4xl font-extrabold tracking-wide break-keep text-amber-300 [text-shadow:0_0_18px_rgba(251,191,36,0.85),0_0_36px_rgba(250,204,21,0.5)] sm:text-5xl"
+        key={`text-${alert.token}`}
+        className="my-turn-pop-fade relative rounded-2xl bg-black/55 px-5 py-2 text-4xl font-extrabold tracking-wide break-keep text-amber-300 shadow-[0_6px_24px_rgba(0,0,0,0.35)] [paint-order:stroke_fill] [-webkit-text-stroke:2px_rgba(66,32,6,0.9)] [text-shadow:0_0_18px_rgba(251,191,36,0.85),0_0_36px_rgba(250,204,21,0.5)] sm:text-5xl"
       >
-        MY TURN!
+        {alert.label}
       </span>
     </div>
   );

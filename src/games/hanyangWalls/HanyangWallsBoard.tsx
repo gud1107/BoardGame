@@ -1,6 +1,6 @@
 "use client";
 
-import MyTurnOverlay from "@/components/common/MyTurnOverlay";
+import MyTurnOverlay, { SIMULTANEOUS_LABEL } from "@/components/common/MyTurnOverlay";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -323,7 +323,7 @@ export default function HanyangWallsBoard({ state, viewerSeat, names, connectedS
 
   return (
     <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-3xl bg-gradient-to-b from-[#24392c] via-[#18201b] to-[#0d110e] p-2 text-white sm:p-3">
-      <MyTurnOverlay isMyTurn={myTurn} sound={false} />
+      <MyTurnOverlay isMyTurn={myTurn} sound={false} label={pending.length > 1 ? SIMULTANEOUS_LABEL : undefined} />
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm font-bold">

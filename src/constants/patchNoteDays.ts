@@ -27,6 +27,9 @@ export const DAY_PREVIEW_ROWS = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2026-12-24": {
+    common: "🔔 턴제 게임 44개에 'MY TURN!' 배너 · 동시 선택은 '골라주세요!' · 다른 탭·재접속도 OK · 밝은 화면에서도 선명",
+  },
   "2026-12-20": {
     "fruit-bell": "🔔 과일 종 땡! — 카드 +/− 팝업 · 땡! 연출 · 같이 친 사람은 친 순서와 늦은 시간 표시",
     "horror-elevator": "🛗 새 게임 공포의 엘리베이터 — 3D 복도, 괴물 22종+히든, 그림 도감, 손님 목소리 · 화면 깜빡임 수정",
