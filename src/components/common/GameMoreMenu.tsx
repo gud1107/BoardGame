@@ -5,6 +5,9 @@ import BugReportModal from "@/components/bugReport/BugReportModal";
 import { useBettingStore } from "@/store/bettingStore";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import { applyReduceMotionPref, readReduceMotionPref } from "./GameImmersive";
+import { MY_TURN_BANNER_LABEL, readMyTurnBannerPref, writeMyTurnBannerPref, type MyTurnBannerPref } from "./MyTurnOverlay";
+
+const NEXT_BANNER: Record<MyTurnBannerPref, MyTurnBannerPref> = { big: "small", small: "off", off: "big" };
 
 /**
  * "•••" (더보기) in the fullscreen top bar. Fullscreen hides the floating 🐛 / 🎲
@@ -15,6 +18,7 @@ export function GameMoreMenu({ gameId, gameName }: { gameId: string; gameName: s
   const [open, setOpen] = useState(false);
   const [bugOpen, setBugOpen] = useState(false);
   const [calm, setCalm] = useState(readReduceMotionPref);
+  const [banner, setBanner] = useState(readMyTurnBannerPref);
   const boxRef = useRef<HTMLDivElement>(null);
   const setSidebarOpen = useBettingStore((s) => s.setSidebarOpen);
 
@@ -44,7 +48,7 @@ export function GameMoreMenu({ gameId, gameName }: { gameId: string; gameName: s
         onClick={() => setOpen((v) => !v)}
         aria-label="더보기"
         aria-expanded={open}
-        title="더보기 — 버그 제보 · 내기 관리 · 움직임 줄이기"
+        title="더보기 — 버그 제보 · 내기 관리 · 움직임 줄이기 · 내 차례 배너"
         className="grid h-9 w-9 place-items-center rounded-full border border-white/15 text-base text-white/75 transition hover:border-white/35 hover:text-white light:border-slate-300 light:text-slate-600 light:hover:border-slate-400"
       >
         <svg aria-hidden viewBox="0 0 20 6" className="h-1.5 w-5 fill-current">
@@ -95,6 +99,24 @@ export function GameMoreMenu({ gameId, gameName }: { gameId: string; gameName: s
           </button>
           <p className="px-3 pt-1 pb-1.5 text-[11px] leading-snug text-white/45 light:text-slate-500">
             흔들림·번쩍임·통통 튀는 효과를 줄여요(멀미가 나면 켜 보세요)
+          </p>
+          <button
+            role="menuitem"
+            className={item}
+            onClick={() => {
+              const next = NEXT_BANNER[banner];
+              writeMyTurnBannerPref(next);
+              setBanner(next);
+            }}
+          >
+            <span aria-hidden>🔔</span>
+            <span className="flex-1">내 차례 배너</span>
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${banner === "off" ? "bg-white/10 text-white/50 light:bg-slate-100 light:text-slate-500" : "bg-amber-400/25 text-amber-200 light:text-amber-700"}`}>
+              {MY_TURN_BANNER_LABEL[banner]}
+            </span>
+          </button>
+          <p className="px-3 pt-1 pb-1.5 text-[11px] leading-snug text-white/45 light:text-slate-500">
+            누를 때마다 크게 → 작게(위쪽 작은 표시) → 끔 · 벨소리는 소리 설정을 따라요
           </p>
           {/* 폰 전체화면에선 윗줄의 테마 버튼이 빠지므로 여기서 */}
           <div className="flex items-center justify-between px-3 py-2 text-sm text-white/85 sm:hidden light:text-slate-700">

@@ -8,6 +8,30 @@ const VISIBLE_MS = 1200;
 /** Banner text for a phase where several seats choose at once (no turn order). */
 export const SIMULTANEOUS_LABEL = "골라주세요!";
 
+/* ── 내 차례 배너 크기 설정 (⋯ 메뉴, 2026-12-24) ─────────────────────────── */
+
+export type MyTurnBannerPref = "big" | "small" | "off";
+const BANNER_KEY = "my-turn-banner-pref";
+export const MY_TURN_BANNER_LABEL: Record<MyTurnBannerPref, string> = { big: "크게", small: "작게", off: "끔" };
+
+/** big = center pop + shockwave (default) · small = slim chip at the top, board stays clear · off = no banner (the chime still follows the sound settings). */
+export function readMyTurnBannerPref(): MyTurnBannerPref {
+  try {
+    const v = localStorage.getItem(BANNER_KEY);
+    return v === "small" || v === "off" ? v : "big";
+  } catch {
+    return "big";
+  }
+}
+
+export function writeMyTurnBannerPref(pref: MyTurnBannerPref) {
+  try {
+    localStorage.setItem(BANNER_KEY, pref);
+  } catch {
+    /* private mode */
+  }
+}
+
 export interface MyTurnAlertMemo {
   /** isMyTurn as of the last step. */
   was: boolean;
@@ -48,6 +72,7 @@ export function useMyTurnAlert(isMyTurn: boolean, sound = true, label = "MY TURN
   const [token, setToken] = useState(0);
   const [visible, setVisible] = useState(false);
   const [shownLabel, setShownLabel] = useState(label);
+  const [size, setSize] = useState<"big" | "small">("big");
   const memoRef = useRef<MyTurnAlertMemo>({ was: false, deferred: false });
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Latest props for the visibilitychange listener (bound once).
@@ -67,6 +92,9 @@ export function useMyTurnAlert(isMyTurn: boolean, sound = true, label = "MY TURN
         engine.playMyTurnChime();
       }
       if (!step.banner) return;
+      const pref = readMyTurnBannerPref();
+      if (pref === "off") return;
+      setSize(pref);
       setShownLabel(text); // frozen for this banner, even if the phase changes mid-animation
       setToken((t) => t + 1);
       setVisible(true);
@@ -85,7 +113,7 @@ export function useMyTurnAlert(isMyTurn: boolean, sound = true, label = "MY TURN
     [],
   );
 
-  return { visible, token, label: shownLabel };
+  return { visible, token, label: shownLabel, size };
 }
 
 /**
@@ -108,6 +136,19 @@ export function useMyTurnAlert(isMyTurn: boolean, sound = true, label = "MY TURN
 export default function MyTurnOverlay({ isMyTurn, sound = true, label }: { isMyTurn: boolean; sound?: boolean; label?: string }) {
   const alert = useMyTurnAlert(isMyTurn, sound, label);
   if (!alert.visible) return null;
+  if (alert.size === "small") {
+    // ⋯ 메뉴 "작게": 윗부분의 얇은 칩 — 충격파 없이, 판을 가리지 않게
+    return (
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-14 z-[97] flex justify-center sm:top-16">
+        <span
+          key={`chip-${alert.token}`}
+          className="my-turn-pop-fade rounded-full bg-black/70 px-3.5 py-1 text-base font-extrabold tracking-wide break-keep text-amber-300 shadow-[0_4px_14px_rgba(0,0,0,0.35)] ring-1 ring-amber-300/50"
+        >
+          {alert.label}
+        </span>
+      </div>
+    );
+  }
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[97] flex items-center justify-center">
       <div key={`wave-${alert.token}`} className="my-turn-shockwave absolute h-24 w-24 rounded-full border-amber-300/70 sm:h-32 sm:w-32" />

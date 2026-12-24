@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.305.1",
+    releaseDate: "2026-12-24",
+    title: "🔔 내 차례 배너 크기 설정 · 야구는 '던질 차례!/칠 차례!'",
+    changes: [
+      { game: "common", type: "FEAT", desc: "⋯ 메뉴 '🔔 내 차례 배너' — 크게(가운데) · 작게(위쪽 작은 표시) · 끔 중에 골라요" },
+      { game: "diamond-duel", type: "IMPROVE", desc: "⚾ 투수는 '던질 차례!', 🏏 타자는 '칠 차례!'로 떠요 · 판정 뒤 '다음' 기다릴 땐 배너가 안 떠요" },
+    ],
+  },
+  {
     version: "v1.304.0",
     releaseDate: "2026-12-24",
     title: "🔥 새 게임 — 횃불 원정대 (협동 로그라이크 덱빌딩)",
