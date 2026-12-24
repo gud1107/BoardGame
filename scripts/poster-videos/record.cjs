@@ -15,6 +15,15 @@ const id = process.argv[2];
 const recordSec = +(process.argv[3] || 75);
 const base = process.argv[4] || 'https://board-game-tau-navy.vercel.app';
 const REALTIME = new Set(['hungry-shark', 'crab-survival', 'worm']);
+// DRIVE=1: keep the host seat human and steer it ourselves (walk forward, turn,
+// look around, interact) instead of handing it to a bot. First-person games
+// filmed from a bot seat barely move; driven, the corridor actually scrolls by.
+// Keys are overridable for other genres (side-scroller: DRIVE_HOLD=KeyD
+// DRIVE_STRAFE=KeyA DRIVE_TAP=KeyJ,KeyK,KeyU,Space).
+const DRIVE = !!process.env.DRIVE;
+const DRIVE_HOLD = process.env.DRIVE_HOLD || 'KeyW';
+const DRIVE_STRAFE = (process.env.DRIVE_STRAFE || 'KeyA,KeyD').split(',');
+const DRIVE_TAP = (process.env.DRIVE_TAP || 'KeyE,Space').split(',');
 // 지렁이 has no lobby bots and needs two people: a second (unrecorded) browser
 // context joins with ?room=<code> and steers too.
 const NEEDS_GUEST = new Set(['worm']);
@@ -70,11 +79,11 @@ const VW = 960, VH = 1200;
       await fillNick();
       // keep recording rooms out of the public list
       await clickFirst(/^🔒\s*비공개/);
-      if (await clickFirst(/^(\S+\s*)?방 만들기|방 만들고|만들기$/)) { await page.waitForTimeout(1500); continue; }
+      if (await clickFirst(/^(\S+\s*)?방 만들기|방 만들고|만들기\)?$/)) { await page.waitForTimeout(1500); continue; }
       if (await clickFirst(/봇으로.*채우|일괄 채우기|빈 자리.*봇|빈자리 AI로 채우|모두 봇|봇 채우기/)) { await page.waitForTimeout(1500); continue; }
       if (botClicks < 3 && (await clickFirst(/봇 추가/))) { botClicks++; await page.waitForTimeout(1200); continue; }
       if (NEEDS_GUEST.has(id) && !guest) {
-        const code = await page.evaluate((g) => { const k = Object.keys(localStorage).find((k) => new RegExp(`^${g}-seat-\\d{4}$`).test(k)); return k ? k.slice(-4) : null; }, id);
+        const code = await page.evaluate((g) => { const k = Object.keys(localStorage).find((k) => new RegExp(`^${g}-seat-\\d{4,6}$`).test(k)); return k ? k.match(/(\d+)$/)[1] : null; }, id);
         if (code) {
           guest = await (await browser.newContext({ viewport: { width: VW, height: VH }, colorScheme: 'dark' })).newPage();
           await guest.goto(`${base}/games/${id}?room=${code}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -103,7 +112,8 @@ const VW = 960, VH = 1200;
     await page.addStyleTag({ content: 'body > header, header.sticky, nextjs-portal { display: none !important; }' });
     // First-person games cover the scene with a "화면을 클릭하면 시작" pointer-lock
     // prompt while the (bot-driven) seat never clicks; hide it so the clip shows play.
-    await page.evaluate(() => setInterval(() => {
+    // (DRIVE keeps it: clicking it is how the driven seat takes the pointer.)
+    if (!DRIVE) await page.evaluate(() => setInterval(() => {
       for (const p of document.querySelectorAll('main p, main div')) {
         if (p.childElementCount === 0 && /클릭하면 시작/.test(p.textContent || '')) {
           const cover = p.closest('.absolute.inset-0');
@@ -142,13 +152,13 @@ const VW = 960, VH = 1200;
     // a side connection on the room channel announces a vote and converts it
     // (no other human exists to vote, so the in-game vote can't pass).
     // Each game stores our seat as localStorage `<game>-seat-<code>` (or -role-).
-    const stored = await page.evaluate(() => Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]).filter(([k]) => /-(seat|role)-?\w*-(\d{4})$/.test(k) || /-(seat|role)-(\d{4})$/.test(k)));
+    const stored = await page.evaluate(() => Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]).filter(([k]) => /-(seat|role)-?\w*-(\d{4,6})$/.test(k) || /-(seat|role)-(\d{4,6})$/.test(k)));
     log.push('ls:' + JSON.stringify(stored).slice(0, 120));
     // secure-match games also keep `<game>-seat-token-<code>` (a hash, not a seat) — skip it
-    const hit = stored.find(([k]) => /(\d{4})$/.test(k) && !/-token-/.test(k));
-    const code = hit ? hit[0].match(/(\d{4})$/)[1] : null;
+    const hit = stored.find(([k]) => /(\d{4,6})$/.test(k) && !/-token-/.test(k));
+    const code = hit ? hit[0].match(/(\d{4,6})$/)[1] : null;
     const seatKeys = [...new Set([hit && hit[1] != null ? String(hit[1]).replace(/"/g, '') : null, '0', 'p1'].filter(Boolean))];
-    if (code && !REALTIME.has(id)) {
+    if (code && !REALTIME.has(id) && !DRIVE) {
       const env = Object.fromEntries(fs.readFileSync(path.join(root, '.env.local'), 'utf8').split(/\r?\n/).map((l) => l.match(/^([A-Z_]+)=(.*)$/)).filter(Boolean).map((m) => [m[1], m[2].replace(/^"|"$/g, '')]));
       const { createClient } = require(path.join(root, 'node_modules/@supabase/supabase-js'));
       const sb = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
@@ -165,7 +175,37 @@ const VW = 960, VH = 1200;
     }
     const recStart = (Date.now() - t0) / 1000;
     const end = Date.now() + recordSec * 1000;
-    if (REALTIME.has(process.argv[2])) {
+    if (DRIVE) {
+      // Click the scene once (pointer-lock games start on a click), then walk:
+      // hold W with the odd strafe, turn with mouse moves (and a drag, for
+      // games that look by dragging), press E/Space/click to interact.
+      const cx = clip.x + clip.w / 2, cy = clip.y + clip.h / 2;
+      await page.mouse.click(cx, cy).catch(() => {});
+      while (Date.now() < end) {
+        const strafe = Math.random() < 0.35 ? DRIVE_STRAFE[Math.floor(Math.random() * DRIVE_STRAFE.length)] : null;
+        await page.keyboard.down(DRIVE_HOLD);
+        if (strafe) await page.keyboard.down(strafe);
+        const dx = (Math.random() - 0.5) * 360;
+        if (Math.random() < 0.5) {
+          await page.mouse.move(cx, cy);
+          await page.mouse.down().catch(() => {});
+          await page.mouse.move(cx + dx, cy + (Math.random() - 0.5) * 60, { steps: 14 });
+          await page.mouse.up().catch(() => {});
+        } else {
+          await page.mouse.move(cx + dx, cy, { steps: 14 });
+        }
+        // tap the action keys while moving (attacks in a side-scroller)
+        const holdUntil = Date.now() + 700 + Math.random() * 1300;
+        while (Date.now() < holdUntil) {
+          if (Math.random() < (process.env.DRIVE_TAP ? 0.8 : 0.15)) await page.keyboard.press(DRIVE_TAP[Math.floor(Math.random() * DRIVE_TAP.length)]);
+          await page.waitForTimeout(220);
+        }
+        if (strafe) await page.keyboard.up(strafe);
+        await page.keyboard.up(DRIVE_HOLD);
+        if (Math.random() < 0.15) await page.mouse.click(cx, cy).catch(() => {});
+        await clickFirst(/^(\S+\s*)?다음 라운드( 시작)?$|^(\S+\s*)?다음 판$|^확인했어요$|다시 하기|한 판 더|^확인$/);
+      }
+    } else if (REALTIME.has(process.argv[2])) {
       const START_RT = /잠수$|섬으로 출발/;
       await clickFirst(START_RT);
       await page.waitForTimeout(2500);

@@ -827,5 +827,52 @@
     "crop": [70, 0, 820, 1025],
     "auto": true,
     "speed": 3
+  },
+  "torch-expedition": {
+    "from": 40,
+    "to": 66,
+    "crop": [100, 110, 760, 950],
+    "speed": 3,
+    "stillAt": 51
+  },
+  "rope-untangle": {
+    "from": 58,
+    "to": 65.5,
+    "crop": [170, 110, 640, 800],
+    "speed": 1.5,
+    "stillAt": 61
+  },
+  "robo-vacuum": {
+    "from": 110,
+    "to": 142,
+    "crop": [184, 220, 592, 740],
+    "speed": 4,
+    "stillAt": 122
+  },
+  "pocha-panic": {
+    "from": 150,
+    "to": 158,
+    "crop": [240, 371, 480, 600],
+    "stillAt": 156
+  },
+  "horror-elevator": {
+    "from": 34,
+    "to": 50,
+    "crop": [128, 230, 480, 600],
+    "speed": 2,
+    "stillAt": 40
+  },
+  "pin-panic": {
+    "from": 108,
+    "to": 116.5,
+    "crop": [240, 302, 480, 600],
+    "stillAt": 113
+  },
+  "lifeboat-rush": {
+    "from": 104,
+    "to": 116,
+    "crop": [160, 164, 640, 800],
+    "speed": 1.5,
+    "stillAt": 118
   }
 }
