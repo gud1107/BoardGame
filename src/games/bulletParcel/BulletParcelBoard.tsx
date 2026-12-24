@@ -459,7 +459,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
           </div>
         )}
 
-        <div className="flex flex-col items-center gap-2 lg:order-1">
+        <div className="flex w-full flex-col items-center gap-2 lg:order-1 lg:max-w-[560px] lg:flex-1">
           {/* 내 상태 */}
           {me && (
             <div className="flex w-full max-w-[560px] flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-white" style={{ borderColor: `${SEAT_COLORS[mySeat]}66`, background: "rgba(2,6,23,.6)" }}>
