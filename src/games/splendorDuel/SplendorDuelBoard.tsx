@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import {
   useEffect,
   useLayoutEffect,
@@ -782,6 +783,7 @@ export default function SplendorDuelBoard({
       className="xl:grid xl:grid-cols-[200px_minmax(0,1fr)_236px] xl:items-start xl:gap-3"
       onPointerDown={() => getSplendorDuelSound().unlock()}
     >
+      <MyTurnOverlay isMyTurn={myTurn} />
       <aside className="sticky top-20 hidden max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-3xl border border-amber-500/20 bg-stone-950/80 p-3 xl:block light:border-amber-500/30 light:bg-white/80">
         <VictoryPanel state={state} viewerSeat={viewerSeat} names={names} />
       </aside>

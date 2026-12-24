@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { analyzeWeapon, ELEMENT_LABEL, totalInk, WEAPON_LABEL, type InkColor, type Stroke, type WeaponStats } from "./analyze";
 import ArenaCanvas, { CARD_MS, CharacterAvatar, type ArenaAnim } from "./ArenaCanvas";
@@ -342,6 +343,7 @@ export default function InkDuelBoard({ state, viewerSeat, names, connectedSeats,
 
   return (
     <div className="flex flex-col gap-3">
+      <MyTurnOverlay isMyTurn={myTurn} sound={false} />
       {/* HUD */}
       <div className="flex flex-wrap items-center gap-2">
         {viewState.players.map((p) => (

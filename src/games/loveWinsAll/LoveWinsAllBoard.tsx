@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
@@ -391,6 +392,7 @@ export default function LoveWinsAllBoard({ state, viewerSeat, names, opponentCon
       className="flex flex-col gap-4 rounded-2xl border border-pink-500/20 p-4 sm:p-6"
       style={{ background: "radial-gradient(ellipse at top, #1a0510 0%, #05030a 60%, #000 100%)" }}
     >
+      <MyTurnOverlay isMyTurn={myTurn} />
       <div className="flex items-center justify-between text-xs text-white/55 light:text-slate-500">
         <span>ROUND {state.round}</span>
         <div className="flex items-center gap-2">

@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
@@ -337,6 +338,7 @@ export default function CoupBoard({ state, viewerSeat, names, connectedSeats, on
 
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-4">
+      <MyTurnOverlay isMyTurn={isMyTurn} />
     <div
       onPointerDownCapture={() => getCoupSound().unlock()}
       className={`flex min-w-0 flex-1 flex-col gap-3 rounded-[28px] border border-black/60 p-2.5 shadow-[0_25px_60px_-25px_rgba(0,0,0,0.95)] sm:p-4 light:border-slate-200 light:shadow-md ${iAmResponding ? "pb-60" : ""}`}

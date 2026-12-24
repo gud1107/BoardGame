@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -278,6 +279,7 @@ export default function CctvAlibiBoard(props: CctvAlibiBoardProps) {
 
   return (
     <div className="relative flex flex-col gap-3">
+      <MyTurnOverlay isMyTurn={myTurn} sound={false} />
       <style>{`@keyframes cctvPop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes cctvStamp{0%{transform:scale(2.4) rotate(-12deg);opacity:0}60%{transform:scale(.9) rotate(-12deg);opacity:1}100%{transform:scale(1) rotate(-12deg);opacity:1}}
 @keyframes cctvScan{0%{background-position:0 -100%}100%{background-position:0 200%}}`}</style>

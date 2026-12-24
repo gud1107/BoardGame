@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -291,6 +292,7 @@ export default function PyramidStackBoard({ state, viewerSeat, names, connectedS
 
   return (
     <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-3xl bg-gradient-to-b from-[#1d4a3e] via-[#12302a] to-[#0a1d18] p-2 text-white sm:p-3">
+      <MyTurnOverlay isMyTurn={myTurn} sound={false} />
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold">

@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -647,6 +648,7 @@ export default function BilliardsBoard({ state, viewerSeat, names, connectedSeat
 
   return (
     <div className="flex flex-col gap-3">
+      <MyTurnOverlay isMyTurn={myTurn} />
       {/* 상단 */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/80 light:bg-slate-100 light:text-slate-700">

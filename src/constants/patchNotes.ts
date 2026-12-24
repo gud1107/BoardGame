@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.301.0",
+    releaseDate: "2026-12-24",
+    title: "🔔 MY TURN! — 턴제 게임 44개에 내 차례 배너",
+    changes: [
+      { game: "common", type: "FEAT", desc: "🔔 내 차례가 오면 화면 가운데 'MY TURN!' 배너가 튀어나와요 — 오목·체스·스플렌더·쿠·러브레터 등 턴제 게임 44개 추가" },
+      { game: "common", type: "IMPROVE", desc: "🔕 원래 내 차례 소리가 있던 게임은 배너만 떠서 소리가 두 번 겹치지 않아요 · 배너가 떠 있어도 바로 카드를 낼 수 있어요" },
+    ],
+  },
+  {
     version: "v1.300.0",
     releaseDate: "2026-12-22",
     title: "🛗 공포의 엘리베이터 — 진짜 엘리베이터처럼 열림·닫힘 버튼",

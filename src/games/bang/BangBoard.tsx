@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -421,6 +422,7 @@ export default function BangBoard({
 
   return (
     <div onPointerDownCapture={() => getBangSound().unlock()} className={`${TABLE_PANEL} flex flex-col gap-3 p-3 sm:p-4`}>
+      <MyTurnOverlay isMyTurn={myTurn} />
       <TableTexture />
       {centerEvents[0] && (
         <CenterPlayBanner key={centerEvents[0].id} event={centerEvents[0]} names={names} onDone={() => onCenterEventDone(centerEvents[0].id)} />

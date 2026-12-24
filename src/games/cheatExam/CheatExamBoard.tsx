@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -260,6 +261,7 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
 
   return (
     <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-3xl bg-gradient-to-b from-[#1b2a3a] via-[#142131] to-[#0d1520] p-2 text-white sm:p-3">
+      <MyTurnOverlay isMyTurn={myTurn} />
       {flash && (
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/25">
           <span className="animate-[ce-stamp_0.35s_ease-out] rounded-2xl border-4 border-rose-500 bg-black/80 px-5 py-3 text-xl font-black text-rose-100 shadow-2xl sm:text-2xl">{flash}</span>

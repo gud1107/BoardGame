@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -412,6 +413,7 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
 
   return (
     <div className="flex flex-col gap-2">
+      <MyTurnOverlay isMyTurn={myTurn} />
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/60 light:text-slate-500">
         <span className="font-semibold">
           {MODE_INFO[state.mode].emoji} {MODE_INFO[state.mode].label} · ⏱️ {state.phase === "intro" ? timeLimitLabel(state.timeLimit) : mmss(left)}

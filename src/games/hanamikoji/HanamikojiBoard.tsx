@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { type CSSProperties, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Tooltip from "@/components/Tooltip";
@@ -594,6 +595,7 @@ export default function HanamikojiBoard({
 
   return (
     <div onPointerDownCapture={() => getHanamikojiSound().unlock()} className={`${TABLE_PANEL} flex flex-col gap-4 p-3 sm:p-4`}>
+      <MyTurnOverlay isMyTurn={myTurn} />
       <TableTexture />
       <div className="relative z-10 flex flex-col gap-4">
         <div className="flex items-center justify-between text-xs text-white/50 light:text-slate-500">

@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -790,6 +791,7 @@ export default function ChessBoard({ state, viewerSeat, names, opponentConnected
 
   return (
     <div onPointerDownCapture={() => getChessSound().unlock()} className="flex flex-col gap-3">
+      <MyTurnOverlay isMyTurn={playing && state.pos.turn === myColor} sound={false} />
       <style>{CSS}</style>
       <ChessPieceDefs />
 

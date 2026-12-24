@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
@@ -206,6 +207,7 @@ export default function HillOfTruthBoard({
 
   return (
     <div className={`flex flex-col gap-4 pb-28 ${isWrongAnswerShaking ? "hill-of-truth-screen-shake" : ""}`}>
+      <MyTurnOverlay isMyTurn={isMyTurn} />
       {declarationAlert && (
         <div className="pointer-events-none fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4">
           <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-rose-500/80 bg-slate-900 px-6 py-5 text-center shadow-2xl light:bg-white light:shadow-lg">

@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -221,6 +222,7 @@ export default function HundredTalesBoard({ state, viewerSeat, names, connectedS
 
   return (
     <div className="flex flex-col gap-3">
+      <MyTurnOverlay isMyTurn={myTurn} />
       <TalesFxStyles />
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-rose-900/50 px-2.5 py-1 text-xs font-black text-rose-100 light:bg-rose-100 light:text-rose-800">🕯️ 백 개의 괴담</span>

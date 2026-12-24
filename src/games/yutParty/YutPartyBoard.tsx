@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useEffect, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -379,6 +380,7 @@ export default function YutPartyBoard({ state, viewerSeat, names, connectedSeats
 
   return (
     <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-3xl bg-gradient-to-b from-[#4a2e1c] via-[#2b1b12] to-[#160e09] p-2 text-white sm:p-3">
+      <MyTurnOverlay isMyTurn={myTurn} sound={false} />
       <style>{`@keyframes yp-stick{0%{transform:translateY(-60px) rotate(-260deg);opacity:0}60%{transform:translateY(6px) rotate(20deg);opacity:1}100%{transform:none}}@keyframes yp-pulse{0%,100%{opacity:.35}50%{opacity:1}}@keyframes yp-pop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}`}</style>
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2">

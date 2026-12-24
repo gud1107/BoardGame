@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -167,6 +168,7 @@ export default function FogManorBoard(props: FogManorBoardProps) {
 
   return (
     <div className={`relative flex flex-col gap-3 ${curFx?.kind === "bell" ? "animate-[fogShake_0.5s_ease-in-out_2]" : ""}`}>
+      <MyTurnOverlay isMyTurn={myTurn} sound={false} />
       <style>{`@keyframes fogShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 @keyframes fogFlip{0%{transform:rotateY(90deg);opacity:0}100%{transform:rotateY(0);opacity:1}}
 @keyframes fogStamp{0%{transform:scale(2.4) rotate(-14deg);opacity:0}60%{transform:scale(.9) rotate(-14deg);opacity:1}100%{transform:scale(1) rotate(-14deg);opacity:1}}

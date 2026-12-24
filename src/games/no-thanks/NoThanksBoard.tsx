@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
@@ -356,6 +357,7 @@ export default function NoThanksBoard({ state, viewerSeat, names, connectedSeats
 
   return (
     <div onPointerDownCapture={() => getNoThanksSound().unlock()} className={`${TABLE_PANEL} flex flex-col gap-3 p-3 sm:p-4`}>
+      <MyTurnOverlay isMyTurn={isMyTurn} />
       <TableTexture />
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-1.5 text-xs text-emerald-100/60 light:text-slate-500">
         <span className="flex items-center gap-1.5">

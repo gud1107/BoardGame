@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useEffect, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -153,6 +154,7 @@ export default function BlindfoldBandBoard({ state: v, viewerSeat: me, names, de
 
   return (
     <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-3xl bg-gradient-to-b from-[#1e1b4b] via-[#12142a] to-[#090a14] p-2 text-white sm:p-3">
+      <MyTurnOverlay isMyTurn={myTurn} sound={false} />
       <style>{`
         @keyframes bb-pulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
         @keyframes bb-pop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.05);opacity:1}100%{transform:scale(1)}}

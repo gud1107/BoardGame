@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import dynamic from "next/dynamic";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { useState } from "react";
@@ -246,6 +247,7 @@ export default function LoveLetterBoard({ state, viewerSeat, names, connectedSea
       className="flex flex-col gap-3 rounded-[28px] border border-black/60 light:border-slate-200 p-2.5 shadow-[0_25px_60px_-25px_rgba(0,0,0,0.95)] sm:p-4"
       style={{ background: "linear-gradient(160deg,#2a1020 0%,#180a14 45%,#0a0308 100%)" }}
     >
+      <MyTurnOverlay isMyTurn={isMyTurn} />
       <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs text-rose-100/70">
         <span>
           {state.playerCount}인 · 단판 승부 · 덱 {state.deck.length}장 남음

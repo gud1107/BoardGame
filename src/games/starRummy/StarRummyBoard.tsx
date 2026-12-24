@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
@@ -358,6 +359,7 @@ export default function StarRummyBoard({ state, viewerSeat, names, connectedSeat
 
   return (
     <div ref={rootRef} onPointerDownCapture={() => getStarRummySound().unlock()} className="flex flex-col gap-3">
+      <MyTurnOverlay isMyTurn={myTurn} />
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-white/70 light:text-slate-600">

@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
@@ -426,6 +427,7 @@ export default function SplendorBoard({ state, viewerSeat, names, connectedSeats
       // TODO(theme): hardcoded dark violet gradient board background — not yet theme-aware, kept dark in light mode.
       style={{ background: "linear-gradient(160deg,#1c1230 0%,#120b1c 45%,#08050d 100%)" }}
     >
+      <MyTurnOverlay isMyTurn={isMyTurn} />
       <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs text-violet-100/70">
         <span>
           {state.playerCount}인 · 위신 점수 {WIN_SCORE}점 달성 시 게임 종료

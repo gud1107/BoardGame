@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useAudioSettingsStore } from "@/lib/audio/audioSettings";
 import { FortressArt, SealStamp } from "./CardArt";
@@ -434,6 +435,7 @@ export default function LotrDuelBoard({ state, viewerSeat, names, opponentConnec
 
   return (
     <div className="flex items-start gap-3 text-white light:text-slate-900">
+      <MyTurnOverlay isMyTurn={myTurn} sound={false} />
       <HistoryLogDrawer log={state.log} />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
       <style>{KEYFRAMES + FX_KEYFRAMES + TURN_KEYFRAMES}</style>

@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
@@ -450,6 +451,7 @@ export default function MalDalliJaBoard({
 
   return (
     <div className="relative flex flex-col gap-4">
+      <MyTurnOverlay isMyTurn={isMyTurn} />
       {/* ---- HUD ---- */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 light:border-slate-200 bg-gradient-to-b from-[#1c0a0e] via-[#12080b] to-[#050203] p-4">
         <div className="flex items-center gap-3">

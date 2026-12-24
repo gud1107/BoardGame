@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -321,6 +322,7 @@ export default function CargoStackBoard({ state, viewerSeat, names, connectedSea
 
   return (
     <div className="flex flex-col gap-3">
+      <MyTurnOverlay isMyTurn={myTurn} />
       {/* top bar */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-sky-500/20 px-2.5 py-1 text-xs font-black text-sky-100 light:text-sky-800">

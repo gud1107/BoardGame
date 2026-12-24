@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import dynamic from "next/dynamic";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import type { MineCell3D } from "./three/MineField3D";
@@ -243,6 +244,7 @@ export default function MineOfOblivionBoard({ state, viewerSeat, names, opponent
 
   return (
     <div className="flex w-full flex-col gap-2 sm:gap-3">
+      <MyTurnOverlay isMyTurn={isMyTurn} />
       <SeatHud
         seat={opponentSeat}
         name={names[opponentSeat]}

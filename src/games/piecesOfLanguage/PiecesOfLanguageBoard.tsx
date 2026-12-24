@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useState } from "react";
 import Avatar from "@/components/common/Avatar";
 import RulebookModal from "./RulebookModal";
@@ -255,6 +256,7 @@ export default function PiecesOfLanguageBoard({
 
   return (
     <div onPointerDownCapture={() => getPiecesOfLanguageSound().unlock()} className="relative flex flex-col gap-4">
+      <MyTurnOverlay isMyTurn={isMyTurn} />
       <Hud state={state} names={names} viewerSeat={viewerSeat} opponentConnected={opponentConnected} onOpenRulebook={() => setRulebookOpen(true)} />
 
       {/* ---- optional combined attempt-cap countdown bar (§4-style house rule) ---- */}

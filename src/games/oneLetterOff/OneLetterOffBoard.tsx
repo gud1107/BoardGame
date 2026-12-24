@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -703,6 +704,7 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
 
   return (
     <div className="relative flex flex-col gap-2 overflow-hidden rounded-3xl bg-gradient-to-b from-[#1d2533] via-[#202a36] to-[#15202b] p-2 text-white sm:p-3">
+      <MyTurnOverlay isMyTurn={myTurn} />
       <style>{`@keyframes olo-sweep{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}@keyframes olo-wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}@keyframes olo-pop{0%{transform:scale(0.85);opacity:0}100%{transform:scale(1);opacity:1}}@keyframes olo-hand{0%{transform:translateY(6px)}100%{transform:translateY(0)}}@keyframes olo-write{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}`}</style>
 
       {/* header */}

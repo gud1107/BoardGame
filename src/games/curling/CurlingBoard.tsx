@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import dynamic from "next/dynamic";
@@ -672,6 +673,7 @@ export default function CurlingBoard({ state, viewerSeat, names, connectedSeats,
 
   return (
     <div className="flex flex-col gap-3">
+      <MyTurnOverlay isMyTurn={myTurn} />
       {/* 상단 */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/80 light:bg-slate-100 light:text-slate-700">

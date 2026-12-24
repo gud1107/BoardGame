@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
@@ -544,6 +545,7 @@ export default function FiveCucumbersBoard({ state, viewerSeat, names, connected
       // Hardcoded dark inline gradient — intentionally left as-is per theme-system guidance.
       style={{ background: "linear-gradient(160deg,#0f2418 0%,#0a1710 45%,#050b07 100%)" }}
     >
+      <MyTurnOverlay isMyTurn={isMyTurn} />
       <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs text-emerald-100/70 light:text-emerald-700">
         <span className="flex items-center gap-1.5">
           {state.playerCount}인 · 라운드 {state.roundNumber} · 트릭 {state.trickNumber}/{TRICKS_PER_ROUND}

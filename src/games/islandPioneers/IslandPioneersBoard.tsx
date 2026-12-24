@@ -1,5 +1,6 @@
 "use client";
 
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
@@ -443,6 +444,7 @@ export default function IslandPioneersBoard({ state, viewerSeat, names, connecte
 
   return (
     <div onPointerDownCapture={() => sound().unlock()} className="flex flex-col gap-3">
+      <MyTurnOverlay isMyTurn={myTurn} sound={false} />
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-white/70 light:text-slate-600">🏝️ 남은 타일 {tilesLeft(state)} · 🌊 떠내려감 {state.washed.length}</span>

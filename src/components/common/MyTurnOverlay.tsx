@@ -18,7 +18,7 @@ const VISIBLE_MS = 1200;
  * 직접 쓸 필요 없이 컴포넌트만 렌더하면 된다. 사운드/타이밍만 별도로
  * 재사용하고 싶은 특수 케이스를 위해 훅도 함께 export.
  */
-export function useMyTurnAlert(isMyTurn: boolean) {
+export function useMyTurnAlert(isMyTurn: boolean, sound = true) {
   const [token, setToken] = useState(0);
   const [visible, setVisible] = useState(false);
   const wasMyTurnRef = useRef(false);
@@ -31,13 +31,15 @@ export function useMyTurnAlert(isMyTurn: boolean) {
 
     setToken((t) => t + 1);
     setVisible(true);
-    const engine = getSoundEngine();
-    engine.unlock(); // best-effort — a user gesture already happened earlier in the room lobby
-    engine.playMyTurnChime();
+    if (sound) {
+      const engine = getSoundEngine();
+      engine.unlock(); // best-effort — a user gesture already happened earlier in the room lobby
+      engine.playMyTurnChime();
+    }
 
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     hideTimerRef.current = setTimeout(() => setVisible(false), VISIBLE_MS);
-  }, [isMyTurn]);
+  }, [isMyTurn, sound]);
 
   useEffect(
     () => () => {
@@ -55,9 +57,13 @@ export function useMyTurnAlert(isMyTurn: boolean) {
  * 탄성 스케일 팝업(0.5→1.05→1) + 골드/네온 텍스트 + 원형 충격파 방출 후
  * 1.2초 시점에 위로 페이드아웃. `pointer-events-none`을 강제해 배너가 떠
  * 있는 동안에도 카드/주사위/말 등 게임 조작이 즉시 가능하다.
+ *
+ * `sound={false}`: 게임 자체 사운드 세트에 이미 "내 차례" 효과음이 있는
+ * 보드(오목·산토리니 등)는 배너만 띄우고 공용 벨소리는 생략 — 두 소리가
+ * 겹쳐 울리지 않게.
  */
-export default function MyTurnOverlay({ isMyTurn }: { isMyTurn: boolean }) {
-  const { visible, token } = useMyTurnAlert(isMyTurn);
+export default function MyTurnOverlay({ isMyTurn, sound = true }: { isMyTurn: boolean; sound?: boolean }) {
+  const { visible, token } = useMyTurnAlert(isMyTurn, sound);
   if (!visible) return null;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[97] flex items-center justify-center">
