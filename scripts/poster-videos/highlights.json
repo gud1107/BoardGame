@@ -874,5 +874,18 @@
     "crop": [160, 164, 640, 800],
     "speed": 1.5,
     "stillAt": 118
+  },
+  "bullet-parcel": {
+    "from": 63,
+    "to": 71.5,
+    "crop": [200, 440, 560, 700],
+    "stillAt": 71
+  },
+  "seal-breakers": {
+    "from": 21,
+    "to": 45,
+    "crop": [20, 180, 720, 900],
+    "speed": 3,
+    "stillAt": 38
   }
 }
