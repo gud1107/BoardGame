@@ -81,6 +81,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "lunchbox-shop": dynamic(() => import("./lunchboxShop/LunchboxShopGame"), { ssr: false, loading: GameLoading }),
   "dokkaebi-cave": dynamic(() => import("./dokkaebiCave/DokkaebiCaveGame"), { ssr: false, loading: GameLoading }),
   "herbal-brew": dynamic(() => import("./herbalBrew/HerbalBrewGame"), { ssr: false, loading: GameLoading }),
+  "firefly-garden": dynamic(() => import("./fireflyGarden/FireflyGardenGame"), { ssr: false, loading: GameLoading }),
   "alley-map": dynamic(() => import("./alleyMap/AlleyMapGame"), { ssr: false, loading: GameLoading }),
   "cipher-words": dynamic(() => import("./cipherWords/CipherWordsGame"), { ssr: false, loading: GameLoading }),
   "peddler-road": dynamic(() => import("./peddlerRoad/PeddlerRoadGame"), { ssr: false, loading: GameLoading }),

@@ -100,6 +100,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "alchemy-workshop": "2d",
   "dokkaebi-cave": "2d",
   "herbal-brew": "2d",
+  "firefly-garden": "2d",
   "alley-map": "2d",
   "rope-untangle": "2d",
   "robo-vacuum": "2d",

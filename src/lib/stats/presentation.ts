@@ -331,6 +331,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "처방전", key: "recipes", unit: "번" },
     { label: "넘침", key: "overs", unit: "번" },
   ],
+  "firefly-garden": [
+    { label: "최종 점수", key: "maxScore", unit: "점" },
+    { label: "정원", key: "maxGarden", unit: "장" },
+    { label: "거름", key: "maxCompost", unit: "장" },
+    { label: "한 밤 최고", key: "maxNight", unit: "🌟" },
+  ],
   "blindfold-band": [
     { label: "공연 점수", key: "maxScore", unit: "점" },
     { label: "연주", key: "plays", unit: "장" },
@@ -849,6 +855,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "herbal-brew": [
     { id: "hbw-best", label: "🫖 최고 명성", num: "maxScore", format: "count", unit: "점" },
     { id: "hbw-potency", label: "💪 하루 최고 약효", num: "maxPotency", format: "count", unit: "" },
+  ],
+  "firefly-garden": [
+    { id: "ffg-best", label: "🪲 최고 점수", num: "maxScore", format: "count", unit: "점" },
+    { id: "ffg-garden", label: "🌳 최대 정원", num: "maxGarden", format: "count", unit: "장" },
   ],
   "blindfold-band": [
     { id: "bfb-best", label: "🎼 최고 공연 점수", num: "maxScore", format: "count", unit: "점" },

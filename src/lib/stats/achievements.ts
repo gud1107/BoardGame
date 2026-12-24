@@ -513,6 +513,15 @@ const GAME_SPECS: Record<string, Spec[]> = {
     ["ginseng-10", "🥕", "인삼밭 주인", "인삼 누적 10뿌리 사기", 10, k("ginsengs")],
     ["over-10", "💥", "또 넘쳤어", "탕약 누적 10번 넘치기", 10, k("overs")],
   ],
+  "firefly-garden": [
+    ["win-1", "🪲", "가장 빛나는 정원", "1등 하기", 1, k("gamesWon")],
+    ["score-60", "🌟", "반딧불 축제", "한 판 60점 이상", 60, k("maxScore")],
+    ["garden-10", "🌳", "울창한 정원", "정원 카드 10장 채우기", 10, k("maxGarden")],
+    ["compost-8", "🍂", "기름진 흙", "한 판에 거름 8장 끼우기", 8, k("maxCompost")],
+    ["night-6", "🌙", "잠들지 않는 정원", "한 밤에 🌟 6개 벌기", 6, k("maxNight")],
+    ["wish-9", "💫", "소원 성취", "소원 높은 단계(🌟9) 이루기 누적 3번", 3, k("bigWishes")],
+    ["plant-100", "🌱", "정원사의 손", "카드 누적 100장 심기", 100, k("planted")],
+  ],
   "blindfold-band": [
     ["win-1", "🎼", "첫 커튼콜", "공연 성공하기", 1, k("gamesWon")],
     ["concert-1", "🎻", "정식 무대 데뷔", "정식 공연에서 성공하기", 1, k("wins_concert")],

@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.312.0",
+    releaseDate: "2026-12-25",
+    title: "🪲 새 게임 반딧불 정원 — 심을까, 낼까, 묻을까",
+    changes: [
+      { game: "firefly-garden", type: "FEAT", desc: "🪲 새 게임 반딧불 정원 — 카드 한 장을 🌱 심기 · 🌰 씨앗(비용) · 🍂 거름 세 가지로 쓰는 2~5인 엔진 빌딩 카드 게임" },
+      { game: "firefly-garden", type: "FEAT", desc: "내 차례엔 🌱 심기 / 🔦 산책(3장) / 🍂 거름 주기 중 하나 → 모두 하면 🌙 밤, 정원 카드가 🌟·씨앗·카드를 벌어 와요" },
+      { game: "firefly-garden", type: "FEAT", desc: "🌷꽃밭·🪷연못·🌳숲 33종 83장 · 🐝 옆자리 시너지 · 👀 남의 차례에도 일하는 카드 · 💫 비밀 소원 · 📜 공개 의뢰 2개" },
+      { game: "firefly-garden", type: "FEAT", desc: "🔒 서버 판정(남의 손패·소원·더미 비공개) · 셀프플레이로 맞춘 AI 봇 Lv.1~10 · 밤 정원 BGM·모든 행동 효과음 · 업적 7개" },
+    ],
+  },
+  {
     version: "v1.311.0",
     releaseDate: "2026-12-25",
     title: "🐯 새 게임 호랑이 고개 — 짝꿍과 함께 넘는 2:2 팀 클라이밍",

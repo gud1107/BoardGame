@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-25 [🪲 반딧불 정원 (새 게임)](./docs/sessions/2026-12/2026-12-25-firefly-garden.md)
 - 2026-12-25 [🐯 호랑이 고개 (새 게임)](./docs/sessions/2026-12/2026-12-25-tiger-pass.md)
 - 2026-12-25 [📻 마음 주파수 (새 게임)](./docs/sessions/2026-12/2026-12-25-mind-frequency.md)
 - 2026-12-25 [📦 탄막 택배 (새 게임)](./docs/sessions/2026-12/2026-12-25-bullet-parcel.md)

@@ -44,6 +44,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "lunchbox-shop": "한 장 담고, 나머지는 옆 가게로 — 뭘 넘길지가 승부",
   "dokkaebi-cave": "한 장만 더… 그 한 장이 두 번째 이무기일지도",
   "herbal-brew": "한 줌만 더… 그 한 줌이 마지막 독초일지도",
+  "firefly-garden": "심을까, 낼까, 묻을까 — 카드 한 장에 세 갈래 길",
   "alley-map": "같은 주사위, 다른 동네 — 막다른 길만은 피해라",
   "cipher-words": "단어 하나, 숫자 하나 — 우리 팀만 알아들으면 된다",
   "peddler-road": "산지에서 싸게, 먼 장터에서 비싸게 — 짐이 무거우면 발이 묶인다",

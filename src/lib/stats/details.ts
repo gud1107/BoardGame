@@ -345,6 +345,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "📜 처방전 · 🏅 최고 탕약 · 🔥 독기 7 멈춤 · 💥 넘침", value: (d) => `${n(d.recipes)} · ${n(d.bests)} · ${n(d.edges)} · ${n(d.overs)}` },
     { label: "🛒 산 약재 · 🥕 인삼 · 🌶️ 부자", value: (d) => `${n(d.bought)} · ${n(d.ginsengs)} · ${n(d.aconites)}` },
   ],
+  "firefly-garden": [
+    { label: "최종 우승 / 최고 점수", value: (d) => `${n(d.gamesWon)} / ${n(d.maxScore)}` },
+    { label: "🌳 최대 정원 · 🍂 최대 거름 · 🌙 한 밤 최고 🌟", value: (d) => `${n(d.maxGarden)}장 · ${n(d.maxCompost)}장 · ${n(d.maxNight)}` },
+    { label: "🌱 심기 · 🔦 산책 · 🍂 거름 (누적)", value: (d) => `${n(d.planted)} · ${n(d.strolls)} · ${n(d.composted)}` },
+    { label: "💫 소원 성취 (높은 단계) · 📜 의뢰 상 · 👀 남의 차례 발동", value: (d) => `${n(d.wishes)} (${n(d.bigWishes)}) · ${n(d.commissions)} · ${n(d.watchHits)}` },
+  ],
   "blindfold-band": [
     { label: "공연 성공 (정식) / 최고 점수", value: (d) => `${n(d.gamesWon)} (${n(d.wins_concert)}) / ${n(d.maxScore)}` },
     { label: "🎵 연주 · 🎯 확정 연주 · 🎉 5번 · 💥 삑사리", value: (d) => `${n(d.plays)} · ${n(d.surePlays)} · ${n(d.fives)} · ${n(d.misplays)}` },

@@ -10,6 +10,7 @@ import { oneLetterSecure } from "@/games/oneLetterOff/secure";
 import { caveSecure } from "@/games/dokkaebiCave/secure";
 import { bandSecure } from "@/games/blindfoldBand/secure";
 import { brewSecure } from "@/games/herbalBrew/secure";
+import { gardenSecure } from "@/games/fireflyGarden/secure";
 import { alleySecure } from "@/games/alleyMap/secure";
 import { cipherSecure } from "@/games/cipherWords/secure";
 import { ropeSecure } from "@/games/ropeUntangle/secure";
@@ -32,6 +33,7 @@ export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
   "dokkaebi-cave": caveSecure as unknown as SecureGameDef<unknown, unknown>,
   "blindfold-band": bandSecure as unknown as SecureGameDef<unknown, unknown>,
   "herbal-brew": brewSecure as unknown as SecureGameDef<unknown, unknown>,
+  "firefly-garden": gardenSecure as unknown as SecureGameDef<unknown, unknown>,
   "alley-map": alleySecure as unknown as SecureGameDef<unknown, unknown>,
   "cipher-words": cipherSecure as unknown as SecureGameDef<unknown, unknown>,
   "rope-untangle": ropeSecure as unknown as SecureGameDef<unknown, unknown>,

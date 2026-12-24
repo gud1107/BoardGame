@@ -2176,6 +2176,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "firefly-garden",
+    name: "반딧불 정원",
+    nameEn: "Firefly Garden",
+    description:
+      "카드 한 장을 세 가지로 쓰는 엔진 빌딩 카드 게임! 밤의 정원사가 되어 손의 카드를 🌱 정원에 심거나, 🌰 다른 카드의 비용으로 씨앗처럼 내거나, 🍂 심은 카드 아래 거름으로 끼워 점수로 바꿔요. 내 차례엔 🌱 심기 · 🔦 산책(카드 3장) · 🍂 거름 주기 중 하나 — 모두 한 번씩 하면 🌙 밤이 와서 정원의 카드가 일하며 🌟 반딧불·씨앗·카드를 벌어 와요. 🌷꽃밭·🪷연못·🌳숲 세 구역, 🐝 옆자리 시너지, 👀 남의 차례에도 일하는 카드, 💫 나만 아는 소원과 📜 공개 의뢰 2개. 33종 83장 · 10밤(짧게 7밤) · 2~5인 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 5 },
+    playTime: { minMinutes: 12, maxMinutes: 25 },
+    category: "card",
+    thumbnail: { emoji: "🪲", gradient: ["#fde047", "#111433"] },
+    tags: ["엔진빌딩", "카드다용도", "타블로", "세트컬렉션", "턴제", "비밀목표", "AI봇", "색각배려"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "memory-feast",
     name: "기억의 만찬",
     nameEn: "Memory's Feast",
