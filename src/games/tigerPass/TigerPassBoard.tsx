@@ -59,8 +59,19 @@ export const SEAT_COLORS = ["#fbbf24", "#a5b4fc", "#fbbf24", "#a5b4fc"];
 const PANEL = "rounded-2xl border border-white/10 bg-[#1a1410]/90 p-2.5 text-white shadow-lg";
 const H = "mb-1.5 flex items-center justify-between gap-2 text-xs font-bold text-amber-100/85";
 
-function SeatTag({ seat, name, me }: { seat: Seat; name: string; me?: boolean }) {
+function SeatTag({ seat, name, me, stacked }: { seat: Seat; name: string; me?: boolean; stacked?: boolean }) {
   const t = TEAM_INFO[teamOf(seat)];
+  if (stacked) {
+    // narrow side seats (360px): badge on its own row, the full name wraps below instead of being cut to "…"
+    return (
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <b className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] text-slate-900" style={{ background: t.color }} aria-hidden>
+          {t.emoji}
+        </b>
+        <span className="line-clamp-2 break-all text-[10px] leading-tight">{name}</span>
+      </span>
+    );
+  }
   return (
     <span className="flex min-w-0 items-center gap-1">
       <b className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] text-slate-900" style={{ background: t.color }} aria-hidden>
@@ -529,8 +540,8 @@ function OtherSeat({ v, seat, nameOf, wide, arrow }: { v: GameState; seat: Seat;
       className={`flex min-w-0 flex-col gap-1 rounded-xl border px-1.5 py-1.5 text-[11px] ${wide ? "w-full max-w-xs" : ""} ${turn ? "border-amber-300/70 bg-amber-400/10" : "border-white/10 bg-black/25"}`}
       style={turn ? { animation: "tp-pulse 1.6s infinite" } : undefined}
     >
-      <div className="flex min-w-0 items-center justify-between gap-1 font-bold">
-        <SeatTag seat={seat} name={nameOf(seat)} />
+      <div className="flex min-w-0 items-start justify-between gap-1 font-bold">
+        <SeatTag seat={seat} name={nameOf(seat)} stacked={!wide} />
         {arrow && <span className="shrink-0 text-white/30">{arrow}</span>}
       </div>
       <div className="flex flex-wrap items-center gap-1">
