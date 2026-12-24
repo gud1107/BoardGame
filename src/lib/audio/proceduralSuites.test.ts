@@ -115,7 +115,8 @@ describe("game sound suites", () => {
     // + rope untangle (엉킨 줄 풀기).
     // + horror elevator (공포의 엘리베이터).
     // + torch expedition (횃불 원정대).
-    expect(suites.length).toBe(110);
+    // + robo vacuum (로봇청소기 대소동).
+    expect(suites.length).toBe(111);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

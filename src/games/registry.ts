@@ -2074,6 +2074,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "robo-vacuum",
+    name: "로봇청소기 대소동",
+    nameEn: "Robo Vacuum Rumble",
+    description:
+      "거실·주방·아이 방 바닥 위, 로봇청소기들의 먼지 쟁탈전! 매 라운드 이동 카드 8장 중 5장(직진·후진·회전·🌀 강력 흡입·💫 회오리 솔)을 몰래 순서대로 꽂으면 모두의 로봇이 한 칸씩 동시에 움직여요 — 먼지통이 가벼운 로봇이 먼저. 먼지를 주워도 내 ⚡충전기에 돌아와 비워야 점수. 앞길의 로봇은 밀어내고(밀린 로봇은 먼지를 흘려요), 💧 젖은 바닥에선 미끄러지고, 🚂 장난감 레일에 실려 가고, 🧦 양말에 엉키고, 🐈 고양이에 막히고, 계단에 빠지면 먼지통이 통째로 날아가요. 👣 경로 미리보기 · 한 칸씩 재생되는 실행 장면 · 혼자 연습~6인 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 1, max: 6 },
+    playTime: { minMinutes: 8, maxMinutes: 20 },
+    category: "strategy",
+    thumbnail: { emoji: "🤖", gradient: ["#14b8a6", "#0b1220"] },
+    tags: ["프로그래밍", "동시진행", "이동계획", "밀어내기", "먼지", "로봇", "심리전", "혼자연습", "AI봇", "색각배려"],
+    genres: ["brain", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "memory-feast",
     name: "기억의 만찬",
     nameEn: "Memory's Feast",

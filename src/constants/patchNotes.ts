@@ -73,6 +73,18 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     ],
   },
   {
+    version: "v1.305.0",
+    releaseDate: "2026-12-24",
+    title: "🤖 새 게임 — 로봇청소기 대소동 (카드로 짜는 동시 이동)",
+    changes: [
+      { game: "robo-vacuum", type: "FEAT", desc: "🤖 카드 5장을 몰래 순서대로 꽂으면 모두의 로봇청소기가 동시에 움직여요 — 먼지는 내 ⚡충전기에 비워야 점수, 1~6인" },
+      { game: "robo-vacuum", type: "FEAT", desc: "💥 앞길의 로봇은 밀어내고(밀린 로봇은 먼지를 흘려요) · 💧 젖은 바닥 · 🚂 장난감 레일 · ↻ 회전 러그 · 🧦 양말 · 🐈 고양이 · 계단 추락" },
+      { game: "robo-vacuum", type: "FEAT", desc: "🛋️ 거실 · 🍳 주방 · 🧸 아이 방 3가지 바닥 · 먼지통이 가벼운 로봇부터 움직여서 앞선 로봇은 늦게 출발해요" },
+      { game: "robo-vacuum", type: "FEAT", desc: "👣 경로 미리보기 · 한 칸씩 재생되는 실행 장면(쿵!·쾅!·으악! 연출과 화면 흔들림) · 🔒 서버 판정 · AI 봇 Lv.1~10" },
+      { game: "robo-vacuum", type: "FEAT", desc: "🔊 펑키한 배경음 + 직진·후진·회전·충돌·밀치기·흡입·충전·추락·고양이 등 모든 행동에 효과음" },
+    ],
+  },
+  {
     version: "v1.304.0",
     releaseDate: "2026-12-24",
     title: "🔥 새 게임 — 횃불 원정대 (협동 로그라이크 덱빌딩)",

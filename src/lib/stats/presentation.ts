@@ -373,6 +373,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "가장 높이", key: "maxHeight", unit: "m" },
     { label: "최고 점수", key: "maxScore", unit: "점" },
   ],
+  "robo-vacuum": [
+    { label: "비운 먼지", key: "bankedDust", unit: "개" },
+    { label: "최고 점수", key: "maxScore", unit: "점" },
+    { label: "밀치기", key: "pushes", unit: "번" },
+    { label: "추락", key: "falls", unit: "번" },
+  ],
   "rope-untangle": [
     { label: "푼 판", key: "solved", unit: "판" },
     { label: "기준 수 이하", key: "cleanSolves", unit: "판" },
@@ -841,6 +847,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "crumble-climb": [
     { id: "cc-finishes", label: "👑 등정", num: "finishes", format: "count", unit: "번" },
     { id: "cc-wins", label: "🥇 라운드 1등", num: "roundWins", format: "count", unit: "번" },
+  ],
+  "robo-vacuum": [
+    { id: "rv-banked", label: "⚡ 비운 먼지", num: "bankedDust", format: "count", unit: "개" },
+    { id: "rv-best", label: "🏆 한 판 최고 점수", num: "maxScore", format: "count", unit: "점" },
   ],
   "rope-untangle": [
     { id: "ru-solved", label: "🪢 푼 판", num: "solved", format: "count", unit: "판" },

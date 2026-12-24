@@ -381,6 +381,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "👊 밀치기 (맞힘) · 🛡 막음", value: (d) => `${n(d.shoves)} (${n(d.shoveHits)}) · ${n(d.blocks)}` },
     { label: "🧱 방해 카드 · 🪨 낙석에 맞은 사람 · 🎁 아이템", value: (d) => `${n(d.cards)} · ${n(d.sabHits)} · ${n(d.items)}` },
   ],
+  "robo-vacuum": [
+    { label: "최종 우승 / 최고 점수 · 한 번에 비운 최대", value: (d) => `${n(d.gamesWon)} / ⭐${n(d.maxScore)} · ${n(d.maxBank)}개` },
+    { label: "⚡ 비운 먼지 · 🧹 주운 먼지", value: (d) => `${n(d.bankedDust)} · ${n(d.collected)}` },
+    { label: "💥 밀치기 · 먼지 털어내기 · ⬇️ 계단으로 밀기", value: (d) => `${n(d.pushes)} · ${n(d.knocked)} · ${n(d.pushedOff)}` },
+    { label: "⬇️ 추락 · 🧦 양말 · 🛡️ 무사고 판", value: (d) => `${n(d.falls)} · ${n(d.socks)} · ${n(d.cleanRuns)}` },
+  ],
   "rope-untangle": [
     { label: "최종 우승 / 최고 점수 · 별", value: (d) => `${n(d.gamesWon)} / ${n(d.maxPoints)}점 · ⭐${n(d.maxStars)}` },
     { label: "🪢 푼 판 · 💎 기준 수 이하 · 🧠 기준보다 적게", value: (d) => `${n(d.solved)} · ${n(d.cleanSolves)} · ${n(d.underPar)}` },
