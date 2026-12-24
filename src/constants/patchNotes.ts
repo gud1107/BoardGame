@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.308.2",
+    releaseDate: "2026-12-25",
+    title: "📦 탄막 택배 — 👻 유령 돌풍 탄은 보라 고리로",
+    changes: [
+      { game: "bullet-parcel", type: "IMPROVE", desc: "👻 유령 돌풍 탄을 속 빈 보라 고리로 구분(가운데 점 = 쏜 사람 색) · 맞으면 누구 돌풍인지 알려 주고, 기록에 돌풍 적중 수가 남아요" },
+    ],
+  },
+  {
     version: "v1.308.1",
     releaseDate: "2026-12-25",
     title: "📦 탄막 택배 — 탈락해도 👻 유령 돌풍, 라이트 모드에서도 또렷하게",

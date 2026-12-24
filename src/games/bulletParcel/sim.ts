@@ -6,6 +6,8 @@ import {
   FOCUS_SPEED,
   GRAZE_PER_STAR,
   GUST_CD_MS,
+  ghostFrom,
+  ghostSeatOf,
   GUST_FIRST_MS,
   H,
   HARD_CAP_MS,
@@ -62,6 +64,8 @@ export interface PlayerStats {
   bubbles: number;
   /** 탈락 뒤 👻 유령 돌풍 */
   gusts: number;
+  /** 내 👻 유령 돌풍이 맞힌 횟수 */
+  gustHits: number;
   /** 받은 택배 (도착한 것) */
   received: number;
   survivedMs: number;
@@ -167,7 +171,7 @@ export function rnd(s: { rng: number }): number {
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export function emptyStats(): PlayerStats {
-  return { sent: 0, starsSent: 0, offsetStars: 0, offsets: 0, kos: 0, hits: 0, grazes: 0, picks: 0, containers: 0, bubbles: 0, gusts: 0, received: 0, survivedMs: 0 };
+  return { sent: 0, starsSent: 0, offsetStars: 0, offsets: 0, kos: 0, hits: 0, grazes: 0, picks: 0, containers: 0, bubbles: 0, gusts: 0, gustHits: 0, received: 0, survivedMs: 0 };
 }
 
 export function createMatch(seed: number, seats: SeatSpec[], options: Partial<GameOptions> = {}): MatchState {
@@ -417,6 +421,8 @@ export function hitPlayer(s: MatchState, p: PlayerState, from: number) {
   p.stars = Math.floor(p.stars / 2);
   p.invulnUntil = s.t + INVULN_MS;
   if (from >= 0 && from < s.seatCount && from !== p.seat) p.lastHitFrom = from;
+  const g = ghostSeatOf(from);
+  if (g >= 0 && g < s.seatCount && g !== p.seat && !s.players[g].alive) s.players[g].stats.gustHits++;
   emit(s, { k: "hit", s: p.seat, from });
   if (p.hp <= 0) knockOut(s, p);
 }
@@ -534,7 +540,7 @@ export function ghostGust(s: MatchState, seat: number): boolean {
   p.stats.gusts++;
   const seed = Math.floor(rnd(s) * 1e9) + 1;
   const sp = 96 * PACE[s.options.pace].speed;
-  for (const q of s.players) if (q.alive) addVolley(s, q.seat, -1, "rain", s.t + TELEGRAPH_MS, 0, 0, 0, 6, sp, 1, seed);
+  for (const q of s.players) if (q.alive) addVolley(s, q.seat, ghostFrom(seat), "rain", s.t + TELEGRAPH_MS, 0, 0, 0, 6, sp, 1, seed);
   emit(s, { k: "gust", s: seat });
   return true;
 }

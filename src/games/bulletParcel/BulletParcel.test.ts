@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { botThink } from "./bot";
-import { ARRIVE_MS, GRAZE_PER_STAR, GUST_CD_MS, GUST_FIRST_MS, INTRO_MS, INVULN_MS, MAX_STARS, STEP_MS, W } from "./data";
+import { ARRIVE_MS, GRAZE_PER_STAR, GUST_CD_MS, GUST_FIRST_MS, ghostFrom, ghostSeatOf, INTRO_MS, INVULN_MS, MAX_STARS, STEP_MS, W } from "./data";
 import { SnapBuffer, isSnap, makeSnap, stateFromSnap } from "./net";
 import { expand, liveBullets, type LiveBullet, type Volley } from "./patterns";
 import { applyInput, autoTarget, canGust, createHost, createMatch, ghostGust, hitPlayer, sendParcel, step, popBubble, type HostRuntime, type MatchState } from "./sim";
@@ -199,6 +199,18 @@ describe("탄막 택배 — 👻 유령 돌풍", () => {
     const added = s.volleys.slice(before);
     expect(added.map((v) => v.seat).sort()).toEqual([0, 1, 2]);
     expect(new Set(added.map((v) => v.seed)).size).toBe(1);
+    expect(added.every((v) => ghostSeatOf(v.from) === 3)).toBe(true);
+  });
+  it("돌풍 탄에 맞으면 쏜 사람의 적중 기록은 늘지만 KO는 안 붙는다", () => {
+    const { s, rt } = playing(3);
+    knock(s, rt, 2);
+    const v = s.players[1];
+    v.hp = 1;
+    hitPlayer(s, v, ghostFrom(2));
+    expect(v.alive).toBe(false);
+    expect(s.players[2].stats.gustHits).toBe(1);
+    expect(s.players[2].stats.kos).toBe(0);
+    expect(s.players[0].stats.kos).toBe(1);
   });
   it("손님 입력 누적값도 첫 입력은 기준으로만 잡는다", () => {
     const { s, rt } = playing(3);

@@ -30,6 +30,14 @@ export const INVULN_MS = 1500;
 /** 👻 유령 돌풍: 탈락 3초 뒤부터, 10초마다 (살아 있는 모두에게 같은 탄 비 6발) */
 export const GUST_FIRST_MS = 3000;
 export const GUST_CD_MS = 10000;
+/**
+ * 탄의 from 값: 0 이상 = 그 자리가 보낸 택배 탄, -1 = 기본 탄, -2 - seat = 그 자리의 👻 유령 돌풍 탄.
+ * 음수라서 KO 기록(lastHitFrom)에는 안 잡힌다 — 탈락자가 승부를 정하지 못하게.
+ */
+export const ghostFrom = (seat: number) => -2 - seat;
+/** 유령 돌풍 탄이면 쏜 자리, 아니면 -1 */
+export const ghostSeatOf = (from: number) => (from <= -2 ? -2 - from : -1);
+export const GHOST_COLOR = "#b197fc";
 export const BUBBLE_INVULN_MS = 1200;
 
 export const MAX_STARS = 5;

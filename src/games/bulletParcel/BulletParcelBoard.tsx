@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { impact } from "@/games/shared/impact";
-import { ARRIVE_MS, GRAZE_PER_STAR, GUST_CD_MS, MAX_STARS, PACE, SEAT_COLORS, SEAT_SYMBOLS, powerOf, tierOf } from "./data";
+import { ARRIVE_MS, GRAZE_PER_STAR, GUST_CD_MS, ghostSeatOf, MAX_STARS, PACE, SEAT_COLORS, SEAT_SYMBOLS, powerOf, tierOf } from "./data";
 import type { Snap, SnapBuffer } from "./net";
 import { canBubble, canGust, canSend, targetOf, type GameEvent, type PlayerInput, type PlayerState } from "./sim";
 import { getBulletParcelSound } from "./bulletParcelSound";
@@ -164,9 +164,13 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
         case "arrive":
           if (e.s === mySeat) s.play("arrive");
           break;
-        case "hit":
+        case "hit": {
           if (e.s !== mySeat) s.play("otherHit");
+          const g = ghostSeatOf(e.from);
+          if (g >= 0 && e.s === mySeat) showBanner(`👻 ${nm(g)}의 돌풍에 맞았어요`, "bad", "보라 고리 = 유령 돌풍 탄", 1300);
+          else if (g >= 0 && g === mySeat) showBanner(`👻 돌풍 적중! ${nm(e.s)}`, "good", undefined, 1100);
           break;
+        }
         case "out":
           if (e.s === mySeat) {
             s.play("myOut");
@@ -707,7 +711,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
           <span>판정점은 가운데 흰 점뿐 — 몸에 겹쳐도 점에 안 닿으면 괜찮아요. 아슬아슬하게 스치면 ✨ 게이지가 차서 ⭐가 돼요.</span>
           <span>⭐는 모아 보낼수록 세지만, 맞으면 든 ⭐ 절반을 잃어요.</span>
           <span>🚚 택배가 오는 중에 발송하면 그만큼 먼저 지워요(반송).</span>
-          <span>동그라미 = 기본 탄, 네모 상자 = 누가 보낸 택배 탄(보낸 사람 색).</span>
+          <span>동그라미 = 기본 탄, 네모 상자 = 누가 보낸 택배 탄(보낸 사람 색), 속 빈 보라 고리 = 👻 유령 돌풍 탄(가운데 점 = 쏜 사람 색).</span>
         </div>
       </div>
 

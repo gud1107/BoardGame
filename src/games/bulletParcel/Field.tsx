@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { BODY_R, EDGE, FOCUS_SPEED, GRAZE_R, H, HIT_R, INVULN_MS, MAX_STARS, PICK_R, SEAT_COLORS, SEAT_SYMBOLS, SPEED, W, tierOf } from "./data";
+import { BODY_R, EDGE, FOCUS_SPEED, GHOST_COLOR, GRAZE_R, H, HIT_R, INVULN_MS, MAX_STARS, PICK_R, SEAT_COLORS, SEAT_SYMBOLS, SPEED, W, tierOf } from "./data";
 import type { SnapBuffer } from "./net";
 import { laserDist, liveBullets, liveLasers, warnOf, type LiveBullet, type Volley } from "./patterns";
 import type { GameEvent, MatchState } from "./sim";
@@ -454,7 +454,7 @@ function drawArena(
   // 예고
   for (const v of snap.volleys) {
     if (v.seat !== seat || t >= v.t0 || t < v.t0 - warnOf(v)) continue;
-    drawTelegraph(g, v, t, v.from >= 0 ? SEAT_COLORS[v.from] : "#8fd3ff");
+    drawTelegraph(g, v, t, v.from >= 0 ? SEAT_COLORS[v.from] : v.from <= -2 ? GHOST_COLOR : "#8fd3ff");
   }
 
   // 레이저 (박스 테이프)
@@ -482,7 +482,18 @@ function drawArena(
   const bs = liveBullets(snap.volleys, seat, t, bubbleAt, scratch);
   for (const b of bs) {
     if (hidden?.has(b.key)) continue;
-    if (b.from < 0) {
+    if (b.from <= -2) {
+      // 👻 유령 돌풍 탄 = 속 빈 보라 고리 (가운데 점은 쏜 탈락자 색) — 모양만으로도 기본 탄과 구분
+      g.strokeStyle = GHOST_COLOR;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(b.x, b.y, b.r, 0, TAU);
+      g.stroke();
+      g.fillStyle = SEAT_COLORS[-2 - b.from] ?? "#fff";
+      g.beginPath();
+      g.arc(b.x, b.y, b.r * 0.35, 0, TAU);
+      g.fill();
+    } else if (b.from < 0) {
       // 기본 탄 = 동그라미
       if (big && !low) {
         g.fillStyle = "rgba(92,200,255,0.25)";
