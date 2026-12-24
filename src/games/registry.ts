@@ -377,6 +377,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "pocha-panic",
+    name: "포장마차 대소동",
+    nameEn: "Pocha Panic",
+    description:
+      "밤 포장마차를 친구들과 함께 굴리는 1~6인 실시간 3D 협동 요리! 거리 테이블 손님이 주문하면 재료 상자에서 꺼내 🔪 도마에서 썰고, 🍲 육수 솥 · 🥘 떡볶이 철판 · 🍳 프라이팬 · 🔥 숯불 그릴 · 🍜 라면 냄비에 넣어 익힌 뒤, 빈 접시에 담아 주문한 테이블로! 🥤 사이다 · 🍢 어묵꼬치 · 🍗 닭꼬치 · 🍳 계란말이 · 🌶️ 떡볶이 · 🍜 라면 6가지 메뉴. 다 익은 걸 내버려 두면 타고, 탄 채 두면 🔥 불이 나서 옆 기구로 번져요 — 🧯 소화기로 꺼요! 접시는 몇 장뿐이라 🧽 설거지도 해야 하고, 재료는 🎯 던져서 동료에게 패스, 기구에 바로 골인. 🎭 역할(🔪 칼잡이 · 🍳 불맛 장인 · 🏃 서빙왕 · 🧽 설거지 요정)과 🚨 돌발 사건(소나기 · 화력 약해짐 · 단체 손님 · 길고양이 · 재료 품절 · 맛집 촬영). 팀 매출로 ★ 별 3개를 노려요 · 혼자 연습 · AI 봇 Lv.1~10.",
+    players: { min: 1, max: 6 },
+    playTime: { minMinutes: 3, maxMinutes: 5 },
+    category: "party",
+    thumbnail: { emoji: "🏮", gradient: ["#ea580c", "#1e1b4b"] },
+    tags: ["협동", "요리", "주방", "실시간", "액션", "파티", "3D", "AI봇", "색각배려"],
+    genres: ["coop", "action"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "toy-room-race",
     name: "장난감 방 레이스",
     nameEn: "Toy Room Race",

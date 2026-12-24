@@ -25,6 +25,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "crown-thief": "만지면 왕, 뺏기면 거지!",
   "toy-room-race": "자동으로 달린다, 핸들만 잡아!",
   "parcel-panic": "라벨 보고, 던지고, 실어라!",
+  "pocha-panic": "타기 전에 담아라, 불나기 전에 꺼라!",
   "finders-keepers": "만지면 내 꺼, 뒤를 조심해!",
   "thin-ice-party": "오래 서 있으면 쩍— 첨벙!",
   "pin-panic": "이번엔 내가 핀이다, 피해라!",

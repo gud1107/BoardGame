@@ -73,6 +73,7 @@ describe("game sound suites", () => {
     // + finders keepers (만지면 내 꺼!).
     // + toy room race (장난감 방 레이스).
     // + parcel panic (택배 대란).
+    // + pocha panic (포장마차 대소동).
     // + mannequin mall (마네킹 백화점).
     // + crumble climb (무너지는 탑 오르기).
     // + possession night (빙의의 밤).
@@ -113,7 +114,7 @@ describe("game sound suites", () => {
     // + pin panic (핀의 반격).
     // + rope untangle (엉킨 줄 풀기).
     // + horror elevator (공포의 엘리베이터).
-    expect(suites.length).toBe(108);
+    expect(suites.length).toBe(109);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

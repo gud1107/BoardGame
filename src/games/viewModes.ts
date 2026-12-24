@@ -112,6 +112,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "finders-keepers": "both",
   "toy-room-race": "both",
   "parcel-panic": "both",
+  "pocha-panic": "both",
   "life-skit": "both",
 
   // 2D

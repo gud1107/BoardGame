@@ -185,6 +185,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🛋️ 둘이서 · ⚡ 시간 안 · 🚚 가득 채움", value: (d) => `${n(d.heavyDuo)} · ${n(d.expressOnTime)} · ${n(d.fullTrucks)}` },
     { label: "🥚 깨뜨림·녹임 · 🚜 지게차 · ⚔️ 들이받기 / 당함", value: (d) => `${n(d.breaks)} · ${n(d.forkHits)} · ${n(d.knocks)} / ${n(d.knocked)}` },
   ],
+  "pocha-panic": [
+    { label: "🍽️ 서빙 (매출) · 💰 팁 · 🔥 최고 연속", value: (d) => `${n(d.serves)} (${n(d.serveValue)}) · ${n(d.tips)} · ${n(d.bestStreak)}` },
+    { label: "🤝 ★1 이상 · ★3 · 최고 팀 매출", value: (d) => `${n(d.coopClears)} · ${n(d.threeStars)} · ${n(d.maxTeamScore)}` },
+    { label: "🔪 손질 · 🍳 조리 · 🍽️ 담기 · 🧽 설거지", value: (d) => `${n(d.chops)} · ${n(d.cooks)} · ${n(d.plated)} · ${n(d.washes)}` },
+    { label: "🎯 골인 / 던지기 · 🙌 받기 · 🧯 소화 · 🐈 고양이 쫓기", value: (d) => `${n(d.goals)} / ${n(d.throws)} · ${n(d.catches)} · ${n(d.extinguished)} · ${n(d.catChases)}` },
+  ],
   "toy-room-race": [
     { label: "🏁 레이스 1등 / 레이스 수 · 🏆 그랑프리 우승", value: (d) => `${n(d.raceWins)} / ${n(d.races)} · ${n(d.gpWins)}` },
     { label: "⏱ 가장 빠른 랩", value: (d) => (d.minLapCs ? `${Math.floor(d.minLapCs / 6000)}:${((d.minLapCs % 6000) / 100).toFixed(2).padStart(5, "0")}` : null) },

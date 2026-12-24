@@ -64,6 +64,18 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.303.0",
+    releaseDate: "2026-12-24",
+    title: "🏮 새 게임 — 포장마차 대소동 (1~6인 실시간 3D 협동 요리)",
+    changes: [
+      { game: "pocha-panic", type: "FEAT", desc: "🏮 밤 포장마차를 함께 굴려요 — 재료 꺼내기 → 🔪 썰기 → 기구에 넣기 → 접시에 담기 → 테이블까지, 팀 매출로 ★3 도전" },
+      { game: "pocha-panic", type: "FEAT", desc: "🍢 메뉴 6가지와 기구 5종 — 오래 두면 타고, 탄 채 두면 🔥 불이 나서 옆으로 번져요. 🧯 소화기로 꺼요" },
+      { game: "pocha-panic", type: "FEAT", desc: "🧽 접시는 몇 장뿐이라 설거지도 해야 해요 · 🎯 재료를 던져 동료에게 패스하거나 기구에 바로 골인" },
+      { game: "pocha-panic", type: "FEAT", desc: "🎭 역할 4종 + 🚨 돌발 사건 6종(소나기·화력 약해짐·단체 손님·길고양이·재료 품절·맛집 촬영) · 혼자 연습 · AI 봇 Lv.1~10" },
+      { game: "pocha-panic", type: "FEAT", desc: "🔊 뽕짝 배경음(바쁠수록 신나게) + 칼질 탁탁·지글지글·불·서빙·설거지 소리와 진동·화면 흔들림 타격감" },
+    ],
+  },
+  {
     version: "v1.301.1",
     releaseDate: "2026-12-24",
     title: "🔔 내 차례 배너 다듬기 — 동시 선택은 '골라주세요!', 다른 탭·재접속도 놓치지 않게",

@@ -28,6 +28,7 @@ export const DAY_PREVIEW_ROWS = 4;
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-24": {
+    "pocha-panic": "🏮 새 게임 포장마차 대소동 — 썰고·익히고·담고·서빙, 불 끄고 설거지까지 실시간 3D 협동 요리",
     common: "🔔 턴제 게임 44개에 'MY TURN!' 배너 · 동시 선택은 '골라주세요!' · 다른 탭·재접속도 OK · 밝은 화면에서도 선명",
   },
   "2026-12-20": {

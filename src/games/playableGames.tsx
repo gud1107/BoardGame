@@ -62,6 +62,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "crown-thief": dynamic(() => import("./crownThief/CrownThiefGame"), { ssr: false, loading: GameLoading }),
   "toy-room-race": dynamic(() => import("./toyRace/ToyRaceGame"), { ssr: false, loading: GameLoading }),
   "parcel-panic": dynamic(() => import("./parcelPanic/ParcelPanicGame"), { ssr: false, loading: GameLoading }),
+  "pocha-panic": dynamic(() => import("./pochaPanic/PochaPanicGame"), { ssr: false, loading: GameLoading }),
   "finders-keepers": dynamic(() => import("./findersKeepers/FindersKeepersGame"), { ssr: false, loading: GameLoading }),
   "thin-ice-party": dynamic(() => import("./thinIce/ThinIceGame"), { ssr: false, loading: GameLoading }),
   "pin-panic": dynamic(() => import("./pinPanic/PinPanicGame"), { ssr: false, loading: GameLoading }),

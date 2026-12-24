@@ -189,6 +189,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "별", key: "stars", unit: "개" },
     { label: "던져 넣기", key: "shots", unit: "번" },
   ],
+  "pocha-panic": [
+    { label: "서빙", key: "serves", unit: "그릇" },
+    { label: "팀 매출", key: "teamScore", unit: "원" },
+    { label: "별", key: "stars", unit: "개" },
+    { label: "손질", key: "chops", unit: "번" },
+  ],
   "toy-room-race": [
     { label: "레이스 1등", key: "raceWins", unit: "번" },
     { label: "추월", key: "passes", unit: "번" },
@@ -705,6 +711,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "parcel-panic": [
     { id: "pp-loads", label: "📦 실은 상자", num: "loads", format: "count", unit: "개" },
     { id: "pp-shots", label: "🎯 던져 넣기", num: "shots", format: "count", unit: "번" },
+  ],
+  "pocha-panic": [
+    { id: "pc-serves", label: "🍽️ 서빙", num: "serves", format: "count", unit: "그릇" },
+    { id: "pc-chops", label: "🔪 손질", num: "chops", format: "count", unit: "번" },
   ],
   "toy-room-race": [
     { id: "trr-wins", label: "🏁 레이스 1등", num: "raceWins", format: "count", unit: "번" },

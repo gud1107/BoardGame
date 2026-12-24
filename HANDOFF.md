@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 123종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 291개 |
-| 최신 패치노트 | v1.300.0 |
-| 세션 기록 (`docs/sessions/`) | 117개 |
+| `GAME_REGISTRY` 게임 | 124종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 295개 |
+| 최신 패치노트 | v1.303.0 |
+| 세션 기록 (`docs/sessions/`) | 118개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-24 [🏮 포장마차 대소동 (새 게임)](./docs/sessions/2026-12/2026-12-24-pocha-panic.md)
 - 2026-12-22 [🛗 공포의 엘리베이터 — 열림·닫힘 버튼](./docs/sessions/2026-12/2026-12-22-horror-elevator.md)
 - 2026-12-20 [🏃 이상한 복도 탈출 모드](./docs/sessions/2026-12/2026-12-20-strange-corridor-escape.md)
 - 2026-12-20 [🛗 공포의 엘리베이터 (새 게임)](./docs/sessions/2026-12/2026-12-20-horror-elevator.md)
@@ -66,7 +67,6 @@
 - 2026-12-13 [🪢 엉킨 줄 풀기 (새 게임)](./docs/sessions/2026-12/2026-12-13-rope-untangle.md)
 - 2026-12-13 [🎳 핀의 반격 (새 게임)](./docs/sessions/2026-12/2026-12-13-pin-panic.md)
 - 2026-12-13 [🎬 로비 호버 영상 58개 · 키 아트 26개](./docs/sessions/2026-12/2026-12-13-poster-clips-58.md)
-- 2026-12-13 [📚 게임 도감 · 첫 판 안내](./docs/sessions/2026-12/2026-12-13-game-guide.md)
 <!-- /handoff:recent -->
 
 ## 4. Next Action Items (우선순위 순)
