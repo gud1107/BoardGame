@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 130종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 306개 |
-| 최신 패치노트 | v1.309.0 |
-| 세션 기록 (`docs/sessions/`) | 124개 |
+| `GAME_REGISTRY` 게임 | 133종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 312개 |
+| 최신 패치노트 | v1.313.0 |
+| 세션 기록 (`docs/sessions/`) | 127개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-25 [🌑 그믐 마을 (새 게임)](./docs/sessions/2026-12/2026-12-25-moonless-village.md)
 - 2026-12-25 [🪲 반딧불 정원 (새 게임)](./docs/sessions/2026-12/2026-12-25-firefly-garden.md)
 - 2026-12-25 [🐯 호랑이 고개 (새 게임)](./docs/sessions/2026-12/2026-12-25-tiger-pass.md)
 - 2026-12-25 [📻 마음 주파수 (새 게임)](./docs/sessions/2026-12/2026-12-25-mind-frequency.md)

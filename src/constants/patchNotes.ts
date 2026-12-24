@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.313.0",
+    releaseDate: "2026-12-25",
+    title: "🌑 새 게임 그믐 마을 — 진행자가 이끄는 정체 추리",
+    changes: [
+      { game: "moonless-village", type: "FEAT", desc: "🌑 새 게임 그믐 마을 — 마을 속에 숨은 악령과 앞잡이를 찾아 처형하는 5~12인 정체 추리 (역할 23종, AI 봇 Lv.1~10)" },
+      { game: "moonless-village", type: "FEAT", desc: "🤖 자동 진행자 또는 🧑 방장 진행자 — 그리모어를 보며 밤 정보·중독자에게 줄 거짓 정보·악의 거짓 역할·시간을 직접 정해요" },
+      { game: "moonless-village", type: "FEAT", desc: "📢 증언판 · 🤫 귓속말 · 지명→변론→동시 투표 · 👻 죽어도 대화하고 유령표 한 장 · 🏹 화살 · 🥁 북 · 🐦 까치" },
+      { game: "moonless-village", type: "FEAT", desc: "🔒 서버 판정(남의 역할·중독·귓속말 비공개) · 셀프플레이로 맞춘 인원별 구성 · 가야금 BGM·모든 행동 효과음·처형 타격감" },
+    ],
+  },
+  {
     version: "v1.312.0",
     releaseDate: "2026-12-25",
     title: "🪲 새 게임 반딧불 정원 — 심을까, 낼까, 묻을까",

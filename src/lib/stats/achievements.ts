@@ -597,6 +597,15 @@ const GAME_SPECS: Record<string, Spec[]> = {
     ["rock-5", "🪨", "낙석 저격수", "내 낙석으로 누적 5명 맞히기", 5, k("sabHits")],
     ["bounce-50", "🟩", "통통 등반가", "트램펄린 누적 50번 밟기", 50, k("bounces")],
   ],
+  "moonless-village": [
+    ["win-1", "🌑", "그믐밤을 넘기다", "그믐 마을에서 첫 승리", 1, k("gamesWon")],
+    ["good-5", "🌅", "마을의 수호자", "선으로 누적 5번 승리", 5, k("wonGood")],
+    ["evil-3", "🎭", "거짓의 달인", "악으로 누적 3번 승리", 3, k("wonEvil")],
+    ["demon-1", "👤", "어둠 그 자체", "악령으로 승리", 1, k("wonDemon")],
+    ["votes-10", "✋", "날카로운 손", "악한 자에게 찬성표 누적 10번", 10, k("goodVotes")],
+    ["hunter-1", "🏹", "단 한 발", "사냥꾼 화살로 악 쓰러뜨리기", 1, k("hunterHits")],
+    ["chief-1", "👑", "촌장의 결단", "3명 남은 날 촌장 승리", 1, k("chiefWin")],
+  ],
   "seal-breakers": [
     ["clear-1", "🔓", "첫 봉인 해제", "팀과 함께 봉인 풀기", 1, k("gamesWon")],
     ["normal-1", "🔮", "정식 해제사", "🔮 정식 봉인 풀기", 1, k("wins_normal")],

@@ -391,6 +391,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "가장 높이", key: "maxHeight", unit: "m" },
     { label: "최고 점수", key: "maxScore", unit: "점" },
   ],
+  "moonless-village": [
+    { label: "승리", key: "gamesWon", unit: "번" },
+    { label: "악에게 찬성", key: "goodVotes", unit: "번" },
+    { label: "증언", key: "claims", unit: "번" },
+    { label: "악령 처치", key: "kills", unit: "명" },
+  ],
   "seal-breakers": [
     { label: "해제 성공", key: "gamesWon", unit: "번" },
     { label: "공명", key: "pairs", unit: "번" },
@@ -895,6 +901,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "crumble-climb": [
     { id: "cc-finishes", label: "👑 등정", num: "finishes", format: "count", unit: "번" },
     { id: "cc-wins", label: "🥇 라운드 1등", num: "roundWins", format: "count", unit: "번" },
+  ],
+  "moonless-village": [
+    { id: "mv-wins", label: "🌑 승리", num: "gamesWon", format: "count", unit: "번" },
+    { id: "mv-sharp", label: "✋ 악에게 찬성", num: "goodVotes", format: "count", unit: "번" },
   ],
   "seal-breakers": [
     { id: "sb-clears", label: "🔓 봉인 해제", num: "gamesWon", format: "count", unit: "번" },

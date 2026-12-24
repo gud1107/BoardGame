@@ -401,6 +401,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "👊 밀치기 (맞힘) · 🛡 막음", value: (d) => `${n(d.shoves)} (${n(d.shoveHits)}) · ${n(d.blocks)}` },
     { label: "🧱 방해 카드 · 🪨 낙석에 맞은 사람 · 🎁 아이템", value: (d) => `${n(d.cards)} · ${n(d.sabHits)} · ${n(d.items)}` },
   ],
+  "moonless-village": [
+    { label: "🏆 승리 (🌅 선 · 🎭 악 · 👤 악령)", value: (d) => `${n(d.gamesWon)} (${n(d.wonGood)} · ${n(d.wonEvil)} · ${n(d.wonDemon)})` },
+    { label: "🎲 선으로 · 악으로 플레이 · 🌙 끝까지 생존", value: (d) => `${n(d.playedGood)} · ${n(d.playedEvil)} · ${n(d.survived)}` },
+    { label: "✋ 악에게 찬성 · 선에게 찬성 · 📣 지명 · 📢 증언", value: (d) => `${n(d.goodVotes)} · ${n(d.badVotes)} · ${n(d.nominations)} · ${n(d.claims)}` },
+    { label: "🌑 악령으로 처치 · 🏹 화살 적중 · 👑 촌장 승리", value: (d) => `${n(d.kills)} · ${n(d.hunterHits)} · ${n(d.chiefWin)}` },
+  ],
   "seal-breakers": [
     { label: "🔓 해제 성공 (🌱 견습 · 🔮 정식 · 🌋 대마법사)", value: (d) => `${n(d.gamesWon)} (${n(d.wins_easy)} · ${n(d.wins_normal)} · ${n(d.wins_hard)})` },
     { label: "✨ 공명 · 🌟 단독 해제 · 🗝 연 룬", value: (d) => `${n(d.pairs)} · ${n(d.solos)} · ${n(d.revealed)}` },

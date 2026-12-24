@@ -122,7 +122,8 @@ describe("game sound suites", () => {
     // + mind frequency (마음 주파수).
     // + firefly garden (반딧불 정원).
     // + tiger pass (호랑이 고개).
-    expect(suites.length).toBe(117);
+    // + moonless village (그믐 마을).
+    expect(suites.length).toBe(118);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

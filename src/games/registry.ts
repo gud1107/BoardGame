@@ -2142,6 +2142,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "moonless-village",
+    name: "그믐 마을",
+    nameEn: "Moonless Village",
+    description:
+      "진행자가 이끄는 정체 추리 게임! 달 없는 그믐밤, 마을 사람들 속에 악령 🌑 어둑시니와 그 앞잡이들이 숨어 있어요. 밤마다 진행자(🤖 자동 또는 🧑 방장)가 각자의 능력에 따라 비밀 정보를 주고, 악령은 한 명씩 데려가요. 낮에는 📢 증언으로 내 역할과 정보를 밝히고(악은 거짓 역할로!), 지명·투표로 한 명을 처형해요. 🧪 독초꾼에게 중독되면 정보가 틀리고, 🌙 몽유병자는 자기가 다른 역할인 줄 알아요. 죽어도 끝까지 대화하고 👻 유령표 한 장으로 투표! 선은 악령을 처형하면, 악은 2명만 남으면 승리. 역할 23종 · 🤫 귓속말 · 🏹 화살 · 🥁 북 · 5~12인 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 5, max: 12 },
+    playTime: { minMinutes: 10, maxMinutes: 35 },
+    category: "party",
+    thumbnail: { emoji: "🌑", gradient: ["#312e81", "#0b0a14"] },
+    tags: ["정체은폐", "진행자", "추리", "블러핑", "투표", "대인원", "숨김정보", "파티", "설화", "AI봇", "색각배려"],
+    genres: ["mind", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "tiger-pass",
     name: "호랑이 고개",
     nameEn: "Tiger Pass",

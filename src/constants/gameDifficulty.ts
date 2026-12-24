@@ -72,6 +72,7 @@ export const GAME_DIFFICULTY: Record<string, 1 | 2 | 3 | 4 | 5> = {
   "rope-untangle": 1,
   "robo-vacuum": 2,
   "seal-breakers": 2,
+  "moonless-village": 4,
   "tiger-pass": 3,
   "mind-frequency": 1,
   "horror-elevator": 1,
