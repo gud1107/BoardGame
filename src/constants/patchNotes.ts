@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.306.1",
+    releaseDate: "2026-12-24",
+    title: "🔔 '다음' 확인 화면에선 내 차례 배너가 안 떠요",
+    changes: [
+      { game: "cheat-exam", type: "FIX", desc: "🔔 교시 시작·결과 확인 화면에선 배너 없이, 실제로 고르는 순간에만 '골라주세요!'가 떠요" },
+      { game: "anchor-drop", type: "FIX", desc: "🔔 결과 공개 뒤 '다음' 기다릴 땐 내 차례 배너가 안 떠요" },
+      { game: "one-letter-off", type: "FIX", desc: "🔔 결과·라운드 끝 화면에선 내 차례 배너가 안 떠요" },
+    ],
+  },
+  {
     version: "v1.306.0",
     releaseDate: "2026-12-24",
     title: "🛟 새 게임 — 딱 맞춰 타! (인원 맞춰 구명보트 타기)",

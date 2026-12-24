@@ -167,7 +167,8 @@ export default function AnchorDropBoard({ state: v, viewerSeat: me, names, deadl
 
   return (
     <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-3xl bg-gradient-to-b from-[#10263a] via-[#0c1d2e] to-[#07111c] p-2 text-white sm:p-3">
-      <MyTurnOverlay isMyTurn={myTurn} label={pending.length > 1 ? SIMULTANEOUS_LABEL : undefined} />
+      {/* reveal is a "다음" ack, not a choice */}
+      <MyTurnOverlay isMyTurn={myTurn && v.phase !== "reveal"} label={pending.length > 1 ? SIMULTANEOUS_LABEL : undefined} />
       {flash && (
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/25">
           <span className="animate-[ad-stamp_0.35s_ease-out] rounded-2xl border-4 border-amber-300 bg-black/80 px-5 py-3 text-xl font-black text-amber-100 shadow-2xl sm:text-2xl">{flash}</span>
