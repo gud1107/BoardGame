@@ -2057,6 +2057,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "torch-expedition",
+    name: "횃불 원정대",
+    nameEn: "Torch Expedition",
+    description:
+      "1~4명이 함께 던전을 내려가는 협동 로그라이크 덱빌딩! 🛡️기사 · 🗡️검객 · 🔥마법사 · ✨사제 중 하나를 골라 문을 하나씩 열어요 — ⚔️전투 · 💀정예 · ❓사건 · 💰보물 · 🏕️모닥불 · 🛒상인. 전투는 모두가 동시에 카드를 내는 라운드제: 적이 예고한 공격을 보고 동료를 엄호하고, 도발로 공격을 끌어오고, 치유하고, 화상으로 태워요. 이길 때마다 카드를 골라 덱을 키우고, 정예·수문장을 쓰러뜨리면 원정대 공용 유물을 얻어요. 방에 들어갈 때마다 🔥 횃불이 타들어가고, 다 꺼지면 어둠 속에서 다치고 적이 강해져요. 3층(짧게 2층) 끝의 🌑 어둠을 먹는 자를 쓰러뜨리면 모두 승리 · 카드 60여 장 · 적 23종 · 유물 12 · 사건 9 · 인원에 맞춰 적이 강해짐 · 빈자리는 AI 봇 Lv.1~10.",
+    players: { min: 1, max: 4 },
+    playTime: { minMinutes: 20, maxMinutes: 45 },
+    category: "card",
+    thumbnail: { emoji: "🔥", gradient: ["#b45309", "#1e1b4b"] },
+    tags: ["협동", "로그라이크", "덱빌딩", "던전", "동시진행", "카드", "혼자연습", "AI봇", "색각배려"],
+    genres: ["coop", "brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "memory-feast",
     name: "기억의 만찬",
     nameEn: "Memory's Feast",

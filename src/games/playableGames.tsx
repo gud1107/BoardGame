@@ -68,6 +68,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "pin-panic": dynamic(() => import("./pinPanic/PinPanicGame"), { ssr: false, loading: GameLoading }),
   "rope-untangle": dynamic(() => import("./ropeUntangle/RopeUntangleGame"), { ssr: false, loading: GameLoading }),
   "horror-elevator": dynamic(() => import("./horrorElevator/HorrorElevatorGame"), { ssr: false }),
+  "torch-expedition": dynamic(() => import("./torchExpedition/TorchExpeditionGame"), { ssr: false, loading: GameLoading }),
   "crumble-climb": dynamic(() => import("./crumbleClimb/CrumbleClimbGame"), { ssr: false, loading: GameLoading }),
   "noon-draw": dynamic(() => import("./noonDraw/NoonDrawGame"), { ssr: false, loading: GameLoading }),
   "tug-race": dynamic(() => import("./tugRace/TugRaceGame"), { ssr: false, loading: GameLoading }),

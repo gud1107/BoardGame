@@ -114,7 +114,8 @@ describe("game sound suites", () => {
     // + pin panic (핀의 반격).
     // + rope untangle (엉킨 줄 풀기).
     // + horror elevator (공포의 엘리베이터).
-    expect(suites.length).toBe(109);
+    // + torch expedition (횃불 원정대).
+    expect(suites.length).toBe(110);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

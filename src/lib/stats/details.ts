@@ -392,6 +392,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "👹 태운 괴물 · 😢 돌려보낸 사람", value: (d) => `${n(d.eaten)} · ${n(d.turned)}` },
     { label: "🔍 어려운 징후 막음 · 👥 도플갱어 · 🛗 완벽한 밤", value: (d) => `${n(d.hardStops)} · ${n(d.twinStops)} · ${n(d.perfectNights)}` },
   ],
+  "torch-expedition": [
+    { label: "원정 성공 / 최고 도달 층", value: (d) => `${n(d.gamesWon)} / ${n(d.maxFloor)}층` },
+    { label: "⚔️ 준 피해 · 💥 최고 한 방 · 💀 처치", value: (d) => `${n(d.damage)} · ${n(d.maxHit)} · ${n(d.kills)}` },
+    { label: "🛡️ 방어 · 💖 회복 · 🕊️ 부활 · 😵 쓰러짐", value: (d) => `${n(d.blockGained)} · ${n(d.healed)} · ${n(d.revives)} · ${n(d.downs)}` },
+    { label: "💀 정예 · 🚪 수문장 · 🌑 보스 · 🔨 강화 · 🔥 보탠 횃불", value: (d) => `${n(d.elites)} · ${n(d.guardians)} · ${n(d.bossKills)} · ${n(d.upgrades)} · ${n(d.torchGiven)}` },
+  ],
   "pin-panic": [
     { label: "🏆 혼자 기록 도전 최고 / 판", value: (d) => `${n(d.maxSoloSec)}초 / ${n(d.soloRuns)}판` },
     { label: "🎉 파티 라운드 1등 / 3등 안 / 판", value: (d) => `${n(d.roundWins)} / ${n(d.podiums)} / ${n(d.partyGames)}판` },

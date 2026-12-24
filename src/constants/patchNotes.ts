@@ -64,6 +64,18 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.304.0",
+    releaseDate: "2026-12-24",
+    title: "🔥 새 게임 — 횃불 원정대 (협동 로그라이크 덱빌딩)",
+    changes: [
+      { game: "torch-expedition", type: "FEAT", desc: "🔥 1~4명이 함께 던전을 내려가는 협동 로그라이크 — 🛡️기사 · 🗡️검객 · 🔥마법사 · ✨사제 중 하나를 골라 문을 하나씩 열어요 (전투 · 정예 · 사건 · 보물 · 모닥불 · 상인)" },
+      { game: "torch-expedition", type: "FEAT", desc: "⚔️ 전투는 모두 동시에 카드를 내는 라운드제 — 적이 누구를 노리는지 미리 보여 줘서, 엄호 · 도발 · 치유 · 부활로 서로 지켜 줘요" },
+      { game: "torch-expedition", type: "FEAT", desc: "🎴 이길 때마다 카드를 골라 덱을 키우고, 정예 · 수문장을 쓰러뜨리면 원정대 공용 유물 12종 중 하나를 투표로 · 카드 60여 장 · 적 23종 · 사건 9종" },
+      { game: "torch-expedition", type: "FEAT", desc: "🕯️ 방에 들어갈 때마다 횃불이 타들어가고, 다 꺼지면 어둠 속에서 다치고 적이 강해져요 — 3층 끝의 어둠을 먹는 자는 횃불까지 삼켜요" },
+      { game: "torch-expedition", type: "FEAT", desc: "🔊 던전 배경음(전투 · 보스마다 더 격렬하게) + 카드 · 베기 · 큰 타격 · 막힘 · 화상 · 처치 · 쓰러짐 · 횃불 · 문 · 보상 등 모든 행동에 효과음과 타격 연출" },
+    ],
+  },
+  {
     version: "v1.303.0",
     releaseDate: "2026-12-24",
     title: "🏮 새 게임 — 포장마차 대소동 (1~6인 실시간 3D 협동 요리)",
