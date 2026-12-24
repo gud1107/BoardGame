@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.306.4",
+    releaseDate: "2026-12-24",
+    title: "🤖 로봇청소기 대소동 — 첫 판 안내 · 실행 장면 ×2 배속",
+    changes: [
+      { game: "robo-vacuum", type: "IMPROVE", desc: "⚠️ 2라운드부터 ⭐0인데 먼지통이 차 있으면 '먼지통은 점수가 아니에요' 안내 + 내 ⚡충전기 칸이 반짝여요 (마지막 라운드도)" },
+      { game: "robo-vacuum", type: "IMPROVE", desc: "⏩ 실행 장면 ×2 배속(기억됨) · 먼저 다 본 사람은 '다른 사람이 아직 보는 중 · 늦어도 n초 뒤 시작'이 보여요" },
+      { game: "robo-vacuum", type: "FIX", desc: "실행 장면 시간 제한을 화면 재생 길이에 맞춰서, 긴 라운드에서 재생 도중 다음 라운드로 넘어가지 않아요" },
+    ],
+  },
+  {
     version: "v1.306.3",
     releaseDate: "2026-12-24",
     title: "🏮 포장마차 대소동 — 곧 타는 기구를 휴대폰에서도 놓치지 않게",

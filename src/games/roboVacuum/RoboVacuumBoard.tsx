@@ -15,6 +15,7 @@ import {
   pendingSeats,
   rc,
   REGISTERS,
+  replayBeatMs,
   runRegisters,
   SIZE,
   TUNING,
@@ -422,13 +423,16 @@ function GhostLayer({ ghost, seat }: { ghost: GhostPath; seat: Seat }) {
   );
 }
 
-function BoardView({ v, snap, catNext, me, actingSeat, fx, ghost, shakeKey }: { v: GameState; snap: Snap; catNext: number; me: Seat; actingSeat: Seat | null; fx: FxItem[]; ghost: GhostPath | null; shakeKey: number }) {
+function BoardView({ v, snap, catNext, me, actingSeat, fx, ghost, shakeKey, pulseDock = false }: { v: GameState; snap: Snap; catNext: number; me: Seat; actingSeat: Seat | null; fx: FxItem[]; ghost: GhostPath | null; shakeKey: number; pulseDock?: boolean }) {
   const angles = useRobotAngles(snap.robots);
   const shake = shakeKey > 0 ? (shakeKey % 2 ? "rv-shake-a" : "rv-shake-b") : undefined;
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[min(100%,34rem)] overflow-hidden rounded-2xl border-4 border-[#6b4f3a] shadow-xl" style={shake ? { animation: `${shake} .32s` } : undefined}>
       <FloorSvg v={v} />
       <DustLayer dust={snap.dust} socks={snap.socks} />
+      {pulseDock && v.docks[me] !== undefined && (
+        <div className="rv-dockpulse pointer-events-none absolute rounded-lg border-[3px] border-amber-300" style={cellStyle(v.docks[me])} aria-hidden />
+      )}
       {ghost && <GhostLayer ghost={ghost} seat={me} />}
       {catNext >= 0 && snap.cat >= 0 && catNext !== snap.cat && (
         <div className="pointer-events-none absolute flex items-center justify-center text-[clamp(10px,2.8vw,16px)] opacity-70" style={cellStyle(catNext)}>
@@ -669,15 +673,40 @@ function CoachCard() {
 
 // ───────────────────────── replay driver ─────────────────────────
 
-const START_HOLD_MS = 900;
-const END_HOLD_MS = 900;
+const SPEED_KEY = "robo-vacuum:replay-speed";
 
-function beatMs(b: Beat): number {
-  if (b.kind !== "card") return 520;
-  if (!b.ev.length) return 260;
-  const moves = b.ev.filter((e) => e.t === "move").length;
-  const heavy = b.ev.some((e) => e.t === "fall" || e.t === "bank" || e.t === "suck" || e.t === "spin");
-  return Math.min(1100, 480 + moves * 70 + (heavy ? 260 : 0));
+function readSpeed(): 1 | 2 {
+  try {
+    return window.localStorage.getItem(SPEED_KEY) === "2" ? 2 : 1;
+  } catch {
+    return 1;
+  }
+}
+
+/** Round 2+ coaching: dust in the bin is not score until it is emptied at my own dock. */
+function BankNudge({ v, me }: { v: GameState; me: Seat }) {
+  const r = v.board.robots[me];
+  if (!r || r.out || r.bin <= 0) return null;
+  const last = v.round >= v.options.rounds;
+  if (!last && (v.round < 2 || r.banked > 0)) return null;
+  const map = parseMap(v.mapId);
+  const d = map.dist[r.pos * SIZE * SIZE + v.docks[me]];
+  const far = d > 0 ? ` (충전기까지 ${d}칸)` : "";
+  return (
+    <div role="status" className="flex items-start gap-2 rounded-2xl border-2 border-amber-300/70 bg-amber-400/15 p-2.5 text-[12px] leading-relaxed text-amber-50 shadow-[0_0_18px_rgba(251,191,36,.25)]">
+      <span className="text-2xl leading-none">{last ? "🏁" : "⚠️"}</span>
+      <div>
+        {last ? (
+          <b className="text-[13px]">마지막 라운드! 먼지통 {r.bin}개는 아직 점수가 아니에요</b>
+        ) : (
+          <b className="text-[13px]">아직 ⭐0점 — 먼지통에 든 {r.bin}개는 점수가 아니에요</b>
+        )}
+        <p className="mt-0.5 text-amber-100/85">
+          반짝이는 내 <b>⚡충전기 칸</b>에 들어가야 비워지고 ⭐가 돼요{far}.{last ? " 이번에 못 돌아오면 그대로 사라져요." : ""}
+        </p>
+      </div>
+    </div>
+  );
 }
 
 const HIT_EVENTS: Ev["t"][] = ["bump", "fall"];
@@ -731,6 +760,15 @@ export default function RoboVacuumBoard({ state: v, viewerSeat: me, names, deadl
   const beats = useMemo(() => (rec ? beatsOf(v, rec) : []), [replayKey, v.mapId, docksKey]);
   const wantReplay = !!rec && (v.phase === "replay" || v.phase === "ended");
   const [rp, setRp] = useState<{ key: string; idx: number; done: boolean }>({ key: "", idx: -1, done: true });
+  const [speed, setSpeedState] = useState<1 | 2>(readSpeed);
+  const setSpeed = useCallback((x: 1 | 2) => {
+    setSpeedState(x);
+    try {
+      window.localStorage.setItem(SPEED_KEY, String(x));
+    } catch {
+      /* private mode */
+    }
+  }, []);
   if (wantReplay && rp.key !== replayKey) setRp({ key: replayKey, idx: -1, done: false });
   const replaying = wantReplay && rp.key === replayKey && !rp.done;
   const finishedReplay = !wantReplay || (rp.key === replayKey && rp.done);
@@ -738,12 +776,12 @@ export default function RoboVacuumBoard({ state: v, viewerSeat: me, names, deadl
   useEffect(() => {
     if (!replaying) return;
     const idx = rp.idx;
-    const wait = idx < 0 ? START_HOLD_MS : idx >= beats.length ? END_HOLD_MS : beatMs(beats[idx]);
+    const wait = (idx < 0 || idx >= beats.length ? TUNING.replayHoldMs : replayBeatMs(beats[idx])) / speed;
     const id = window.setTimeout(() => {
       setRp((p) => (p.key !== replayKey ? p : idx >= beats.length ? { ...p, done: true } : { ...p, idx: idx + 1 }));
     }, wait);
     return () => window.clearTimeout(id);
-  }, [replaying, rp.idx, beats, replayKey]);
+  }, [replaying, rp.idx, beats, replayKey, speed]);
 
   // sounds per beat
   const playedRef = useRef("");
@@ -843,6 +881,9 @@ export default function RoboVacuumBoard({ state: v, viewerSeat: me, names, deadl
     return moveOrder(before, rec.firstSeat);
   }, [curBeat, rec, beats]);
 
+  const myBot = v.board.robots[me];
+  const nudgeDock = programming && myPending && !!myBot && !myBot.out && myBot.bin > 0 && (v.round >= v.options.rounds || (v.round >= 2 && myBot.banked === 0));
+  const replayWait = deadlineMs && v.phase === "replay" ? Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000)) : null;
   const statusText = replaying
     ? curBeat
       ? curBeat.kind === "card"
@@ -858,7 +899,7 @@ export default function RoboVacuumBoard({ state: v, viewerSeat: me, names, deadl
         ? "🃏 카드 5장을 골라 실행 순서대로 꽂으세요"
         : `✔ 확정! 다른 로봇 기다리는 중 (${v.seatCount - pending.length}/${v.seatCount})`
       : v.phase === "replay"
-        ? `✔ 다음 라운드 준비 — ${v.seatCount - pending.length}/${v.seatCount}`
+        ? `⏳ 다른 사람이 아직 실행 장면을 보는 중 — 준비 ${v.seatCount - pending.length}/${v.seatCount}${replayWait !== null ? ` · 늦어도 ${replayWait}초 뒤 시작` : ""}`
         : "🏁 청소 끝!";
 
   return (
@@ -882,6 +923,8 @@ export default function RoboVacuumBoard({ state: v, viewerSeat: me, names, deadl
 .rv-flash{animation:rv-flash .7s ease-out forwards}
 .rv-acting{animation:rv-act .6s ease-in-out infinite}
 .rv-chev{animation:rv-chev 1.2s ease-in-out infinite}
+@keyframes rv-dock{0%,100%{box-shadow:0 0 0 0 rgba(252,211,77,.85);opacity:1}50%{box-shadow:0 0 0 7px rgba(252,211,77,0);opacity:.55}}
+.rv-dockpulse{animation:rv-dock 1.1s ease-in-out infinite;z-index:3}
 [data-reduce-motion] .rv-float,[data-reduce-motion] .rv-burst,[data-reduce-motion] .rv-acting{animation-duration:.01s}
 `}</style>
       <MyTurnOverlay isMyTurn={myPending && !replaying} sound={false} label={v.seatCount > 1 ? SIMULTANEOUS_LABEL : undefined} />
@@ -910,7 +953,16 @@ export default function RoboVacuumBoard({ state: v, viewerSeat: me, names, deadl
             {Array.from({ length: REGISTERS }, (_, i) => (
               <i key={i} className={`h-2 w-4 rounded-full ${curBeat && curBeat.reg >= i ? "bg-teal-300" : "bg-white/15"}`} />
             ))}
-            <button type="button" onClick={() => setRp((p) => ({ ...p, done: true }))} className="ml-1 rounded-full border border-white/20 px-2 py-0.5 text-[10px] text-white/80 hover:border-white/50">
+            <button
+              type="button"
+              onClick={() => setSpeed(speed === 2 ? 1 : 2)}
+              aria-pressed={speed === 2}
+              title="실행 장면 재생 속도 (기억돼요)"
+              className={`ml-1 rounded-full border px-2 py-0.5 text-[10px] tabular-nums ${speed === 2 ? "border-teal-300 bg-teal-400/20 text-teal-100" : "border-white/20 text-white/80 hover:border-white/50"}`}
+            >
+              ×{speed === 2 ? 2 : 1}
+            </button>
+            <button type="button" onClick={() => setRp((p) => ({ ...p, done: true }))} title="내 화면만 건너뛰어요 — 다음 라운드는 모두 준비되면 시작" className="rounded-full border border-white/20 px-2 py-0.5 text-[10px] text-white/80 hover:border-white/50">
               ⏩ 건너뛰기
             </button>
           </span>
@@ -918,6 +970,7 @@ export default function RoboVacuumBoard({ state: v, viewerSeat: me, names, deadl
       </div>
 
       {v.round === 1 && programming && myPending && <CoachCard />}
+      {programming && myPending && <BankNudge v={v} me={me} />}
 
       {replaying && rec && (
         <div className="flex flex-col gap-1 rounded-xl bg-black/25 p-1.5">
@@ -939,7 +992,7 @@ export default function RoboVacuumBoard({ state: v, viewerSeat: me, names, deadl
         </div>
       )}
 
-      <BoardView v={v} snap={snap} catNext={programming ? v.catNext : -1} me={me} actingSeat={curBeat?.seat ?? null} fx={fx} ghost={ghost} shakeKey={shakeKey} />
+      <BoardView v={v} snap={snap} catNext={programming ? v.catNext : -1} me={me} actingSeat={curBeat?.seat ?? null} fx={fx} ghost={ghost} shakeKey={shakeKey} pulseDock={nudgeDock} />
 
       <Roster v={v} snap={snap} me={me} nameOf={nameOf} showStatus={!replaying && v.phase !== "ended"} />
 

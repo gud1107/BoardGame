@@ -53,10 +53,10 @@ export const TUNING = {
   dustTileMax: 3,
   /** a new sock drops while fewer than this many lie around */
   sockTarget: 2,
-  /** ms per replay beat (stage timer only; the board animates itself) */
-  beatMs: 620,
-  replayBaseMs: 2600,
-  replayMaxMs: 32_000,
+  /** replay timing at 1× speed — the board plays beats with `replayBeatMs`, the stage timer adds slack */
+  replayHoldMs: 900,
+  replaySlackMs: 2500,
+  replayMaxMs: 45_000,
 };
 
 // ───────────────────────── cards ─────────────────────────
@@ -370,6 +370,20 @@ export interface Beat {
   ev: Ev[];
 }
 
+/** How long one replay beat is shown at 1× (quiet turns are quick, falls and banks linger). */
+export function replayBeatMs(b: Pick<Beat, "kind" | "ev">): number {
+  if (b.kind !== "card") return 520;
+  if (!b.ev.length) return 260;
+  const moves = b.ev.filter((e) => e.t === "move").length;
+  const heavy = b.ev.some((e) => e.t === "fall" || e.t === "bank" || e.t === "suck" || e.t === "spin");
+  return Math.min(1100, 480 + moves * 70 + (heavy ? 260 : 0));
+}
+
+/** The whole replay at 1×: opening hold + every beat + closing hold. */
+export function replayLengthMs(beats: Pick<Beat, "kind" | "ev">[]): number {
+  return 2 * TUNING.replayHoldMs + beats.reduce((t, b) => t + replayBeatMs(b), 0);
+}
+
 export interface RoundEnd {
   reboot: Seat[];
   catFrom: number;
@@ -386,6 +400,8 @@ export interface RoundRecord {
   programs: (CardKind | null)[][];
   auto: Seat[];
   beatCount: number;
+  /** replay length at 1× (`replayLengthMs`) — the replay stage timer is built from it */
+  replayMs: number;
   end: RoundEnd;
   /** per-seat round summary for the log */
   gained: number[];
@@ -920,7 +936,7 @@ export function pendingSeats(s: GameState): Seat[] {
 
 export function stageDurationMs(s: GameState): number {
   if (s.phase === "program") return s.options.programSeconds * 1000;
-  if (s.phase === "replay") return Math.min(TUNING.replayMaxMs, TUNING.replayBaseMs + (s.last?.beatCount ?? 0) * TUNING.beatMs);
+  if (s.phase === "replay") return Math.min(TUNING.replayMaxMs, (s.last?.replayMs ?? 0) + TUNING.replaySlackMs);
   return 0;
 }
 
@@ -1025,6 +1041,7 @@ function resolveRound(s: GameState, auto: Seat[]) {
     programs,
     auto,
     beatCount: result.beats.length,
+    replayMs: replayLengthMs(result.beats),
     end: { reboot, catFrom, catTo, spawned, sockAt },
     gained,
     falls,

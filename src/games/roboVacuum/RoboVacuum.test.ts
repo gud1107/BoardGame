@@ -27,6 +27,7 @@ import {
   type MapId,
   type Robot,
   type Snap,
+  replayLengthMs,
 } from "./engine";
 import { chooseBotAction, decideProgram } from "./bot";
 import { roboSecure } from "./secure";
@@ -198,6 +199,19 @@ describe("dust", () => {
     expect(r.beats[0].ev[0]).toMatchObject({ t: "spin", pushed: [2, 1] });
   });
 
+  it("whirl brush lines go out in four directions and never meet; a blocked line just stays", () => {
+    // spinner at (1,5) with robots N (0,5 — edge, can't move), E, S, W
+    const r = run("living", snapOf([bot(at(1, 5), 0), bot(at(0, 5), 0, 2), bot(at(1, 6), 0, 1), bot(at(2, 5), 0, 1), bot(at(1, 4), 0, 1)]), [P("SP"), NONE, NONE, NONE, NONE]);
+    const pos = r.end.robots.map((x) => x.pos);
+    expect(pos[1]).toBe(at(0, 5)); // blocked by the edge: no move, no spill
+    expect(r.end.robots[1].bin).toBe(2);
+    expect(pos[2]).toBe(at(1, 7));
+    expect(pos[3]).toBe(at(3, 5));
+    expect(pos[4]).toBe(at(1, 3));
+    expect(new Set(pos).size).toBe(pos.length);
+    expect(r.beats[0].ev[0]).toMatchObject({ t: "spin", pushed: [2, 3, 4] });
+  });
+
   it("banks the bin on entering my own dock only", () => {
     const docks = [at(0, 2), at(0, 7)];
     const mine = run("living", snapOf([bot(at(1, 2), 0, 3), bot(at(1, 7), 0, 2)]), [P("M1"), NONE], docks);
@@ -262,7 +276,9 @@ describe("game flow", () => {
     const end = beats[beats.length - 1].snap;
     // banked scores match (round-end only reboots, moves the cat and adds dust)
     expect(end.robots.map((r) => r.banked)).toEqual(s1.board.robots.map((r) => r.banked));
-    expect(stageDurationMs(s1)).toBeGreaterThan(TUNING.replayBaseMs);
+    // the stage timer covers the board's own 1× replay of exactly these beats, plus slack
+    expect(s1.last!.replayMs).toBe(replayLengthMs(beats));
+    expect(stageDurationMs(s1)).toBe(Math.min(TUNING.replayMaxMs, replayLengthMs(beats) + TUNING.replaySlackMs));
     const s2 = allReady(s1);
     expect(s2.phase).toBe("program");
     expect(s2.round).toBe(2);
