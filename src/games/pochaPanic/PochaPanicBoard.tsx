@@ -12,6 +12,7 @@ import {
   DASH_CD_MS,
   DISH_IDS,
   DISH_INFO,
+  FIRE_AFTER_MS,
   FIRE_PENALTY,
   INCIDENT_INFO,
   LEVEL_INFO,
@@ -27,7 +28,7 @@ import {
   type IngKind,
 } from "./data";
 import type { SnapBuffer, Snap } from "./net";
-import { cookerAccepts, interactTarget, itemOf, layoutOf, needOf, starsFor, tableWants, workTarget, type GameEvent, type Item, type PlayerInput, type PlayerState } from "./sim";
+import { cookerAccepts, cookerView, interactTarget, itemOf, layoutOf, needOf, starsFor, tableWants, workTarget, type GameEvent, type Item, type PlayerInput, type PlayerState } from "./sim";
 import RulebookModal from "./RulebookModal";
 import { RecipeLine } from "./RecipeLine";
 import type { FxItem } from "./three/Fx";
@@ -660,6 +661,26 @@ export default function PochaPanicBoard({ snap, buf, fresh, mySeat, names, onInp
     lastReady.current = dashReady;
   }, [dashReady, sound]);
 
+  // 🚨 기구 경보: 카메라에 안 잡힌 기구도 알 수 있게 무대 위에 칩으로 (곧 탐 · 탔음 · 불)
+  const cookerAlerts = working
+    ? L.slots
+        .filter((sl) => sl.kind === "cooker" && sl.cooker)
+        .map((sl) => ({ sl, v: cookerView(snap, sl.id) }))
+        .filter(({ v }) => v.cs === "fire" || v.cs === "burnt" || (v.cs === "done" && v.frac > 0.6))
+        .map(({ sl, v }) => ({ id: sl.id, cooker: sl.cooker!, level: v.cs === "fire" ? ("fire" as const) : v.cs === "burnt" ? ("burnt" as const) : ("soon" as const), left: v.cs === "burnt" && COOKER_INFO[sl.cooker!].fire ? Math.ceil(((1 - v.frac) * FIRE_AFTER_MS) / 1000) : 0 }))
+        .sort((a, b) => (a.level === "fire" ? 0 : a.level === "burnt" ? 1 : 2) - (b.level === "fire" ? 0 : b.level === "burnt" ? 1 : 2))
+    : [];
+  const soonKey = cookerAlerts
+    .filter((a) => a.level === "soon")
+    .map((a) => a.id)
+    .join(",");
+  const lastSoon = useRef("");
+  useEffect(() => {
+    const prev = new Set(lastSoon.current.split(",").filter(Boolean));
+    if (soonKey.split(",").some((id) => id && !prev.has(id))) sound().play("warn");
+    lastSoon.current = soonKey;
+  }, [soonKey, sound]);
+
   const uiClick = useCallback(() => sound().play("ui"), [sound]);
 
   const [full, setFull] = useState(false);
@@ -958,6 +979,23 @@ export default function PochaPanicBoard({ snap, buf, fresh, mySeat, names, onInp
             );
           })}
         </div>
+
+        {cookerAlerts.length > 0 && (
+          <div className="pointer-events-none absolute top-11 left-2 z-20 flex max-w-[46%] flex-col items-start gap-1" role="status" aria-live="polite">
+            {cookerAlerts.slice(0, 4).map((a) => (
+              <div
+                key={a.id}
+                className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-black shadow-lg ${a.level === "fire" ? "animate-pulse bg-orange-500 text-white" : a.level === "burnt" ? "bg-rose-700 text-white" : "animate-pulse bg-amber-300 text-slate-950"}`}
+              >
+                <span aria-hidden>{a.level === "fire" ? "🔥" : a.level === "burnt" ? "⬛" : "⚠️"}</span>
+                <span>
+                  {COOKER_INFO[a.cooker].emoji} {COOKER_INFO[a.cooker].name}
+                </span>
+                <span className="font-bold">{a.level === "fire" ? "불! 🧯" : a.level === "burnt" ? (a.left > 0 ? `탔어요 · ${a.left}초 뒤 불` : "탔어요 — 꺼내요") : "곧 타요 — 담아요!"}</span>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="pointer-events-none absolute top-2 right-2 z-20 flex max-w-[60%] flex-col items-end gap-1">
           {feed.map((f) => (

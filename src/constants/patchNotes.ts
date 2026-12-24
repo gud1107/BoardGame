@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.306.3",
+    releaseDate: "2026-12-24",
+    title: "🏮 포장마차 대소동 — 곧 타는 기구를 휴대폰에서도 놓치지 않게",
+    changes: [
+      { game: "pocha-panic", type: "IMPROVE", desc: "⚠️ 기구 경보 칩 — 화면 밖 기구라도 '곧 타요 · 탔어요(몇 초 뒤 불) · 불!'을 왼쪽 위에 띄우고, 곧 탈 때 삑삑 경고음" },
+      { game: "pocha-panic", type: "IMPROVE", desc: "🔍 기구 위 진행 고리·재료 표시가 멀리서 봐도 일정 크기 이상 — 휴대폰에서 3배 가까이 커졌어요" },
+    ],
+  },
+  {
     version: "v1.306.2",
     releaseDate: "2026-12-24",
     title: "🔔 내 차례 배너 — 사운드 설정에서도 바꾸고, 자주 뜨는 게임은 자동으로 작게",

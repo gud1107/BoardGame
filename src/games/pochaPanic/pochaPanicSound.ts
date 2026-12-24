@@ -108,6 +108,8 @@ const SFX = {
   /** ★ 별 하나 더 */
   star: [...fx.arp("harp", ["A5", "C6", "E6", "A6", "C7"], 0.05, 0.6, 0.5), ...fx.coin(0.25, 2600, 0.12), { inst: "triangle", note: "A7", at: 0.35, gain: 0.4 }],
   ready: [{ inst: "glock", note: "A6", dur: 0.16, gain: 0.22 }],
+  /** 기구 하나가 곧 탐 (다 익고 60% 지남) — 짧은 두 번 삑 */
+  warn: [{ wave: "square", freq: 1320, dur: 0.07, peak: 0.045, attack: 0.002, filter: { type: "lowpass", freq: 3200 } }, { wave: "square", freq: 1320, at: 0.12, dur: 0.07, peak: 0.045, attack: 0.002, filter: { type: "lowpass", freq: 3200 } }],
   denied: [{ wave: "square", freq: 180, to: 150, glide: 0.06, dur: 0.07, peak: 0.04, attack: 0.002, filter: { type: "lowpass", freq: 900 } }],
   tick: [{ inst: "bell", note: "A5", dur: 0.25, gain: 0.55 }],
   clock: (n: number) => [{ inst: "woodblock", note: n <= 5 ? "E6" : "A5", dur: 0.08, gain: 0.5 }],

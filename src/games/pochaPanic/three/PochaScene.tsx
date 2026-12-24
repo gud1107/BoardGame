@@ -389,10 +389,23 @@ function SlotView({ slot, shared, high }: { slot: Slot; shared: MutableRefObject
   const stack = useRef<THREE.Group>(null);
   const cache = useRef({ ring: "", tag: "" });
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera, size }) => {
     const snap = shared.current.buf.latest();
     if (!snap) return;
     const st = snap.slots[slot.id];
+    // 고리·내용물 표시는 화면에서 최소 크기(고리 ≈ 38px, 글자 띠 ≈ 22px)를 지킨다 — 멀리서 보는 휴대폰에서도 '곧 탐' 깜빡임이 보이게
+    if (ringSp.current?.visible || tagSp.current?.visible) {
+      const fov = ((camera as THREE.PerspectiveCamera).fov ?? 42) * (Math.PI / 180);
+      const dist = Math.max(1, Math.hypot(camera.position.x - slot.x, camera.position.y - TOP_Y - 1, camera.position.z - slot.z));
+      const pxPerUnit = size.height / (2 * Math.tan(fov / 2) * dist);
+      const rs = Math.max(0.55, 38 / pxPerUnit);
+      if (ringSp.current) {
+        ringSp.current.scale.set(rs, rs, 1);
+        ringSp.current.position.y = 0.75 + rs * 0.5;
+      }
+      const ty = Math.max(0.28, 22 / pxPerUnit);
+      if (tagSp.current) tagSp.current.scale.set(ty * 2.7, ty, 1);
+    }
     if (!st) return;
     const time = clock.elapsedTime;
     const gasLow = !!snap.incident && snap.incident.k === "gas" && snap.t < snap.incident.until;
