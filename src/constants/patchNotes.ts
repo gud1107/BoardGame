@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.309.0",
+    releaseDate: "2026-12-25",
+    title: "📻 새 게임 마음 주파수 — 단어 하나로 비밀 주파수를 맞혀라",
+    changes: [
+      { game: "mind-frequency", type: "FEAT", desc: "📻 새 게임 마음 주파수 — DJ만 아는 비밀 주파수를 단어 하나로 알려 주면, 모두 각자 몰래 다이얼을 맞히는 2~8인 감 맞히기 파티" },
+      { game: "mind-frequency", type: "FEAT", desc: "채널 44장(❄️ 차가운 ↔ 뜨거운 🔥 …) 중 DJ가 2장 중 1장을 골라요 · 가까울수록 📡4·3·2·1점 · 🎯 확신 칩 ×2(0점이면 −1)" },
+      { game: "mind-frequency", type: "FEAT", desc: "DJ는 청취자 평균 점수만큼 + 📶 모두 2점 이상이면 +1 · 공개는 먼 바늘부터 하나씩 · 🔒 서버 판정 · AI 봇 Lv.1~10" },
+      { game: "mind-frequency", type: "FEAT", desc: "늦은 밤 라디오 BGM과 튜닝 잡음·ON AIR·바늘 결과까지 모든 동작 효과음 · 30초 규칙 카드 · 업적 7개" },
+    ],
+  },
+  {
     version: "v1.308.2",
     releaseDate: "2026-12-25",
     title: "📦 탄막 택배 — 👻 유령 돌풍 탄은 보라 고리로",

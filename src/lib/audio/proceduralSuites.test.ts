@@ -119,7 +119,8 @@ describe("game sound suites", () => {
     // + lifeboat rush (딱 맞춰 타!).
     // + seal breakers (봉인 해제단).
     // + bullet parcel (탄막 택배).
-    expect(suites.length).toBe(114);
+    // + mind frequency (마음 주파수).
+    expect(suites.length).toBe(115);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

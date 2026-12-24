@@ -597,6 +597,15 @@ const GAME_SPECS: Record<string, Spec[]> = {
     ["streak-3", "🎯", "연속 적중", "한 판에 내 차례 3번 연속 공명", 3, k("maxStreak")],
     ["solo-5", "🌟", "혼자서도 척척", "단독 해제 누적 5번", 5, k("solos")],
   ],
+  "mind-frequency": [
+    ["win-1", "📻", "첫 베스트 청취자", "마음 주파수에서 1등 하기", 1, k("gamesWon")],
+    ["perfect-1", "📡", "완벽 수신", "정답과 3칸 안으로 바늘 맞히기", 1, k("perfects")],
+    ["perfect-25", "🎧", "황금 귀", "완벽 수신 누적 25번", 25, k("perfects")],
+    ["boost-1", "🎯", "확신의 한 방", "🎯 확신 칩을 걸고 완벽 수신", 1, k("boostPerfects")],
+    ["alltuned-5", "📶", "모두의 DJ", "📶 전원 수신 보너스 누적 5번", 5, k("allTuned")],
+    ["score-30", "🏆", "골든 마이크", "한 판에 30점 이상 얻기", 30, k("maxScore")],
+    ["round-8", "💥", "대박 사연", "한 라운드에 8점(확신 완벽 수신) 얻기", 8, k("maxRound")],
+  ],
   "robo-vacuum": [
     ["bank-1", "⚡", "첫 충전", "충전기에 먼지 비우기", 1, k("bankedDust")],
     ["bank-100", "🧹", "우리 집 청소왕", "충전기에 비운 먼지 누적 100개", 100, k("bankedDust")],

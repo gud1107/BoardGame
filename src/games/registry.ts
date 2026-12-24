@@ -2142,6 +2142,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "mind-frequency",
+    name: "마음 주파수",
+    nameEn: "Mind Frequency",
+    description:
+      "오늘 밤의 🎙 DJ만 라디오 다이얼 위 비밀 주파수를 봐요! DJ는 양 끝이 정해진 채널(❄️ 차가운 ↔ 뜨거운 🔥, 🐢 느린 ↔ 빠른 🚀 …) 두 장 중 하나를 골라, 그 주파수쯤에 놓일 단어 하나를 사연으로 보내요. 나머지 청취자는 각자 몰래 바늘을 돌려 맞히고 확정 — 가까울수록 📡 4·3·2·1점, 🎯 확신 칩은 ×2(0점이면 −1). DJ는 청취자 평균 점수만큼, 모두 2점 이상이면 📶 전원 수신 +1. 모두 같은 횟수만큼 DJ를 하면 끝, 총점 1등 승리! 채널 44장 · 2~8인 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 8 },
+    playTime: { minMinutes: 8, maxMinutes: 20 },
+    category: "party",
+    thumbnail: { emoji: "📻", gradient: ["#f59e0b", "#1c1008"] },
+    tags: ["스펙트럼", "감맞히기", "단어", "연상", "한글", "동시선택", "숨겨진정보", "파티", "대인원", "초보환영", "AI봇", "색각배려"],
+    genres: ["party", "mind"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "memory-feast",
     name: "기억의 만찬",
     nameEn: "Memory's Feast",

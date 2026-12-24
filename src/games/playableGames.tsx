@@ -71,6 +71,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "rope-untangle": dynamic(() => import("./ropeUntangle/RopeUntangleGame"), { ssr: false, loading: GameLoading }),
   "robo-vacuum": dynamic(() => import("./roboVacuum/RoboVacuumGame"), { ssr: false, loading: GameLoading }),
   "seal-breakers": dynamic(() => import("./sealBreakers/SealBreakersGame"), { ssr: false, loading: GameLoading }),
+  "mind-frequency": dynamic(() => import("./mindFrequency/MindFrequencyGame"), { ssr: false, loading: GameLoading }),
   "horror-elevator": dynamic(() => import("./horrorElevator/HorrorElevatorGame"), { ssr: false }),
   "torch-expedition": dynamic(() => import("./torchExpedition/TorchExpeditionGame"), { ssr: false, loading: GameLoading }),
   "crumble-climb": dynamic(() => import("./crumbleClimb/CrumbleClimbGame"), { ssr: false, loading: GameLoading }),

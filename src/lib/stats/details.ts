@@ -400,6 +400,11 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "✨ 공명 · 🌟 단독 해제 · 🗝 연 룬", value: (d) => `${n(d.pairs)} · ${n(d.solos)} · ${n(d.revealed)}` },
     { label: "💥 빗나감 · ☠ 저주석 · 🎯 최고 연속 · 💎 무결점", value: (d) => `${n(d.misses)} · ${n(d.curses)} · ${n(d.maxStreak)} · ${n(d.flawless)}` },
   ],
+  "mind-frequency": [
+    { label: "🏆 1등 / ⭐ 최고 점수 · 💥 한 라운드 최고", value: (d) => `${n(d.gamesWon)} / ⭐${n(d.maxScore)} · ${n(d.maxRound)}점` },
+    { label: "📡 완벽 수신 · 🎵 3점 이상 · 🔇 불통 / 맞춘 판", value: (d) => `${n(d.perfects)} · ${n(d.clears)} · ${n(d.lost)} / ${n(d.tuned)}` },
+    { label: "🎙 DJ 라운드 · DJ 점수 · 📶 전원 수신 · 🎯 확신 적중", value: (d) => `${n(d.djRounds)} · ${n(d.djPoints)} · ${n(d.allTuned)} · ${n(d.boostHits)}` },
+  ],
   "robo-vacuum": [
     { label: "최종 우승 / 최고 점수 · 한 번에 비운 최대", value: (d) => `${n(d.gamesWon)} / ⭐${n(d.maxScore)} · ${n(d.maxBank)}개` },
     { label: "⚡ 비운 먼지 · 🧹 주운 먼지", value: (d) => `${n(d.bankedDust)} · ${n(d.collected)}` },

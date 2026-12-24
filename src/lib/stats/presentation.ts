@@ -391,6 +391,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "단독 해제", key: "solos", unit: "번" },
     { label: "최고 연속", key: "maxStreak", unit: "번" },
   ],
+  "mind-frequency": [
+    { label: "1등", key: "gamesWon", unit: "번" },
+    { label: "완벽 수신", key: "perfects", unit: "번" },
+    { label: "전원 수신", key: "allTuned", unit: "번" },
+    { label: "최고 점수", key: "maxScore", unit: "점" },
+  ],
   "robo-vacuum": [
     { label: "비운 먼지", key: "bankedDust", unit: "개" },
     { label: "최고 점수", key: "maxScore", unit: "점" },
@@ -877,6 +883,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "seal-breakers": [
     { id: "sb-clears", label: "🔓 봉인 해제", num: "gamesWon", format: "count", unit: "번" },
     { id: "sb-pairs", label: "✨ 공명", num: "pairs", format: "count", unit: "번" },
+  ],
+  "mind-frequency": [
+    { id: "mf-perfects", label: "📡 완벽 수신", num: "perfects", format: "count", unit: "번" },
+    { id: "mf-best", label: "📻 최고 점수", num: "maxScore", format: "count", unit: "점" },
   ],
   "robo-vacuum": [
     { id: "rv-banked", label: "⚡ 비운 먼지", num: "bankedDust", format: "count", unit: "개" },
