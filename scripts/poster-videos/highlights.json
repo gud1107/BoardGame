@@ -905,5 +905,33 @@
     "to": 90,
     "crop": [248, 0, 464, 580],
     "speed": 3
+  },
+  "tiger-pass": {
+    "from": 56,
+    "to": 72,
+    "crop": [60, 150, 840, 1050],
+    "speed": 2,
+    "stillAt": 65
+  },
+  "firefly-garden": {
+    "from": 83,
+    "to": 95,
+    "crop": [160, 160, 640, 800],
+    "speed": 1.5,
+    "stillAt": 89
+  },
+  "mind-frequency": {
+    "from": 59,
+    "to": 71,
+    "crop": [60, 150, 840, 1050],
+    "speed": 1.5,
+    "stillAt": 66
+  },
+  "moonless-village": {
+    "from": 83,
+    "to": 99,
+    "crop": [120, 40, 720, 900],
+    "speed": 2,
+    "stillAt": 90
   }
 }
