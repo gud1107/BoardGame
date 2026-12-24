@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.307.0",
+    releaseDate: "2026-12-25",
+    title: "🔮 새 게임 봉인 해제단 — 내 숫자는 나만 아는 협동 추리",
+    changes: [
+      { game: "seal-breakers", type: "FEAT", desc: "🔮 새 게임 봉인 해제단 — 2~5명이 한 팀, 정렬된 룬 줄을 추리해 같은 숫자끼리 짝을 맞춰 여는 협동 추리 (AI 봇 Lv.1~10)" },
+      { game: "seal-breakers", type: "FEAT", desc: "💥 틀리면 ⚡ 균열 +1과 ↑/↓ 표식, '🗣 갖고 있음' 기록이 남아 다음 추리의 단서가 돼요 · ☠ 저주석은 +2 · 🌟 단독 해제" },
+      { game: "seal-breakers", type: "FEAT", desc: "🌱 견습 · 🔮 정식 · 🌋 대마법사 — 인원이 많을수록 균열 한도가 커져 2~5인 모두 비슷한 난이도 (봇 셀프플레이로 맞춤)" },
+      { game: "seal-breakers", type: "FEAT", desc: "🔒 서버 판정 — 팀원의 숨은 숫자는 내 기기에 오지 않아요 · 숫자 현황판 · 처음 두 턴 30초 규칙 · 전용 BGM·효과음 · 업적 7개" },
+    ],
+  },
+  {
     version: "v1.306.6",
     releaseDate: "2026-12-24",
     title: "🤖 로봇청소기 대소동 — 효과음 음량 정리 · 마지막 라운드 음악",

@@ -2108,6 +2108,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "seal-breakers",
+    name: "봉인 해제단",
+    nameEn: "Seal Breakers",
+    description:
+      "고대 서고의 봉인을 푸는 협동 추리 게임! 모두 한 팀이 되어 저마다 숫자 룬 한 줄을 들지만, 숫자는 자기만 볼 수 있어요. 줄은 언제나 작은 수→큰 수로 정렬돼 있으니, 열린 룬 사이의 빈칸과 남은 사본 수를 따져 팀원의 숨은 룬을 추리하세요. 내 차례엔 팀원의 룬 하나를 골라 내가 가진 숫자를 외쳐요 — 맞으면 ✨ 공명으로 두 룬이 함께 열리고, 틀리면 ⚡ 봉인에 금이 가며 ↑/↓ 표식과 '🗣 갖고 있음' 기록이 남아요. ☠ 저주석은 균열 +2, 남은 사본을 다 쥐었다면 🌟 단독 해제! 시작 단서 👁 · 숫자 현황판 · 견습/정식/대마법사 · 2~5인 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 5 },
+    playTime: { minMinutes: 6, maxMinutes: 18 },
+    category: "deduction",
+    thumbnail: { emoji: "🔮", gradient: ["#6366f1", "#0b1020"] },
+    tags: ["협동", "추리", "연역", "숨김정보", "짝맞추기", "숫자", "턴제", "난이도선택", "초보환영", "AI봇", "색각배려"],
+    genres: ["coop", "brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "memory-feast",
     name: "기억의 만찬",
     nameEn: "Memory's Feast",

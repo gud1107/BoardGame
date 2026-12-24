@@ -27,6 +27,9 @@ export const DAY_PREVIEW_ROWS = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2026-12-25": {
+    "seal-breakers": "🔮 새 게임 봉인 해제단 — 내 숫자는 나만 아는 2~5인 협동 추리, 틀리면 균열과 ↑/↓ 표식",
+  },
   "2026-12-24": {
     "lifeboat-rush": "🛟 새 게임 딱 맞춰 타! — 부른 인원만큼 딱 맞춰 구명보트에 타야 사는 3~12인 실시간 3D 서바이벌",
     "robo-vacuum": "🤖 새 게임 로봇청소기 대소동 — 카드 5장을 몰래 꽂아 동시에 움직이고, 먼지는 충전기에 비워야 점수",

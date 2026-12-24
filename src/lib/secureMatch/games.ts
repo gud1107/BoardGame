@@ -14,6 +14,7 @@ import { alleySecure } from "@/games/alleyMap/secure";
 import { cipherSecure } from "@/games/cipherWords/secure";
 import { ropeSecure } from "@/games/ropeUntangle/secure";
 import { roboSecure } from "@/games/roboVacuum/secure";
+import { sealSecure } from "@/games/sealBreakers/secure";
 import { elevatorSecure } from "@/games/horrorElevator/secure";
 
 /** Games whose online matches can run server-authoritative. Add an entry per migrated game. */
@@ -33,5 +34,6 @@ export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
   "cipher-words": cipherSecure as unknown as SecureGameDef<unknown, unknown>,
   "rope-untangle": ropeSecure as unknown as SecureGameDef<unknown, unknown>,
   "robo-vacuum": roboSecure as unknown as SecureGameDef<unknown, unknown>,
+  "seal-breakers": sealSecure as unknown as SecureGameDef<unknown, unknown>,
   "horror-elevator": elevatorSecure as unknown as SecureGameDef<unknown, unknown>,
 };

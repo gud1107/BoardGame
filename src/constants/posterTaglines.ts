@@ -32,6 +32,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "pin-panic": "이번엔 내가 핀이다, 피해라!",
   "rope-untangle": "위에 덮인 줄부터 — 옮긴 줄은 맨 위로 올라간다",
   "robo-vacuum": "다섯 장을 몰래 꽂아라 — 먼지는 충전기에 비워야 내 것",
+  "seal-breakers": "내 숫자는 나만 안다 — 팀원의 룬을 읽고 함께 봉인을 풀어라",
   "horror-elevator": "사람은 태우고, 괴물은 절대 태우지 마라",
   "torch-expedition": "횃불이 꺼지기 전에 — 함께 내려가, 함께 돌아온다",
   "crumble-climb": "아래가 무너진다, 위로 뛰어라!",

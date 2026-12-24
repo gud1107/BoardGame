@@ -103,6 +103,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "alley-map": "2d",
   "rope-untangle": "2d",
   "robo-vacuum": "2d",
+  "seal-breakers": "2d",
   "horror-elevator": "2d",
   "torch-expedition": "2d",
   "hanyang-walls": "2d",

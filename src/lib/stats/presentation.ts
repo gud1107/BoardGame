@@ -379,6 +379,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "가장 높이", key: "maxHeight", unit: "m" },
     { label: "최고 점수", key: "maxScore", unit: "점" },
   ],
+  "seal-breakers": [
+    { label: "해제 성공", key: "gamesWon", unit: "번" },
+    { label: "공명", key: "pairs", unit: "번" },
+    { label: "단독 해제", key: "solos", unit: "번" },
+    { label: "최고 연속", key: "maxStreak", unit: "번" },
+  ],
   "robo-vacuum": [
     { label: "비운 먼지", key: "bankedDust", unit: "개" },
     { label: "최고 점수", key: "maxScore", unit: "점" },
@@ -857,6 +863,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "crumble-climb": [
     { id: "cc-finishes", label: "👑 등정", num: "finishes", format: "count", unit: "번" },
     { id: "cc-wins", label: "🥇 라운드 1등", num: "roundWins", format: "count", unit: "번" },
+  ],
+  "seal-breakers": [
+    { id: "sb-clears", label: "🔓 봉인 해제", num: "gamesWon", format: "count", unit: "번" },
+    { id: "sb-pairs", label: "✨ 공명", num: "pairs", format: "count", unit: "번" },
   ],
   "robo-vacuum": [
     { id: "rv-banked", label: "⚡ 비운 먼지", num: "bankedDust", format: "count", unit: "개" },

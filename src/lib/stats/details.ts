@@ -388,6 +388,11 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "👊 밀치기 (맞힘) · 🛡 막음", value: (d) => `${n(d.shoves)} (${n(d.shoveHits)}) · ${n(d.blocks)}` },
     { label: "🧱 방해 카드 · 🪨 낙석에 맞은 사람 · 🎁 아이템", value: (d) => `${n(d.cards)} · ${n(d.sabHits)} · ${n(d.items)}` },
   ],
+  "seal-breakers": [
+    { label: "🔓 해제 성공 (🌱 견습 · 🔮 정식 · 🌋 대마법사)", value: (d) => `${n(d.gamesWon)} (${n(d.wins_easy)} · ${n(d.wins_normal)} · ${n(d.wins_hard)})` },
+    { label: "✨ 공명 · 🌟 단독 해제 · 🗝 연 룬", value: (d) => `${n(d.pairs)} · ${n(d.solos)} · ${n(d.revealed)}` },
+    { label: "💥 빗나감 · ☠ 저주석 · 🎯 최고 연속 · 💎 무결점", value: (d) => `${n(d.misses)} · ${n(d.curses)} · ${n(d.maxStreak)} · ${n(d.flawless)}` },
+  ],
   "robo-vacuum": [
     { label: "최종 우승 / 최고 점수 · 한 번에 비운 최대", value: (d) => `${n(d.gamesWon)} / ⭐${n(d.maxScore)} · ${n(d.maxBank)}개` },
     { label: "⚡ 비운 먼지 · 🧹 주운 먼지", value: (d) => `${n(d.bankedDust)} · ${n(d.collected)}` },
