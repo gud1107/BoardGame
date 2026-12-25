@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CONFIRM_KEY, CONFIRM_MIN_MS, GAMES_DONE_KEY, QUICK_FLIP_MS, confirmTap, emptyTally, markGameDone, noteFail, noteFlip, readConfirmPref, srcKey, writeConfirmPref } from "./touch";
+import { CONFIRM_KEY, CONFIRM_MIN_MS, GAMES_DONE_KEY, QUICK_FLIP_MS, confirmTap, emptyTally, markGameDone, noteFail, noteFlip, noteTurnEnd, readConfirmPref, srcKey, writeConfirmPref } from "./touch";
 import { clapView, startGame } from "./engine";
 import ZodiacClapBoard from "./ZodiacClapBoard";
 
@@ -63,7 +63,16 @@ describe("tap tally", () => {
     noteFail(t, true);
     expect(noteFlip(t, 1, QUICK_FLIP_MS)).toBe(false);
     noteFail(t, false);
-    expect(t).toEqual({ flips: 3, later: 2, quickLater: 1, fails: 2, quickFails: 1 });
+    expect(t).toMatchObject({ flips: 3, later: 2, quickLater: 1, fails: 2, quickFails: 1 });
+  });
+  it("counts my turns that ran out of time, and those lost with a card still lifted", () => {
+    const t = emptyTally();
+    noteTurnEnd(t, { actor: 1, result: "pass", turn: 3 }, 0, null); // someone else
+    noteTurnEnd(t, { actor: 0, result: "fail", turn: 4 }, 0, 4); // a real 꽝, not the clock
+    noteTurnEnd(t, { actor: 0, result: "pass", turn: 5 }, 0, null); // no card up, nothing lifted
+    noteTurnEnd(t, { actor: 0, result: "timeout", turn: 6 }, 0, 6); // lifted a card and ran out
+    noteTurnEnd(t, { actor: 0, result: "pass", turn: 7 }, 0, 6); // a stale lift from an earlier turn does not count
+    expect(t).toMatchObject({ timeouts: 3, armedTimeouts: 1 });
   });
 });
 

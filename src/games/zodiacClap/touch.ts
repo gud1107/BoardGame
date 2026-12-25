@@ -8,7 +8,7 @@
  *   the previous card" and how many of those were 꽝 — a mis-tap proxy that is
  *   sent once at the end (see `src/lib/analytics/touchSignals.ts`).
  */
-import type { Source } from "./engine";
+import type { Seat, Source, TurnRecord } from "./engine";
 
 /** A second flip sooner than this after the previous card became visible counts as "quick". */
 export const QUICK_FLIP_MS = 600;
@@ -66,6 +66,12 @@ export function confirmTap(armed: Armed | null, stage: number, key: string, now:
 }
 
 export interface TapTally {
+  /** my turns that started */
+  turns: number;
+  /** my turns that ran out of time (with or without cards face up) */
+  timeouts: number;
+  /** of those, turns that ran out while a card was lifted in confirm mode — the turn the extra tap cost */
+  armedTimeouts: number;
   /** every flip I made */
   flips: number;
   /** flips that were the 2nd/3rd card of a turn (the only ones that can be 꽝) */
@@ -75,7 +81,7 @@ export interface TapTally {
   quickFails: number;
 }
 
-export const emptyTally = (): TapTally => ({ flips: 0, later: 0, quickLater: 0, fails: 0, quickFails: 0 });
+export const emptyTally = (): TapTally => ({ turns: 0, timeouts: 0, armedTimeouts: 0, flips: 0, later: 0, quickLater: 0, fails: 0, quickFails: 0 });
 
 /** Count one flip; `index` = cards already face up this turn, `gapMs` = since the last one appeared. Returns whether it was quick. */
 export function noteFlip(t: TapTally, index: number, gapMs: number): boolean {
@@ -90,4 +96,15 @@ export function noteFlip(t: TapTally, index: number, gapMs: number): boolean {
 export function noteFail(t: TapTally, quick: boolean): void {
   t.fails++;
   if (quick) t.quickFails++;
+}
+
+/**
+ * Count how one of my turns ended. There is no voluntary pass, so "pass" (no
+ * card face up) and "timeout" (cards face up) both mean the clock ran out.
+ * `armedTurn` = the turn in which a card is still lifted (null if none).
+ */
+export function noteTurnEnd(t: TapTally, rec: Pick<TurnRecord, "actor" | "result" | "turn">, me: Seat, armedTurn: number | null): void {
+  if (rec.actor !== me || (rec.result !== "timeout" && rec.result !== "pass")) return;
+  t.timeouts++;
+  if (armedTurn === rec.turn) t.armedTimeouts++;
 }

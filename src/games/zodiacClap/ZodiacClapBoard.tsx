@@ -7,7 +7,7 @@ import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { claimedValues, hiddenLeft, LUCKY_POINTS, peeled, pendingSeats, pointsOf, yardShown, type EngineAction, type GameState, type Seat, type Source, type TurnRecord } from "./engine";
 import { zodiacOf } from "./cards";
 import { clapIntensity, clapSoundCues, getZodiacClapSound } from "./zodiacClapSound";
-import { confirmTap, emptyTally, markGameDone, noteFail, noteFlip, readConfirmPref, srcKey, writeConfirmPref, type Armed } from "./touch";
+import { confirmTap, emptyTally, markGameDone, noteFail, noteFlip, noteTurnEnd, readConfirmPref, srcKey, writeConfirmPref, type Armed } from "./touch";
 import { sendTouchSignals } from "@/lib/analytics/touchSignals";
 
 export interface ZodiacClapBoardProps {
@@ -196,12 +196,14 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
       if (d === "ignore") return;
       if (d === "arm") {
         setArmed({ stage: v.stage, key, at: now });
+        armedTurnRef.current = v.turns;
         sound().play("ui");
         return;
       }
     }
     lastFlipAtRef.current = now;
     setArmed(null);
+    armedTurnRef.current = null;
     setPending({ stage: v.stage, key });
     flipQuickRef.current = { stage: v.stage, quick: noteFlip(tallyRef.current, v.reveals.length, now - seenAtRef.current) };
     sound().play("select");
@@ -212,17 +214,59 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
     const on = !confirmOn;
     setConfirmOn(on);
     setArmed(null);
+    armedTurnRef.current = null;
     writeConfirmPref(localStore(), on);
   }
-  // once per match: count this device's finished game (ends the default confirm mode) and send the tap signals
-  const signalsSentRef = useRef(false);
+  // how my turns ended: ran out of time, and whether a card was still lifted then
+  const armedTurnRef = useRef<number | null>(null);
+  const lastRecTurnRef = useRef(v.last?.turn ?? -1);
   useEffect(() => {
-    if (!ended || signalsSentRef.current) return;
-    signalsSentRef.current = true;
+    const rec = v.last;
+    if (!rec || rec.turn === lastRecTurnRef.current) return;
+    lastRecTurnRef.current = rec.turn;
+    noteTurnEnd(tallyRef.current, rec, me, armedTurnRef.current);
+    if (rec.actor === me) armedTurnRef.current = null;
+  }, [v.last, me]);
+
+  // Tap signals go out as snapshots keyed by this board's random id: when the
+  // page is hidden or closed, when the board unmounts (left the room), and a
+  // final one at the end — so players who quit mid-game (maybe right after a
+  // mis-tap) are counted too. The server keeps the latest snapshot per id.
+  const [signalId] = useState(() => (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : ""));
+  const confirmRef = useRef(confirmOn);
+  useEffect(() => {
+    confirmRef.current = confirmOn;
+  }, [confirmOn]);
+  const finishedRef = useRef(false);
+  const lastSnapRef = useRef("");
+  useEffect(() => {
+    const snapshot = () => {
+      const t = tallyRef.current;
+      if (finishedRef.current || !signalId || (t.turns === 0 && t.flips === 0)) return;
+      const key = JSON.stringify(t) + confirmRef.current;
+      if (key === lastSnapRef.current) return;
+      lastSnapRef.current = key;
+      sendTouchSignals("zodiac-clap", { ...t, confirm: confirmRef.current, sid: signalId, finished: false });
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") snapshot();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", snapshot);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", snapshot);
+      snapshot();
+    };
+  }, [signalId]);
+  // once per match: count this device's finished game (ends the default confirm mode) and send the final snapshot
+  useEffect(() => {
+    if (!ended || finishedRef.current) return;
+    finishedRef.current = true;
     markGameDone(localStore());
     const t = tallyRef.current;
-    if (t.flips > 0) sendTouchSignals("zodiac-clap", { ...t, confirm: confirmOn });
-  }, [ended, confirmOn]);
+    if (signalId && (t.turns > 0 || t.flips > 0)) sendTouchSignals("zodiac-clap", { ...t, confirm: confirmOn, sid: signalId, finished: true });
+  }, [ended, confirmOn, signalId]);
 
   // start gong, my-turn chime, last-5-s tick
   const startedRef = useRef(false);
@@ -235,6 +279,7 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
   useEffect(() => {
     if (myTurn && v.reveals.length === 0 && turnRef.current !== v.turns) {
       turnRef.current = v.turns;
+      tallyRef.current.turns++;
       sound().play("myTurn");
     }
   }, [myTurn, v.turns, v.reveals.length, sound]);

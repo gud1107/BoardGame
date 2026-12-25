@@ -1,9 +1,10 @@
 import type { TapTally } from "@/games/zodiacClap/touch";
 
-export type TouchSignals = TapTally & { confirm: boolean };
+/** `sid` = random id of one board session (the server keeps its latest snapshot); `finished` = sent at the end, not on leaving. */
+export type TouchSignals = TapTally & { confirm: boolean; sid: string; finished: boolean };
 
 /**
- * One row per finished match per device: how many flips came "too fast to
+ * One row per board session (latest snapshot wins; also sent on leaving mid-game): how many flips came "too fast to
  * have read the previous card" and how many of those were 꽝, with the input
  * kind and screen width — a mis-tap proxy for /api/analytics/touch. No device
  * id, nickname or room: only counts. Fire-and-forget; the route drops it
@@ -17,7 +18,12 @@ export function sendTouchSignals(gameId: string, t: TouchSignals): void {
       gameId,
       pointer: window.matchMedia?.("(pointer: coarse)").matches ? "coarse" : "fine",
       width: w < 640 ? "phone" : w < 1024 ? "tablet" : "desktop",
+      sid: t.sid,
+      finished: t.finished,
       confirm: t.confirm,
+      turns: t.turns,
+      timeouts: t.timeouts,
+      armedTimeouts: t.armedTimeouts,
       flips: t.flips,
       later: t.later,
       quickLater: t.quickLater,
