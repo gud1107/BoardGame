@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.11",
+    releaseDate: "2026-12-25",
+    title: "🎲 다시 뽑기 해도 방금 본 게임은 안 나와요",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🎲 랜덤에서 최근에 뽑힌 5개는 건너뛰어요 — 창을 닫았다 다시 열어도 기억해요 · 목록이 좁을 땐(8인+머리싸움 등) 같은 게임 반복이 32%→0%" },
+      { game: "common", type: "FIX", desc: "🎲 룰렛이 도는 중에 창을 닫아도 틱 소리가 계속 나던 문제를 고쳤어요" },
+    ],
+  },
+  {
     version: "v1.321.10",
     releaseDate: "2026-12-25",
     title: "😇 천사 도우미 — 흔들림은 두 번만, 오래 고민할 땐 조용히",

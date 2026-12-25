@@ -9,6 +9,7 @@ import { getPosterImage, getPosterKeyArt } from "@/constants/posterImages";
 import { getPosterTagline } from "@/constants/posterTaglines";
 import { playUiSound } from "@/lib/audio/uiSound";
 import { groupFitWeight } from "@/constants/playerFilters";
+import { drawGame, loadRecent, pushRecent, saveRecent } from "./randomDraw";
 import { sweetSpotHits } from "@/constants/gameSweetSpot";
 
 /** Reel tick delays (ms): fast, then easing out into the pick — ~2.2s total. */
@@ -16,20 +17,6 @@ const TICKS = [55, 55, 60, 60, 65, 70, 75, 85, 95, 105, 120, 140, 165, 195, 235,
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-}
-
-/** Weighted draw — games that fit the chosen group size come up more often (`groupFitWeight`). */
-function pickFrom(pool: GameMeta[], range: [number, number] | undefined, avoid?: string): GameMeta | undefined {
-  const choices = pool.length > 1 && avoid ? pool.filter((g) => g.id !== avoid) : pool;
-  const weights = choices.map((g) => groupFitWeight(g, range));
-  const total = weights.reduce((a, b) => a + b, 0);
-  if (total <= 0) return choices[Math.floor(Math.random() * choices.length)];
-  let r = Math.random() * total;
-  for (let i = 0; i < choices.length; i++) {
-    r -= weights[i];
-    if (r < 0) return choices[i];
-  }
-  return choices[choices.length - 1];
 }
 
 function players(g: GameMeta) {
@@ -82,14 +69,14 @@ export default function RandomGamePicker({
   const [spinKey, setSpinKey] = useState(0);
   const timers = useRef<number[]>([]);
   const playRef = useRef<HTMLButtonElement>(null);
-  const lastPick = useRef<string | undefined>(undefined);
 
   const spin = useCallback(() => {
     timers.current.forEach((t) => window.clearTimeout(t));
-    timers.current = [];
-    const target = pickFrom(pool, range, lastPick.current);
+    timers.current.length = 0; // same array, so the unmount cleanup still sees new timers
+    const recent = loadRecent();
+    const target = drawGame(pool, range, recent);
     if (!target) return;
-    lastPick.current = target.id;
+    saveRecent(pushRecent(recent, target.id));
     setResult(null);
     if (prefersReducedMotion() || pool.length === 1) {
       setShown(target);
@@ -119,9 +106,12 @@ export default function RandomGamePicker({
 
   useEffect(() => {
     // Opening the picker is the "pull the lever" moment — start right away.
-    spin();
+    const start = window.setTimeout(spin, 0);
     const pending = timers.current;
-    return () => pending.forEach((t) => window.clearTimeout(t));
+    return () => {
+      window.clearTimeout(start);
+      pending.forEach((t) => window.clearTimeout(t));
+    };
   }, [spin]);
 
   useEffect(() => {
