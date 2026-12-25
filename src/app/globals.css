@@ -6710,11 +6710,22 @@ html[data-game-full] [data-fs-bar] {
   from { opacity: 0; transform: translateY(6px) scale(0.92); }
   to { opacity: 1; transform: none; }
 }
-html[data-reduce-motion] :is(.angel-float, .angel-pop) {
+/* 접힌 채 30초가 지나면 6초마다 한 번 살짝 흔들기 — 노란 ! 만으로는 붐비는 화면에서 안 보여서 */
+.angel-nudge {
+  animation: angel-nudge 6s ease-in-out 30s infinite;
+}
+@keyframes angel-nudge {
+  0%, 84%, 100% { transform: rotate(0); }
+  87% { transform: rotate(-16deg) scale(1.08); }
+  90% { transform: rotate(13deg) scale(1.08); }
+  93% { transform: rotate(-8deg); }
+  96% { transform: rotate(4deg); }
+}
+html[data-reduce-motion] :is(.angel-float, .angel-pop, .angel-nudge) {
   animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.angel-float, .angel-pop) {
+  :is(.angel-float, .angel-pop, .angel-nudge) {
     animation: none !important;
   }
 }

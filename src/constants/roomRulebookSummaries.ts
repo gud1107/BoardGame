@@ -12,6 +12,21 @@
  * Keyed by `GameMeta.id` from `src/games/registry.ts`. Also feeds the 📚 게임
  * 도감 (`/guide`) and the in-game 📖 coach; `gameGuide.test.ts` requires an
  * entry for every playable game, so a new game can't ship without one.
+ *
+ * ✍️ 작성 기준 — 😇 천사 도우미가 이 문장을 판 도중 말풍선으로 읽어 주므로
+ * `src/components/guide/angelGuide.test.ts`가 모든 게임을 검사한다(어기면 커밋 전
+ * `npx vitest run src/components/guide`에서 실패, 메시지에 게임 id·문장이 나옴):
+ * - 길이: `turnFlow`·`specialRules` 한 줄 240자 이하, `objective` 320자 이하.
+ *   (넘으면 두 줄로 나누기. 길이는 JS 글자 수 — 이모지 하나는 보통 2자)
+ * - 괄호 ( ) [ ]·따옴표 “ ” " 는 한 줄 안에서 닫기, 줄 끝을 , : — · ( 로 끝내지 않기.
+ * - 판 도중 말풍선은 앞말 포함 75자 이하: 규칙 문장 자체는 46자(`COMPACT_MAX`) 안쪽이 이상적.
+ *   · `turnFlow` 한 단계가 46자를 넘으면 `src/constants/angelShortLines.ts`에 그 인덱스의
+ *     짧은 버전(46자 이하, "…" 없이 행동+결과가 다 들어간 완결된 한 줄)을 반드시 추가.
+ *     단계를 지우거나 순서를 바꾸면 그 파일의 인덱스도 같이 고치기.
+ *   · `specialRules`는 짧은 버전 없이 쉼표·“ — ” 같은 끊는 자리에서 자동으로 줄여요
+ *     (앞부분 8자 이상이 남게, 핵심을 문장 앞쪽에).
+ * - `objective`: 천사의 인사말은 첫 문장부터 '승리/목표' 문장까지(90자 `INTRO_MAX`)라,
+ *   첫 문장에 장르, 둘째 문장 안에 이기는 법이 오게 쓰기.
  */
 export interface RoomRulebookSummary {
   /** 🎯 목표 & 승리 조건 — 1~2문장. */

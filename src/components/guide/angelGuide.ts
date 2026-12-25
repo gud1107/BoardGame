@@ -36,6 +36,8 @@ export const ANGEL_IDLE_MS = 30_000;
 export const ANGEL_TURN_GAP_MS = 15_000;
 /** Turn lines per match = this many loops through `turnFlow`. */
 export const ANGEL_TURN_LOOPS = 2;
+/** How long a folded line (both corners crowded) waits behind the angel before it gives up. */
+export const ANGEL_FOLDED_MS = 60_000;
 
 export const angelKey = (gameId: string) => `angel-guide:${gameId}`;
 
@@ -294,12 +296,34 @@ export function compactEvent(event: AngelEvent): boolean {
   return event === "match-start" || event === "my-turn" || event === "idle";
 }
 
-/** The bubble's text: in-match lines show the lead-in plus a short head of the rule; `full` is behind "더 보기". */
-export function angelBubble(event: AngelEvent, summary: RoomRulebookSummary, c: AngelCounters): { text: string; full: string } | null {
+/** Which turn-flow step an in-match line reads (match-start = the first step), or -1 for other events. */
+export function turnStep(event: AngelEvent, summary: RoomRulebookSummary, c: AngelCounters): number {
+  const n = summary.turnFlow.length;
+  if (!n) return -1;
+  if (event === "match-start") return 0;
+  if (event === "my-turn") return c.turn % n;
+  return -1;
+}
+
+/**
+ * The bubble's text: in-match lines show the lead-in plus a short form of the
+ * rule; `full` is behind "더 보기". A turn step uses its hand-written short
+ * line (`angelShortLines.ts`) when there is one — a machine cut can drop the
+ * half that matters ("…포기" without what giving up does); other long lines
+ * fall back to the clause-break head with "…".
+ */
+export function angelBubble(
+  event: AngelEvent,
+  summary: RoomRulebookSummary,
+  c: AngelCounters,
+  shorts?: Readonly<Record<number, string>>,
+): { text: string; full: string } | null {
   const p = angelParts(event, summary, c);
   if (!p) return null;
   const full = p.lead + p.body;
   if (!compactEvent(event)) return { text: full, full };
+  const short = shorts?.[turnStep(event, summary, c)];
+  if (short && p.body.length > COMPACT_MAX) return { text: p.lead + short, full };
   const { head, more } = compactLine(p.body);
   return { text: more ? `${p.lead}${head}…` : full, full };
 }

@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getRoomRulebookSummary } from "@/constants/roomRulebookSummaries";
+import { ANGEL_SHORT_TURN_FLOW } from "@/constants/angelShortLines";
 import { MY_TURN_EVENT } from "@/components/common/MyTurnOverlay";
 import { coachSeenKey } from "@/constants/gameGuide";
 import { trackAngelEvent } from "@/lib/analytics/angelEvents";
 import { markCoachSeen, useCoachSeen } from "./FirstPlayCoach";
 import {
+  ANGEL_FOLDED_MS,
   ANGEL_IDLE_MS,
   afterMatchEnd,
   angelFirstKey,
@@ -16,6 +18,7 @@ import {
   initialFirstMark,
   pickPlacement,
   angelBubble,
+  compactEvent,
   type SpotTargets,
   angelQuiet,
   bubbleMs,
@@ -230,9 +233,15 @@ export default function FirstPlayAngel({
   const nextId = useRef(0);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const counters = useRef({ turn: 0, tip: 0, lastTurnAt: 0 });
-  const latest = useRef({ summary, state, realtime, live });
+  const shorts = ANGEL_SHORT_TURN_FLOW[gameId];
+  const latest = useRef({ summary, state, realtime, live, shorts });
+  // While the player reads an expanded bubble ("더 보기") nothing overwrites it: turn/idle lines
+  // are skipped (said on a later turn), an end-of-match line waits until the bubble closes.
+  const expanded = useRef(false);
+  const pending = useRef<Line | null>(null);
   useEffect(() => {
-    latest.current = { summary, state, realtime, live };
+    latest.current = { summary, state, realtime, live, shorts };
+    expanded.current = bubble?.expanded === true;
   });
 
   // Bottom-left by default; moves to the top-left when the bottom spot would cover more of the
@@ -258,7 +267,14 @@ export default function FirstPlayAngel({
       const atBottom = { left: r.left, right: r.right, top: window.innerHeight - bottomPx - h, bottom: window.innerHeight - bottomPx };
       const atTop = { left: r.left, right: r.right, top: topPx, bottom: topPx + h };
       const pick = pickPlacement(countTargets(atBottom), countTargets(atTop));
-      setLayout({ id, at: pick.at, topPx, folded: allowFold && pick.folded });
+      const folded = allowFold && pick.folded;
+      setLayout({ id, at: pick.at, topPx, folded });
+      // A folded line covers nothing, so it waits for the player (the angel starts to wiggle after
+      // 30s) instead of vanishing unread after its few seconds; a newer line still replaces it.
+      if (folded && id !== ASK_ID) {
+        if (hideTimer.current) clearTimeout(hideTimer.current);
+        hideTimer.current = setTimeout(() => setBubble(null), ANGEL_FOLDED_MS);
+      }
     },
     [bottomPx],
   );
@@ -314,13 +330,31 @@ export default function FirstPlayAngel({
       if (event !== "graduate" && st.mode !== "on") return false;
       if (angelQuiet(event, { realtime: rt, live: lv })) return false;
       const c = counters.current;
-      const line = angelBubble(event, s, { turn: c.turn, tip: c.tip, plays: st.plays });
+      const line = angelBubble(event, s, { turn: c.turn, tip: c.tip, plays: st.plays }, latest.current.shorts);
       if (!line) return false;
+      if (expanded.current) {
+        // Being read: in-match lines would only interrupt (and come round again); the end-of-match
+        // line is composed now (it reads this match's count) and shown once the bubble closes.
+        if (compactEvent(event)) return false;
+        pending.current = line;
+        return true;
+      }
       show(line);
       return true;
     },
     [show],
   );
+
+  // The expanded bubble closed → the line that waited behind it.
+  useEffect(() => {
+    if (bubble || !pending.current) return;
+    const t = setTimeout(() => {
+      const line = pending.current;
+      pending.current = null;
+      if (line) show(line);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [bubble, show]);
 
   useEffect(
     () => () => {
@@ -445,7 +479,14 @@ export default function FirstPlayAngel({
   const folded = layout.folded && (askHere || bubbleHere);
   const askVisible = askHere && !folded;
   const bubbleVisible = bubbleHere && !folded;
-  const unfold = () => setLayout((l) => ({ ...l, folded: false }));
+  const unfold = () => {
+    setLayout((l) => ({ ...l, folded: false }));
+    // Opened by hand: from here on it lives like any shown line (not the long folded wait).
+    if (bubbleHere && bubble) {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+      hideTimer.current = setTimeout(() => setBubble(null), bubbleMs(bubble.text) + 1500);
+    }
+  };
   const bubbleCls = `angel-pop pointer-events-auto max-w-[min(19rem,calc(100vw-5.5rem))] rounded-2xl ${top ? "rounded-tl-sm" : "rounded-bl-sm"} border border-sky-200/40 bg-slate-900/92 px-3.5 py-2.5 text-sm leading-snug break-keep text-white shadow-[0_8px_28px_rgba(0,0,0,0.35)] backdrop-blur light:border-sky-200 light:bg-white/95 light:text-slate-800`;
   const chip =
     "inline-flex min-h-8 items-center rounded-full px-3 text-xs font-semibold transition";
@@ -471,7 +512,7 @@ export default function FirstPlayAngel({
           folded ? "천사 도우미가 할 말이 있어요 — 눌러서 보기" : asking ? "천사 도우미: 이 게임 처음이세요?" : "천사 도우미 말풍선 열기/닫기"
         }
         title="😇 천사 도우미"
-        className="angel-float pointer-events-auto relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-sky-200/50 bg-gradient-to-b from-sky-300/30 to-indigo-400/25 text-2xl shadow-[0_0_18px_rgba(125,211,252,0.45)] backdrop-blur light:border-sky-300 light:from-sky-100 light:to-indigo-100"
+        className={`${folded ? "angel-nudge" : "angel-float"} pointer-events-auto relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-sky-200/50 bg-gradient-to-b from-sky-300/30 to-indigo-400/25 text-2xl shadow-[0_0_18px_rgba(125,211,252,0.45)] backdrop-blur light:border-sky-300 light:from-sky-100 light:to-indigo-100`}
       >
         <span aria-hidden>😇</span>
         {folded && (

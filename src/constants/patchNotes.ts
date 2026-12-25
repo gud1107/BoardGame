@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.4",
+    releaseDate: "2026-12-25",
+    title: "😇 천사 도우미 — 잘린 문장 대신 완결된 한 줄, 읽는 중엔 덮어쓰지 않아요",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "✍️ 판 도중 진행 순서 안내가 \"…\"로 끊기지 않아요 — 131개 게임 359단계를 사람이 직접 쓴 한 줄(행동+결과)로" },
+      { game: "common", type: "IMPROVE", desc: "📖 \"더 보기\"로 펼쳐 읽는 동안엔 다음 차례 안내가 덮어쓰지 않아요 · 판 끝 인사는 닫은 뒤에 나와요" },
+      { game: "common", type: "IMPROVE", desc: "👋 접힌 천사가 30초 넘게 기다리면 살짝 흔들려 알려줘요 (움직임 줄이기를 켜면 안 흔들려요)" },
+    ],
+  },
+  {
     version: "v1.321.3",
     releaseDate: "2026-12-25",
     title: "📡 방장이 나가도 봇 차례가 멈추지 않아요 · 🎲 2인 랜덤은 2인 전용 게임을 더 자주",

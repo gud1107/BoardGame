@@ -24,6 +24,7 @@ import {
   turnAngelOn,
 } from "./angelGuide";
 import { ROOM_RULEBOOK_SUMMARIES } from "@/constants/roomRulebookSummaries";
+import { ANGEL_SHORT_TURN_FLOW } from "@/constants/angelShortLines";
 
 const summary = {
   objective: "유닛을 보내 상대 기지를 먼저 부수면 승리. 친구와도 할 수 있어요.",
@@ -206,6 +207,18 @@ describe("compactLine (in-match bubbles stay short)", () => {
     const end = angelBubble("match-end", long, c0)!;
     expect(end.text).toBe(end.full);
   });
+  it("a hand-written short line replaces the machine cut for that turn step", () => {
+    const long = { ...summary, turnFlow: ["가".repeat(30) + " — " + "나".repeat(40), "짧은 단계", "다".repeat(60)] };
+    const shorts = { 0: "가 하고 나", 2: "다 하기" };
+    const start = angelBubble("match-start", long, c0, shorts)!;
+    expect(start.text).toBe("판이 시작됐어요! 👉 먼저 이것부터: 가 하고 나");
+    expect(start.full).toContain("나".repeat(40));
+    expect(angelBubble("my-turn", long, { ...c0, turn: 2 }, shorts)!.text).toBe("내 차례예요! (3/3) 다 하기");
+    expect(angelBubble("my-turn", long, { ...c0, turn: 5 }, shorts)!.text).toBe("내 차례예요! (3/3) 다 하기"); // second loop
+    // A step that already fits is read whole, even if a short exists for it.
+    const mid = angelBubble("my-turn", long, { ...c0, turn: 1 }, { 1: "x" })!;
+    expect(mid.text).toBe(mid.full);
+  });
 });
 
 /**
@@ -242,7 +255,7 @@ describe("rulebook summary lines (all games)", () => {
   it("every in-match bubble fits about three lines at 360px", () => {
     for (const [id, s] of entries) {
       s.turnFlow.forEach((_, i) => {
-        const b = angelBubble(i ? "my-turn" : "match-start", s, { turn: i, tip: 0, plays: 0 })!;
+        const b = angelBubble(i ? "my-turn" : "match-start", s, { turn: i, tip: 0, plays: 0 }, ANGEL_SHORT_TURN_FLOW[id])!;
         expect(b.text.length, `${id}: "${b.text}"`).toBeLessThanOrEqual(75);
       });
       s.specialRules.forEach((_, i) => {
@@ -250,5 +263,24 @@ describe("rulebook summary lines (all games)", () => {
         expect(b.text.length, `${id}: "${b.text}"`).toBeLessThanOrEqual(75);
       });
     }
+  });
+  /** `angelShortLines.ts`: every step too long for a bubble has a hand-written one-liner that fits. */
+  it("every long turn-flow step has a hand-written short line that fits", () => {
+    for (const [id, s] of entries) {
+      const shorts = ANGEL_SHORT_TURN_FLOW[id] ?? {};
+      s.turnFlow.forEach((step, i) => {
+        if (step.length > COMPACT_MAX)
+          expect(shorts[i], `${id} turnFlow[${i}] is ${step.length} chars — add a ≤${COMPACT_MAX}-char line to angelShortLines.ts: "${step}"`).toBeTruthy();
+      });
+      for (const [k, short] of Object.entries(shorts)) {
+        const where = `${id} short[${k}] "${short}"`;
+        expect(Number(k), `${where}: no such turn-flow step (steps moved?)`).toBeLessThan(s.turnFlow.length);
+        expect(short.trim().length, where).toBeGreaterThan(0);
+        expect(short.length, `${where}: ${short.length} chars`).toBeLessThanOrEqual(COMPACT_MAX);
+        expect(isBalanced(short), `${where}: unclosed bracket/quote`).toBe(true);
+        expect(/(…|\.\.\.|[,:—·(])\s*$/.test(short), `${where}: must be a complete line`).toBe(false);
+      }
+    }
+    for (const id of Object.keys(ANGEL_SHORT_TURN_FLOW)) expect(ROOM_RULEBOOK_SUMMARIES[id], `angelShortLines.ts: unknown game "${id}"`).toBeTruthy();
   });
 });
