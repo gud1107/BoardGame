@@ -7,6 +7,8 @@ import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { claimedValues, hiddenLeft, LUCKY_POINTS, peeled, pendingSeats, pointsOf, yardShown, type EngineAction, type GameState, type Seat, type Source, type TurnRecord } from "./engine";
 import { zodiacOf } from "./cards";
 import { clapIntensity, clapSoundCues, getZodiacClapSound } from "./zodiacClapSound";
+import { confirmTap, emptyTally, markGameDone, noteFail, noteFlip, readConfirmPref, srcKey, writeConfirmPref, type Armed } from "./touch";
+import { sendTouchSignals } from "@/lib/analytics/touchSignals";
 
 export interface ZodiacClapBoardProps {
   state: GameState;
@@ -25,8 +27,22 @@ export const SEAT_COLORS = ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#CC79A7
 const PANEL = "rounded-2xl border border-white/10 bg-[#2a1220]/85 p-2 text-white shadow-lg sm:p-2.5";
 /** No new flip within this long of the last one (accidental double tap). */
 export const FLIP_COOLDOWN_MS = 450;
-/** Wall clock, read only from event handlers. */
+/** Wall clock, read only from event handlers and effects. */
 const clockMs = () => Date.now();
+const localStore = () => (typeof window === "undefined" ? null : window.localStorage);
+/** A short buzz where the device can (Android); iOS Safari has no vibration API. */
+function buzz() {
+  try {
+    navigator.vibrate?.(15);
+  } catch {
+    // ignore
+  }
+}
+type Mark = "armed" | "pending" | undefined;
+const MARK_RING: Record<"armed" | "pending", string> = {
+  armed: "ring-4 ring-white ring-offset-1 ring-offset-[#2a1220]",
+  pending: "animate-pulse ring-2 ring-amber-200 ring-offset-1 ring-offset-[#2a1220]",
+};
 
 const H = "mb-1.5 flex items-center justify-between gap-2 text-xs font-bold text-rose-50/85";
 
@@ -48,11 +64,11 @@ const SIZE: Record<CardSize, string> = {
 };
 
 /** A zodiac card. `v` 0 = face down. Number first (big), animal second — never color only. */
-function ZCard({ v, size, raised, fresh, glow, dim, onClick, title }: { v: number; size: CardSize; raised?: boolean; fresh?: boolean; glow?: boolean; dim?: boolean; onClick?: () => void; title?: string }) {
+function ZCard({ v, size, raised, fresh, glow, dim, mark, onClick, title }: { v: number; size: CardSize; raised?: boolean; fresh?: boolean; glow?: boolean; dim?: boolean; mark?: Mark; onClick?: () => void; title?: string }) {
   const base = `relative flex shrink-0 flex-col items-center justify-center border-2 font-black tabular-nums transition ${SIZE[size]}`;
   const anim = fresh ? "animate-[zc-flip_0.42s_ease-out]" : "";
-  const lift = raised ? "-translate-y-1.5" : "";
-  const ring = glow ? "ring-2 ring-amber-300 ring-offset-1 ring-offset-[#2a1220]" : "";
+  const lift = mark === "armed" ? "-translate-y-2" : raised ? "-translate-y-1.5" : "";
+  const ring = mark ? MARK_RING[mark] : glow ? "ring-2 ring-amber-300 ring-offset-1 ring-offset-[#2a1220]" : "";
   let body;
   let cls;
   let label = title;
@@ -77,7 +93,14 @@ function ZCard({ v, size, raised, fresh, glow, dim, onClick, title }: { v: numbe
   cls = onClick
     ? "border-amber-300/70 bg-[repeating-linear-gradient(45deg,#7f1d1d_0_6px,#991b1b_6px_12px)] text-amber-100 hover:border-amber-200 hover:brightness-125 active:scale-95"
     : "border-rose-200/25 bg-[repeating-linear-gradient(45deg,#4c0519_0_6px,#5f0f24_6px_12px)] text-rose-100/50";
-  body = <span className={size === "sm" ? "text-[10px]" : "text-sm"}>?</span>;
+  body =
+    mark === "armed" ? (
+      <span className="flex flex-col items-center text-[10px] font-bold leading-tight">
+        <span className="text-base">👆</span>한번 더
+      </span>
+    ) : (
+      <span className={size === "sm" ? "text-[10px]" : "text-sm"}>?</span>
+    );
   return (
     <Wrap onClick={onClick} className={`${base} ${cls} ${anim} ${lift} ${ring}`} label={label ?? "엎어 둔 카드"}>
       {body}
@@ -139,15 +162,67 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
   const [sentStage, setSentStage] = useState(-1);
   const lastFlipAtRef = useRef(0);
   const canAct = myTurn && sentStage !== v.stage;
-  function flip(src: Source) {
+  // 두 번 눌러 뒤집기 (on for this device's first game) + the lifted card and the one on its way
+  const [confirmOn, setConfirmOn] = useState(() => readConfirmPref(localStore()));
+  const [armed, setArmed] = useState<Armed | null>(null);
+  const [pending, setPending] = useState<{ stage: number; key: string } | null>(null);
+  const markOf = (src: Source): Mark => {
+    const k = srcKey(src);
+    if (pending && pending.stage === v.stage && pending.key === k) return "pending";
+    if (confirmOn && armed && armed.stage === v.stage && armed.key === k) return "armed";
+    return undefined;
+  };
+  // mis-tap proxy: how soon each flip came after the previous card appeared, and which were 꽝
+  const tallyRef = useRef(emptyTally());
+  const seenAtRef = useRef(0);
+  const flipQuickRef = useRef<{ stage: number; quick: boolean } | null>(null);
+  useEffect(() => {
+    seenAtRef.current = clockMs();
+    const f = flipQuickRef.current;
+    if (!f || v.stage === f.stage) return;
+    flipQuickRef.current = null;
+    if (v.turn === me && v.phase === "show" && v.show?.kind === "fail" && !v.show.timeout) noteFail(tallyRef.current, f.quick);
+  }, [v.stage, v.turn, v.phase, v.show, me]);
+  function tap(src: Source) {
     if (!canAct) return;
     const now = clockMs();
-    if (now - lastFlipAtRef.current < FLIP_COOLDOWN_MS) return;
+    if (now - lastFlipAtRef.current < FLIP_COOLDOWN_MS) {
+      buzz();
+      return;
+    }
+    const key = srcKey(src);
+    if (confirmOn) {
+      const d = confirmTap(armed, v.stage, key, now);
+      if (d === "ignore") return;
+      if (d === "arm") {
+        setArmed({ stage: v.stage, key, at: now });
+        sound().play("ui");
+        return;
+      }
+    }
     lastFlipAtRef.current = now;
+    setArmed(null);
+    setPending({ stage: v.stage, key });
+    flipQuickRef.current = { stage: v.stage, quick: noteFlip(tallyRef.current, v.reveals.length, now - seenAtRef.current) };
     sound().play("select");
     setSentStage(v.stage);
     onAction({ type: "REVEAL", seat: me, stage: v.stage, src });
   }
+  function toggleConfirm() {
+    const on = !confirmOn;
+    setConfirmOn(on);
+    setArmed(null);
+    writeConfirmPref(localStore(), on);
+  }
+  // once per match: count this device's finished game (ends the default confirm mode) and send the tap signals
+  const signalsSentRef = useRef(false);
+  useEffect(() => {
+    if (!ended || signalsSentRef.current) return;
+    signalsSentRef.current = true;
+    markGameDone(localStore());
+    const t = tallyRef.current;
+    if (t.flips > 0) sendTouchSignals("zodiac-clap", { ...t, confirm: confirmOn });
+  }, [ended, confirmOn]);
 
   // start gong, my-turn chime, last-5-s tick
   const startedRef = useRef(false);
@@ -205,6 +280,8 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
     const shownIdx = new Set<number>();
     for (const r of v.reveals) if (r.src.kind !== "yard" && r.src.seat === seat) shownIdx.add(r.pos);
     const size: CardSize = own ? "lg" : "sm";
+    const mLow = markOf({ kind: "low", seat });
+    const mHigh = markOf({ kind: "high", seat });
     return (
       <>
         <div className={`flex flex-wrap ${own ? "gap-1" : "gap-0.5"}`}>
@@ -228,21 +305,21 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
             <button
               type="button"
               disabled={!canAct || left <= 0}
-              onClick={() => flip({ kind: "low", seat })}
-              className="min-h-12 flex-1 rounded-xl border border-sky-300/50 bg-sky-500/20 px-2 text-xs font-bold text-sky-50 sm:min-h-10 transition hover:bg-sky-500/35 active:scale-95 disabled:border-white/10 disabled:bg-white/5 disabled:text-white/30"
+              onClick={() => tap({ kind: "low", seat })}
+              className={`min-h-12 flex-1 rounded-xl ${mLow ? MARK_RING[mLow] : ""} border border-sky-300/50 bg-sky-500/20 px-2 text-xs font-bold text-sky-50 sm:min-h-10 transition hover:bg-sky-500/35 active:scale-95 disabled:border-white/10 disabled:bg-white/5 disabled:text-white/30`}
               aria-label={`${own ? "내" : nameOf(seat) + "의"} 제일 작은 수 공개`}
             >
-              🔽 {own ? "내 " : ""}제일 작은 수{p.low > 0 ? ` (${p.low + 1}번째)` : ""}
+              {mLow === "armed" ? "👆 한 번 더 = 뒤집기" : <>🔽 {own ? "내 " : ""}제일 작은 수{p.low > 0 ? ` (${p.low + 1}번째)` : ""}</>}
             </button>
             <span className="shrink-0 text-[10px] text-white/45">{left}장</span>
             <button
               type="button"
               disabled={!canAct || left <= 0}
-              onClick={() => flip({ kind: "high", seat })}
-              className="min-h-12 flex-1 rounded-xl border border-orange-300/50 bg-orange-500/20 px-2 text-xs font-bold text-orange-50 sm:min-h-10 transition hover:bg-orange-500/35 active:scale-95 disabled:border-white/10 disabled:bg-white/5 disabled:text-white/30"
+              onClick={() => tap({ kind: "high", seat })}
+              className={`min-h-12 flex-1 rounded-xl ${mHigh ? MARK_RING[mHigh] : ""} border border-orange-300/50 bg-orange-500/20 px-2 text-xs font-bold text-orange-50 sm:min-h-10 transition hover:bg-orange-500/35 active:scale-95 disabled:border-white/10 disabled:bg-white/5 disabled:text-white/30`}
               aria-label={`${own ? "내" : nameOf(seat) + "의"} 제일 큰 수 공개`}
             >
-              🔼 {own ? "내 " : ""}제일 큰 수{p.high > 0 ? ` (${p.high + 1}번째)` : ""}
+              {mHigh === "armed" ? "👆 한 번 더 = 뒤집기" : <>🔼 {own ? "내 " : ""}제일 큰 수{p.high > 0 ? ` (${p.high + 1}번째)` : ""}</>}
             </button>
           </div>
         )}
@@ -302,6 +379,17 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
             🎊 올해의 띠 {lucky.emoji} {lucky.n} {lucky.name} = {LUCKY_POINTS}점
           </span>
           <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-rose-50">🎯 {v.options.target}점 먼저</span>
+          {!ended && (
+            <button
+              type="button"
+              onClick={toggleConfirm}
+              aria-pressed={confirmOn}
+              title="켜면 한 번 눌러 카드를 들어 올리고, 한 번 더 눌러야 뒤집혀요 — 잘못 누르기 방지"
+              className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${confirmOn ? "border-white/70 bg-white/15 text-white" : "border-white/15 text-white/55"}`}
+            >
+              👆 두 번 눌러 뒤집기 {confirmOn ? "켬" : "끔"}
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-1.5">
           {secLeft !== null && !ended && <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>}
@@ -352,7 +440,8 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
                 raised={yardShown(v, i)}
                 glow={yardShown(v, i) && val === target && !failed}
                 fresh={freshKey === `y:${i}`}
-                onClick={canAct && !yardShown(v, i) ? () => flip({ kind: "yard", index: i }) : undefined}
+                mark={markOf({ kind: "yard", index: i })}
+                onClick={canAct && !yardShown(v, i) ? () => tap({ kind: "yard", index: i }) : undefined}
                 title={yardShown(v, i) ? undefined : `마당 ${i + 1}번 — 엎어 둔 카드`}
               />
             ),
@@ -381,6 +470,7 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
       {!ended && myTurn && (
         <p className="text-center text-[11px] text-amber-100/80">
           {v.reveals.length === 0 ? "🎯 내 차례 — 누구의 제일 작은/큰 수, 또는 마당 카드를 뒤집으세요" : `같은 띠를 계속 찾으세요 — ${zodiacOf(target!).emoji} ${zodiacOf(target!).name} ${v.reveals.length}/3`}
+          {confirmOn && " · 👆 한 번 눌러 고르고, 한 번 더 눌러 뒤집어요"}
         </p>
       )}
 
