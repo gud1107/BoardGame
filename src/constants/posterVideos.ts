@@ -105,6 +105,7 @@ const POSTER_VIDEO_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "no-thanks",
   "noon-draw",
   "omok",
+  "one-card",
   "one-letter-off",
   "one-shot",
   "parcel-panic",
