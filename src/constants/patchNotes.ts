@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.9",
+    releaseDate: "2026-12-25",
+    title: "👆 짝짝짝 십이지 — 폰·태블릿에서 잘못 뒤집기 줄이기",
+    changes: [
+      { game: "zodiac-clap", type: "IMPROVE", desc: "📱 폰·태블릿에서 마당 카드가 커지고 간격이 넓어져, 옆 카드를 잘못 뒤집기 어려워졌어요" },
+      { game: "zodiac-clap", type: "FEAT", desc: "👆 첫 판엔 \"두 번 눌러 뒤집기\" — 한 번 누르면 들어 올리고 한 번 더 눌러야 뒤집혀요 · 위쪽 버튼으로 켜고 꺼요" },
+      { game: "zodiac-clap", type: "IMPROVE", desc: "✨ 누른 카드는 뒤집힐 때까지 반짝여요 · 실수로 연달아 두 번 눌러도 한 장만 뒤집혀요" },
+    ],
+  },
+  {
     version: "v1.321.8",
     releaseDate: "2026-12-25",
     title: "📱 화면을 돌리거나 전체화면을 끄면 칸 높이도 새로 맞춰요",

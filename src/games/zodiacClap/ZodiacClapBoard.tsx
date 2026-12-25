@@ -428,7 +428,7 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
           <span>🏮 마당 — 엎어 둔 카드 {v.yard.filter((x) => x !== null).length}장</span>
           {claimed.size > 0 && <span className="text-[10px] font-normal text-white/50">모인 띠 {claimed.size}/12</span>}
         </div>
-        <div className="grid grid-cols-[repeat(6,minmax(0,4.5rem))] gap-2 sm:grid-cols-[repeat(9,minmax(0,4.5rem))]">
+        <div className="grid grid-cols-[repeat(6,minmax(0,4.5rem))] gap-2 pt-1.5 sm:grid-cols-[repeat(9,minmax(0,4.5rem))]">
           {v.yard.map((val, i) =>
             val === null ? (
               <div key={i} className="aspect-[3/4] w-full shrink-0 rounded-lg border-2 border-dashed border-white/10" aria-label="빈자리" />
