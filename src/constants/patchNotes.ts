@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.317.1",
+    releaseDate: "2026-12-25",
+    title: "😇 천사 도우미 다듬기 — 손패를 가리지 않게, 인사말은 이기는 법까지",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🃏 아래쪽에 손패·버튼이 몰린 화면에선 천사가 왼쪽 위로 비켜 앉아요 · 판을 만지면 말풍선이 바로 접혀요" },
+      { game: "common", type: "FIX", desc: "👆 말풍선을 누르면 닫히기만 하고, 그 아래 카드가 실수로 눌리지 않아요" },
+      { game: "common", type: "IMPROVE", desc: "🎯 천사 첫인사가 장르 소개에서 멈추지 않고 이기는 방법까지 말해요(오목 등) · 따옴표 안에서 잘리던 문장도 고쳤어요" },
+    ],
+  },
+  {
     version: "v1.317.0",
     releaseDate: "2026-12-25",
     title: "🎴 새 게임 꿈결 화첩",

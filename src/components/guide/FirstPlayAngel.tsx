@@ -3,11 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getRoomRulebookSummary } from "@/constants/roomRulebookSummaries";
 import { MY_TURN_EVENT } from "@/components/common/MyTurnOverlay";
+import { coachSeenKey } from "@/constants/gameGuide";
+import { trackAngelEvent } from "@/lib/analytics/angelEvents";
 import { markCoachSeen, useCoachSeen } from "./FirstPlayCoach";
 import {
   ANGEL_IDLE_MS,
   afterMatchEnd,
+  angelFirstKey,
   angelKey,
+  firstMatchEnd,
+  firstMatchStart,
+  initialFirstMark,
+  pickPlacement,
   angelLine,
   angelQuiet,
   bubbleMs,
@@ -72,16 +79,79 @@ export function useAngelState(gameId: string): AngelState {
   return useMemo(() => parseAngelState(raw), [raw]);
 }
 
-export function enableAngel(gameId: string) {
+/* ── 효과 측정용 첫 판 표시 (angelGuide.ts의 initialFirstMark 등) ─────── */
+
+function readFirstMark(gameId: string): string | null {
+  try {
+    return window.localStorage.getItem(angelFirstKey(gameId));
+  } catch {
+    return "skip";
+  }
+}
+
+function writeFirstMark(gameId: string, mark: string) {
+  try {
+    window.localStorage.setItem(angelFirstKey(gameId), mark);
+  } catch {
+    // ignore
+  }
+}
+
+/** Decide once, before anything marks the 👋 card seen, whether this device is new to the game. */
+function ensureFirstMark(gameId: string) {
+  const existing = readFirstMark(gameId);
+  if (existing) return;
+  let fresh = false;
+  try {
+    fresh = window.localStorage.getItem(coachSeenKey(gameId)) !== "1" && !window.localStorage.getItem(angelKey(gameId));
+  } catch {
+    // no storage → not measured
+  }
+  writeFirstMark(gameId, initialFirstMark(existing, fresh));
+}
+
+export type AngelOnSource = "ask" | "card" | "toggle";
+
+export function enableAngel(gameId: string, source: AngelOnSource) {
+  ensureFirstMark(gameId);
   writeAngel(gameId, turnAngelOn());
   markCoachSeen(gameId);
+  trackAngelEvent(gameId, "angel_on", source);
   window.dispatchEvent(new CustomEvent(ANGEL_ON_EVENT, { detail: gameId }));
 }
 
-export function disableAngel(gameId: string) {
+/** "ask" = 괜찮아요 on the first question (a decline), otherwise turning it off. */
+export function disableAngel(gameId: string, source: "ask" | "bubble" | "toggle") {
+  ensureFirstMark(gameId);
   const s = parseAngelState(readRaw(gameId));
   writeAngel(gameId, { ...s, mode: "off" });
   markCoachSeen(gameId);
+  if (source === "ask") trackAngelEvent(gameId, "angel_decline", "ask");
+  else trackAngelEvent(gameId, "angel_off", source);
+}
+
+/* ── where the angel would cover the board's controls ───────────────────── */
+
+const TARGET_SEL = 'button, a[href], input, select, textarea, [role="button"], [onclick], [data-card], [draggable="true"]';
+
+/**
+ * How many of a 4×3 grid of points inside `r` land on something the player can
+ * press (looking through the angel itself). Canvas boards count as one target
+ * per point: their hit areas are invisible to the DOM.
+ */
+function countTargets(r: { left: number; right: number; top: number; bottom: number }): number {
+  let n = 0;
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 3; j++) {
+      const x = r.left + ((i + 0.5) / 4) * (r.right - r.left);
+      const y = r.top + ((j + 0.5) / 3) * (r.bottom - r.top);
+      if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) continue;
+      const el = document.elementsFromPoint(x, y).find((e) => !e.closest("[data-angel]"));
+      if (!el) continue;
+      if (el.tagName === "CANVAS" || el.closest(TARGET_SEL) || getComputedStyle(el).cursor === "pointer") n++;
+    }
+  }
+  return n;
 }
 
 /* ── html[data-match-live] (set by online rooms while a match runs) ─────── */
@@ -104,7 +174,7 @@ export function AngelToggle({ gameId, className = "" }: { gameId: string; classN
       type="button"
       role="switch"
       aria-checked={on}
-      onClick={() => (on ? disableAngel(gameId) : enableAngel(gameId))}
+      onClick={() => (on ? disableAngel(gameId, "toggle") : enableAngel(gameId, "toggle"))}
       className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-white/85 hover:bg-white/10 light:text-slate-700 light:hover:bg-slate-100 ${className}`}
     >
       <span aria-hidden>😇</span>
@@ -159,12 +229,51 @@ export default function FirstPlayAngel({
     latest.current = { summary, state, realtime, live };
   });
 
-  const show = useCallback((text: string) => {
-    lastText.current = text;
-    setBubble((b) => ({ id: (b?.id ?? 0) + 1, text }));
+  // Bottom-left by default; moves to the top-left when the bottom spot would cover
+  // more of the board's buttons/cards (e.g. a hand fanned along the bottom of a 360px phone).
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [placement, setPlacement] = useState<{ at: "bottom" | "top"; topPx: number }>({ at: "bottom", topPx: 64 });
+  const bottomPx = lifted ? 88 : 12;
+  const place = useCallback(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const r = box.getBoundingClientRect();
+    const bar = document.querySelector("[data-fs-bar]")?.getBoundingClientRect();
+    const topPx = Math.round((bar && bar.bottom > 0 ? bar.bottom : 56) + 8);
+    const h = r.height;
+    const atBottom = { left: r.left, right: r.right, top: window.innerHeight - bottomPx - h, bottom: window.innerHeight - bottomPx };
+    const atTop = { left: r.left, right: r.right, top: topPx, bottom: topPx + h };
+    setPlacement({ at: pickPlacement(countTargets(atBottom), countTargets(atTop)), topPx });
+  }, [bottomPx]);
+
+  const show = useCallback(
+    (text: string) => {
+      lastText.current = text;
+      setBubble((b) => ({ id: (b?.id ?? 0) + 1, text }));
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+      hideTimer.current = setTimeout(() => setBubble(null), bubbleMs(text));
+      requestAnimationFrame(() => requestAnimationFrame(place)); // after the bubble has laid out
+    },
+    [place],
+  );
+
+  const hide = useCallback(() => {
     if (hideTimer.current) clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => setBubble(null), bubbleMs(text));
+    setBubble(null);
   }, []);
+
+  // Touching the board anywhere else tucks the bubble away at once (it never waits out its timer
+  // over a card the player is reaching for). Taps on the bubble itself close it instead of falling
+  // through to whatever is underneath, so a covered card is never played by accident.
+  const bubbleOpen = bubble !== null;
+  useEffect(() => {
+    if (!bubbleOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest("[data-angel]")) hide();
+    };
+    window.addEventListener("pointerdown", onDown, true);
+    return () => window.removeEventListener("pointerdown", onDown, true);
+  }, [bubbleOpen, hide]);
 
   const say = useCallback(
     (event: AngelEvent): boolean => {
@@ -201,6 +310,9 @@ export default function FirstPlayAngel({
     return () => window.removeEventListener(ANGEL_ON_EVENT, onOn);
   }, [gameId, say]);
 
+  // Is this device new to the game? Decided on first sight, before anything marks the 👋 card seen.
+  useEffect(() => ensureFirstMark(gameId), [gameId]);
+
   // Match start: fresh per-match counters, then the first step (after the board has drawn).
   const wasLive = useRef(false);
   useEffect(() => {
@@ -208,9 +320,14 @@ export default function FirstPlayAngel({
     wasLive.current = live;
     if (!live) return;
     counters.current = { turn: 0, tip: 0, lastTurnAt: 0 };
+    const first = firstMatchStart(readFirstMark(gameId), parseAngelState(readRaw(gameId)).mode);
+    if (first) {
+      writeFirstMark(gameId, first.mark);
+      trackAngelEvent(gameId, "first_start", first.cohort);
+    }
     const t = setTimeout(() => say("match-start"), 1500);
     return () => clearTimeout(t);
-  }, [live, say]);
+  }, [live, say, gameId]);
 
   // My turn → the next step of the turn flow (two loops per match, 15s apart at least).
   useEffect(() => {
@@ -252,9 +369,15 @@ export default function FirstPlayAngel({
   // Match end → a tip for next time, or 🎓 graduation on the 3rd.
   useEffect(() => {
     const onEnd = () => {
+      const first = firstMatchEnd(readFirstMark(gameId));
+      if (first) {
+        writeFirstMark(gameId, first.mark);
+        trackAngelEvent(gameId, "first_complete", first.cohort);
+      }
       const st = parseAngelState(readRaw(gameId));
       if (st.mode !== "on") return;
       const r = afterMatchEnd(st);
+      if (r.graduated) trackAngelEvent(gameId, "angel_graduate");
       setTimeout(() => say(r.graduated ? "graduate" : "match-end"), 800); // line uses the pre-match count
       setTimeout(() => writeAngel(gameId, r.state), 900);
     };
@@ -270,26 +393,35 @@ export default function FirstPlayAngel({
     return () => clearTimeout(t);
   }, [asking, askHidden]);
 
+  const showAsk = asking && !askHidden;
+  useEffect(() => {
+    if (!showAsk) return;
+    const id = requestAnimationFrame(() => requestAnimationFrame(place));
+    return () => cancelAnimationFrame(id);
+  }, [showAsk, place]);
+
   if (!summary) return null;
   const on = state.mode === "on";
   if (!on && !asking && !bubble) return null;
 
-  const showAsk = asking && !askHidden;
-  const bubbleCls =
-    "angel-pop pointer-events-auto max-w-[min(19rem,calc(100vw-5.5rem))] rounded-2xl rounded-bl-sm border border-sky-200/40 bg-slate-900/92 px-3.5 py-2.5 text-sm leading-snug break-keep text-white shadow-[0_8px_28px_rgba(0,0,0,0.35)] backdrop-blur light:border-sky-200 light:bg-white/95 light:text-slate-800";
+  const top = placement.at === "top";
+  const bubbleCls = `angel-pop pointer-events-auto max-w-[min(19rem,calc(100vw-5.5rem))] rounded-2xl ${top ? "rounded-tl-sm" : "rounded-bl-sm"} border border-sky-200/40 bg-slate-900/92 px-3.5 py-2.5 text-sm leading-snug break-keep text-white shadow-[0_8px_28px_rgba(0,0,0,0.35)] backdrop-blur light:border-sky-200 light:bg-white/95 light:text-slate-800`;
   const chip =
     "inline-flex min-h-8 items-center rounded-full px-3 text-xs font-semibold transition";
 
   return (
-    <div data-angel="" className={`pointer-events-none fixed left-3 z-[45] flex items-end gap-2 sm:left-5 ${lifted ? "bottom-20 sm:bottom-24" : "bottom-3 sm:bottom-5"}`}>
+    <div
+      ref={boxRef}
+      data-angel=""
+      data-placement={placement.at}
+      style={top ? { top: placement.topPx } : { bottom: bottomPx }}
+      className={`pointer-events-none fixed left-3 z-[45] flex gap-2 sm:left-5 ${top ? "items-start" : "items-end"}`}
+    >
       <button
         type="button"
         onClick={() => {
           if (asking) return setAskHidden((v) => !v);
-          if (bubble) {
-            if (hideTimer.current) clearTimeout(hideTimer.current);
-            return setBubble(null);
-          }
+          if (bubble) return hide();
           if (lastText.current) show(lastText.current);
           else say("intro");
         }}
@@ -306,12 +438,12 @@ export default function FirstPlayAngel({
             <span className="font-bold">이 게임 처음이세요?</span> 원하면 제가 옆에서 차례마다 살짝 알려드릴게요.
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <button type="button" onClick={() => enableAngel(gameId)} className={`${chip} bg-sky-500 text-white hover:bg-sky-400`}>
+            <button type="button" onClick={() => enableAngel(gameId, "ask")} className={`${chip} bg-sky-500 text-white hover:bg-sky-400`}>
               처음이에요!
             </button>
             <button
               type="button"
-              onClick={() => disableAngel(gameId)}
+              onClick={() => disableAngel(gameId, "ask")}
               className={`${chip} border border-white/20 text-white/75 hover:border-white/40 light:border-slate-300 light:text-slate-600`}
             >
               괜찮아요
@@ -321,7 +453,8 @@ export default function FirstPlayAngel({
       )}
 
       {!showAsk && bubble && (
-        <div key={bubble.id} role="status" aria-live="polite" className={bubbleCls}>
+        // A tap on the bubble closes it (and never reaches the card underneath).
+        <div key={bubble.id} role="status" aria-live="polite" onClick={hide} className={`${bubbleCls} cursor-pointer`}>
           <p>{bubble.text}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <button
@@ -335,8 +468,8 @@ export default function FirstPlayAngel({
               <button
                 type="button"
                 onClick={() => {
-                  disableAngel(gameId);
-                  setBubble(null);
+                  disableAngel(gameId, "bubble");
+                  hide();
                 }}
                 className={`${chip} min-h-7 text-white/50 hover:text-white/80 light:text-slate-500 light:hover:text-slate-700`}
               >

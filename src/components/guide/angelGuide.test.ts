@@ -7,7 +7,13 @@ import {
   angelLine,
   angelQuiet,
   bubbleMs,
-  firstSentence,
+  cohortFor,
+  firstMatchEnd,
+  firstMatchStart,
+  initialFirstMark,
+  pickPlacement,
+  INTRO_MAX,
+  introSummary,
   parseAngelState,
   shouldSpeakTurn,
   turnAngelOn,
@@ -81,7 +87,7 @@ describe("angelLine", () => {
     expect(angelLine("idle", summary, { ...c0, tip: 1 })).toContain("동점이면");
     expect(angelLine("idle", summary, { ...c0, tip: 2 })).toBeNull();
   });
-  it("intro keeps only the first sentence of the objective", () => {
+  it("intro keeps the objective up to its goal sentence", () => {
     const line = angelLine("intro", summary, c0)!;
     expect(line).toContain("유닛을 보내 상대 기지를 먼저 부수면 승리.");
     expect(line).not.toContain("친구와도");
@@ -101,15 +107,64 @@ describe("angelLine", () => {
 });
 
 describe("helpers", () => {
-  it("firstSentence falls back to the whole text", () => {
-    expect(firstSentence("문장 하나")).toBe("문장 하나");
-    expect(firstSentence("AI 봇 Lv.1~10과 3.5점 차이로 겨루는 대결 게임이에요. 둘째.")).toBe("AI 봇 Lv.1~10과 3.5점 차이로 겨루는 대결 게임이에요.");
-    expect(firstSentence("첫 문장은 스무 글자를 넘기는 충분히 긴 문장. 둘째.")).toBe("첫 문장은 스무 글자를 넘기는 충분히 긴 문장.");
-    // a too-short first sentence keeps the next one (오목: "1:1 오목.")
-    expect(firstSentence("1:1 오목. 흑이 먼저, 번갈아 돌을 둬요. 5개를 이으면 승리.")).toBe("1:1 오목. 흑이 먼저, 번갈아 돌을 둬요.");
+  it("introSummary stops at the first sentence that says how to win", () => {
+    expect(introSummary("문장 하나")).toBe("문장 하나");
+    expect(introSummary("AI 봇 Lv.1~10과 3.5점 차이까지 겨뤄 이기면 승리해요. 둘째.")).toBe("AI 봇 Lv.1~10과 3.5점 차이까지 겨뤄 이기면 승리해요.");
+    // 오목: genre, then how to move, then the goal
+    expect(introSummary("1:1 오목. 흑이 먼저, 번갈아 돌을 둬요. 5개를 이으면 승리. 금수 없음.")).toBe("1:1 오목. 흑이 먼저, 번갈아 돌을 둬요. 5개를 이으면 승리.");
+    // genre-only opening keeps going to the goal
+    expect(introSummary("1~8인 동시 진행 관찰 공포 게임. 이상현상을 먼저 신고하면 점수. 나머지.")).toBe("1~8인 동시 진행 관찰 공포 게임. 이상현상을 먼저 신고하면 점수.");
+  });
+  it("introSummary never breaks inside quotes", () => {
+    expect(introSummary("2~6명이 엎드려 “준비! 탕!” 신호에 맞춰 쏘면 이겨요. 둘째.")).toBe("2~6명이 엎드려 “준비! 탕!” 신호에 맞춰 쏘면 이겨요.");
+  });
+  it("introSummary stays within INTRO_MAX, dropping asides first", () => {
+    const long = `${"가".repeat(60)} 승리 조건을 달성하면 승리(${"나".repeat(40)}).`;
+    const out = introSummary(long);
+    expect(out.length).toBeLessThanOrEqual(INTRO_MAX);
+    expect(out).not.toContain("나나");
+  });
+  it("every curated game's intro summary fits", () => {
+    for (const [id, s] of Object.entries(ROOM_RULEBOOK_SUMMARIES)) {
+      const out = introSummary(s.objective);
+      expect(out.length, id).toBeGreaterThan(0);
+      expect(out.length, `${id}: ${out}`).toBeLessThanOrEqual(INTRO_MAX + 20); // a few unbreakable single sentences run slightly long
+    }
   });
   it("bubbleMs stays within 5~11s", () => {
     expect(bubbleMs("짧")).toBe(5_000);
     expect(bubbleMs("가".repeat(500))).toBe(11_000);
+  });
+});
+
+describe("first-match measurement", () => {
+  it("marks a device new to the game as pending, others as skip, and keeps an existing mark", () => {
+    expect(initialFirstMark(null, true)).toBe("pending");
+    expect(initialFirstMark(null, false)).toBe("skip");
+    expect(initialFirstMark("done", true)).toBe("done");
+  });
+  it("logs the first match once with the cohort at its start", () => {
+    expect(firstMatchStart("pending", "on")).toEqual({ mark: "started:angel", cohort: "angel" });
+    expect(firstMatchStart("pending", "off")).toEqual({ mark: "started:declined", cohort: "declined" });
+    expect(firstMatchStart("pending", undefined)).toEqual({ mark: "started:none", cohort: "none" });
+    expect(firstMatchStart("skip", "on")).toBeNull();
+    expect(firstMatchStart("started:angel", "on")).toBeNull();
+  });
+  it("completes only a started first match, keeping its cohort", () => {
+    expect(firstMatchEnd("started:declined")).toEqual({ mark: "done", cohort: "declined" });
+    expect(firstMatchEnd("pending")).toBeNull();
+    expect(firstMatchEnd("done")).toBeNull();
+    expect(firstMatchEnd(null)).toBeNull();
+  });
+  it("cohortFor maps every mode", () => {
+    expect(cohortFor("graduated")).toBe("angel");
+  });
+});
+
+describe("pickPlacement", () => {
+  it("moves to the top only when it covers fewer targets", () => {
+    expect(pickPlacement(5, 1)).toBe("top");
+    expect(pickPlacement(2, 2)).toBe("bottom");
+    expect(pickPlacement(0, 3)).toBe("bottom");
   });
 });

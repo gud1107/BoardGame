@@ -145,7 +145,7 @@ export function FirstPlayCoachCard({ gameId, onOpenRules }: { gameId: string; on
         </button>
         <button
           type="button"
-          onClick={() => enableAngel(gameId)}
+          onClick={() => enableAngel(gameId, "card")}
           className="inline-flex min-h-9 items-center rounded-full border border-sky-300/50 bg-sky-400/10 px-4 text-xs font-semibold text-sky-100 transition hover:bg-sky-400/20 light:border-sky-300 light:bg-white light:text-sky-700"
         >
           😇 천사와 같이 하기

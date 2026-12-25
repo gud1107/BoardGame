@@ -79,16 +79,42 @@ export function shouldSpeakTurn(spoken: number, steps: number, msSinceLast: numb
   return spoken === 0 || msSinceLast >= ANGEL_TURN_GAP_MS;
 }
 
-/** Sentences shorter than this ("1:1 오목.") say nothing on their own — keep the next one too. */
+/** Shorter than this ("1:1 오목.") says nothing on its own. */
 const SHORT_SENTENCE = 20;
+/** Longest intro summary: about four lines in a 360px bubble. */
+export const INTRO_MAX = 90;
+/** Words that say how to win — many objectives open with the genre ("1~8인 관찰 공포 게임.") instead. */
+const GOAL_RE = /승리|이기|이겨|우승|1등|목표|살아남|버티|탈출|성공|클리어|점수|모아|모으|가장 먼저|맞히/;
 
-/** First sentence only: bubbles stay one breath long; the full text is one tap away (📖). */
-export function firstSentence(text: string): string {
-  const t = text.trim();
-  const sentences = t.split(/(?<=[.!?])\s+/); // "3.5점"·"Lv.1" stay whole: a break needs a space after
-  let out = sentences[0];
-  for (let i = 1; out.length < SHORT_SENTENCE && i < sentences.length; i++) out = `${out} ${sentences[i]}`;
+/** Sentence breaks need a following space ("3.5점"·"Lv.1" stay whole) and never fall inside quotes (“준비! 탕!”). */
+export function splitSentences(text: string): string[] {
+  const out: string[] = [];
+  for (const piece of text.trim().split(/(?<=[.!?])\s+/)) {
+    const prev = out[out.length - 1];
+    const openQuote = prev !== undefined && ((prev.match(/“/g)?.length ?? 0) > (prev.match(/”/g)?.length ?? 0) || (prev.match(/"/g)?.length ?? 0) % 2 === 1);
+    if (openQuote) out[out.length - 1] = `${prev} ${piece}`;
+    else out.push(piece);
+  }
   return out;
+}
+
+const stripParens = (s: string) => s.replace(/\s*\([^()]*\)/g, "").replace(/\s{2,}/g, " ");
+
+/**
+ * The intro's one-breath summary of the objective: sentences from the start
+ * until one says how to win, without passing `INTRO_MAX` (the full text is one
+ * tap away on 📖). Over the limit, parenthetical asides are dropped first.
+ */
+export function introSummary(text: string): string {
+  const sentences = splitSentences(text);
+  let out = sentences[0] ?? "";
+  for (let i = 1; i < sentences.length; i++) {
+    if (out.length >= SHORT_SENTENCE && GOAL_RE.test(out)) break;
+    const next = `${out} ${sentences[i]}`;
+    if (stripParens(next).length > INTRO_MAX) break;
+    out = next;
+  }
+  return out.length > INTRO_MAX ? stripParens(out) : out;
 }
 
 export interface AngelCounters {
@@ -106,7 +132,7 @@ export function angelLine(event: AngelEvent, summary: RoomRulebookSummary, c: An
   const rules = summary.specialRules;
   switch (event) {
     case "intro":
-      return `반가워요! 이 게임을 옆에서 도와줄 천사예요 😇 🎯 목표: ${firstSentence(summary.objective)}`;
+      return `반가워요! 이 게임을 옆에서 도와줄 천사예요 😇 🎯 이런 게임이에요: ${introSummary(summary.objective)}`;
     case "match-start":
       return flow[0] ? `판이 시작됐어요! 👉 먼저 이것부터: ${flow[0]}` : null;
     case "my-turn": {
@@ -130,4 +156,44 @@ export function angelLine(event: AngelEvent, summary: RoomRulebookSummary, c: An
 /** Reading time: long enough for the line, never so long it lingers over the board. */
 export function bubbleMs(text: string): number {
   return Math.min(11_000, Math.max(5_000, 3_000 + text.length * 70));
+}
+
+/* ── 효과 측정: 첫 판 끝까지 한 비율, 천사 켬 vs 안 켬 ──────────────────── */
+
+/** Who the first match counts for: angel on, said "괜찮아요", or never answered. */
+export type AngelCohort = "angel" | "declined" | "none";
+
+export function cohortFor(mode: AngelMode | undefined): AngelCohort {
+  if (mode === "on" || mode === "graduated") return "angel";
+  if (mode === "off") return "declined";
+  return "none";
+}
+
+/**
+ * Per-game first-match mark in localStorage (`angel-first:<gameId>`):
+ * "skip" (not new to this game when first seen) · "pending" (new, no match yet)
+ * · "started:<cohort>" (first match began) · "done" (first match finished).
+ * Only the first match is measured; an abandoned one stays "started".
+ */
+export const angelFirstKey = (gameId: string) => `angel-first:${gameId}`;
+
+/** First sight of the game page on this device: new to the game = no 👋 card seen and never asked. */
+export function initialFirstMark(existing: string | null, fresh: boolean): string {
+  return existing ?? (fresh ? "pending" : "skip");
+}
+
+export function firstMatchStart(mark: string | null, mode: AngelMode | undefined): { mark: string; cohort: AngelCohort } | null {
+  if (mark !== "pending") return null;
+  const cohort = cohortFor(mode);
+  return { mark: `started:${cohort}`, cohort };
+}
+
+export function firstMatchEnd(mark: string | null): { mark: string; cohort: AngelCohort } | null {
+  const m = mark?.match(/^started:(angel|declined|none)$/);
+  return m ? { mark: "done", cohort: m[1] as AngelCohort } : null;
+}
+
+/** Bottom-left unless the top-left spot covers strictly fewer pressable things (ties stay at the bottom). */
+export function pickPlacement(bottomTargets: number, topTargets: number): "bottom" | "top" {
+  return topTargets < bottomTargets ? "top" : "bottom";
 }
