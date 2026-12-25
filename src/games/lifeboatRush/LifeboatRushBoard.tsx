@@ -364,7 +364,8 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
   const runLeftMs = snap.phase === "run" ? Math.max(0, snap.phaseEnd - snap.t) : 0;
   const finalRound = mode !== "score" && aliveCount(snap) === 2 && snap.phase !== "gameOver";
   // BGM: 산책 0 · 호출·질주 1 · 마지막 3초·결승 2 · 판정 3 · 🐦 구경 중인 호출·질주 4 (심장박동 없이 차분하게)
-  const spectating = !!me && !meIn;
+  // 단, 🏁 결승(둘만 남음)은 구경하는 사람도 같이 조마조마하게 — 긴장 음악·맥동을 똑같이
+  const spectating = !!me && !meIn && !finalRound;
   const rushing = snap.phase === "call" || snap.phase === "run";
   const bgmLevel = snap.phase === "judge" ? 3 : rushing ? (spectating ? 4 : finalRound || (snap.phase === "run" && runLeftMs <= 3000) ? 2 : 1) : 0;
   useSuiteBgm(sound, !ended && snap.phase !== "gameOver", bgmLevel);
@@ -394,6 +395,8 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
   const nm = useCallback((seat: number) => (seat === mySeat ? "나" : (names[seat] ?? `${seat + 1}번`)), [names, mySeat]);
   const boatCenter = useCallback((b: number) => geo.boats[b] ?? { cx: 0, cz: 0 }, [geo]);
 
+  // 이번 호출이 난 시뮬 시각 (심장 맥동 박자의 기준 — 모든 기기가 같은 값)
+  const callAtRef = useRef(0);
   // 새 이벤트 → 연출·소리·알림
   const lastFresh = useRef(0);
   useEffect(() => {
@@ -405,6 +408,9 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
     const fxAt = (kind: FxItem["kind"], x: number, z: number, extra: Partial<FxItem> = {}) => add.push({ id: ++fxSeq.current, at: now, kind, x, z, ...extra });
     const mine = snap.players[mySeat];
     const near = (x: number, z: number, r: number) => !!mine && Math.hypot(mine.x - x, mine.z - z) < r;
+    // 이벤트가 난 뒤 스냅샷이 여기 오기까지 흐른 시간만큼 배경음을 앞으로 (방장·손님 모두 같은 박자에)
+    const SIXTEENTH_MS = 60_000 / BGM_BPM / 4;
+    const lag = (at: number) => Math.max(0, snap.t - at) / SIXTEENTH_MS;
     // 새 스냅샷의 이벤트를 화면 효과·알림으로 옮기는 곳 — 이벤트 묶음마다 한 번만 돈다
     /* eslint-disable react-hooks/set-state-in-effect */
     for (const ev of fresh.events) {
@@ -414,13 +420,16 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
           break;
         case "wander":
           // 왈츠를 악절 첫머리부터 — 라운드마다 다음 악절, 결승은 반음이 미끄러지는 마지막 악절
-          s.seek((ev.final ? PHRASES - 1 : (ev.round - 1) % PHRASES) * PHRASE_STEPS);
+          s.seek((ev.final ? PHRASES - 1 : (ev.round - 1) % PHRASES) * PHRASE_STEPS + lag(ev.at));
           if (ev.final) {
             s.play("final");
             showBanner("🏁 결승!", "warn", "둘 중 먼저 보트에 타는 사람이 우승", 2400);
           } else showBanner(`🎵 ${ev.round}라운드`, "go", "댄스 원에서 흥 ⭐을 모으며 기다려요 — 언제 부를지 몰라요", 1700);
           break;
         case "call":
+          // 심장박동 마디를 호출 순간부터 (소리를 끈 사람의 맥동도 같은 기준으로 뛴다)
+          callAtRef.current = ev.at;
+          s.seek(lag(ev.at));
           s.play("call");
           setFlash({ id: ev.id, tone: "warn" });
           shared.current.shake = Math.max(shared.current.shake, 0.25);
@@ -848,7 +857,7 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
         {use3d ? <DeckScene shared={shared} names={names} seatCount={snap.seatCount} quality={quality} fx={fx} onFps={onFps} mySeat={mySeat} /> : <Deck2D shared={shared} />}
 
         {/* 💓 심장박동 맥동 (소리를 꺼도 긴장 단계가 보이게) — 살아 있는 사람의 호출·질주 중에만 */}
-        {rushing && !spectating && !ended && <HeartPulse level={bgmLevel === 2 ? 2 : 1} />}
+        {rushing && !spectating && !ended && <HeartPulse level={bgmLevel === 2 ? 2 : 1} callAt={callAtRef} shared={shared} />}
 
         {/* 번쩍임 (소리 없이도 보이게) */}
         {flash && (
@@ -1111,10 +1120,12 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
 
 /**
  * 💓 화면 가장자리가 배경음 심장박동에 맞춰 붉게 맥동한다 (소리 없이 하는 사람도 긴장 단계를 느끼게).
- * 배경음이 돌고 있으면 그 박자 위치(`position()`)에 맞추고, 소리를 껐으면 같은 빠르기로 혼자 뛴다.
+ * 배경음이 돌고 있으면 그 박자 위치(`position()`)에 맞추고, 소리를 껐으면 **호출 순간부터 방장 시계로** 센다
+ * — 배경음도 호출 때 마디 첫 박으로 맞추니, 같은 방 사람들의 맥동이 소리 유무와 상관없이 같이 뛴다.
  * React 다시 그리기 없이 rAF에서 투명도만 바꾼다. 움직임 줄이기 설정이면 약하게.
+ * 휴대폰(좁은 화면)은 테두리를 얇게 — 조이스틱·밀치기 버튼을 가리지 않게.
  */
-function HeartPulse({ level }: { level: 1 | 2 }) {
+function HeartPulse({ level, callAt, shared }: { level: 1 | 2; callAt: { current: number }; shared: { current: SceneShared } }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const sixteenthMs = 60_000 / BGM_BPM / 4;
@@ -1125,7 +1136,8 @@ function HeartPulse({ level }: { level: 1 | 2 }) {
     const tick = () => {
       const el = ref.current;
       if (el) {
-        const pos = getLifeboatRushSound().position() ?? performance.now() / sixteenthMs;
+        const hostNow = shared.current.buf.hostNow(performance.now());
+        const pos = getLifeboatRushSound().position() ?? (callAt.current > 0 ? (hostNow - callAt.current) / sixteenthMs : hostNow / sixteenthMs);
         const inBar = ((pos % 12) + 12) % 12;
         let v = 0;
         for (const h of hits) {
@@ -1138,8 +1150,8 @@ function HeartPulse({ level }: { level: 1 | 2 }) {
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [level]);
-  return <div ref={ref} aria-hidden className="pointer-events-none absolute inset-0 z-10 shadow-[inset_0_0_70px_18px_rgba(220,38,38,0.85)]" style={{ opacity: 0 }} />;
+  }, [level, callAt, shared]);
+  return <div ref={ref} aria-hidden className="pointer-events-none absolute inset-0 z-10 shadow-[inset_0_0_28px_6px_rgba(220,38,38,0.9)] sm:shadow-[inset_0_0_70px_18px_rgba(220,38,38,0.85)]" style={{ opacity: 0 }} />;
 }
 
 /**

@@ -74,11 +74,17 @@ export const BOAT_LABELS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "�
 export const STEP_MS = 1000 / 60;
 /** 첫 카운트다운 */
 export const COUNTDOWN_MS = 3500;
-/** 🎵 갑판 산책: 이 범위에서 무작위 (언제 호출될지 모르게) */
-export const WANDER_MIN_MS = 7000;
-export const WANDER_MAX_MS = 12_000;
-/** 첫 라운드 산책은 조금 길게 (조작 익히기) */
-export const FIRST_WANDER_BONUS_MS = 2500;
+/**
+ * 🎵 갑판 산책은 배경음 왈츠 마디(3/4 · 96BPM = 1.875초) 단위로 끝난다 — 호출이 늘 마디 끝에 떨어져
+ * "음악이 멈추면 뛴다"가 귀로도 맞는다. 4마디(악절 끝, 쉼표에서 멈춤)가 절반, 5·6마디(악절 중간에서
+ * 뚝)가 나머지라 언제 부를지는 여전히 모른다. lifeboatRushSound의 BGM_BPM과 맞아야 한다(테스트가 확인).
+ */
+export const WANDER_BAR_MS = 1875;
+export const WANDER_BARS = [4, 4, 5, 6] as const;
+/** 첫 라운드는 조작 익히기로 길게: 6마디(악절 중간) 또는 8마디(두 악절 끝) */
+export const FIRST_WANDER_BARS = [6, 8] as const;
+export const WANDER_MIN_MS = Math.min(...WANDER_BARS) * WANDER_BAR_MS;
+export const WANDER_MAX_MS = Math.max(...WANDER_BARS) * WANDER_BAR_MS;
 /** 📢 호출 → 문이 열리기까지 (숫자를 읽는 시간). 뱃고동 세기는 울리는 동안 + 이만큼 */
 export const CALL_READ_MS = 600;
 /** 📯 뱃고동 세기: 한 번 울리는 간격 */

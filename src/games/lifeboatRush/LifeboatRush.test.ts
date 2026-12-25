@@ -438,3 +438,23 @@ describe("SnapBuffer 보간 (렉 수정 2026-12-25)", () => {
     for (let i = 1; i < xs.length; i++) expect(xs[i]).toBeGreaterThanOrEqual(xs[i - 1] - 0.02);
   });
 });
+
+describe("산책은 배경음 마디 끝에서 끝난다", () => {
+  it("마디 길이 = 3/4박 × BGM 빠르기", async () => {
+    const { BGM_BPM } = await import("./lifeboatRushSound");
+    const { WANDER_BAR_MS } = await import("./data");
+    expect(WANDER_BAR_MS).toBeCloseTo((60_000 / BGM_BPM) * 3, 6);
+  });
+  it("라운드마다 산책 길이가 마디의 정수배 (첫 판 6·8마디, 그 뒤 4~6마디)", async () => {
+    const { WANDER_BAR_MS } = await import("./data");
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = createMatch(seed, Array.from({ length: 5 }, () => ({ bot: true, level: 5 })), { incidents: false });
+      const rt = createHost(s, null);
+      let guard = 0;
+      while (s.phase !== "wander" && guard++ < 1000) step(rt);
+      const bars = (s.phaseEnd - s.phaseStart) / WANDER_BAR_MS;
+      expect([6, 8]).toContain(Math.round(bars));
+      expect(Math.abs(bars - Math.round(bars))).toBeLessThan(1e-6);
+    }
+  });
+});

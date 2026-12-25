@@ -77,7 +77,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
               <h3 className={H3}>한 라운드의 흐름</h3>
               <ol className="list-decimal space-y-1.5 pl-4 text-white/70 light:text-slate-600">
                 <li>
-                  <b>🎵 산책</b> ({sec(WANDER_MIN_MS)}~{sec(WANDER_MAX_MS)}, 매번 무작위): 음악이 흘러요. 보트 문은 모두 닫혀 있고, 언제 부를지 몰라요. 가운데 <b>🎶 댄스 원</b>(굴뚝을 둘러싼 불빛 고리)에 서 있으면 흥 ⭐이 쌓여요.
+                  <b>🎵 산책</b> ({sec(WANDER_MIN_MS)}~{sec(WANDER_MAX_MS)}, 매번 무작위 · 늘 음악 마디 끝에서 멈춰요): 음악이 흘러요. 보트 문은 모두 닫혀 있고, 언제 부를지 몰라요. 가운데 <b>🎶 댄스 원</b>(굴뚝을 둘러싼 불빛 고리)에 서 있으면 흥 ⭐이 쌓여요.
                 </li>
                 <li>
                   <b>📢 호출</b>: 음악이 뚝 끊기고 뱃고동과 함께 인원({CALL_MIN}~{CALL_MAX}명)을 불러요. 숫자를 읽는 잠깐 동안 보트 위에 ⏳가 떠요 — 이때는 아직 못 타요.

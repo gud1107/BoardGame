@@ -126,6 +126,11 @@ export class SnapBuffer {
     return Math.max(DELAY_MIN, Math.min(DELAY_MAX, this.gap * 1.2 + 20));
   }
 
+  /** 방장 시뮬 시계의 지금 추정 (그리기 지연 없이) — 기기마다 같은 순간에 같은 값이 되도록 (심장 맥동 박자 맞추기) */
+  hostNow(now: number): number {
+    return this.offset === null ? 0 : now - this.offset;
+  }
+
   /** 화면에 그릴 시뮬 시각 (남의 몸 기준: delay()만큼 늦게, 최신 스냅샷보다 400ms 넘게 앞서진 않게) */
   simNow(now: number): number {
     const cur = this.latest();

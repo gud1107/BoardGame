@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.2",
+    releaseDate: "2026-12-25",
+    title: "🛟 딱 맞춰 타! — 음악이 마디 끝에서 멈추면 뛰어요",
+    changes: [
+      { game: "lifeboat-rush", type: "IMPROVE", desc: "🎵 호출이 늘 왈츠 마디 끝에 떨어져요 — 절반은 악절이 끝나는 쉼표에서, 나머지는 악절 중간에서 뚝 (산책 7.5~11.3초)" },
+      { game: "lifeboat-rush", type: "IMPROVE", desc: "💓 같은 방이면 소리를 켰든 껐든 심장 맥동이 같은 박자로 · 🏁 결승은 구경꾼도 긴장 음악 · 휴대폰은 맥동 테두리를 얇게" },
+    ],
+  },
+  {
     version: "v1.321.1",
     releaseDate: "2026-12-25",
     title: "📻 결과가 뜰 때 화면이 출렁이지 않아요",

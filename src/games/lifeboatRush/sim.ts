@@ -8,7 +8,7 @@ import {
   CORRECTION_AT_MS,
   COUNTDOWN_MS,
   DRAG,
-  FIRST_WANDER_BONUS_MS,
+  FIRST_WANDER_BARS,
   HORN_GAP_MS,
   INCIDENT_CHANCE,
   INCIDENT_FROM_ROUND,
@@ -31,8 +31,8 @@ import {
   SURVIVE_MAX,
   SURVIVE_MIN,
   VOID_JUDGE_MS,
-  WANDER_MAX_MS,
-  WANDER_MIN_MS,
+  WANDER_BARS,
+  WANDER_BAR_MS,
   WAVE_ACCEL,
   WAVE_MS,
   WAVE_WARN_MS,
@@ -595,7 +595,8 @@ function startWander(s: MatchState) {
   s.round += 1;
   s.phase = "wander";
   s.phaseStart = s.t;
-  s.phaseEnd = s.t + WANDER_MIN_MS + rnd(s) * (WANDER_MAX_MS - WANDER_MIN_MS) + (s.round === 1 ? FIRST_WANDER_BONUS_MS : 0);
+  const bars: readonly number[] = s.round === 1 ? FIRST_WANDER_BARS : WANDER_BARS;
+  s.phaseEnd = s.t + bars[Math.min(bars.length - 1, Math.floor(rnd(s) * bars.length))] * WANDER_BAR_MS;
   s.call = null;
   s.firstLockDone = false;
   for (const b of s.boats) Object.assign(b, { state: "closed", occ: 0, lockStart: -1, lockedAt: 0 } satisfies BoatState);
