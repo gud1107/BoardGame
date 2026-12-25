@@ -97,21 +97,21 @@ export const DREAM_SKETCHBOOK_SUITE: SuiteConfig = {
   swing: 0,
   tracks: [
     // 3/4 — one token per quarter (div 4), 16 bars = 48 tokens = 192 steps
-    { voice: "pizz", div: 4, pattern: BARS_CHORDS.map(([root]) => `${root} . .`).join(" | "), gain: 0.42 },
-    { voice: "harp", div: 4, pattern: BARS_CHORDS.map(([, chord]) => `. ${chord} ${chord}`).join(" | "), gain: 0.16 },
+    { voice: "pizz", div: 4, pattern: BARS_CHORDS.map(([root]) => `${root} . .`).join(" | "), gain: 1.05 },
+    { voice: "harp", div: 4, pattern: BARS_CHORDS.map(([, chord]) => `. ${chord} ${chord}`).join(" | "), gain: 0.42 },
     {
       voice: "musicbox",
       div: 2,
       pattern:
         "E5 - G5 - C6 - | B5 - A5 - E5 - | F5 - A5 - C6 - | D6 - B5 - G5 - | E5 - G5 - E6 - | D6 - B5 - G5 - | A5 - C6 - F5 - | G5 - - - . . | " +
         "C6 - B5 - A5 - | A5 - F5 - C5 - | E5 - G5 - C6 - | B5 - D6 - G5 - | A5 - C6 - F6 - | E6 - D6 - B5 - | C6 - - - G5 - | C6 - - - . .",
-      gain: 0.2,
+      gain: 0.52,
     },
-    { voice: "pad", div: 12, pattern: PADS.join(" "), gain: 0.07 },
-    { voice: "glock", div: 4, pattern: ". . . | . . . | . . . | . . G6 | . . . | . . . | . . . | . E6 . | . . . | . . . | . . . | . . D6 | . . . | . . . | . . . | . C7 .", gain: 0.1 },
-    { voice: "strings", div: 12, pattern: PADS.join(" "), gain: 0.15, level: 1 },
-    { voice: "timpani", div: 12, pattern: BARS_CHORDS.map(([root]) => root.replace(/\d$/, (d) => String(Number(d) - 1))).join(" "), gain: 0.26, level: 1 },
-    { voice: "triangle", div: 4, pattern: "x . . | . . . | . . . | . . .", gain: 0.25, level: 1 },
+    { voice: "pad", div: 12, pattern: PADS.join(" "), gain: 0.18 },
+    { voice: "glock", div: 4, pattern: ". . . | . . . | . . . | . . G6 | . . . | . . . | . . . | . E6 . | . . . | . . . | . . . | . . D6 | . . . | . . . | . . . | . C7 .", gain: 0.26 },
+    { voice: "strings", div: 12, pattern: PADS.join(" "), gain: 0.36, level: 1 },
+    { voice: "timpani", div: 12, pattern: BARS_CHORDS.map(([root]) => root.replace(/\d$/, (d) => String(Number(d) - 1))).join(" "), gain: 0.6, level: 1 },
+    { voice: "triangle", div: 4, pattern: "x . . | . . . | . . . | . . .", gain: 0.5, level: 1 },
   ],
   sfx: SFX,
 };

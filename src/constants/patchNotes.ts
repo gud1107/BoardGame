@@ -80,6 +80,7 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
       { game: "dream-sketchbook", type: "IMPROVE", desc: "🌫 3인전은 덱의 주인 없는 꿈 더미 카드 1장이 탁자에 함께 섞여요(6장) — 둘 다 너무 쉽게 찾던 판이 줄었어요" },
       { game: "dream-sketchbook", type: "IMPROVE", desc: "🤖 3인전 봇 이야기꾼이 덜 뻔한 말을 골라요 · '모두 찾음' 51% → 37%" },
       { game: "dream-sketchbook", type: "FIX", desc: "✨ 펼치기 결과가 나올 때 전체 화면이 갑자기 작아지던 문제를 고쳤어요 · 결과는 탁자 바로 아래에 나와요" },
+      { game: "dream-sketchbook", type: "FIX", desc: "🎵 오르골 왈츠 배경음이 너무 작게 들리던 것을 다른 게임만큼 키웠어요 · 마지막 라운드엔 조금 더 크게" },
     ],
   },
   {
