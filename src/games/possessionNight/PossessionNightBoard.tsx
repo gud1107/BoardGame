@@ -12,6 +12,7 @@ import { ghostKnown, type SnapBuffer, type Snap } from "./net";
 import { canBePossessed, isCurse, powerCheck, type GameEvent, type PlayerAct, type PosReport } from "./sim";
 import RulebookModal from "./RulebookModal";
 import type { SceneShared } from "./three/HouseScene";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const HouseScene = dynamic(() => import("./three/HouseScene"), { ssr: false, loading: () => null });
 
@@ -730,7 +731,8 @@ export default function PossessionNightBoard({ snap, buf, fresh, mySeat, names, 
     else setFull(true);
   }, [full]);
 
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   const updateView = (patch: Partial<View>) => {
     const next = { ...view, ...patch };
     setView(next);

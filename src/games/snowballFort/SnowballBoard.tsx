@@ -29,6 +29,7 @@ import Field2D from "./Field2D";
 import RulebookModal from "./RulebookModal";
 import type { FxItem, SceneShared } from "./three/FieldScene";
 import { impact } from "@/games/shared/impact";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const FieldScene = dynamic(() => import("./three/FieldScene"), { ssr: false, loading: () => null });
 
@@ -727,7 +728,8 @@ export default function SnowballBoard({ snap, buf, fresh, mySeat, names, onInput
     else setFull(true);
   };
 
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   const use3d = view.mode === "3d" && canGl;
   const frozenLeft = me && isFrozen(me, snap.t) ? Math.ceil((me.frozenUntil - snap.t) / 1000) : 0;
   const lastRound = snap.history[snap.history.length - 1];

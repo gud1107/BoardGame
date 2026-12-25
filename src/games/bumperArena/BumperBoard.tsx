@@ -26,6 +26,7 @@ import RulebookModal from "./RulebookModal";
 import type { FxItem } from "./three/Fx";
 import type { SceneShared } from "./three/ArenaScene";
 import type { MutableRefObject } from "react";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const ArenaScene = dynamic(() => import("./three/ArenaScene"), { ssr: false, loading: () => null });
 
@@ -617,7 +618,8 @@ export default function BumperBoard({ snap, buf, fresh, mySeat, names, onInput, 
     else setFull(true);
   };
 
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   const use3d = view.mode === "3d" && canGl;
   const fpvPref = use3d && view.cam === "fpv";
   useEffect(() => {

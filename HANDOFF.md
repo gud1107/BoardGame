@@ -33,9 +33,9 @@
 | 항목 | 값 |
 |---|---|
 | `GAME_REGISTRY` 게임 | 136종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 328개 |
-| 최신 패치노트 | v1.321.11 |
-| 세션 기록 (`docs/sessions/`) | 131개 |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 329개 |
+| 최신 패치노트 | v1.321.14 |
+| 세션 기록 (`docs/sessions/`) | 132개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-25 [🧊 3D 화질: 가볍게 열고, 여유 있는 기기만 다음 판부터 고화질](./docs/sessions/2026-12/2026-12-25-adaptive-3d-detail.md)
 - 2026-12-25 [🃏 원카드 (새 게임)](./docs/sessions/2026-12/2026-12-25-one-card.md)
 - 2026-12-25 [🎴 꿈결 화첩 (새 게임)](./docs/sessions/2026-12/2026-12-25-dream-sketchbook.md)
 - 2026-12-25 [👏 짝짝짝 십이지 (새 게임)](./docs/sessions/2026-12/2026-12-25-zodiac-clap.md)

@@ -13,6 +13,7 @@ import { trainState, trackFor } from "./track";
 import { drawTop, othersOf, type SceneShared } from "./view";
 import type { FxItem } from "./three/Fx";
 import { impact } from "@/games/shared/impact";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const RaceScene = dynamic(() => import("./three/RaceScene"), { ssr: false, loading: () => null });
 
@@ -746,7 +747,8 @@ export default function ToyRaceBoard({ snap, buf, fresh, mySeat, names, onReport
     setView(v);
     saveView(v);
   };
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   const use3d = view.mode === "3d" && canGl;
   const order = useMemo(() => [...snap.players].sort((a, b) => a.rank - b.rank), [snap.players]);
   const n = snap.seatCount;

@@ -31,6 +31,7 @@ import RulebookModal from "./RulebookModal";
 import type { FxItem } from "./three/Fx";
 import type { SceneShared } from "./three/WarehouseScene";
 import { impact } from "@/games/shared/impact";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const WarehouseScene = dynamic(() => import("./three/WarehouseScene"), { ssr: false, loading: () => null });
 
@@ -620,7 +621,8 @@ export default function ParcelPanicBoard({ snap, buf, fresh, mySeat, names, onIn
     else setFull(true);
   };
 
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   const use3d = view.mode === "3d" && canGl;
   const cdFrac = (until: number, total: number) => (snap.t >= until ? 1 : Math.max(0, 1 - (until - snap.t) / total));
   const scoreOrder = useMemo(() => [...snap.players].sort((a, b) => b.score - a.score || a.seat - b.seat), [snap.players]);

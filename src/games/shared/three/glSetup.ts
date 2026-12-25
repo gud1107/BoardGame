@@ -1,5 +1,6 @@
 import type { RootState } from "@react-three/fiber";
 import type * as THREE from "three";
+import { startQualityProbe } from "./qualityProbe";
 import { shadowsOnChange } from "./shadowOnChange";
 
 /**
@@ -11,12 +12,14 @@ import { shadowsOnChange } from "./shadowOnChange";
  * A VRM table builds ~100 programs on its opening, so that check alone froze the page for
  * ~9 s in 1–3 s chunks, and it also defeats background compiling ({@link compileInBackground}).
  * three recommends turning it off in production; development keeps it for real error messages.
- * Also installs {@link shadowsOnChange}.
+ * Also installs {@link shadowsOnChange} and starts the detail probe (qualityProbe.ts).
  */
 export function fastShaders({ gl }: Pick<RootState, "gl">) {
   gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   // shadow maps only redrawn when a caster moved (shadowOnChange.ts, 2026-12-20)
   shadowsOnChange(gl);
+  // times frames to remember whether this device opens the next table at high or low detail
+  startQualityProbe();
 }
 
 /**

@@ -33,6 +33,7 @@ import type { GameEvent, PlayerInput } from "./sim";
 import { STYLES, buildSong, sectionAt } from "./song";
 import { DEFAULT_KEYS, KeyBindPanel, PREF_KEY, SPARE_LANE, SPARE_PRANK, keyLabel, validKeys } from "./keys";
 import type { StageShared } from "./three/StageScene";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const StageScene = dynamic(() => import("./three/StageScene"), { ssr: false, loading: () => null });
 
@@ -498,7 +499,8 @@ export default function BeatMayhemBoard({ snap, buf, fresh, mySeat, names, onInp
     [snap.players, mySeat, iPlay, myTotal, myTally?.combo, myGauge],
   );
   const myRankNow = board.findIndex((p) => p.seat === mySeat) + 1;
-  const quality: "high" | "low" = prefs.quality === "auto" ? (touch || lowFps ? "low" : "high") : prefs.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(prefs.quality === "auto" ? (touch || lowFps ? "low" : openTier) : prefs.quality);
   const use3d = prefs.mode === "3d" && canGl;
   const style = STYLES[snap.style];
   const progress = song ? Math.max(0, Math.min(1, st / song.lengthMs)) : 0;

@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.14",
+    releaseDate: "2026-12-25",
+    title: "🧊 3D 테이블이 훨씬 빨리 부드러워져요",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🧊 3D 게임은 가벼운 화질로 먼저 열려요 — 8인 테이블이 부드러워지기까지 약 13초 → 1초 · 게임 중엔 화질이 바뀌지 않아 멈칫하지 않아요" },
+      { game: "common", type: "IMPROVE", desc: "✨ 여유 있는 기기는 플레이 중에 알아서 기억해 두고, 다음 판부터 고화질로 열어요 (버거우면 다시 가볍게)" },
+    ],
+  },
+  {
     version: "v1.321.13",
     releaseDate: "2026-12-25",
     title: "😇 천사 도우미 — 판이 끝날 때 못 들은 진행 단계를 알려줘요",

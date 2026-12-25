@@ -12,6 +12,7 @@ import dynamic from "next/dynamic";
 import { Loading3D, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import type { RangeLink } from "./three/RangeScene3D";
 import { impact } from "@/games/shared/impact";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const RangeScene3D = dynamic(() => import("./three/RangeScene3D"), { ssr: false, loading: () => <Loading3D label="사격장 무대 준비 중…" /> });
 
@@ -130,7 +131,8 @@ export default function BombRangeBoard({ snap, buf, fresh, mySeat, names, onInpu
     return () => window.clearInterval(id);
   }, [buf, sound]);
 
-  const low = quality === "auto" ? touch : quality === "low";
+  const openTier = useOpeningTier();
+  const low = noteActiveTier(quality === "auto" ? (touch ? "low" : openTier) : quality) === "low";
   const board3d = useBoardView("bomb-range-view");
   const is3D = board3d.view === "3d";
   // 3D 무대와 2D 조준 층이 나눠 쓰는 것: 내가 맞혀서 미리 숨긴 표적, 화면 흔들림

@@ -9,6 +9,7 @@ import { activeParticipants, currentStage, matchIndexOf, type NoonAction, type N
 import { getNoonDrawSound } from "./noonDrawSound";
 import RulebookModal from "./RulebookModal";
 import { impact } from "@/games/shared/impact";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const DuelScene = dynamic(() => import("./three/DuelScene"), { ssr: false, loading: () => null });
 
@@ -67,7 +68,8 @@ export default function NoonDrawBoard({ state, mySeat, names, botSeats, onAction
   const { view, setView, canToggle } = useBoardView("noon-draw-view");
   const [lowFps, setLowFps] = useState(false);
   const [touch] = useState(() => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches);
-  const quality: "high" | "low" = touch || lowFps ? "low" : "high";
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(touch || lowFps ? "low" : openTier);
   const [rulebook, setRulebook] = useState(false);
   const labels = useRef<(HTMLDivElement | null)[]>([]);
   const [watch, setWatch] = useState<number | null>(null);

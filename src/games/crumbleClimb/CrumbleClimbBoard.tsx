@@ -13,6 +13,7 @@ import Tower2D from "./Tower2D";
 import type { FxItem } from "./three/Fx";
 import { followSeat, screenToWorld, type SceneShared } from "./view";
 import { impact } from "@/games/shared/impact";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const TowerScene = dynamic(() => import("./three/TowerScene"), { ssr: false, loading: () => null });
 
@@ -703,7 +704,8 @@ export default function CrumbleClimbBoard({ snap, buf, fresh, mySeat, names, onI
     else setFull(true);
   };
 
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   const use3d = view.mode === "3d" && canGl;
   const el = climbingNow ? snap.t - snap.climbStart : 0;
   const lastRound = snap.history[snap.history.length - 1];

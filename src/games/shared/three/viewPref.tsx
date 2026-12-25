@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState, type ReactNode } from "react";
+import { noteActiveTier, savedTier } from "./qualityVerdict";
 
 /**
  * The board-side half of the 3D kit — deliberately free of any `three`
@@ -106,11 +107,17 @@ export function CameraToggle({ cam }: { cam: ReturnType<typeof useCameraView> })
   );
 }
 
-/** Low detail on narrow / weak devices (fewer segments, no shadows). */
+/**
+ * Low detail (fewer segments, no shadows / post FX / outlines) on narrow or weak devices, and
+ * everywhere until this device has proved it has room for high detail — the table then opens
+ * in ~1 s instead of ~13 s, and switching mid-game would freeze it (qualityVerdict.ts).
+ */
 export function preferLowDetail(): boolean {
   if (typeof window === "undefined") return true;
   const cores = navigator.hardwareConcurrency ?? 4;
-  return window.innerWidth < 640 || cores < 4;
+  const low = window.innerWidth < 640 || cores < 4 || savedTier() === "low";
+  noteActiveTier(low ? "low" : "high");
+  return low;
 }
 
 /** The header's "🖼️ 2D로 / 🧊 3D로" pill (renders nothing without WebGL). */

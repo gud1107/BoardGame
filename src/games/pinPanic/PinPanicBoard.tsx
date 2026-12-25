@@ -11,6 +11,7 @@ import { soloTimeMs, type GameEvent, type PlayerInput } from "./sim";
 import RulebookModal from "./RulebookModal";
 import type { CamMode, FxItem, SceneShared } from "./three/LaneScene";
 import { impact } from "@/games/shared/impact";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const LaneScene = dynamic(() => import("./three/LaneScene"), { ssr: false, loading: () => null });
 
@@ -587,7 +588,8 @@ export default function PinPanicBoard({ snap, buf, fresh, mySeat, names, onInput
     else setFull(true);
   };
 
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   const lastRound = snap.history[snap.history.length - 1];
   const slowLeft = fighting && snap.t < snap.slowUntil ? (snap.slowUntil - snap.t) / 1000 : 0;
   const bowlerMode = !!me && !me.alive && !me.falling && fighting && snap.options.bowlers && !solo;

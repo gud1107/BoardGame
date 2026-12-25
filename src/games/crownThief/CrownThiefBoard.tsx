@@ -13,6 +13,7 @@ import RulebookModal from "./RulebookModal";
 import type { FxItem } from "./three/Fx";
 import type { SceneShared } from "./three/ArenaScene";
 import { impact } from "@/games/shared/impact";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const ArenaScene = dynamic(() => import("./three/ArenaScene"), { ssr: false, loading: () => null });
 
@@ -590,7 +591,8 @@ export default function CrownThiefBoard({ snap, buf, fresh, mySeat, names, onInp
     else setFull(true);
   };
 
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   const use3d = view.mode === "3d" && canGl;
   const kingP = snap.crown.state === "held" ? snap.players[snap.crown.holder] : null;
   const anyFake = fighting && snap.players.some((p) => snap.t < p.fakeUntil && p !== kingP);

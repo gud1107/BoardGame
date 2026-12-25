@@ -27,6 +27,7 @@ import { aliveCount, canBet, inGame, lockFrac, type GameEvent, type PlayerInput,
 import type { SceneShared } from "./stage";
 import RulebookModal from "./RulebookModal";
 import type { FxItem } from "./three/Fx";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const DeckScene = dynamic(() => import("./three/DeckScene"), { ssr: false, loading: () => null });
 
@@ -727,7 +728,8 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
     else setFull(true);
   };
 
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   // 3D 무대는 memo — 매 렌더 새 함수를 넘기면 그 memo가 무너진다
   const onFps = useCallback((f: number) => {
     if (f < 28) setLowFps(true);

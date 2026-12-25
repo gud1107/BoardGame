@@ -13,6 +13,7 @@ import RulebookModal from "./RulebookModal";
 import type { FxItem } from "./three/Fx";
 import type { SceneShared } from "./three/LakeScene";
 import { impact, impactSound } from "@/games/shared/impact";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const LakeScene = dynamic(() => import("./three/LakeScene"), { ssr: false, loading: () => null });
 
@@ -703,7 +704,8 @@ export default function ThinIceBoard({ snap, buf, fresh, mySeat, names, onInput,
     else setFull(true);
   };
 
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   const use3d = view.mode === "3d" && canGl;
   const el = snap.phase === "fight" ? snap.t - snap.fightStart : 0;
   const clock = snap.phase === "fight" ? (el < SUDDEN_MS ? Math.ceil((SUDDEN_MS - el) / 1000) : Math.ceil((FIGHT_MAX_MS - el) / 1000)) : null;

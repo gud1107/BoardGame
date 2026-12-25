@@ -10,6 +10,7 @@ import Portrait from "./Portrait";
 import PlanePreview from "./PlanePreview";
 import RulebookModal from "./RulebookModal";
 import Sky, { type LocalControls } from "./Sky";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 /**
  * 구름 편대 게임 화면 (룰북 §2·§9~§11): 세로 하늘 캔버스 + 편대 카드 + 보스 체력 + 배너 +
@@ -129,7 +130,8 @@ export default function CloudSquadronBoard({ snap, buf, fresh, mySeat, names, on
     return () => window.clearInterval(id);
   }, [buf]);
 
-  const low = quality === "auto" ? touch : quality === "low";
+  const openTier = useOpeningTier();
+  const low = noteActiveTier(quality === "auto" ? (touch ? "low" : openTier) : quality) === "low";
   const me = snap.players[mySeat];
   const boss = bossOf(snap);
   const bgmLevel = snap.phase === "play" && (snap.seg === "boss" || snap.seg === "mid" || snap.seg === "warn") ? 1 : 0;

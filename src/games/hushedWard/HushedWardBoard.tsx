@@ -7,6 +7,7 @@ import { isSfxEffectivelyMuted, useAudioSettingsStore } from "@/lib/audio/audioS
 import { BLEED_MS, BREATH_MAX, DIFFICULTY_INFO, FEAR_BEAT_1, FEAR_BEAT_2, GRACE_MS, ITEM_INFO, PLACE_MS, REVIVE_MS, SEARCH_MS, SEAT_COLORS, SEAT_SYMBOLS, TIME_LIMIT_MS, clockText, type MoveMode } from "./data";
 import { getHushedWardSound } from "./hushedWardSound";
 import { createLocal, reportOf, syncLocal, type LocalBody } from "./localBody";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 /** 내 몸(ref 안의 값)을 꺼낸다 — 이벤트·타이머 안에서만 부른다 */
 const bodyOf = (sh: MutableRefObject<SceneShared>): LocalBody => sh.current.local;
@@ -733,7 +734,8 @@ export default function HushedWardBoard({ snap, buf, fresh, mySeat, names, onRep
     else setFull(true);
   }, [full]);
 
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   const updateView = (patch: Partial<View>) => {
     const next = { ...view, ...patch };
     setView(next);

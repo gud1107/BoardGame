@@ -11,6 +11,7 @@ import RulebookModal from "./RulebookModal";
 import { mvpSeats, type GameEvent, type PlayerInput, type PlayerState } from "./sim";
 import type { SceneShared } from "./three/WallScene";
 import Wall2D from "./Wall2D";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const WallScene = dynamic(() => import("./three/WallScene"), { ssr: false, loading: () => null });
 
@@ -502,7 +503,8 @@ export default function RopeClimbBoard({ snap, buf, fresh, mySeat, names, onInpu
     else setFull(true);
   };
 
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   const use3d = view.mode === "3d" && canGl;
 
   // 지금 상황에 맞는 안내 한 줄 (처음 하는 사람이 다음에 뭘 할지 알게)

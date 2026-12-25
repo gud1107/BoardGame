@@ -12,6 +12,7 @@ import type { SnapBuffer, Snap } from "./net";
 import { ITEM_ORDER, type GameEvent, type PlayerAct, type PosReport } from "./sim";
 import RulebookModal from "./RulebookModal";
 import type { SceneShared } from "./three/MallScene";
+import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 
 const MallScene = dynamic(() => import("./three/MallScene"), { ssr: false, loading: () => null });
 
@@ -713,7 +714,8 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
     else setFull(true);
   }, [full]);
 
-  const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  const openTier = useOpeningTier();
+  const quality: "high" | "low" = noteActiveTier(view.quality === "auto" ? (touch || lowFps ? "low" : openTier) : view.quality);
   const updateView = (patch: Partial<View>) => {
     const next = { ...view, ...patch };
     setView(next);
