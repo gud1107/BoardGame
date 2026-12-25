@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.318.3",
+    releaseDate: "2026-12-25",
+    title: "🎲 랜덤 게임이 두구두구 룰렛으로 — 고른 인원에 맞춰 뽑고, 할지 말지 정해요",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🎲 \"몇 명이서?\"·장르·검색으로 좁힌 목록 안에서만 뽑아요 — 2인을 골랐다면 버튼이 \"🎲 2인 랜덤\"으로 바뀌어요" },
+      { game: "common", type: "IMPROVE", desc: "🎰 카드가 휘리릭 돌다 천천히 멈추고 팡! 터지며 공개 · 바로 이동하지 않고 \"이 게임 할래요 / 다시 뽑기 / 그만둘래요\" 중에 골라요" },
+    ],
+  },
+  {
     version: "v1.318.2",
     releaseDate: "2026-12-25",
     title: "🛟 딱 맞춰 타! — 소리 없이도 보이는 심장박동, 탈락하면 차분한 음악",

@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { GAME_REGISTRY, getGameMeta } from "@/games/registry";
+import { getGameMeta } from "@/games/registry";
+import type { GameMeta } from "@/games/types";
+import RandomGamePicker from "./RandomGamePicker";
 import type { ActiveRoomRecord } from "@/lib/activeRooms/types";
 
 /**
@@ -21,14 +22,24 @@ export default function PublicRoomBrowser({
   rooms,
   gameId,
   className = "",
+  randomPool,
+  randomLabel = null,
 }: {
   rooms: ActiveRoomRecord[];
   gameId?: string;
   className?: string;
+  /**
+   * Lobby only: the games 🎲 랜덤 게임 may land on — the lobby's current result
+   * list (인원/장르/검색 already applied), so a "2인" pick stays 2-player.
+   */
+  randomPool?: GameMeta[];
+  /** Active 인원 filter ("2인") for the button and the picker heading. */
+  randomLabel?: string | null;
 }) {
   const [filter, setFilter] = useState("all");
   const [notice, setNotice] = useState<string | null>(null);
-  const router = useRouter();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pool = (randomPool ?? []).filter((g) => g.playable);
 
   const publicRooms = useMemo(
     () =>
@@ -66,19 +77,18 @@ export default function PublicRoomBrowser({
           {notice ?? "지금 열린 방이 없어요 · 공개방을 열면 여기서 누구나 들어와요"}
         </span>
         {/* 2026-12-25: with nothing open, 빠른 참가 could only answer "없어요" —
-            a dead end for a first visit. Offer a random playable game instead. */}
+            a dead end for a first visit. Offer a random pick from the current
+            results instead (roulette + confirm, `RandomGamePicker`). */}
         <button
           type="button"
-          onClick={() => {
-            const pool = GAME_REGISTRY.filter((g) => g.playable);
-            const pick = pool[Math.floor(Math.random() * pool.length)];
-            if (pick) router.push(`/games/${pick.id}`);
-          }}
-          title="아무 게임이나 골라 드려요"
-          className="shrink-0 rounded-full border border-amber-300/40 bg-amber-300/[0.06] px-3 py-1 text-xs font-semibold text-amber-100 transition hover:border-amber-200/80 hover:bg-amber-300/[0.12] active:scale-95 light:border-amber-700/35 light:bg-amber-50/70 light:text-amber-900"
+          disabled={pool.length === 0}
+          onClick={() => setPickerOpen(true)}
+          title={randomLabel ? `${randomLabel} 게임 중에서 골라 드려요` : "지금 목록에서 골라 드려요"}
+          className="shrink-0 rounded-full border border-amber-300/40 bg-amber-300/[0.06] px-3 py-1 text-xs font-semibold text-amber-100 transition hover:border-amber-200/80 hover:bg-amber-300/[0.12] active:scale-95 disabled:opacity-40 light:border-amber-700/35 light:bg-amber-50/70 light:text-amber-900"
         >
-          🎲 랜덤 게임
+          {randomLabel ? `🎲 ${randomLabel} 랜덤` : "🎲 랜덤 게임"}
         </button>
+        {pickerOpen && <RandomGamePicker pool={pool} label={randomLabel} onClose={() => setPickerOpen(false)} />}
       </section>
     );
   }

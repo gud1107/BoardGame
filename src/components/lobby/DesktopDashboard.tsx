@@ -240,7 +240,12 @@ export default function DesktopDashboard({
 
         {adminDateBar}
 
-        <PublicRoomBrowser rooms={rooms} className="mt-3 shrink-0" />
+        <PublicRoomBrowser
+          rooms={rooms}
+          className="mt-3 shrink-0"
+          randomPool={games}
+          randomLabel={filterIdx > 0 ? PLAYER_FILTERS[filterIdx]?.label : null}
+        />
 
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
           {sections && hero && <div className="mb-8">{hero}</div>}

@@ -473,7 +473,12 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <PublicRoomBrowser rooms={rooms} className="mb-2" />
+      <PublicRoomBrowser
+        rooms={rooms}
+        className="mb-2"
+        randomPool={filtered}
+        randomLabel={filterIdx > 0 ? PLAYER_FILTERS[filterIdx]?.label : null}
+      />
 
       {/* 2026-09-16: the Netflix-style horizontal-scroll category carousel
           that used to render here (curated preview above the full catalog)
