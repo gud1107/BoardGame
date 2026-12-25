@@ -147,6 +147,7 @@ const POSTER_VIDEO_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "word-tower",
   "worm",
   "yut-party",
+  "zodiac-clap",
 ]);
 
 export const POSTER_VIDEO_ID_LIST: readonly GameId[] = [...POSTER_VIDEO_IDS];

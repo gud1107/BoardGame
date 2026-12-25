@@ -933,5 +933,12 @@
     "crop": [120, 40, 720, 900],
     "speed": 2,
     "stillAt": 90
+  },
+  "zodiac-clap": {
+    "from": 57,
+    "to": 69,
+    "crop": [60, 150, 840, 1050],
+    "speed": 1.5,
+    "stillAt": 63.5
   }
 }

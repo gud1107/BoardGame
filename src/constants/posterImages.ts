@@ -148,6 +148,7 @@ const POSTER_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "word-tower",
   "worm",
   "yut-party",
+  "zodiac-clap",
 ]);
 
 export function getPosterImage(gameId: GameId): string | null {

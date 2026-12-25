@@ -33,7 +33,7 @@
 | 항목 | 값 |
 |---|---|
 | `GAME_REGISTRY` 게임 | 135종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 320개 |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 321개 |
 | 최신 패치노트 | v1.317.0 |
 | 세션 기록 (`docs/sessions/`) | 130개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |

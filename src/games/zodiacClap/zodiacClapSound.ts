@@ -40,7 +40,7 @@ const SFX = {
   invalid: [fx.buzz(240, 150, 0.18, 0.09)],
   flip: (v: number) => flipCard(v),
   /** second card matched the first — one clap + rising pluck */
-  match: (v: number) => [...flipCard(v), ...clapHit(0.14, 0.8), { inst: "koto", note: pitchOf(v), at: 0.18, dur: 0.3, gain: 0.45 }, { inst: "bell", note: pitchOf(Math.min(12, v + 2)), at: 0.22, dur: 0.6, gain: 0.35 }, fx.whoosh(900, 2600, 0.22, 0.05, 0.12)],
+  match: (v: number) => [...flipCard(v), ...clapHit(0.14, 1), { inst: "koto", note: pitchOf(v), at: 0.18, dur: 0.3, gain: 0.5 }, { inst: "bell", note: pitchOf(Math.min(12, v + 2)), at: 0.22, dur: 0.6, gain: 0.5 }, fx.whoosh(900, 2600, 0.22, 0.05, 0.12)],
   /** 짝짝짝! — three claps, then a festival hit */
   trio: (v: number) => [
     ...flipCard(v),
@@ -96,6 +96,7 @@ export type ClapCue = keyof typeof SFX | { name: keyof typeof SFX; arg: number }
 export const ZODIAC_CLAP_SUITE: SuiteConfig = {
   bpm: 100,
   swing: 0.18,
+  bgmLevel: 0.32,
   tracks: [
     { voice: "koto", div: 2, pattern: "C4 E4 G4 A4 G4 E4 D4 E4 | G3 C4 D4 E4 G4 E4 D4 C4 | A3 C4 E4 G4 A4 G4 E4 C4 | D4 G4 A4 G4 E4 D4 C4 D4", gain: 0.2 },
     { voice: "flute", div: 4, pattern: "E5 - G5 A5 | G5 - E5 D5 | C5 - D5 E5 | D5 - - . | E5 - G5 A5 | C6 - A5 G5 | A5 G5 E5 D5 | C5 - - . | G5 - A5 C6 | A5 - G5 E5 | D5 E5 G5 E5 | D5 - - . | E5 - D5 C5 | A4 - C5 D5 | E5 D5 C5 A4 | C5 - - .", gain: 0.17 },
