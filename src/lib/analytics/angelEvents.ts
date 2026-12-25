@@ -1,7 +1,7 @@
 import { getDeviceId } from "@/lib/identity/deviceId";
 
 /** Event names accepted by /api/analytics/angel and supabase/angel_events.sql (keep the three in sync). */
-export const ANGEL_ANALYTICS_EVENTS = ["angel_on", "angel_off", "angel_decline", "angel_graduate", "first_start", "first_complete", "first_takeover"] as const;
+export const ANGEL_ANALYTICS_EVENTS = ["angel_on", "angel_off", "angel_decline", "angel_graduate", "first_start", "first_complete", "first_takeover", "fold_seen", "fold_open"] as const;
 export type AngelAnalyticsEvent = (typeof ANGEL_ANALYTICS_EVENTS)[number];
 
 /**

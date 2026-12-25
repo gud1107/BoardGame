@@ -1,5 +1,6 @@
 -- ⚠️ If you re-run this file, run supabase/security_hardening.sql again afterwards.
--- 😇 천사 도우미 effect stats for /admin/games' 😇 천사 tab (2026-12-25).
+-- 😇 천사 도우미 effect stats for /admin/games' 😇 천사 tab (2026-12-25; fold_* added the same day —
+-- re-run the whole file if you ran an earlier copy, or folded-line events are silently dropped).
 -- Paste this whole file into Supabase Dashboard → SQL Editor → Run.
 -- Requires game_events.sql (is_site_admin) first. Only adds a table and
 -- functions (no DROP or DELETE), so the editor won't ask for a
@@ -16,6 +17,10 @@
 --   first_start     detail = angel | declined | none   (cohort at the first match's start)
 --   first_complete  detail = same cohort as its first_start (finished it myself)
 --   first_takeover  detail = same cohort — dropped out and a takeover bot finished my seat
+--   fold_seen       detail = nudge | quiet   (a line started folded — both corners crowded;
+--                                             quiet = the wiggle was off: 2 folded lines ignored this match)
+--   fold_open       detail = early | nudged | late | quiet   (the player opened it: before the 30s wiggle,
+--                                             during/just after its two shakes, after it went still, wiggle off)
 -- first_* are sent only by browsers that were new to that game when the
 -- angel shipped (no 👋 first-visit card seen yet), once per game.
 
@@ -40,7 +45,7 @@ create or replace function log_angel_event(
 ) returns void as $$
 begin
   if p_game_id is null or p_game_id !~ '^[a-z0-9-]{1,48}$'
-     or p_event not in ('angel_on', 'angel_off', 'angel_decline', 'angel_graduate', 'first_start', 'first_complete', 'first_takeover')
+     or p_event not in ('angel_on', 'angel_off', 'angel_decline', 'angel_graduate', 'first_start', 'first_complete', 'first_takeover', 'fold_seen', 'fold_open')
      or coalesce(p_detail, '') !~ '^[a-z_]{0,16}$'
      or (p_device_id is not null and p_device_id !~ '^[0-9a-f-]{36}$') then
     return;

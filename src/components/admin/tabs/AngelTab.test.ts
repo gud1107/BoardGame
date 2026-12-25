@@ -22,4 +22,16 @@ describe("summarizeAngelRows", () => {
     expect(s.on).toEqual({ ask: 6, toggle: 2 });
     expect([s.declined, s.off, s.graduated]).toEqual([4, 1, 3]);
   });
+  it("tallies folded lines by wiggle state and when they were opened", () => {
+    const s = summarizeAngelRows([
+      { event: "fold_seen", detail: "nudge", n: 20, devices: 5 },
+      { event: "fold_seen", detail: "quiet", n: 4, devices: 2 },
+      { event: "fold_open", detail: "early", n: 3, devices: 3 },
+      { event: "fold_open", detail: "nudged", n: 6, devices: 4 },
+      { event: "fold_open", detail: "late", n: 1, devices: 1 },
+      { event: "fold_open", detail: "quiet", n: 1, devices: 1 },
+      { event: "fold_open", detail: "bogus", n: 9, devices: 9 },
+    ]);
+    expect(s.folds).toEqual({ seen: { nudge: 20, quiet: 4 }, open: { early: 3, nudged: 6, late: 1, quiet: 1 } });
+  });
 });
