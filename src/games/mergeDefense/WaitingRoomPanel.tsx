@@ -1,5 +1,6 @@
 "use client";
 
+import { shareInvite } from "@/lib/site/shareInvite";
 import { useState, type ComponentProps } from "react";
 import { AUTO_PRESET_PARAM, describeAutoConfig, encodeAutoPreset, type AutoPreset } from "./autoSettings";
 import { AI_LEVEL_INFO, loadLimit, MAPS, sanitizeAiLevel, sanitizeDifficulty, sanitizeMap, type AiLevel, type Difficulty, type GameMode } from "./engine";
@@ -45,13 +46,11 @@ export default function WaitingRoomPanel({
       <p className="text-4xl font-bold tracking-[0.3em] text-white light:text-slate-900">{roomCode}</p>
       <button
         onClick={() =>
-          navigator.clipboard
-            ?.writeText(inviteUrl)
-            .then(() => {
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 1500);
-            })
-            .catch(() => {})
+          void shareInvite(inviteUrl, { toast: false }).then((r) => {
+            if (r !== "copied") return;
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+          })
         }
         className="rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600"
       >

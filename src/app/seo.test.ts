@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { generateMetadata } from "./games/[gameId]/layout";
 import sitemap from "./sitemap";
 import robots from "./robots";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { GAME_REGISTRY } from "@/games/registry";
+import { OG_IMAGE_IDS } from "@/constants/ogImages.generated";
 
 describe("share previews + sitemap", () => {
   it("gives every playable game its own title, description and preview", async () => {
@@ -11,6 +14,15 @@ describe("share previews + sitemap", () => {
       expect(meta.title).toContain(g.name);
       expect(String(meta.description).length).toBeGreaterThan(10);
       expect(meta.openGraph?.url).toBe(`/games/${g.id}`);
+    }
+  });
+
+  it("uses the 1200×630 card where one exists, and every listed card is on disk", async () => {
+    for (const id of OG_IMAGE_IDS) {
+      expect(existsSync(path.join(process.cwd(), "public/og", `${id}.jpg`))).toBe(true);
+      const meta = await generateMetadata({ params: Promise.resolve({ gameId: id }) });
+      const images = meta.openGraph?.images as { url: string; width: number }[];
+      expect(images[0]).toMatchObject({ url: `/og/${id}.jpg`, width: 1200 });
     }
   });
 

@@ -80,21 +80,28 @@ function gameTitle(): string {
   return document.title.split(" · ")[0]?.trim() || "보드게임";
 }
 
-export async function shareInvite(url: string): Promise<void> {
-  if (!url || typeof window === "undefined") return;
+/** How the invite went out — callers with their own "✅ 복사됨" label show it only for "copied". */
+export type ShareInviteResult = "shared" | "copied" | "manual" | "cancelled" | "skipped";
+
+export async function shareInvite(
+  url: string,
+  { toast = true }: { toast?: boolean } = {},
+): Promise<ShareInviteResult> {
+  if (!url || typeof window === "undefined") return "skipped";
   if (prefersShareSheet()) {
     const title = gameTitle();
     try {
       await navigator.share({ title, text: `${title} 같이 해요! 링크 누르면 바로 방으로 들어와요`, url });
-      return;
+      return "shared";
     } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (err instanceof DOMException && err.name === "AbortError") return "cancelled";
       // Share failed for another reason (e.g. not allowed in this frame) → copy.
     }
   }
   if (await copyText(url)) {
-    showToast("초대 링크를 복사했어요 · 카톡에 붙여넣기 하세요");
-    return;
+    if (toast) showToast("초대 링크를 복사했어요 · 카톡에 붙여넣기 하세요");
+    return "copied";
   }
   window.prompt("아래 링크를 길게 눌러 복사하세요", url);
+  return "manual";
 }

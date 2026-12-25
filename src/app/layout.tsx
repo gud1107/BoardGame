@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     title: SITE_NAME,
     description: "설치 없이 폰·PC에서 친구들과 바로 하는 보드게임 100여 종",
-    images: [{ url: "/posters/art/five-cucumbers.webp", width: 480, height: 640, alt: SITE_NAME }],
+    images: [{ url: "/og/hub.jpg", width: 1200, height: 630, alt: SITE_NAME }],
   },
   // Home-screen install on iOS (Android/desktop read app/manifest.ts).
   appleWebApp: { capable: true, title: "보드게임", statusBarStyle: "black" },

@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.318.1",
+    releaseDate: "2026-12-25",
+    title: "🖼️ 초대 링크 미리보기가 가로형 게임 카드로 바뀌었어요",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🖼️ 카톡·디스코드 미리보기가 잘리지 않는 가로형 카드로 — 게임 이름·한 줄 소개·인원·시간과 실제 게임 화면이 한눈에" },
+      { game: "common", type: "IMPROVE", desc: "📤 시대의 진격·랜덤 합성 디펜스도 폰에서 초대 링크를 누르면 공유 창이 떠요 · 복사가 실제로 됐을 때만 \"복사됨\"으로 바뀌어요" },
+    ],
+  },
+  {
     version: "v1.318.0",
     releaseDate: "2026-12-25",
     title: "🎴 꿈결 화첩 3인전 다듬기 · 펼치기 화면 안정",

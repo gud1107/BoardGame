@@ -1,5 +1,6 @@
 "use client";
 
+import { shareInvite } from "@/lib/site/shareInvite";
 import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel, RealtimePresenceState } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
@@ -485,11 +486,13 @@ export default function EraMarchOnline({ intent, initialCode, reduceShake, onExi
             <div className="text-5xl font-black tracking-[0.3em]">{roomCode}</div>
             {isHost && (
               <button
-                onClick={() => {
-                  void navigator.clipboard?.writeText(shareUrl);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1500);
-                }}
+                onClick={() =>
+                  void shareInvite(shareUrl, { toast: false }).then((r) => {
+                    if (r !== "copied") return;
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  })
+                }
                 className="rounded-lg bg-white/10 px-3 py-1.5 text-sm font-bold light:bg-slate-100"
               >
                 {copied ? "✅ 복사됨" : "🔗 초대 링크 복사"}

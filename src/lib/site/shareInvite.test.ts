@@ -21,7 +21,7 @@ describe("shareInvite", () => {
     const share = vi.fn(async () => {});
     const clipboard = vi.fn(async () => {});
     setup({ coarse: true, share, clipboard });
-    await shareInvite("https://x/games/avalon?room=123456");
+    expect(await shareInvite("https://x/games/avalon?room=123456")).toBe("shared");
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: "아발론", url: "https://x/games/avalon?room=123456" }));
     expect(clipboard).not.toHaveBeenCalled();
   });
@@ -32,7 +32,7 @@ describe("shareInvite", () => {
     });
     const clipboard = vi.fn(async () => {});
     const { prompt } = setup({ coarse: true, share, clipboard });
-    await shareInvite("u");
+    expect(await shareInvite("u")).toBe("cancelled");
     expect(clipboard).not.toHaveBeenCalled();
     expect(prompt).not.toHaveBeenCalled();
   });
@@ -40,9 +40,15 @@ describe("shareInvite", () => {
   it("copies and shows a toast on desktop", async () => {
     const clipboard = vi.fn(async () => {});
     const { appended } = setup({ coarse: false, share: vi.fn(), clipboard });
-    await shareInvite("u");
+    expect(await shareInvite("u")).toBe("copied");
     expect(clipboard).toHaveBeenCalledWith("u");
     expect(appended.some((el) => el.id === "invite-share-toast")).toBe(true);
+  });
+
+  it("lets a caller with its own label skip the toast", async () => {
+    const { appended } = setup({ coarse: false, clipboard: vi.fn(async () => {}) });
+    expect(await shareInvite("u", { toast: false })).toBe("copied");
+    expect(appended).toHaveLength(0);
   });
 
   it("falls back to a prompt when copying is blocked", async () => {
@@ -50,7 +56,7 @@ describe("shareInvite", () => {
       throw new Error("denied");
     });
     const { prompt } = setup({ coarse: false, clipboard });
-    await shareInvite("u");
+    expect(await shareInvite("u")).toBe("manual");
     expect(prompt).toHaveBeenCalledWith(expect.any(String), "u");
   });
 });
