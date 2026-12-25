@@ -125,7 +125,8 @@ describe("game sound suites", () => {
     // + moonless village (그믐 마을).
     // + zodiac clap (짝짝짝 십이지).
     // + dream sketchbook (꿈결 화첩).
-    expect(suites.length).toBe(120);
+    // + one card (원카드).
+    expect(suites.length).toBe(121);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

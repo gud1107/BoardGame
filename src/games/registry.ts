@@ -2142,6 +2142,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "one-card",
+    name: "원카드",
+    nameEn: "One Card",
+    description:
+      "트럼프 52장 + 조커 2장으로 하는 손패 털기! 맨 위 카드와 같은 무늬나 같은 숫자를 내고, 없으면 1장 뽑아요. 💥 2(+2)·A(+3)·♠A(+5)·흑백 조커(+5)·컬러 조커(+7)는 공격 — 같거나 센 공격으로 받아치면 누적되고, 2는 같은 무늬 3으로 막아요. ⏭️ J 점프 · 🔄 Q 방향 전환 · 🔁 K 한 번 더 · 🎨 7 무늬 바꾸기. 한 장 남으면 🙌 원카드! — 남이 먼저 🚨 잡았다를 누르면 1장 먹어요. 먼저 다 털면 승리, 20장이면 💸 파산! 🏁 1등까지 / 🏃 끝까지 · 2~8인 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 2, max: 8 },
+    playTime: { minMinutes: 5, maxMinutes: 15 },
+    category: "card",
+    thumbnail: { emoji: "🃏", gradient: ["#16a34a", "#052e16"] },
+    tags: ["원카드", "우노", "손패털기", "셰딩", "트럼프", "카드", "공격", "눈치", "순발력", "턴제", "파티", "초보환영", "대인원", "AI봇", "색각배려"],
+    genres: ["party", "brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "dream-sketchbook",
     name: "꿈결 화첩",
     nameEn: "Dream Sketchbook",

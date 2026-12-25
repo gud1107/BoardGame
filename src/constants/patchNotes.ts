@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.0",
+    releaseDate: "2026-12-25",
+    title: "🃏 새 게임 원카드 — 한 장 남으면 외쳐라, 원카드!",
+    changes: [
+      { game: "one-card", type: "FEAT", desc: "🃏 새 게임 원카드 — 같은 무늬·같은 숫자를 내며 손패를 먼저 터는 2~8인 트럼프 게임 (AI 봇 Lv.1~10)" },
+      { game: "one-card", type: "FEAT", desc: "💥 2·A·♠A·조커 공격과 받아치기 누적 · 🛡️ 같은 무늬 3으로 막기 · J 점프 · Q 방향 전환 · K 한 번 더 · 7 무늬 바꾸기" },
+      { game: "one-card", type: "FEAT", desc: "🙌 원카드! / 🚨 잡았다! 3초 반응 대결 · 💸 파산(20/15장/없음) · 🏁 1등까지 / 🏃 끝까지 모드" },
+      { game: "one-card", type: "FEAT", desc: "🔒 서버 판정 — 남의 손패·덱 순서는 기기에 오지 않아요 · 재즈 클럽 BGM과 공격 타격음·진동·화면 흔들림 · 업적 8개" },
+    ],
+  },
+  {
     version: "v1.320.0",
     releaseDate: "2026-12-25",
     title: "🤖 봇이 대신 둘 때는 MY TURN 알림이 안 떠요",

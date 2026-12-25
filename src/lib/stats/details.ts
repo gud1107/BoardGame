@@ -401,6 +401,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "👊 밀치기 (맞힘) · 🛡 막음", value: (d) => `${n(d.shoves)} (${n(d.shoveHits)}) · ${n(d.blocks)}` },
     { label: "🧱 방해 카드 · 🪨 낙석에 맞은 사람 · 🎁 아이템", value: (d) => `${n(d.cards)} · ${n(d.sabHits)} · ${n(d.items)}` },
   ],
+  "one-card": [
+    { label: "🏆 우승 (✨ 안 먹고 · 🤡 조커 마무리)", value: (d) => `${n(d.gamesWon)} (${n(d.cleanWins)} · ${n(d.jokerFinish)})` },
+    { label: "💥 공격 · ⚔️ 받아치기 · 🛡️ 막기 · 💣 최대 누적", value: (d) => `${n(d.attacks)} · ${n(d.counters)} · ${n(d.blocks)} · ${n(d.maxStack)}장` },
+    { label: "🙌 원카드 · 🚨 잡기 · 😳 잡힘", value: (d) => `${n(d.calls)} · ${n(d.catches)} · ${n(d.caught)}` },
+    { label: "📥 먹은 카드 (공격으로) · 💸 파산", value: (d) => `${n(d.drawn)} (${n(d.penaltyTaken)}) · ${n(d.bankrupt)}` },
+  ],
   "dream-sketchbook": [
     { label: "🏆 1등 / ⭐ 최고 점수 · 💥 한 라운드 최고", value: (d) => `${n(d.gamesWon)} / ⭐${n(d.maxScore)} · ${n(d.maxRound)}점` },
     { label: "🔎 찾은 횟수 / 투표 · 🎭 받은 표 · 한 라운드 최다", value: (d) => `${n(d.finds)} / ${n(d.voted)} · ${n(d.decoyVotes)} · ${n(d.maxDecoy)}표` },

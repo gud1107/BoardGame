@@ -391,6 +391,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "가장 높이", key: "maxHeight", unit: "m" },
     { label: "최고 점수", key: "maxScore", unit: "점" },
   ],
+  "one-card": [
+    { label: "우승", key: "gamesWon", unit: "번" },
+    { label: "공격", key: "attacks", unit: "번" },
+    { label: "받아치기", key: "counters", unit: "번" },
+    { label: "잡기", key: "catches", unit: "번" },
+  ],
   "dream-sketchbook": [
     { label: "1등", key: "gamesWon", unit: "번" },
     { label: "찾은 횟수", key: "finds", unit: "번" },
@@ -913,6 +919,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "crumble-climb": [
     { id: "cc-finishes", label: "👑 등정", num: "finishes", format: "count", unit: "번" },
     { id: "cc-wins", label: "🥇 라운드 1등", num: "roundWins", format: "count", unit: "번" },
+  ],
+  "one-card": [
+    { id: "oc-wins", label: "🃏 우승", num: "gamesWon", format: "count", unit: "번" },
+    { id: "oc-counters", label: "⚔️ 받아치기", num: "counters", format: "count", unit: "번" },
   ],
   "dream-sketchbook": [
     { id: "ds-finds", label: "🔎 찾은 횟수", num: "finds", format: "count", unit: "번" },
