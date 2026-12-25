@@ -81,8 +81,8 @@ export const COUNTDOWN_MS = 3500;
  */
 export const WANDER_BAR_MS = 1875;
 export const WANDER_BARS = [4, 4, 5, 6] as const;
-/** 첫 라운드는 조작 익히기로 길게: 6마디(악절 중간) 또는 8마디(두 악절 끝) */
-export const FIRST_WANDER_BARS = [6, 8] as const;
+/** 첫 라운드는 조작 익히기로 조금 길게: 6마디(11.3초) 고정 — 8마디(15초)는 처음 하는 사람에게도 지루했다 */
+export const FIRST_WANDER_BARS = [6] as const;
 export const WANDER_MIN_MS = Math.min(...WANDER_BARS) * WANDER_BAR_MS;
 export const WANDER_MAX_MS = Math.max(...WANDER_BARS) * WANDER_BAR_MS;
 /** 📢 호출 → 문이 열리기까지 (숫자를 읽는 시간). 뱃고동 세기는 울리는 동안 + 이만큼 */

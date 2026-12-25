@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.6",
+    releaseDate: "2026-12-25",
+    title: "🛟 딱 맞춰 타! — 소리를 꺼도 보이는 음악 진행",
+    changes: [
+      { game: "lifeboat-rush", type: "IMPROVE", desc: "♪ 산책 중 화면 위 점 4개가 악절의 몇째 마디인지 박마다 반짝여요 — 소리를 꺼도 음악이 어디쯤인지 보여요" },
+      { game: "lifeboat-rush", type: "IMPROVE", desc: "🏁 결승 구경꾼에게 '결승 관전 중' 표시 · 첫 라운드 산책은 11초로 고정 · 인터넷이 느려도 왈츠 첫 음이 잘리지 않게" },
+    ],
+  },
+  {
     version: "v1.321.5",
     releaseDate: "2026-12-25",
     title: "🔔 봇에게서 자리를 되찾으면 내 차례를 바로 알려요",

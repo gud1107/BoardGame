@@ -17,6 +17,7 @@ import {
   SEAT_COLORS,
   SEAT_COLOR_NAMES,
   SEAT_SYMBOLS,
+  WANDER_BAR_MS,
   fmtSec,
 } from "./data";
 import { deckFor } from "./deck";
@@ -420,7 +421,14 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
           break;
         case "wander":
           // 왈츠를 악절 첫머리부터 — 라운드마다 다음 악절, 결승은 반음이 미끄러지는 마지막 악절
-          s.seek((ev.final ? PHRASES - 1 : (ev.round - 1) % PHRASES) * PHRASE_STEPS + lag(ev.at));
+          {
+            const start = (ev.final ? PHRASES - 1 : (ev.round - 1) % PHRASES) * PHRASE_STEPS;
+            const late = snap.t - ev.at;
+            // 0.4초 넘게 늦게 받았으면(핑이 높음) 첫 음을 놓친 채 시작하지 않게, 앞 악절의 마지막 마디(긴 음·쉼표)를
+            // 흘려보내고 다음 마디 첫 박에 가락을 시작한다 — 마디 박자는 그대로 방장과 맞는다
+            const pos = late > 400 && late < WANDER_BAR_MS ? start - 12 + lag(ev.at) : start + lag(ev.at);
+            s.seek((pos + PHRASES * PHRASE_STEPS) % (PHRASES * PHRASE_STEPS));
+          }
           if (ev.final) {
             s.play("final");
             showBanner("🏁 결승!", "warn", "둘 중 먼저 보트에 타는 사람이 우승", 2400);
@@ -856,6 +864,9 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
       >
         {use3d ? <DeckScene shared={shared} names={names} seatCount={snap.seatCount} quality={quality} fx={fx} onFps={onFps} mySeat={mySeat} /> : <Deck2D shared={shared} />}
 
+        {/* 🎵 산책 중 마디 진행 (소리를 끈 사람도 음악이 어디쯤인지 알게) */}
+        {snap.phase === "wander" && !ended && <BarMeter phaseStart={snap.phaseStart} shared={shared} />}
+
         {/* 💓 심장박동 맥동 (소리를 꺼도 긴장 단계가 보이게) — 살아 있는 사람의 호출·질주 중에만 */}
         {rushing && !spectating && !ended && <HeartPulse level={bgmLevel === 2 ? 2 : 1} callAt={callAtRef} shared={shared} />}
 
@@ -965,6 +976,9 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
                 </div>
               )}
             </div>
+            {finalRound && !meIn && (
+              <div className="rounded-full bg-amber-400/90 px-3 py-0.5 text-[11px] font-bold text-slate-950 shadow">🏁 결승 관전 중 — 두 사람 중 누가 먼저 탈까?</div>
+            )}
             {snap.phase === "run" && (
               <div className="h-1.5 w-40 overflow-hidden rounded-full bg-white/20">
                 <div className={`h-full ${runLeftMs <= 3000 ? "bg-rose-500" : "bg-amber-300"}`} style={{ width: `${Math.round((runLeftMs / geo.runMs) * 100)}%` }} />
@@ -1114,6 +1128,47 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
         @keyframes lr-pop { 0% { transform: scale(0.6); opacity: 0 } 60% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
         @keyframes lr-flash { 0% { opacity: 1 } 100% { opacity: 0 } }
       `}</style>
+    </div>
+  );
+}
+
+/**
+ * 🎵 산책 중 마디 진행: 악절(4마디)의 몇째 마디인지 점 4개 + 박마다 살짝 반짝 — 소리를 켠 사람이 듣는 정보
+ * (악절이 끝나 간다)를 소리를 끈 사람도 보게. 호출이 언제인지는 보여 주지 않는다(소리로도 모른다).
+ * 산책 시작은 악절 첫머리(배경음 seek와 같은 기준)라 방장 시계로 경과 시간만 세면 된다. rAF에서 DOM만 바꾼다.
+ */
+function BarMeter({ phaseStart, shared }: { phaseStart: number; shared: { current: SceneShared } }) {
+  const dots = useRef<(HTMLSpanElement | null)[]>([]);
+  useEffect(() => {
+    let id = 0;
+    const beatMs = WANDER_BAR_MS / 3;
+    const tick = () => {
+      const el = Math.max(0, shared.current.buf.hostNow(performance.now()) - phaseStart);
+      const bar = Math.floor(el / WANDER_BAR_MS) % 4;
+      const beatK = Math.exp(-((el % beatMs) / beatMs) * 4);
+      dots.current.forEach((d, i) => {
+        if (!d) return;
+        d.style.opacity = i < bar ? "0.75" : i === bar ? (0.55 + 0.45 * beatK).toFixed(2) : "0.2";
+        d.style.transform = i === bar ? `scale(${(1 + 0.35 * beatK).toFixed(2)})` : "scale(1)";
+      });
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [phaseStart, shared]);
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-3 z-10 mx-auto flex w-fit items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-1 text-[11px] text-white/70">
+      <span>♪</span>
+      {[0, 1, 2, 3].map((i) => (
+        <span
+          key={i}
+          ref={(e) => {
+            dots.current[i] = e;
+          }}
+          className="h-2 w-2 rounded-full bg-violet-200"
+          style={{ opacity: 0.2 }}
+        />
+      ))}
     </div>
   );
 }
