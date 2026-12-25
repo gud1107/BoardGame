@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.1",
+    releaseDate: "2026-12-25",
+    title: "📻 결과가 뜰 때 화면이 출렁이지 않아요",
+    changes: [
+      { game: "mind-frequency", type: "FIX", desc: "📻 바늘이 다 꽂히고 결과표가 붙는 순간 전체 화면이 한 번 작아지던 문제 — 결과표 자리를 처음부터 잡아 둬요" },
+      { game: "herbal-brew", type: "FIX", desc: "🥄 한 줌 더/불 끄기를 고르면 화면이 커졌다가 1~2초 뒤 다시 작아지던 출렁임을 없앴어요" },
+    ],
+  },
+  {
     version: "v1.321.0",
     releaseDate: "2026-12-25",
     title: "🃏 새 게임 원카드 — 한 장 남으면 외쳐라, 원카드!",

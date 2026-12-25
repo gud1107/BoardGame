@@ -426,14 +426,20 @@ function MyPot({ v, me, myPending, onChoose }: { v: GameState; me: Seat; myPendi
           </button>
         </div>
       )}
+      {/* After choosing (or once my pot is done) the line keeps the choice buttons'
+          height: collapsing to one line shortened the board, the fullscreen height
+          fit zoomed in, and the next step zoomed back out a second later. */}
       {st === "brewing" && !myPending && (
-        <p className="mt-2 rounded-xl bg-black/30 px-2 py-1.5 text-center text-[12px] text-white/75">
-          ✔ {v.choices[me] === true ? "🥄 한 줌 더" : v.choices[me] === false ? "🔥 불 끄기" : "선택 완료"}로 했어요 — 다른 사람을 기다리는 중… <span className="text-white/50">(모두 고르면 동시에 넣어요)</span>
+        <p className="mt-2 flex min-h-24 flex-col items-center justify-center rounded-xl bg-black/30 px-2 py-1.5 text-center text-[12px] text-white/75">
+          <span>✔ {v.choices[me] === true ? "🥄 한 줌 더" : v.choices[me] === false ? "🔥 불 끄기" : "선택 완료"}로 했어요 — 다른 사람을 기다리는 중…</span>
+          <span className="text-white/50">(모두 고르면 동시에 넣어요)</span>
         </p>
       )}
       {st !== "brewing" && (
-        <p className={`mt-2 rounded-xl px-2 py-1.5 text-center text-[12px] ${st === "over" ? "bg-rose-600/30 text-rose-50" : "bg-emerald-600/25 text-emerald-50"}`}>
-          {st === "over" ? `💥 넘쳤어요 — 오늘 ⭐은 약효 ${Math.floor(potency / 2)}로 계산 (🪙은 ${potency} 그대로)` : `🔥 불을 껐어요 — 오늘 약효 ${potency}`} · 다른 사람이 끝나길 기다리는 중
+        <p className={`mt-2 flex min-h-24 items-center justify-center rounded-xl px-2 py-1.5 text-center text-[12px] ${st === "over" ? "bg-rose-600/30 text-rose-50" : "bg-emerald-600/25 text-emerald-50"}`}>
+          <span>
+            {st === "over" ? `💥 넘쳤어요 — 오늘 ⭐은 약효 ${Math.floor(potency / 2)}로 계산 (🪙은 ${potency} 그대로)` : `🔥 불을 껐어요 — 오늘 약효 ${potency}`} · 다른 사람이 끝나길 기다리는 중
+          </span>
         </p>
       )}
     </div>

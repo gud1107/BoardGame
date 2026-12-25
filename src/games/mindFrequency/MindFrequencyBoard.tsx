@@ -488,7 +488,10 @@ export default function MindFrequencyBoard({ state: v, viewerSeat: me, names, bo
           {isDj ? "🎙 청취자들이 주파수를 맞추는 중… 내 사연이 잘 닿기를!" : `🔒 확정했어요${myTune?.boost ? " (🎯 확신)" : ""} — 다른 청취자를 기다리는 중`} <b className="tabular-nums text-amber-200">({lockedCount}/{listeners.length})</b>
         </div>
       )}
-      {!ended && reveal && step === 99 && <RevealPanel r={reveal} me={me} nameOf={nameOf} />}
+      {/* The result panel's space is held (invisible) from the first reveal frame:
+          popping it in when the needles finish grew the board mid-animation, and the
+          fullscreen height fit then shrank the whole dial at the climax. */}
+      {!ended && reveal && (step === 99 ? <RevealPanel r={reveal} me={me} nameOf={nameOf} /> : <div className="invisible" aria-hidden><RevealPanel r={reveal} me={me} nameOf={nameOf} /></div>)}
 
       {ended && <FinalPanel v={v} me={me} nameOf={nameOf} onGameEnd={onGameEnd} />}
 
