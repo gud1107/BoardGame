@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.318.4",
+    releaseDate: "2026-12-25",
+    title: "😇 천사 도우미 — 판 도중엔 짧게, 화면이 붐비면 접어 두기",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "✂️ 판 도중 천사 말풍선은 앞부분만 짧게 보여주고, 나머지는 \"더 보기\"로 펼쳐요 (테이블을 덜 가려요)" },
+      { game: "common", type: "IMPROVE", desc: "🔔 위·아래 모두 버튼과 카드로 붐비는 화면에선 말풍선을 접고 천사에 ! 표시만 — 누르면 열려요" },
+      { game: "common", type: "IMPROVE", desc: "✨ 천사 말풍선이 자리를 정한 뒤에 나타나 위아래로 깜빡 튀지 않아요" },
+    ],
+  },
+  {
     version: "v1.318.3",
     releaseDate: "2026-12-25",
     title: "🎲 랜덤 게임이 두구두구 룰렛으로 — 고른 인원에 맞춰 뽑고, 할지 말지 정해요",

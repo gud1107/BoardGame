@@ -12,6 +12,11 @@ import {
   firstMatchStart,
   initialFirstMark,
   pickPlacement,
+  ANGEL_CROWDED,
+  COMPACT_MAX,
+  angelBubble,
+  compactLine,
+  isBalanced,
   INTRO_MAX,
   introSummary,
   parseAngelState,
@@ -151,7 +156,9 @@ describe("first-match measurement", () => {
     expect(firstMatchStart("started:angel", "on")).toBeNull();
   });
   it("completes only a started first match, keeping its cohort", () => {
-    expect(firstMatchEnd("started:declined")).toEqual({ mark: "done", cohort: "declined" });
+    expect(firstMatchEnd("started:declined")).toEqual({ mark: "done", cohort: "declined", event: "first_complete" });
+    // dropped out, a takeover bot finished the seat: logged apart, not as a completion
+    expect(firstMatchEnd("started:angel", true)).toEqual({ mark: "done", cohort: "angel", event: "first_takeover" });
     expect(firstMatchEnd("pending")).toBeNull();
     expect(firstMatchEnd("done")).toBeNull();
     expect(firstMatchEnd(null)).toBeNull();
@@ -162,9 +169,86 @@ describe("first-match measurement", () => {
 });
 
 describe("pickPlacement", () => {
+  const t = (dom: number, canvas = 0) => ({ dom, canvas });
   it("moves to the top only when it covers fewer targets", () => {
-    expect(pickPlacement(5, 1)).toBe("top");
-    expect(pickPlacement(2, 2)).toBe("bottom");
-    expect(pickPlacement(0, 3)).toBe("bottom");
+    expect(pickPlacement(t(5), t(1)).at).toBe("top");
+    expect(pickPlacement(t(2), t(2)).at).toBe("bottom");
+    expect(pickPlacement(t(0), t(3)).at).toBe("bottom");
+  });
+  it("counts a canvas point as a quarter (a 3D table is mostly scenery)", () => {
+    expect(pickPlacement(t(1, 0), t(0, 12)).at).toBe("bottom");
+    expect(pickPlacement(t(0, 12), t(0, 0)).at).toBe("top");
+  });
+  it("folds when both spots are crowded with real controls, never for canvas alone", () => {
+    expect(pickPlacement(t(ANGEL_CROWDED), t(ANGEL_CROWDED)).folded).toBe(true);
+    expect(pickPlacement(t(ANGEL_CROWDED), t(ANGEL_CROWDED - 1)).folded).toBe(false);
+    expect(pickPlacement(t(0, 12), t(0, 12)).folded).toBe(false);
+  });
+});
+
+describe("compactLine (in-match bubbles stay short)", () => {
+  it("keeps short lines whole", () => {
+    expect(compactLine("카드를 낸다")).toEqual({ head: "카드를 낸다", more: false });
+  });
+  it("cuts at a clause break and never inside brackets", () => {
+    const line = "1단계(매수): 공개된 부동산 카드들을 두고 순서대로 입찰하거나 포기 — 포기하면 남은 카드 중 가장 낮은 숫자를 가져가고 입찰금 절반을 환불받음";
+    expect(compactLine(line)).toEqual({ head: "1단계(매수): 공개된 부동산 카드들을 두고 순서대로 입찰하거나 포기", more: true });
+  });
+  it("backs off before an open bracket when no clean break fits", () => {
+    const line = "손 타일 1장을 놓기 (한 변 이상 닿고, 닿는 변은 모두 같은 종류 · 회전 가능 · 아무 데나 붙이기는 안 됨)";
+    expect(isBalanced(compactLine(line).head)).toBe(true);
+  });
+  it("angelBubble shortens only in-match lines and keeps the full text", () => {
+    const long = { ...summary, turnFlow: ["가".repeat(30) + " — " + "나".repeat(40)] };
+    const b = angelBubble("match-start", long, c0)!;
+    expect(b.text.endsWith("…")).toBe(true);
+    expect(b.full).toContain("나".repeat(40));
+    const end = angelBubble("match-end", long, c0)!;
+    expect(end.text).toBe(end.full);
+  });
+});
+
+/**
+ * Data guard for every game's 30초 룰 summary (runs whenever a game is added or
+ * its summary edited): no line cut off mid-bracket, nothing runaway long, and
+ * every in-match bubble the angel can show stays short.
+ */
+describe("rulebook summary lines (all games)", () => {
+  const entries = Object.entries(ROOM_RULEBOOK_SUMMARIES);
+  /** Turn-flow steps and special rules (the angel reads these out). The objective is the 📖 card text; the angel summarizes it. */
+  const LINE_CAP = 240;
+  const OBJECTIVE_CAP = 320;
+  it("every line is non-empty, closed (brackets/quotes) and not runaway long", () => {
+    for (const [id, s] of entries) {
+      for (const line of [s.objective, ...s.turnFlow, ...s.specialRules]) {
+        expect(line.trim().length, id).toBeGreaterThan(0);
+        expect(isBalanced(line), `${id}: unclosed bracket/quote in "${line}"`).toBe(true);
+        const cap = line === s.objective ? OBJECTIVE_CAP : LINE_CAP;
+        expect(line.length, `${id}: ${line.length} chars — split it: "${line}"`).toBeLessThanOrEqual(cap);
+        expect(/[,:—·(]\s*$/.test(line), `${id}: line ends mid-sentence: "${line}"`).toBe(false);
+      }
+    }
+  });
+  it("every turn-flow step and special rule shortens to a closed head within COMPACT_MAX", () => {
+    for (const [id, s] of entries) {
+      for (const line of [...s.turnFlow, ...s.specialRules]) {
+        const { head } = compactLine(line);
+        expect(head.length, `${id}: "${head}"`).toBeLessThanOrEqual(COMPACT_MAX);
+        expect(head.length, `${id}: head too short "${head}"`).toBeGreaterThanOrEqual(Math.min(line.length, 8));
+        expect(isBalanced(head), `${id}: "${head}"`).toBe(true);
+      }
+    }
+  });
+  it("every in-match bubble fits about three lines at 360px", () => {
+    for (const [id, s] of entries) {
+      s.turnFlow.forEach((_, i) => {
+        const b = angelBubble(i ? "my-turn" : "match-start", s, { turn: i, tip: 0, plays: 0 })!;
+        expect(b.text.length, `${id}: "${b.text}"`).toBeLessThanOrEqual(75);
+      });
+      s.specialRules.forEach((_, i) => {
+        const b = angelBubble("idle", s, { turn: 0, tip: i, plays: 0 })!;
+        expect(b.text.length, `${id}: "${b.text}"`).toBeLessThanOrEqual(75);
+      });
+    }
   });
 });

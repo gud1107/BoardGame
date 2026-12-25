@@ -15,7 +15,8 @@ import {
   firstMatchStart,
   initialFirstMark,
   pickPlacement,
-  angelLine,
+  angelBubble,
+  type SpotTargets,
   angelQuiet,
   bubbleMs,
   parseAngelState,
@@ -136,11 +137,11 @@ const TARGET_SEL = 'button, a[href], input, select, textarea, [role="button"], [
 
 /**
  * How many of a 4×3 grid of points inside `r` land on something the player can
- * press (looking through the angel itself). Canvas boards count as one target
- * per point: their hit areas are invisible to the DOM.
+ * press (looking through the angel itself): DOM controls, and canvas points
+ * apart (a canvas's hit areas are invisible to the DOM, and most of a 3D table is scenery).
  */
-function countTargets(r: { left: number; right: number; top: number; bottom: number }): number {
-  let n = 0;
+function countTargets(r: { left: number; right: number; top: number; bottom: number }): SpotTargets {
+  const t: SpotTargets = { dom: 0, canvas: 0 };
   for (let i = 0; i < 4; i++) {
     for (let j = 0; j < 3; j++) {
       const x = r.left + ((i + 0.5) / 4) * (r.right - r.left);
@@ -148,10 +149,11 @@ function countTargets(r: { left: number; right: number; top: number; bottom: num
       if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) continue;
       const el = document.elementsFromPoint(x, y).find((e) => !e.closest("[data-angel]"));
       if (!el) continue;
-      if (el.tagName === "CANVAS" || el.closest(TARGET_SEL) || getComputedStyle(el).cursor === "pointer") n++;
+      if (el.tagName === "CANVAS") t.canvas++;
+      else if (el.closest(TARGET_SEL) || getComputedStyle(el).cursor === "pointer") t.dom++;
     }
   }
-  return n;
+  return t;
 }
 
 /* ── html[data-match-live] (set by online rooms while a match runs) ─────── */
@@ -193,7 +195,10 @@ export function AngelToggle({ gameId, className = "" }: { gameId: string; classN
 
 /* ── the angel ──────────────────────────────────────────────────────────── */
 
-type Bubble = { id: number; text: string };
+/** `text` is what shows; `full` is behind "더 보기" when the line was shortened. */
+type Bubble = { id: number; text: string; full: string; expanded: boolean };
+type Line = { text: string; full: string };
+const ASK_ID = -1;
 
 export default function FirstPlayAngel({
   gameId,
@@ -221,7 +226,8 @@ export default function FirstPlayAngel({
 
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [askHidden, setAskHidden] = useState(false);
-  const lastText = useRef<string | null>(null);
+  const lastLine = useRef<Line | null>(null);
+  const nextId = useRef(0);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const counters = useRef({ turn: 0, tip: 0, lastTurnAt: 0 });
   const latest = useRef({ summary, state, realtime, live });
@@ -229,32 +235,48 @@ export default function FirstPlayAngel({
     latest.current = { summary, state, realtime, live };
   });
 
-  // Bottom-left by default; moves to the top-left when the bottom spot would cover
-  // more of the board's buttons/cards (e.g. a hand fanned along the bottom of a 360px phone).
+  // Bottom-left by default; moves to the top-left when the bottom spot would cover more of the
+  // board's buttons/cards (e.g. a hand fanned along the bottom of a 360px phone). When both spots
+  // are crowded, the bubble starts folded into the angel (a dot; a tap opens it). Each bubble is
+  // laid out invisibly first and only shown once its spot is chosen — no jump between corners.
   const boxRef = useRef<HTMLDivElement>(null);
-  const [placement, setPlacement] = useState<{ at: "bottom" | "top"; topPx: number }>({ at: "bottom", topPx: 64 });
+  const [layout, setLayout] = useState<{ id: number; at: "bottom" | "top"; topPx: number; folded: boolean }>({
+    id: -2,
+    at: "bottom",
+    topPx: 64,
+    folded: false,
+  });
   const bottomPx = lifted ? 88 : 12;
-  const place = useCallback(() => {
-    const box = boxRef.current;
-    if (!box) return;
-    const r = box.getBoundingClientRect();
-    const bar = document.querySelector("[data-fs-bar]")?.getBoundingClientRect();
-    const topPx = Math.round((bar && bar.bottom > 0 ? bar.bottom : 56) + 8);
-    const h = r.height;
-    const atBottom = { left: r.left, right: r.right, top: window.innerHeight - bottomPx - h, bottom: window.innerHeight - bottomPx };
-    const atTop = { left: r.left, right: r.right, top: topPx, bottom: topPx + h };
-    setPlacement({ at: pickPlacement(countTargets(atBottom), countTargets(atTop)), topPx });
-  }, [bottomPx]);
+  const place = useCallback(
+    (id: number, allowFold = true) => {
+      const box = boxRef.current;
+      if (!box) return;
+      const r = box.getBoundingClientRect();
+      const bar = document.querySelector("[data-fs-bar]")?.getBoundingClientRect();
+      const topPx = Math.round((bar && bar.bottom > 0 ? bar.bottom : 56) + 8);
+      const h = r.height;
+      const atBottom = { left: r.left, right: r.right, top: window.innerHeight - bottomPx - h, bottom: window.innerHeight - bottomPx };
+      const atTop = { left: r.left, right: r.right, top: topPx, bottom: topPx + h };
+      const pick = pickPlacement(countTargets(atBottom), countTargets(atTop));
+      setLayout({ id, at: pick.at, topPx, folded: allowFold && pick.folded });
+    },
+    [bottomPx],
+  );
+  const placeSoon = useCallback(
+    (id: number, allowFold = true) => requestAnimationFrame(() => requestAnimationFrame(() => place(id, allowFold))),
+    [place],
+  );
 
   const show = useCallback(
-    (text: string) => {
-      lastText.current = text;
-      setBubble((b) => ({ id: (b?.id ?? 0) + 1, text }));
+    (line: Line, allowFold = true) => {
+      lastLine.current = line;
+      const id = (nextId.current += 1);
+      setBubble({ id, text: line.text, full: line.full, expanded: false });
       if (hideTimer.current) clearTimeout(hideTimer.current);
-      hideTimer.current = setTimeout(() => setBubble(null), bubbleMs(text));
-      requestAnimationFrame(() => requestAnimationFrame(place)); // after the bubble has laid out
+      hideTimer.current = setTimeout(() => setBubble(null), bubbleMs(line.text));
+      placeSoon(id, allowFold); // after the bubble has laid out
     },
-    [place],
+    [placeSoon],
   );
 
   const hide = useCallback(() => {
@@ -262,10 +284,20 @@ export default function FirstPlayAngel({
     setBubble(null);
   }, []);
 
-  // Touching the board anywhere else tucks the bubble away at once (it never waits out its timer
-  // over a card the player is reaching for). Taps on the bubble itself close it instead of falling
-  // through to whatever is underneath, so a covered card is never played by accident.
-  const bubbleOpen = bubble !== null;
+  /** "더 보기": the whole rule, a little longer on screen, never folded away. */
+  const expand = useCallback(() => {
+    setBubble((b) => (b ? { ...b, expanded: true } : b));
+    const b = lastLine.current;
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setBubble(null), bubbleMs(b?.full ?? "") + 1500);
+    placeSoon(nextId.current, false);
+  }, [placeSoon]);
+
+  // Touching the board anywhere else tucks a visible bubble away at once (it never waits out its
+  // timer over a card the player is reaching for). Taps on the bubble itself close it instead of
+  // falling through to whatever is underneath, so a covered card is never played by accident.
+  // A folded bubble (just the dot) waits out its timer.
+  const bubbleOpen = bubble !== null && layout.id === bubble.id && !layout.folded;
   useEffect(() => {
     if (!bubbleOpen) return;
     const onDown = (e: PointerEvent) => {
@@ -282,9 +314,9 @@ export default function FirstPlayAngel({
       if (event !== "graduate" && st.mode !== "on") return false;
       if (angelQuiet(event, { realtime: rt, live: lv })) return false;
       const c = counters.current;
-      const text = angelLine(event, s, { turn: c.turn, tip: c.tip, plays: st.plays });
-      if (!text) return false;
-      show(text);
+      const line = angelBubble(event, s, { turn: c.turn, tip: c.tip, plays: st.plays });
+      if (!line) return false;
+      show(line);
       return true;
     },
     [show],
@@ -303,7 +335,7 @@ export default function FirstPlayAngel({
       if ((e as CustomEvent<string>).detail !== gameId) return;
       setTimeout(() => {
         say("intro");
-        if (latest.current.live) setTimeout(() => say("match-start"), bubbleMs(lastText.current ?? "") + 300);
+        if (latest.current.live) setTimeout(() => say("match-start"), bubbleMs(lastLine.current?.text ?? "") + 300);
       }, 0);
     };
     window.addEventListener(ANGEL_ON_EVENT, onOn);
@@ -368,14 +400,16 @@ export default function FirstPlayAngel({
 
   // Match end → a tip for next time, or 🎓 graduation on the 3rd.
   useEffect(() => {
-    const onEnd = () => {
-      const first = firstMatchEnd(readFirstMark(gameId));
+    const onEnd = (e: Event) => {
+      // A takeover bot finished my seat (I dropped out): not a completion, not a graduation step.
+      const botPlayed = (e as CustomEvent<{ botPlayed?: boolean } | null>).detail?.botPlayed === true;
+      const first = firstMatchEnd(readFirstMark(gameId), botPlayed);
       if (first) {
         writeFirstMark(gameId, first.mark);
-        trackAngelEvent(gameId, "first_complete", first.cohort);
+        trackAngelEvent(gameId, first.event, first.cohort);
       }
       const st = parseAngelState(readRaw(gameId));
-      if (st.mode !== "on") return;
+      if (st.mode !== "on" || botPlayed) return;
       const r = afterMatchEnd(st);
       if (r.graduated) trackAngelEvent(gameId, "angel_graduate");
       setTimeout(() => say(r.graduated ? "graduate" : "match-end"), 800); // line uses the pre-match count
@@ -396,15 +430,22 @@ export default function FirstPlayAngel({
   const showAsk = asking && !askHidden;
   useEffect(() => {
     if (!showAsk) return;
-    const id = requestAnimationFrame(() => requestAnimationFrame(place));
+    const id = placeSoon(ASK_ID);
     return () => cancelAnimationFrame(id);
-  }, [showAsk, place]);
+  }, [showAsk, placeSoon]);
 
   if (!summary) return null;
   const on = state.mode === "on";
   if (!on && !asking && !bubble) return null;
 
-  const top = placement.at === "top";
+  const top = layout.at === "top";
+  // Not yet placed, or folded because both spots are crowded → laid out but invisible.
+  const askHere = showAsk && layout.id === ASK_ID;
+  const bubbleHere = !showAsk && bubble !== null && layout.id === bubble.id;
+  const folded = layout.folded && (askHere || bubbleHere);
+  const askVisible = askHere && !folded;
+  const bubbleVisible = bubbleHere && !folded;
+  const unfold = () => setLayout((l) => ({ ...l, folded: false }));
   const bubbleCls = `angel-pop pointer-events-auto max-w-[min(19rem,calc(100vw-5.5rem))] rounded-2xl ${top ? "rounded-tl-sm" : "rounded-bl-sm"} border border-sky-200/40 bg-slate-900/92 px-3.5 py-2.5 text-sm leading-snug break-keep text-white shadow-[0_8px_28px_rgba(0,0,0,0.35)] backdrop-blur light:border-sky-200 light:bg-white/95 light:text-slate-800`;
   const chip =
     "inline-flex min-h-8 items-center rounded-full px-3 text-xs font-semibold transition";
@@ -413,27 +454,35 @@ export default function FirstPlayAngel({
     <div
       ref={boxRef}
       data-angel=""
-      data-placement={placement.at}
-      style={top ? { top: placement.topPx } : { bottom: bottomPx }}
+      data-placement={folded ? "folded" : layout.at}
+      style={top ? { top: layout.topPx } : { bottom: bottomPx }}
       className={`pointer-events-none fixed left-3 z-[45] flex gap-2 sm:left-5 ${top ? "items-start" : "items-end"}`}
     >
       <button
         type="button"
         onClick={() => {
+          if (folded) return unfold(); // the player asked for it: open even on a crowded screen
           if (asking) return setAskHidden((v) => !v);
           if (bubble) return hide();
-          if (lastText.current) show(lastText.current);
+          if (lastLine.current) show(lastLine.current, false);
           else say("intro");
         }}
-        aria-label={asking ? "천사 도우미: 이 게임 처음이세요?" : "천사 도우미 말풍선 열기/닫기"}
+        aria-label={
+          folded ? "천사 도우미가 할 말이 있어요 — 눌러서 보기" : asking ? "천사 도우미: 이 게임 처음이세요?" : "천사 도우미 말풍선 열기/닫기"
+        }
         title="😇 천사 도우미"
-        className="angel-float pointer-events-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-sky-200/50 bg-gradient-to-b from-sky-300/30 to-indigo-400/25 text-2xl shadow-[0_0_18px_rgba(125,211,252,0.45)] backdrop-blur light:border-sky-300 light:from-sky-100 light:to-indigo-100"
+        className="angel-float pointer-events-auto relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-sky-200/50 bg-gradient-to-b from-sky-300/30 to-indigo-400/25 text-2xl shadow-[0_0_18px_rgba(125,211,252,0.45)] backdrop-blur light:border-sky-300 light:from-sky-100 light:to-indigo-100"
       >
         <span aria-hidden>😇</span>
+        {folded && (
+          <span aria-hidden className="absolute -top-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-amber-400 text-[10px] font-black text-slate-900 ring-2 ring-slate-900 light:ring-white">
+            !
+          </span>
+        )}
       </button>
 
       {showAsk && (
-        <div key="ask" role="dialog" aria-label="천사 도우미" className={bubbleCls}>
+        <div key="ask" role="dialog" aria-label="천사 도우미" aria-hidden={!askVisible} className={`${bubbleCls} ${askVisible ? "" : "invisible"}`}>
           <p>
             <span className="font-bold">이 게임 처음이세요?</span> 원하면 제가 옆에서 차례마다 살짝 알려드릴게요.
           </p>
@@ -454,9 +503,27 @@ export default function FirstPlayAngel({
 
       {!showAsk && bubble && (
         // A tap on the bubble closes it (and never reaches the card underneath).
-        <div key={bubble.id} role="status" aria-live="polite" onClick={hide} className={`${bubbleCls} cursor-pointer`}>
-          <p>{bubble.text}</p>
+        <div
+          key={bubble.id}
+          role="status"
+          aria-live="polite"
+          onClick={hide}
+          className={`${bubbleCls} cursor-pointer ${bubbleVisible ? "" : "invisible"}`}
+        >
+          <p>{bubble.expanded ? bubble.full : bubble.text}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {!bubble.expanded && bubble.full !== bubble.text && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation(); // keep the bubble open
+                  expand();
+                }}
+                className={`${chip} min-h-7 bg-sky-500/80 text-white hover:bg-sky-400 light:bg-sky-500`}
+              >
+                더 보기
+              </button>
+            )}
             <button
               type="button"
               onClick={onOpenRules}

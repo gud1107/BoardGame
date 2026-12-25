@@ -294,7 +294,8 @@ export default function GamePlayPage() {
 
   async function handleGameComplete(res: GameCompletionResult) {
     setResult(res);
-    window.dispatchEvent(new Event(MATCH_END_EVENT)); // 😇 천사 도우미: 다음 판 팁 / 졸업
+    // 😇 천사 도우미: 다음 판 팁 / 졸업 · 봇이 내 자리를 마무리한 판은 완주·졸업으로 치지 않음
+    window.dispatchEvent(new CustomEvent(MATCH_END_EVENT, { detail: { botPlayed: res.self?.botPlayed === true } }));
     endGamePlay(gamePlayIdRef.current, true, gamePlayGameIdRef.current);
     gamePlayIdRef.current = null;
     gamePlayGameIdRef.current = null;

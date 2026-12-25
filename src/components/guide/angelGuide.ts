@@ -126,31 +126,40 @@ export interface AngelCounters {
   plays: number;
 }
 
-/** What the angel says, or null when it has nothing new (e.g. idle tips used up). */
-export function angelLine(event: AngelEvent, summary: RoomRulebookSummary, c: AngelCounters): string | null {
+/** What the angel says, split into its fixed lead-in and the rule text (the part that may be shortened). */
+export function angelParts(event: AngelEvent, summary: RoomRulebookSummary, c: AngelCounters): { lead: string; body: string } | null {
   const flow = summary.turnFlow;
   const rules = summary.specialRules;
   switch (event) {
     case "intro":
-      return `반가워요! 이 게임을 옆에서 도와줄 천사예요 😇 🎯 이런 게임이에요: ${introSummary(summary.objective)}`;
+      return { lead: "반가워요! 이 게임을 옆에서 도와줄 천사예요 😇 🎯 이런 게임이에요: ", body: introSummary(summary.objective) };
     case "match-start":
-      return flow[0] ? `판이 시작됐어요! 👉 먼저 이것부터: ${flow[0]}` : null;
+      return flow[0] ? { lead: "판이 시작됐어요! 👉 먼저 이것부터: ", body: flow[0] } : null;
     case "my-turn": {
       if (!flow.length) return null;
       const i = c.turn % flow.length;
-      return `내 차례예요! (${i + 1}/${flow.length}) ${flow[i]}`;
+      return { lead: `내 차례예요! (${i + 1}/${flow.length}) `, body: flow[i] };
     }
     case "idle":
-      return c.tip < rules.length ? `💡 알아두면 좋아요: ${rules[c.tip]}` : null;
+      return c.tip < rules.length ? { lead: "💡 알아두면 좋아요: ", body: rules[c.tip] } : null;
     case "match-end": {
       const tip = rules.length ? rules[c.plays % rules.length] : flow[flow.length - 1];
       const left = ANGEL_GRADUATE_AFTER - (c.plays + 1);
       const tail = left > 0 ? ` (${left}판 더 하면 졸업이에요 🎓)` : "";
-      return tip ? `수고했어요! 다음 판엔 이것도 노려 보세요: ${tip}${tail}` : `수고했어요!${tail}`;
+      return tip ? { lead: "수고했어요! 다음 판엔 이것도 노려 보세요: ", body: tip + tail } : { lead: "수고했어요!", body: tail };
     }
     case "graduate":
-      return `벌써 ${ANGEL_GRADUATE_AFTER}판! 이제 혼자서도 충분해요 🎓 천사는 여기서 졸업할게요. 📖 룰 버튼에서 언제든 다시 부를 수 있어요.`;
+      return {
+        lead: `벌써 ${ANGEL_GRADUATE_AFTER}판! `,
+        body: "이제 혼자서도 충분해요 🎓 천사는 여기서 졸업할게요. 📖 룰 버튼에서 언제든 다시 부를 수 있어요.",
+      };
   }
+}
+
+/** What the angel says, or null when it has nothing new (e.g. idle tips used up). */
+export function angelLine(event: AngelEvent, summary: RoomRulebookSummary, c: AngelCounters): string | null {
+  const p = angelParts(event, summary, c);
+  return p ? p.lead + p.body : null;
 }
 
 /** Reading time: long enough for the line, never so long it lingers over the board. */
@@ -188,12 +197,109 @@ export function firstMatchStart(mark: string | null, mode: AngelMode | undefined
   return { mark: `started:${cohort}`, cohort };
 }
 
-export function firstMatchEnd(mark: string | null): { mark: string; cohort: AngelCohort } | null {
+/**
+ * The first match ended. A takeover bot finishing the seat (disconnect → bot) is
+ * not a completion: it is logged apart as `first_takeover`, so the admin tab can
+ * tell "finished it" from "dropped out and a bot finished it".
+ */
+export function firstMatchEnd(
+  mark: string | null,
+  botPlayed = false,
+): { mark: string; cohort: AngelCohort; event: "first_complete" | "first_takeover" } | null {
   const m = mark?.match(/^started:(angel|declined|none)$/);
-  return m ? { mark: "done", cohort: m[1] as AngelCohort } : null;
+  return m ? { mark: "done", cohort: m[1] as AngelCohort, event: botPlayed ? "first_takeover" : "first_complete" } : null;
 }
 
-/** Bottom-left unless the top-left spot covers strictly fewer pressable things (ties stay at the bottom). */
-export function pickPlacement(bottomTargets: number, topTargets: number): "bottom" | "top" {
-  return topTargets < bottomTargets ? "top" : "bottom";
+/* ── 자리 고르기: 판의 버튼·카드를 덜 가리는 쪽, 둘 다 붐비면 접어 두기 ───── */
+
+/** Hit-test result for one spot: DOM controls and canvas points (canvas hit areas are invisible to the DOM). */
+export interface SpotTargets {
+  dom: number;
+  canvas: number;
+}
+
+/** Both spots have at least this many DOM controls under them (out of 12 points) → start folded. */
+export const ANGEL_CROWDED = 4;
+
+/**
+ * Bottom-left unless the top-left spot covers strictly less (canvas counts a
+ * quarter: a 3D table is mostly scenery). When both spots sit on several real
+ * buttons/cards, the bubble starts folded into the angel icon (a dot says
+ * there is something to read; a tap opens it).
+ */
+export function pickPlacement(bottom: SpotTargets, top: SpotTargets): { at: "bottom" | "top"; folded: boolean } {
+  const score = (t: SpotTargets) => t.dom + t.canvas / 4;
+  return {
+    at: score(top) < score(bottom) ? "top" : "bottom",
+    folded: Math.min(bottom.dom, top.dom) >= ANGEL_CROWDED,
+  };
+}
+
+/* ── 판 도중 말풍선은 짧게: 앞부분만, 나머지는 "더 보기" ─────────────────── */
+
+/** Longest in-match rule text (after the lead-in) before the rest folds behind "더 보기" — about three bubble lines at 360px with the lead. */
+export const COMPACT_MAX = 46;
+const COMPACT_MIN = 16;
+/** Break points and how much a clean clause break is worth over a bare space (in characters). */
+const SEPARATORS: [string, number][] = [
+  [" — ", 8],
+  [" - ", 8],
+  [": ", 6],
+  [" · ", 5],
+  [", ", 4],
+  [" / ", 3],
+  [" ", 0],
+];
+
+/** Brackets and quotes all closed: a cut never strands "(매수" or "“준비". */
+export function isBalanced(s: string): boolean {
+  const count = (re: RegExp) => s.match(re)?.length ?? 0;
+  return count(/\(/g) === count(/\)/g) && count(/“/g) === count(/”/g) && count(/\[/g) === count(/\]/g) && count(/"/g) % 2 === 0;
+}
+
+/**
+ * The head of a long line, cut at the last natural break (" — ", ": ", ", ",
+ * " · ", a space) that fits `max` and leaves brackets closed. `more` = there
+ * is a rest to show behind "더 보기".
+ */
+export function compactLine(text: string, max = COMPACT_MAX): { head: string; more: boolean } {
+  if (text.length <= max) return { head: text, more: false };
+  const clean = (h: string) => h.replace(/[\s,:;·—-]+$/, "").trim();
+  // Longest head wins, with a few characters' credit for a clause break over a bare space.
+  let best: { head: string; score: number } | null = null;
+  for (const [sep, bonus] of SEPARATORS) {
+    for (let i = text.indexOf(sep); i >= 0 && i <= max; i = text.indexOf(sep, i + 1)) {
+      const head = clean(text.slice(0, i));
+      if (head.length < COMPACT_MIN || head.length > max || !isBalanced(head)) continue;
+      const score = head.length + bonus;
+      if (!best || score > best.score) best = { head, score };
+    }
+  }
+  if (best) return { head: best.head, more: true };
+  // No clean break fits because of a long aside "(…)": try again without the asides (full text stays behind 더 보기).
+  const plain = stripParens(text);
+  if (plain !== text) return { head: compactLine(plain, max).head, more: true };
+  // Still nothing: hard cut, then back off to before any bracket/quote left open.
+  let head = clean(text.slice(0, max));
+  while (!isBalanced(head)) {
+    const open = Math.max(head.lastIndexOf("("), head.lastIndexOf("“"), head.lastIndexOf("["), head.lastIndexOf('"'));
+    if (open <= 0) break;
+    head = clean(head.slice(0, open));
+  }
+  return { head, more: true };
+}
+
+/** In-match events get the short form; the intro and the end-of-match lines are read at leisure. */
+export function compactEvent(event: AngelEvent): boolean {
+  return event === "match-start" || event === "my-turn" || event === "idle";
+}
+
+/** The bubble's text: in-match lines show the lead-in plus a short head of the rule; `full` is behind "더 보기". */
+export function angelBubble(event: AngelEvent, summary: RoomRulebookSummary, c: AngelCounters): { text: string; full: string } | null {
+  const p = angelParts(event, summary, c);
+  if (!p) return null;
+  const full = p.lead + p.body;
+  if (!compactEvent(event)) return { text: full, full };
+  const { head, more } = compactLine(p.body);
+  return { text: more ? `${p.lead}${head}…` : full, full };
 }
