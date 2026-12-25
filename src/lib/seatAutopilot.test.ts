@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { holdSeatAutopilot, isSeatOnAutopilot, seatAutopilotEndedWithin, subscribeSeatAutopilot } from "./seatAutopilot";
 
 describe("seat autopilot (bot plays my seat → no MY TURN alerts)", () => {
@@ -36,5 +36,19 @@ describe("seat autopilot (bot plays my seat → no MY TURN alerts)", () => {
     const c = holdSeatAutopilot();
     expect(seatAutopilotEndedWithin(4000, now)).toBe(false);
     c();
+  });
+
+  it("times the reclaim window from the release, not the hold or the click (slow network)", () => {
+    vi.useFakeTimers();
+    try {
+      const release = holdSeatAutopilot();
+      vi.advanceTimersByTime(5000); // the reclaim broadcast takes 5 s to come back
+      expect(seatAutopilotEndedWithin(1500)).toBe(false);
+      release(); // banner unmounts when the echo arrives
+      vi.advanceTimersByTime(30); // MY TURN edge on the next render
+      expect(seatAutopilotEndedWithin(1500)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

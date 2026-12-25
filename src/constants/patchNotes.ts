@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.8",
+    releaseDate: "2026-12-25",
+    title: "📱 화면을 돌리거나 전체화면을 끄면 칸 높이도 새로 맞춰요",
+    changes: [
+      { game: "mind-frequency", type: "FIX", desc: "📱 화면을 가로로 돌리거나 전체화면을 켜고 끄면 조작판 칸 높이를 새로 재서, 세로일 때 높이가 남아 빈 공간이 생기지 않아요" },
+    ],
+  },
+  {
     version: "v1.321.7",
     releaseDate: "2026-12-25",
     title: "👍 2인으로 하면 특히 재밌는 게임 표시 · 📡 방장 대신 봇은 가장 쌩쌩한 화면이 맡아요",

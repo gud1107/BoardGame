@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { HELD_HEIGHT_RESET_EVENT } from "@/lib/useHeldMinHeight";
 
 /**
  * Page-level "⛶ 전체화면" for every game (the shared GamePlayPage shell).
@@ -204,6 +205,10 @@ const OLD_PREF_KEY = "game-fullscreen-pref";
 
 export function useGameFullscreen(basePx: number) {
   const [full, setFull] = useState(false);
+  // Boards' grow-only phase slots (useHeldMinHeight) start over at the new column width.
+  useEffect(() => {
+    window.dispatchEvent(new Event(HELD_HEIGHT_RESET_EVENT));
+  }, [full]);
   const [vp, setVp] = useState({ w: 0, h: 0 });
   const [hasCanvas, setHasCanvas] = useState(false);
   const [fit, setFit] = useState<{ z: number; wide: boolean } | null>(null);
