@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import Overlay from "@/components/Overlay";
+import { holdSeatAutopilot } from "@/lib/seatAutopilot";
 import type { TakeoverReason } from "@/games/shared/bot/botTakeover";
 
 const REASON_LABEL: Record<TakeoverReason, string> = {
@@ -85,6 +87,8 @@ export function BotTakeoverSelfBanner({
   mode: "prove-presence" | "reclaim";
   onConfirm: () => void;
 }) {
+  // While a bot plays my seat, MY TURN alerts stay quiet everywhere (lib/seatAutopilot.ts).
+  useEffect(() => (mode === "reclaim" ? holdSeatAutopilot() : undefined), [mode]);
   const copy =
     mode === "prove-presence"
       ? { text: "다른 플레이어들이 이 자리를 봇으로 전환할지 투표 중이에요.", button: "저 여기 있어요" }

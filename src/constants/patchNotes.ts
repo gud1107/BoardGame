@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.320.0",
+    releaseDate: "2026-12-25",
+    title: "🤖 봇이 대신 둘 때는 MY TURN 알림이 안 떠요",
+    changes: [
+      { game: "common", type: "FIX", desc: "🤖 내 자리를 AI 봇이 대신 둘 때 MY TURN 배너·벨소리가 매번 뜨던 문제를 고쳤어요 · 다시 플레이하기를 누르면 그때부터 알려요" },
+    ],
+  },
+  {
     version: "v1.318.4",
     releaseDate: "2026-12-25",
     title: "😇 천사 도우미 — 판 도중엔 짧게, 화면이 붐비면 접어 두기",

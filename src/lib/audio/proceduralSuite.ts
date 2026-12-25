@@ -1,4 +1,5 @@
 import { isBgmEffectivelyMuted, isSfxEffectivelyMuted, useAudioSettingsStore, type AudioSettings } from "./audioSettings";
+import { isSeatOnAutopilot } from "@/lib/seatAutopilot";
 import { compileScore, eventsAt, noteToFreq, type CompiledTrack, type ScoreTrack } from "./proceduralScore";
 
 /**
@@ -488,6 +489,8 @@ export class ProceduralSuite {
 
   /** Plays the named SFX recipe now. `arg` is passed to function recipes (e.g. a bid size). Unknown names are a silent no-op. */
   play(name: string, arg = 0) {
+    // A bot is playing this seat (takeover): the turn isn't the player's, so no "your turn" cue (lib/seatAutopilot.ts).
+    if (name === "myTurn" && isSeatOnAutopilot()) return;
     const recipe = this.cfg.sfx[name];
     const sample = this.cfg.samples?.[name];
     if (!recipe && !sample) return;

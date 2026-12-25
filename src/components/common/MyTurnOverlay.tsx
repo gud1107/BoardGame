@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
+import { useSeatOnAutopilot } from "@/lib/seatAutopilot";
 
 const VISIBLE_MS = 1200;
 
@@ -82,7 +83,10 @@ export function myTurnAlertStep(memo: MyTurnAlertMemo, isMyTurn: boolean, hidden
  * 직접 쓸 필요 없이 컴포넌트만 렌더하면 된다. 사운드/타이밍만 별도로
  * 재사용하고 싶은 특수 케이스를 위해 훅도 함께 export.
  */
-export function useMyTurnAlert(isMyTurn: boolean, sound = true, label = "MY TURN!", frequent = false) {
+export function useMyTurnAlert(isMyTurnRaw: boolean, sound = true, label = "MY TURN!", frequent = false) {
+  // A bot is playing this seat (takeover): it isn't the player's turn to act, so no banner or chime (lib/seatAutopilot.ts).
+  const autopilot = useSeatOnAutopilot();
+  const isMyTurn = isMyTurnRaw && !autopilot;
   const [token, setToken] = useState(0);
   const [visible, setVisible] = useState(false);
   const [shownLabel, setShownLabel] = useState(label);
