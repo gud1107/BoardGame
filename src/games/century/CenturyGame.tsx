@@ -674,7 +674,7 @@ export default function CenturyGame({ onComplete }: PlayableGameProps) {
     return chooseBotAction(state, actor, level);
   }, []);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<CenturyState, EngineAction, SeatIndex>({
     active: botDriver && phase === "playing",
     state: gameState,

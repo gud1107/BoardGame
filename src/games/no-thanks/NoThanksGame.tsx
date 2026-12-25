@@ -805,7 +805,7 @@ export default function NoThanksGame({ onComplete }: PlayableGameProps) {
     return noThanksChooseAction(state, actor, level);
   }, []);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<NoThanksState, EngineAction, SeatIndex>({
     active: botDriver && phase === "playing",
     state: gameState,

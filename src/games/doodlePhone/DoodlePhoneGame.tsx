@@ -547,7 +547,7 @@ export default function DoodlePhoneGame({ onComplete }: PlayableGameProps) {
   }, []);
   const botDrawingTurn = gameState !== null && gamePhase(gameState) === "turns" && turnKind(gameState, currentTurn(gameState)) === "drawing";
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<DoodlePhoneState, EngineAction, SeatIndex>({
     active: botDriver && phase === "playing" && gameState !== null && gamePhase(gameState) === "turns",
     state: gameState,

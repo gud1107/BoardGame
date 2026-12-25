@@ -502,7 +502,7 @@ export default function StarRummyGame({ onComplete }: PlayableGameProps) {
     return chooseBotAction(state, actor, level);
   }, []);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<StarRummyState, EngineAction, SeatIndex>({
     active: botDriver && phase === "playing" && gameState?.phase === "playing",
     state: gameState,

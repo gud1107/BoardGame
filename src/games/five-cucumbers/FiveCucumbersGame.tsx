@@ -708,7 +708,7 @@ export default function FiveCucumbersGame({ onComplete }: PlayableGameProps) {
     [botSeatSet, takeoverSeats],
   );
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<FiveCucumbersState, EngineAction, SeatIndex>({
     active: botDriver && phase === "playing",
     state: gameState,

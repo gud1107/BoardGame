@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.7",
+    releaseDate: "2026-12-25",
+    title: "👍 2인으로 하면 특히 재밌는 게임 표시 · 📡 방장 대신 봇은 가장 쌩쌩한 화면이 맡아요",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "👍 🎲 랜덤에서 스플렌더처럼 고른 인원에서 특히 재밌는 게임이 더 자주 나오고 \"2인으로 하면 특히 재밌어요\" 표시가 붙어요" },
+      { game: "common", type: "IMPROVE", desc: "📡 방장이 나간 동안 봇 차례는 화면을 보고 있고 덜 버벅이는 기기가 맡아요 — 백그라운드 탭·느린 폰이 맡아 봇이 늦어지던 일이 줄어요" },
+    ],
+  },
+  {
     version: "v1.321.6",
     releaseDate: "2026-12-25",
     title: "🛟 딱 맞춰 타! — 소리를 꺼도 보이는 음악 진행",

@@ -820,7 +820,7 @@ export default function DestinyWar39Game({ onComplete }: PlayableGameProps) {
     return chooseBotAction(state, actor, level);
   }, []);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<DestinyWar39State, EngineAction, SeatIndex>({
     active: botDriver && phase === "playing",
     state: gameState,

@@ -726,7 +726,7 @@ export default function LasVegasGame({ onComplete }: PlayableGameProps) {
     return chooseBotAction(state, actor, level);
   }, []);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<LasVegasState, EngineAction, SeatIndex>({
     active: botDriver && phase === "playing",
     state: gameState,

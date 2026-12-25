@@ -506,7 +506,7 @@ export default function ThreeDayResolveGame({ onComplete }: PlayableGameProps) {
     return chooseBotAction(state, actor, level);
   }, []);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<ResolveState, EngineAction, SeatIndex>({
     active: botDriver && phase === "playing" && gameState?.phase !== "gameOver",
     state: gameState,

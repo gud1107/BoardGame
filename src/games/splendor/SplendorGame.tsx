@@ -774,7 +774,7 @@ export default function SplendorGame({ onComplete }: PlayableGameProps) {
     return splendorChooseAction(state, actor, level);
   }, []);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<SplendorState, EngineAction, SeatIndex>({
     active: botDriver && phase === "playing",
     state: gameState,

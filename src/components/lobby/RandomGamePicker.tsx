@@ -9,6 +9,7 @@ import { getPosterImage, getPosterKeyArt } from "@/constants/posterImages";
 import { getPosterTagline } from "@/constants/posterTaglines";
 import { playUiSound } from "@/lib/audio/uiSound";
 import { groupFitWeight } from "@/constants/playerFilters";
+import { sweetSpotHits } from "@/constants/gameSweetSpot";
 
 /** Reel tick delays (ms): fast, then easing out into the pick — ~2.2s total. */
 const TICKS = [55, 55, 60, 60, 65, 70, 75, 85, 95, 105, 120, 140, 165, 195, 235, 285, 345];
@@ -20,7 +21,7 @@ function prefersReducedMotion(): boolean {
 /** Weighted draw — games that fit the chosen group size come up more often (`groupFitWeight`). */
 function pickFrom(pool: GameMeta[], range: [number, number] | undefined, avoid?: string): GameMeta | undefined {
   const choices = pool.length > 1 && avoid ? pool.filter((g) => g.id !== avoid) : pool;
-  const weights = choices.map((g) => groupFitWeight(g.players, range));
+  const weights = choices.map((g) => groupFitWeight(g, range));
   const total = weights.reduce((a, b) => a + b, 0);
   if (total <= 0) return choices[Math.floor(Math.random() * choices.length)];
   let r = Math.random() * total;
@@ -208,11 +209,15 @@ export default function RandomGamePicker({
           {result && (
             <>
               <p className="mt-1 text-sm text-white/70 break-keep light:text-slate-600">{getPosterTagline(game)}</p>
-              {label && range && groupFitWeight(game.players, range) >= 5 && (
+              {label && range && groupFitWeight(game, range) >= 5 ? (
                 <p className="mt-2 inline-block rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300 light:bg-emerald-50 light:text-emerald-700">
                   💯 {label}에 딱 맞춘 게임
                 </p>
-              )}
+              ) : label && sweetSpotHits(game.id, range) ? (
+                <p className="mt-2 inline-block rounded-full bg-sky-400/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-300 light:bg-sky-50 light:text-sky-700">
+                  👍 {label}으로 하면 특히 재밌어요
+                </p>
+              ) : null}
               <p className="mt-2 text-xs font-semibold text-amber-300 light:text-amber-700">
                 {genre ? `${genre.emoji} ${genre.label} · ` : ""}
                 {players(game)} · {minutes(game)}

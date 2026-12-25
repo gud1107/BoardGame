@@ -628,7 +628,7 @@ export default function TavernBrawlGame({ onComplete }: PlayableGameProps) {
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [isHost, phase, gameState, allBotSeatSet]);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<GameState, EngineAction, Seat>({
     active: botDriver && phase === "playing",
     state: gameState,

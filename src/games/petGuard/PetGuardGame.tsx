@@ -520,7 +520,7 @@ export default function PetGuardGame({ onComplete }: PlayableGameProps) {
   // Simultaneous phase: whichever bot seat still has to submit acts next.
   const botActor = useCallback((state: PetState): SeatIndex | null => pendingSeats(state).find((s) => allBotSeatSetRef.current.has(s)) ?? null, []);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<PetState, EngineAction, SeatIndex>({
     active: botDriver && phase === "playing" && gameState?.phase === "design",
     state: gameState,

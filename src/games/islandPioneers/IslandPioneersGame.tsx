@@ -498,7 +498,7 @@ export default function IslandPioneersGame({ onComplete }: PlayableGameProps) {
     return chooseBotAction(state, actor, level);
   }, []);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<IslandState, EngineAction, SeatIndex>({
     active: botDriver && phase === "playing" && gameState?.phase === "playing",
     state: gameState,

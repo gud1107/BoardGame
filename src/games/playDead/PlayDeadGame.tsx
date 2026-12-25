@@ -607,7 +607,7 @@ export default function PlayDeadGame({ onComplete }: PlayableGameProps) {
     return null;
   }, []);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<GameState, EngineAction, Seat>({
     active: botDriver && phase === "playing",
     state: gameState,

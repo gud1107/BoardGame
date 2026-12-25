@@ -991,7 +991,7 @@ export default function InkDuelGame({ onComplete }: PlayableGameProps) {
     return chooseBotAction(state, actor, level);
   }, []);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<InkDuelState, EngineAction, SeatIndex>({
     // Hold bot turns while the shot replay is still on the host's screen.
     active: botDriver && phase === "playing" && gameState?.phase !== "gameOver" && !animating,

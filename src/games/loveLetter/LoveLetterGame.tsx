@@ -677,7 +677,7 @@ export default function LoveLetterGame({ onComplete }: PlayableGameProps) {
     return chooseBotAction(state, actor, level);
   }, []);
 
-  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing", channelRef });
   useBotAutoplay<LoveLetterState, EngineAction, SeatIndex>({
     active: botDriver && phase === "playing",
     state: gameState,
