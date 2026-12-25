@@ -12,12 +12,17 @@ import { useSyncExternalStore } from "react";
  * "myTurn" cue (15 boards chime it themselves): the bot is the one taking the turn,
  * and a MY TURN pop + chime every round would tell the player to act when they
  * can't (seen in the 2026-12-25 lobby recordings). Pressing "다시 플레이하기"
- * releases it, and if it's that seat's turn right then, the banner shows.
+ * releases it, and if it's that seat's turn right then, the banner shows — and
+ * the shared bell rings even on boards that pass `sound={false}` (their own
+ * "myTurn" cue only fires when the turn changes, which a reclaim doesn't do;
+ * see `seatAutopilotEndedWithin`).
  *
  * A counter, not a flag, so two banners mounted at once (or a remount) can't
  * leave it stuck on or off.
  */
 let holds = 0;
+/** When the last hold was released (ms epoch), 0 = never. */
+let endedAt = 0;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -33,12 +38,18 @@ export function holdSeatAutopilot(): () => void {
     if (released) return;
     released = true;
     holds = Math.max(0, holds - 1);
+    if (holds === 0) endedAt = Date.now();
     emit();
   };
 }
 
 export function isSeatOnAutopilot(): boolean {
   return holds > 0;
+}
+
+/** True if a bot stopped playing this seat less than `ms` ago ("다시 플레이하기" just pressed). */
+export function seatAutopilotEndedWithin(ms: number, now = Date.now()): boolean {
+  return holds === 0 && endedAt > 0 && now - endedAt < ms;
 }
 
 export function subscribeSeatAutopilot(fn: () => void): () => void {

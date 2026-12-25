@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { holdSeatAutopilot, isSeatOnAutopilot, subscribeSeatAutopilot } from "./seatAutopilot";
+import { holdSeatAutopilot, isSeatOnAutopilot, seatAutopilotEndedWithin, subscribeSeatAutopilot } from "./seatAutopilot";
 
 describe("seat autopilot (bot plays my seat → no MY TURN alerts)", () => {
   it("is on while any hold is active, and release is idempotent", () => {
@@ -22,5 +22,19 @@ describe("seat autopilot (bot plays my seat → no MY TURN alerts)", () => {
     off();
     holdSeatAutopilot()();
     expect(calls).toBe(2);
+  });
+
+  it("reports a just-ended takeover only briefly, and never while a hold is active", () => {
+    const a = holdSeatAutopilot();
+    const b = holdSeatAutopilot();
+    a();
+    expect(seatAutopilotEndedWithin(4000)).toBe(false); // b still holds
+    b();
+    const now = Date.now();
+    expect(seatAutopilotEndedWithin(4000, now)).toBe(true);
+    expect(seatAutopilotEndedWithin(4000, now + 5000)).toBe(false);
+    const c = holdSeatAutopilot();
+    expect(seatAutopilotEndedWithin(4000, now)).toBe(false);
+    c();
   });
 });

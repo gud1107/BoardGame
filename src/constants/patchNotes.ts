@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.5",
+    releaseDate: "2026-12-25",
+    title: "🔔 봇에게서 자리를 되찾으면 내 차례를 바로 알려요",
+    changes: [
+      { game: "common", type: "FIX", desc: "🔔 다시 플레이하기를 눌렀을 때 이미 내 차례면 배너와 함께 벨이 한 번 울려요 (게임 전용 효과음을 쓰는 보드 포함)" },
+      { game: "herbal-brew", type: "FEAT", desc: "🥄 고를 차례·🛒 장 볼 차례에 위쪽 작은 MY TURN 칩이 떠요 — 소리를 꺼도 차례를 알 수 있어요" },
+      { game: "mind-frequency", type: "FIX", desc: "📻 6~8인전 결과표를 두 열로 나눠 짧아져서 조작판 아래 빈 공간이 크게 남지 않아요 · 기다림 안내가 칸을 채워요" },
+    ],
+  },
+  {
     version: "v1.321.4",
     releaseDate: "2026-12-25",
     title: "😇 천사 도우미 — 잘린 문장 대신 완결된 한 줄, 읽는 중엔 덮어쓰지 않아요",

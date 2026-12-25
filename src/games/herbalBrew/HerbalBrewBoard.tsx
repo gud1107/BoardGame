@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
+import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
   coinFame,
@@ -197,6 +198,10 @@ export default function HerbalBrewBoard({ state: v, viewerSeat: me, names, deadl
           </span>
         </div>
       )}
+
+      {/* Silent players had only the buttons appearing to go by — a slim chip says it's time to choose
+          (frequent: a choice comes every draw). The suite's own "decide" cue is the sound. */}
+      <MyTurnOverlay isMyTurn={myPending && v.phase !== "ended"} sound={false} frequent label={v.phase === "shop" ? "🛒 장 보기!" : "🥄 한 줌 더? 🔥 불 끄기?"} />
 
       {/* header */}
       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -440,8 +440,10 @@ export default function MindFrequencyBoard({ state: v, viewerSeat: me, names, bo
         }} onSend={(cardId, clue) => onAction({ type: "CLUE", seat: me, stage: v.stage, card: cardId, clue })} />
       )}
       {!ended && v.phase === "clue" && !isDj && (
-        <div className={`${PANEL} text-center text-sm text-white/70`}>
-          <SeatDot seat={v.dj} /> <b>{nameOf(v.dj)}</b>이(가) 채널을 고르고 사연을 쓰는 중… 📝
+        <div className={`${PANEL} flex flex-1 items-center justify-center text-center text-sm text-white/70`}>
+          <p>
+            <SeatDot seat={v.dj} /> <b>{nameOf(v.dj)}</b>이(가) 채널을 고르고 사연을 쓰는 중… 📝
+          </p>
         </div>
       )}
       {!ended && v.phase === "tune" && canTune && (
@@ -490,8 +492,10 @@ export default function MindFrequencyBoard({ state: v, viewerSeat: me, names, bo
         </div>
       )}
       {!ended && v.phase === "tune" && !canTune && (
-        <div className={`${PANEL} text-center text-sm text-white/70`}>
+        <div className={`${PANEL} flex flex-1 items-center justify-center text-center text-sm text-white/70`}>
+          <p>
           {isDj ? "🎙 청취자들이 주파수를 맞추는 중… 내 사연이 잘 닿기를!" : `🔒 확정했어요${myTune?.boost ? " (🎯 확신)" : ""} — 다른 청취자를 기다리는 중`} <b className="tabular-nums text-amber-200">({lockedCount}/{listeners.length})</b>
+          </p>
         </div>
       )}
       {/* The result panel's space is held (invisible) from the first reveal frame:
@@ -643,6 +647,9 @@ function DjPanel({ v, botSeats, idx, onIdx, onSend }: { v: GameState; botSeats: 
 
 function RevealPanel({ r, me, nameOf }: { r: RoundResult; me: Seat; nameOf: (s: Seat) => string }) {
   const rows = [...r.needles].sort((a, b) => b.points - a.points || (a.dist ?? 999) - (b.dist ?? 999));
+  // 6-8 players: two compact columns (name · zone icon · points). A 7-row list was the
+  // tallest thing in the shared action slot, which then held that height every round.
+  const two = rows.length > 4;
   return (
     <div className={`${PANEL} border-amber-300/40 animate-[mf-in_0.3s_ease-out]`}>
       <div className={H}>
@@ -653,17 +660,19 @@ function RevealPanel({ r, me, nameOf }: { r: RoundResult; me: Seat; nameOf: (s: 
           {r.autoClue && " (자동 송출 0점)"}
         </span>
       </div>
-      <div className="flex flex-col gap-0.5">
+      <div className={two ? "grid grid-cols-2 gap-0.5" : "flex flex-col gap-0.5"}>
         {rows.map((n) => {
           const z = n.dist === null ? null : zoneOf(n.dist);
           return (
-            <div key={n.seat} className={`flex items-center justify-between rounded-lg px-2 py-1 text-xs ${n.seat === me ? "bg-amber-400/15" : "bg-black/25"}`}>
+            <div key={n.seat} className={`flex min-w-0 items-center justify-between rounded-lg ${two ? "gap-1 px-1.5" : "px-2"} py-1 text-xs ${n.seat === me ? "bg-amber-400/15" : "bg-black/25"}`}>
               <span className="flex min-w-0 items-center gap-1 font-bold">
                 <SeatDot seat={n.seat} /> <span className="truncate">{n.seat === me ? "나" : nameOf(n.seat)}</span>
               </span>
-              <span className="flex shrink-0 items-center gap-2 tabular-nums">
+              <span className={`flex shrink-0 items-center tabular-nums ${two ? "gap-1" : "gap-2"}`}>
                 {n.pos === null ? (
-                  <span className="text-white/45">⌛ 시간 초과</span>
+                  <span className="text-white/45">{two ? "⌛" : "⌛ 시간 초과"}</span>
+                ) : two ? (
+                  <span title={`${toMHz(n.pos)} MHz · ${z!.label}`}>{z!.icon}</span>
                 ) : (
                   <>
                     <span className="text-white/60">{toMHz(n.pos)}</span>

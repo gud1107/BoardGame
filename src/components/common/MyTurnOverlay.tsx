@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
-import { useSeatOnAutopilot } from "@/lib/seatAutopilot";
+import { seatAutopilotEndedWithin, useSeatOnAutopilot } from "@/lib/seatAutopilot";
+
+/** A turn that's already mine when "다시 플레이하기" is pressed within this long still rings the bell. */
+const RECLAIM_CHIME_MS = 1500;
 
 const VISIBLE_MS = 1200;
 
@@ -104,7 +107,9 @@ export function useMyTurnAlert(isMyTurnRaw: boolean, sound = true, label = "MY T
       const { isMyTurn: mine, sound: withSound, label: text, frequent: often } = latestRef.current;
       const step = myTurnAlertStep(memoRef.current, mine, typeof document !== "undefined" && document.hidden);
       memoRef.current = step.memo;
-      if (step.chime && withSound) {
+      // Back from a bot takeover with the turn already mine: ring even where the board's
+      // suite owns the chime (sound={false}) — its cue waits for a turn change that won't come.
+      if (step.chime && (withSound || seatAutopilotEndedWithin(RECLAIM_CHIME_MS))) {
         const engine = getSoundEngine();
         engine.unlock(); // best-effort — a user gesture already happened earlier in the room lobby
         engine.playMyTurnChime();
