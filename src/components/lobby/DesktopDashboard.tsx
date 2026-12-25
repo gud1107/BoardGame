@@ -85,6 +85,7 @@ export default function DesktopDashboard({
   rooms,
   adminSort = false,
   adminLine,
+  adminDateBar = null,
   sections,
   hero = null,
   onResetFilters,
@@ -111,6 +112,8 @@ export default function DesktopDashboard({
   adminSort?: boolean;
   /** Set while a 🛠 sort is active: per-card commit/push/deploy line. */
   adminLine?: (gameId: string) => React.ReactNode;
+  /** Site admin: the 🗓 날짜 필터 row (`AdminDateFilterBar`), under the filter header. */
+  adminDateBar?: React.ReactNode;
   /** Browse view (no search/filter): render these sections instead of the flat grid. */
   sections: LobbySection[] | null;
   /** Browse view only: the `LobbyHero` spotlight above the sections. */
@@ -234,6 +237,8 @@ export default function DesktopDashboard({
             </button>
           )}
         </div>
+
+        {adminDateBar}
 
         <PublicRoomBrowser rooms={rooms} className="mt-3 shrink-0" />
 

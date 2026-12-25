@@ -23,6 +23,8 @@ import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useIsSiteAdmin } from "@/lib/admin/useIsSiteAdmin";
 import { useGameReleases } from "@/lib/admin/useGameReleases";
 import AdminReleaseLine from "@/components/lobby/AdminReleaseLine";
+import AdminDateFilterBar, { AdminDateLine } from "@/components/lobby/AdminDateFilterBar";
+import { ADMIN_DATE_FILTER_OFF, applyAdminDateFilter, type AdminDateFilter } from "@/constants/adminDateFilter";
 import LobbyHero, { type HeroPick } from "@/components/lobby/LobbyHero";
 import { getPosterImage } from "@/constants/posterImages";
 import { isFeatured } from "@/components/lobby/GameCardStatusBadges";
@@ -122,9 +124,15 @@ export default function DashboardPage() {
   const sortOption = isAdminSortOption(pickedSort) && !isAdmin ? DEFAULT_SORT_OPTION : pickedSort;
   const adminSort = isAdminSortOption(sortOption) ? sortOption : null;
   const releases = useGameReleases(adminSort !== null)?.games;
-  const adminLine = adminSort
-    ? (gameId: string) => <AdminReleaseLine gameId={gameId} release={releases?.[gameId]} option={adminSort} />
-    : undefined;
+  // 🗓 날짜 필터 (admin only, not persisted): 최초 생성일/마지막 수정일 range.
+  const [adminDatePick, setAdminDate] = useState<AdminDateFilter>(ADMIN_DATE_FILTER_OFF);
+  const adminDate = isAdmin ? adminDatePick : ADMIN_DATE_FILTER_OFF;
+  const adminDateBasis = adminDate.basis;
+  const adminLine = adminDateBasis
+    ? (gameId: string) => <AdminDateLine gameId={gameId} basis={adminDateBasis} />
+    : adminSort
+      ? (gameId: string) => <AdminReleaseLine gameId={gameId} release={releases?.[gameId]} option={adminSort} />
+      : undefined;
 
   // Badge clock: 0 until hydrated (no NEW/UPDATED badges or month label in
   // the prerendered HTML), then this load's client time.
@@ -244,9 +252,11 @@ export default function DashboardPage() {
     // Admin-featured games first (stable, so the chosen sort still orders
     // them among themselves) — except on the admin 🛠 sorts, which want the
     // raw release order; playability partitioning still runs last.
+    // The admin 🗓 date filter replaces the order with its own date order.
+    if (adminDate.basis) return applyAdminDateFilter(byGenre, adminDate);
     if (isAdminSortOption(sortOption)) return sortByPlayability(sorted);
     return sortByPlayability([...sorted.filter((g) => g.featured), ...sorted.filter((g) => !g.featured)]);
-  }, [baseFiltered, genreFilter, sortOption, playCounts, releases]);
+  }, [baseFiltered, genreFilter, sortOption, playCounts, releases, adminDate]);
 
   const playableCount = catalog.filter((g) => g.playable).length;
 
@@ -255,7 +265,7 @@ export default function DashboardPage() {
   // 81-card wall. Any search or filter switches back to the flat result grid
   // — the filter itself is then the grouping. Admin 🛠 sorts stay flat too.
   const browsing =
-    !isSearching && filterIdx === 0 && genreFilter === "all" && !newOnly && viewFilter === "all" && !adminSort;
+    !isSearching && filterIdx === 0 && genreFilter === "all" && !newOnly && viewFilter === "all" && !adminSort && !adminDate.basis;
   const sections = useMemo(
     () =>
       browsing ? buildLobbySections(filtered, playCounts, now, { popular: !statsLoaded, fresh: now === 0 }) : [],
@@ -271,6 +281,7 @@ export default function DashboardPage() {
     setGenreFilter("all");
     setNewOnly(false);
     setViewFilter("all");
+    setAdminDate(ADMIN_DATE_FILTER_OFF);
   };
 
   // "/" focuses whichever lobby search box is on screen (tablet/desktop).
@@ -322,6 +333,11 @@ export default function DashboardPage() {
         rooms={rooms}
         adminSort={isAdmin}
         adminLine={adminLine}
+        adminDateBar={
+          isAdmin ? (
+            <AdminDateFilterBar value={adminDate} onChange={setAdminDate} now={now} resultCount={filtered.length} className="mt-2 shrink-0" />
+          ) : null
+        }
         sections={browsing ? sections : null}
         hero={browsing ? <LobbyHero picks={heroPicks} monthPlays={monthPlays} now={now} variant="dashboard" /> : null}
         onResetFilters={resetFilters}
@@ -480,6 +496,15 @@ export default function DashboardPage() {
             onReset={resetFilters}
           />
         </div>
+        {isAdmin && (
+          <AdminDateFilterBar
+            value={adminDate}
+            onChange={setAdminDate}
+            now={now}
+            resultCount={filtered.length}
+            className="mb-4 sm:-mt-6 sm:mb-6"
+          />
+        )}
 
         {browsing ? (
           <LobbySections
