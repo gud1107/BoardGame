@@ -546,6 +546,25 @@ export class ProceduralSuite {
     this.intensity = level;
   }
 
+  /**
+   * Jump the BGM transport to a sixteenth step (e.g. restart a melody at a phrase boundary when a
+   * calm layer comes back in). Notes already inside the 150 ms lookahead still play.
+   */
+  seek(step: number) {
+    this.step = Math.max(0, Math.floor(step));
+  }
+
+  /**
+   * Where the BGM is right now, in fractional sixteenth steps (same numbering as `seek`), or null
+   * while the BGM isn't running (muted, not wanted, context suspended). For visuals that pulse with the score.
+   */
+  position(): number | null {
+    const ctx = sharedCtx;
+    if (!this.bgmTimer || !ctx || ctx.state !== "running") return null;
+    const sixteenth = 60 / (this.cfg.bpm * this.tempo) / 4;
+    return this.step - (this.nextStepTime - ctx.currentTime) / sixteenth;
+  }
+
   /** Tempo multiplier (1 = the score's BPM). */
   setTempo(mult: number) {
     this.tempo = Math.min(2, Math.max(0.5, mult));

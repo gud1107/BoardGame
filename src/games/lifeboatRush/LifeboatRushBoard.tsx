@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { impact } from "@/games/shared/impact";
-import { getLifeboatRushSound } from "./lifeboatRushSound";
+import { BGM_BPM, HEART_STEPS, PHRASES, PHRASE_STEPS, getLifeboatRushSound } from "./lifeboatRushSound";
 import {
   BOAT_LABELS,
   CALL_STYLE_INFO,
@@ -363,8 +363,10 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
   const active = snap.phase === "wander" || snap.phase === "call" || snap.phase === "run";
   const runLeftMs = snap.phase === "run" ? Math.max(0, snap.phaseEnd - snap.t) : 0;
   const finalRound = mode !== "score" && aliveCount(snap) === 2 && snap.phase !== "gameOver";
-  // BGM: 산책 0 · 호출·질주 1 · 마지막 3초·결승 2 · 판정 3
-  const bgmLevel = snap.phase === "judge" ? 3 : snap.phase === "call" || snap.phase === "run" ? (finalRound || (snap.phase === "run" && runLeftMs <= 3000) ? 2 : 1) : 0;
+  // BGM: 산책 0 · 호출·질주 1 · 마지막 3초·결승 2 · 판정 3 · 🐦 구경 중인 호출·질주 4 (심장박동 없이 차분하게)
+  const spectating = !!me && !meIn;
+  const rushing = snap.phase === "call" || snap.phase === "run";
+  const bgmLevel = snap.phase === "judge" ? 3 : rushing ? (spectating ? 4 : finalRound || (snap.phase === "run" && runLeftMs <= 3000) ? 2 : 1) : 0;
   useSuiteBgm(sound, !ended && snap.phase !== "gameOver", bgmLevel);
 
   const showBanner = useCallback((text: string, tone: Banner["tone"], sub?: string, ms = 1500) => {
@@ -411,6 +413,8 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
           s.play("go");
           break;
         case "wander":
+          // 왈츠를 악절 첫머리부터 — 라운드마다 다음 악절, 결승은 반음이 미끄러지는 마지막 악절
+          s.seek((ev.final ? PHRASES - 1 : (ev.round - 1) % PHRASES) * PHRASE_STEPS);
           if (ev.final) {
             s.play("final");
             showBanner("🏁 결승!", "warn", "둘 중 먼저 보트에 타는 사람이 우승", 2400);
@@ -843,6 +847,9 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
       >
         {use3d ? <DeckScene shared={shared} names={names} seatCount={snap.seatCount} quality={quality} fx={fx} onFps={onFps} mySeat={mySeat} /> : <Deck2D shared={shared} />}
 
+        {/* 💓 심장박동 맥동 (소리를 꺼도 긴장 단계가 보이게) — 살아 있는 사람의 호출·질주 중에만 */}
+        {rushing && !spectating && !ended && <HeartPulse level={bgmLevel === 2 ? 2 : 1} />}
+
         {/* 번쩍임 (소리 없이도 보이게) */}
         {flash && (
           <div
@@ -1100,6 +1107,39 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
       `}</style>
     </div>
   );
+}
+
+/**
+ * 💓 화면 가장자리가 배경음 심장박동에 맞춰 붉게 맥동한다 (소리 없이 하는 사람도 긴장 단계를 느끼게).
+ * 배경음이 돌고 있으면 그 박자 위치(`position()`)에 맞추고, 소리를 껐으면 같은 빠르기로 혼자 뛴다.
+ * React 다시 그리기 없이 rAF에서 투명도만 바꾼다. 움직임 줄이기 설정이면 약하게.
+ */
+function HeartPulse({ level }: { level: 1 | 2 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sixteenthMs = 60_000 / BGM_BPM / 4;
+    const hits = HEART_STEPS[level];
+    const calm = document.documentElement.hasAttribute("data-reduce-motion") || (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+    const peak = (level === 2 ? 0.75 : 0.5) * (calm ? 0.5 : 1);
+    let id = 0;
+    const tick = () => {
+      const el = ref.current;
+      if (el) {
+        const pos = getLifeboatRushSound().position() ?? performance.now() / sixteenthMs;
+        const inBar = ((pos % 12) + 12) % 12;
+        let v = 0;
+        for (const h of hits) {
+          const d = inBar - h;
+          if (d >= 0) v = Math.max(v, Math.exp(-d * 1.4));
+        }
+        el.style.opacity = (v * peak).toFixed(3);
+      }
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [level]);
+  return <div ref={ref} aria-hidden className="pointer-events-none absolute inset-0 z-10 shadow-[inset_0_0_70px_18px_rgba(220,38,38,0.85)]" style={{ opacity: 0 }} />;
 }
 
 /**

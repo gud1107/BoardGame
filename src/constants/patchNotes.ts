@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.318.2",
+    releaseDate: "2026-12-25",
+    title: "🛟 딱 맞춰 타! — 소리 없이도 보이는 심장박동, 탈락하면 차분한 음악",
+    changes: [
+      { game: "lifeboat-rush", type: "IMPROVE", desc: "💓 호출·질주 중 화면 가장자리가 심장박동에 맞춰 붉게 뛰어요 — 소리를 꺼도 긴장이 보이고, 마지막 3초엔 두 배로" },
+      { game: "lifeboat-rush", type: "IMPROVE", desc: "🐦 탈락해 구경할 땐 심장박동 대신 낮은 합창과 먼 종소리 · 🎼 왈츠는 라운드마다 다른 악절 첫머리부터 시작" },
+    ],
+  },
+  {
     version: "v1.318.1",
     releaseDate: "2026-12-25",
     title: "🖼️ 초대 링크 미리보기가 가로형 게임 카드로 바뀌었어요",

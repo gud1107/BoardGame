@@ -7,7 +7,10 @@ import { defineSuite, fx, type Instrument, type SfxRecipe, type SuiteConfig } fr
  * 미끄럼을 넣어 귀에 걸리게 했다. 의자 뺏기처럼 **호출 순간 노래가 뚝 끊기고** 심장박동으로 바뀐다.
  * 판 상황에 따라 4단계 (LifeboatRushBoard가 `setIntensity`):
  *   0 🎵 산책 — 오르골 왈츠 + 째깍 · 1 📢🏃 호출·질주 — 심장박동 + 반음 부딪는 낮은 현 + 높은 합창 ·
- *   2 질주 마지막 3초·결승 — 심장 두 배 + 째깍 16분 + 높은 현 비명 · 3 ⚖️ 판정 — 낮은 울림·합창만.
+ *   2 질주 마지막 3초·결승 — 심장 두 배 + 째깍 16분 + 높은 현 비명 · 3 ⚖️ 판정 — 낮은 울림·합창만 ·
+ *   4 🐦 탈락해 구경하는 사람의 호출·질주 — 심장박동 없이 낮은 울림·합창 + 멀리서 울리는 종.
+ * 라운드마다 보드가 `seek`으로 왈츠를 4마디 악절 첫머리(라운드마다 다음 악절)에서 시작시킨다.
+ * 심장박동 시각(`HEART_STEPS`)은 화면 가장자리 붉은 맥동(소리 없이도 보이게)과 같이 쓴다.
  * 폭풍 바람과 아주 낮은 D 웅웅거림은 모든 단계에 깔린다.
  *
  * 효과음은 스냅샷 이벤트(sim.ts `GameEvent`)마다 보드가 울린다. 소리로만 알리는 신호는 없다 —
@@ -140,9 +143,17 @@ const SFX = {
   ui: [fx.click(1200, 0.06)],
 } satisfies Record<string, SfxRecipe>;
 
+/** 배경음 빠르기 (화면 맥동도 이 박자) */
+export const BGM_BPM = 96;
+/** 왈츠 한 악절(4마디) = 48칸 · 한 바퀴 4악절 */
+export const PHRASE_STEPS = 48;
+export const PHRASES = 4;
+/** 한 마디(12칸) 안 심장박동 칸 — 단계 1: 쿵-쿵 한 번, 단계 2: 두 번 */
+export const HEART_STEPS: Record<1 | 2, number[]> = { 1: [0, 2], 2: [0, 2, 6, 8] };
+
 // 3박(12칸 = 4분음표 3개) 마디, 16마디 = 192칸 한 바퀴.
 export const LIFEBOAT_RUSH_SUITE: SuiteConfig = {
-  bpm: 96,
+  bpm: BGM_BPM,
   instruments: INSTR,
   tracks: [
     // 모든 단계: 폭풍 바람 + 낮은 D 웅웅거림
@@ -191,6 +202,8 @@ export const LIFEBOAT_RUSH_SUITE: SuiteConfig = {
     // 3단계: 판정 — 낮은 울림과 합창만 (숨죽이고 결과를 기다림)
     { voice: "pad", div: 12, pattern: "D2+A2 - - - - - - -", gain: 0.3, level: 3 },
     { voice: "choir", div: 12, pattern: "D4+F4 - - - C#4+E4 - - -", gain: 0.06, level: 3 },
+    // 4단계: 🐦 구경하는 사람 — 위의 낮은 울림·합창(3단계 이상)에 멀리서 울리는 종만 (심장박동·째깍 없음)
+    { voice: "vibes", div: 12, pattern: "A5 . F5 . D5 . E5 . A5 . C6 . A5 . . .", gain: 0.18, level: 4 },
   ],
   sfx: SFX,
 };
