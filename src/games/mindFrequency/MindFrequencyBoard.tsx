@@ -222,6 +222,7 @@ export default function MindFrequencyBoard({ state: v, viewerSeat: me, names, bo
   const myTurn = pending.includes(me) && (v.phase === "clue" || v.phase === "tune");
   // DJ panel / tuning panel / "waiting…" line / result list all take this one slot,
   // held at its tallest so the fullscreen height fit stops re-zooming every round.
+  // Each panel stretches to fill it (flex-1), so the held height reads as panel, not a gap.
   const actionSlotRef = useHeldMinHeight<HTMLDivElement>();
   const secLeft = deadlineMs ? Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000)) : null;
   const card = v.card !== null ? spectrumOf(v.card) : null;
@@ -447,7 +448,7 @@ export default function MindFrequencyBoard({ state: v, viewerSeat: me, names, bo
         </div>
       )}
       {!ended && v.phase === "tune" && canTune && (
-        <div className={`${PANEL} border-red-400/40`}>
+        <div className={`${PANEL} flex flex-1 flex-col justify-center border-red-400/40`}>
           <div className={H}>
             <span>🎧 다이얼을 끌거나 눌러 바늘을 맞추고 확정하세요</span>
             <span className="tabular-nums text-amber-200">{toMHz(cur.pos)} MHz</span>
@@ -651,7 +652,7 @@ function RevealPanel({ r, me, nameOf }: { r: RoundResult; me: Seat; nameOf: (s: 
   // tallest thing in the shared action slot, which then held that height every round.
   const two = rows.length > 4;
   return (
-    <div className={`${PANEL} border-amber-300/40 animate-[mf-in_0.3s_ease-out]`}>
+    <div className={`${PANEL} flex flex-1 flex-col border-amber-300/40 animate-[mf-in_0.3s_ease-out]`}>
       <div className={H}>
         <span>📡 정답 {toMHz(r.target)} MHz</span>
         <span className="font-normal text-white/60">
@@ -690,7 +691,7 @@ function RevealPanel({ r, me, nameOf }: { r: RoundResult; me: Seat; nameOf: (s: 
           );
         })}
       </div>
-      <p className="mt-1 text-center text-[10px] text-white/45">잠시 후 다음 라운드…</p>
+      <p className="mt-auto pt-1 text-center text-[10px] text-white/45">잠시 후 다음 라운드…</p>
     </div>
   );
 }
