@@ -34,6 +34,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "rope-untangle": "위에 덮인 줄부터 — 옮긴 줄은 맨 위로 올라간다",
   "robo-vacuum": "다섯 장을 몰래 꽂아라 — 먼지는 충전기에 비워야 내 것",
   "seal-breakers": "내 숫자는 나만 안다 — 팀원의 룬을 읽고 함께 봉인을 풀어라",
+  "zodiac-clap": "같은 띠 셋이면 짝짝짝! — 본 카드는 기억하고, 꽝이면 제자리로",
   "moonless-village": "달 없는 밤, 누군가는 거짓을 말한다 — 악령을 찾아 처형하라",
   "tiger-pass": "짝꿍과 둘이서 넘는 고개 — 한 단계 더 높게, 먼저 손을 비워라",
   "mind-frequency": "단어 하나로 마음을 송출하라 — 비밀 주파수에 바늘을 맞춰라",

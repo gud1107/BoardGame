@@ -28,6 +28,7 @@ export const DAY_PREVIEW_ROWS = 4;
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-25": {
+    "zodiac-clap": "👏 새 게임 짝짝짝 십이지 — 손패 끝과 마당을 뒤집어 같은 띠 셋을 모으는 3~6인 기억력 게임",
     "moonless-village": "🌑 새 게임 그믐 마을 — 진행자가 이끄는 5~12인 정체 추리, 역할 23종·증언·유령표·귓속말",
     "tiger-pass": "🐯 새 게임 호랑이 고개 — 짝꿍과 2:2로 한 단계씩 올라타는 팀 클라이밍, 산사태·장담·쌍봉 등정",
     "firefly-garden": "🪲 새 게임 반딧불 정원 — 카드 한 장을 심기·씨앗·거름 세 가지로 쓰는 2~5인 엔진 빌딩",

@@ -2142,6 +2142,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "zodiac-clap",
+    name: "짝짝짝 십이지",
+    nameEn: "Zodiac Clap",
+    description:
+      "같은 띠 셋을 찾아라, 짝짝짝! 십이지 동물 카드 1~12가 셋씩, 손패는 작은 수→큰 수로 정렬돼 나만 봐요. 내 차례엔 누구든(나 포함) 🔽 제일 작은 수 · 🔼 제일 큰 수, 또는 🏮 마당에 엎어 둔 카드를 한 장씩 뒤집어요. 같은 띠가 이어지면 계속, 셋이면 👏 짝짝짝! 내 것이 되고, 다른 띠가 나오면 💨 꽝 — 전부 제자리로 돌아가니 무엇이 어디 있었는지 기억하세요. 짝 하나 1점, 🎊 올해의 띠는 2점, 3점 먼저 우승! 🧠 기억력 모드 / 📝 메모 모드 · 3~6인 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 3, max: 6 },
+    playTime: { minMinutes: 6, maxMinutes: 12 },
+    category: "party",
+    thumbnail: { emoji: "👏", gradient: ["#be123c", "#3b0a1e"] },
+    tags: ["기억력", "푸시유어럭", "눈치", "카드", "숨김정보", "턴제", "파티", "초보환영", "대인원", "AI봇", "색각배려"],
+    genres: ["party", "brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "moonless-village",
     name: "그믐 마을",
     nameEn: "Moonless Village",

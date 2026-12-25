@@ -391,6 +391,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "가장 높이", key: "maxHeight", unit: "m" },
     { label: "최고 점수", key: "maxScore", unit: "점" },
   ],
+  "zodiac-clap": [
+    { label: "우승", key: "gamesWon", unit: "번" },
+    { label: "짝짝짝", key: "trios", unit: "번" },
+    { label: "올해의 띠", key: "luckyTrios", unit: "번" },
+    { label: "꽝", key: "fails", unit: "번" },
+  ],
   "moonless-village": [
     { label: "승리", key: "gamesWon", unit: "번" },
     { label: "악에게 찬성", key: "goodVotes", unit: "번" },
@@ -901,6 +907,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "crumble-climb": [
     { id: "cc-finishes", label: "👑 등정", num: "finishes", format: "count", unit: "번" },
     { id: "cc-wins", label: "🥇 라운드 1등", num: "roundWins", format: "count", unit: "번" },
+  ],
+  "zodiac-clap": [
+    { id: "zc-wins", label: "🏆 우승", num: "gamesWon", format: "count", unit: "번" },
+    { id: "zc-trios", label: "👏 짝짝짝", num: "trios", format: "count", unit: "번" },
   ],
   "moonless-village": [
     { id: "mv-wins", label: "🌑 승리", num: "gamesWon", format: "count", unit: "번" },

@@ -123,7 +123,8 @@ describe("game sound suites", () => {
     // + firefly garden (반딧불 정원).
     // + tiger pass (호랑이 고개).
     // + moonless village (그믐 마을).
-    expect(suites.length).toBe(118);
+    // + zodiac clap (짝짝짝 십이지).
+    expect(suites.length).toBe(119);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

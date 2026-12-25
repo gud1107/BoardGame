@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.314.0",
+    releaseDate: "2026-12-25",
+    title: "👏 새 게임 짝짝짝 십이지 — 같은 띠 셋이면 짝짝짝!",
+    changes: [
+      { game: "zodiac-clap", type: "FEAT", desc: "👏 새 게임 짝짝짝 십이지 — 손패 양 끝과 마당 카드를 한 장씩 뒤집어 같은 띠 셋을 모으는 3~6인 기억력 게임 (AI 봇 Lv.1~10)" },
+      { game: "zodiac-clap", type: "FEAT", desc: "🎊 올해의 띠는 2점 · 짝 하나 1점 · 3점(빠른 판 2점) 먼저 우승 — 다른 띠가 나오면 꽝, 뒤집은 카드는 모두 제자리로" },
+      { game: "zodiac-clap", type: "FEAT", desc: "🧠 기억력 모드(지난 공개는 기억으로만) / 📝 메모 모드(기록·기억 노트) · 봇은 레벨마다 기억력이 달라요" },
+      { game: "zodiac-clap", type: "FEAT", desc: "🔒 서버 판정 — 남의 손패·엎어 둔 카드는 기기에 오지 않아요 · 박수 세 번 '짝짝짝' 효과음과 축제 BGM · 업적 7개" },
+    ],
+  },
+  {
     version: "v1.313.1",
     releaseDate: "2026-12-25",
     title: "🐯 호랑이 고개 — Lv.9·10 봇이 끝판을 수읽기해요",

@@ -401,6 +401,11 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "👊 밀치기 (맞힘) · 🛡 막음", value: (d) => `${n(d.shoves)} (${n(d.shoveHits)}) · ${n(d.blocks)}` },
     { label: "🧱 방해 카드 · 🪨 낙석에 맞은 사람 · 🎁 아이템", value: (d) => `${n(d.cards)} · ${n(d.sabHits)} · ${n(d.items)}` },
   ],
+  "zodiac-clap": [
+    { label: "🏆 우승 (🎊 올해의 띠로 마무리)", value: (d) => `${n(d.gamesWon)} (${n(d.luckyWins)})` },
+    { label: "👏 짝짝짝 · 🎊 올해의 띠 · 🙌 혼자 · 🎐 마당만 · 🤝 여럿에게서", value: (d) => `${n(d.trios)} · ${n(d.luckyTrios)} · ${n(d.selfTrios)} · ${n(d.yardTrios)} · ${n(d.tableTrios)}` },
+    { label: "🃏 뒤집은 카드 · 💨 꽝 · 🧠 꽝 없는 우승", value: (d) => `${n(d.reveals)} · ${n(d.fails)} · ${n(d.cleanWins)}` },
+  ],
   "moonless-village": [
     { label: "🏆 승리 (🌅 선 · 🎭 악 · 👤 악령)", value: (d) => `${n(d.gamesWon)} (${n(d.wonGood)} · ${n(d.wonEvil)} · ${n(d.wonDemon)})` },
     { label: "🎲 선으로 · 악으로 플레이 · 🌙 끝까지 생존", value: (d) => `${n(d.playedGood)} · ${n(d.playedEvil)} · ${n(d.survived)}` },
