@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.316.1",
+    releaseDate: "2026-12-25",
+    title: "🛟 딱 맞춰 타! — 오싹한 오르골 자장가 배경음",
+    changes: [
+      { game: "lifeboat-rush", type: "IMPROVE", desc: "🎼 배경음 교체 — 음이 어긋난 오르골 자장가 왈츠와 째깍 시계, 인원을 부르면 노래가 뚝 끊기고 심장박동·불협 현이 조여 와요" },
+    ],
+  },
+  {
     version: "v1.316.0",
     releaseDate: "2026-12-25",
     title: "🔗 초대 링크가 카톡에서 게임 카드로 보여요",
