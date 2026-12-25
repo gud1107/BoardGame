@@ -41,7 +41,9 @@ function table(hands: number[][], top: number, over: Partial<GameState> = {}): G
   };
 }
 
-const act = (s: GameState, a: Omit<EngineAction, "stage"> & { stage?: number }): GameState => {
+/** an action without its stage (filled in from the table), per union member */
+type Loose<T> = T extends unknown ? Omit<T, "stage"> & { stage?: number } : never;
+const act = (s: GameState, a: Loose<EngineAction>): GameState => {
   const next = applyAction(s, { ...a, stage: a.stage ?? s.stage } as EngineAction);
   if (next === s) throw new Error(`rejected ${JSON.stringify(a)}`);
   return next;
