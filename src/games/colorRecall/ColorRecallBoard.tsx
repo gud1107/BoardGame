@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
+import { useHeldMinHeight } from "@/lib/useHeldMinHeight";
 import { clampHsb, hintsFor, hsbToHex, inkOn, TIER_INFO, tierOf, type Hsb, type Tier } from "./color";
 import {
   computeRankings,
@@ -139,6 +140,10 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
   useSoundCues(state, getColorRecallSound, classify);
 
   const canMake = playing && state.phase === "make" && state.commits[viewerSeat] === null && !myCommitted;
+  // ready / memorize / make / result take one stage slot held at its tallest, each stretched
+  // to fill it: swapping them re-zoomed the fullscreen board 4× a round (0.80↔0.97 on phones),
+  // once right before the 3-second memorize swatch.
+  const stageSlotRef = useHeldMinHeight<HTMLDivElement>();
   const lastSlide = useRef(0);
   const setChannel = useCallback(
     (k: keyof Hsb, v: number) => {
@@ -338,6 +343,7 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
       <div className={`${PANEL} flex flex-col gap-3`} style={hurry && canMake ? { animation: "cr-alarm 1s ease-in-out infinite" } : undefined}>
         {!ended && <Countdown phase={state.phase} left={left} frac={frac} hurry={hurry} locked={iLocked} />}
 
+        <div ref={stageSlotRef} className="flex flex-col gap-3 [&>*]:flex-1">
         {state.phase === "ready" && (
           <div key={`ready${state.round}`} className="cr-anim flex h-64 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 text-center light:border-slate-300" style={{ animation: "cr-pop .45s ease-out" }}>
             <span className="text-5xl" aria-hidden>
@@ -442,6 +448,7 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
         )}
 
         {r && <ResultView key={r.round} r={r} state={state} name={name} viewerSeat={viewerSeat} final={ended} />}
+        </div>
       </div>
 
       <div className={PANEL}>

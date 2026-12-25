@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.12",
+    releaseDate: "2026-12-25",
+    title: "🎨 그 색 그대로·작심삼일 화면 출렁임 줄였어요",
+    changes: [
+      { game: "color-recall", type: "FIX", desc: "🎨 준비 → 기억 → 섞기 → 결과마다 전체 화면이 커졌다 작아지던 출렁임을 없앴어요 · 기억할 색 바로 앞에서 화면이 흔들리지 않아요" },
+      { game: "three-day-resolve", type: "FIX", desc: "😤 결심을 내고 기다리는 동안 화면이 커졌다가 다음 날 다시 작아지던 출렁임을 없앴어요" },
+    ],
+  },
+  {
     version: "v1.321.11",
     releaseDate: "2026-12-25",
     title: "🎲 다시 뽑기 해도 방금 본 게임은 안 나와요",

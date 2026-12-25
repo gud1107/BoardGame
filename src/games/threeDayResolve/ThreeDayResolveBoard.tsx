@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
+import { useHeldMinHeight } from "@/lib/useHeldMinHeight";
 import {
   bagTotal,
   bustChance,
@@ -178,6 +179,10 @@ export default function ThreeDayResolveBoard({ state, viewerSeat, names, connect
   const myPending = pending.includes(viewerSeat);
   const step = state.step;
   const act = (a: ActionBody) => onAction({ ...a, seat: viewerSeat, step } as EngineAction);
+  // Plan / day / review share one slot held at its tallest (panels stretch to it): the
+  // plan form collapsing to a one-line "waiting…" between a season's results and its
+  // days made the fullscreen height fit zoom in and back out every season.
+  const phaseSlotRef = useHeldMinHeight<HTMLDivElement>();
 
   // ── clock: own seat times itself out; the host covers silent seats after a grace ──
   const total = phaseMs(state);
@@ -347,9 +352,13 @@ export default function ThreeDayResolveBoard({ state, viewerSeat, names, connect
         </div>
       </div>
 
+      {state.phase !== "gameOver" && (
+        <div ref={phaseSlotRef} className="flex flex-col [&>*]:flex-1">
       {state.phase === "plan" && <PlanPanel state={state} seat={viewerSeat} nameOf={nameOf} submitted={!myPending} onSubmit={(strength, declare, bet) => act({ type: "plan", strength, declare, bet })} />}
       {state.phase === "day" && <DayPanel state={state} seat={viewerSeat} myPending={myPending} onChoose={(choice) => act({ type: "day", choice })} />}
       {state.phase === "review" && <ReviewPanel state={state} seat={viewerSeat} nameOf={nameOf} ready={!myPending} onReady={() => act({ type: "ready" })} />}
+        </div>
+      )}
       {state.phase === "gameOver" && <FinalPanel state={state} nameOf={nameOf} viewerSeat={viewerSeat} onGameEnd={onGameEnd} />}
 
       {/* log */}
@@ -389,8 +398,8 @@ function PlanPanel({
 
   if (submitted) {
     return (
-      <div className={`${PANEL} text-center text-sm text-white/70`}>
-        🤫 결심을 적어 냈어요. 다른 사람들을 기다리는 중…
+      <div className={`${PANEL} flex flex-col justify-center text-center text-sm text-white/70`}>
+        <p>🤫 결심을 적어 냈어요. 다른 사람들을 기다리는 중…</p>
         {me.plan && (
           <div className="mt-1 text-xs text-white/50">
             {STRENGTHS[me.plan.strength].emoji} {STRENGTHS[me.plan.strength].name} · {DECLARES[me.plan.declare].emoji} {DECLARES[me.plan.declare].name}
