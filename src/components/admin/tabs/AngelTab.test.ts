@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { summarizeAngelRows } from "./AngelTab";
+
+describe("summarizeAngelRows", () => {
+  it("splits first-match counts by cohort and tallies on/off", () => {
+    const s = summarizeAngelRows([
+      { event: "first_start", detail: "angel", n: 10, devices: 9 },
+      { event: "first_complete", detail: "angel", n: 7, devices: 7 },
+      { event: "first_start", detail: "none", n: 20, devices: 20 },
+      { event: "first_complete", detail: "none", n: 8, devices: 8 },
+      { event: "angel_on", detail: "ask", n: 6, devices: 6 },
+      { event: "angel_on", detail: "toggle", n: 2, devices: 2 },
+      { event: "angel_decline", detail: "ask", n: 4, devices: 4 },
+      { event: "angel_off", detail: "bubble", n: 1, devices: 1 },
+      { event: "angel_graduate", detail: "", n: 3, devices: 3 },
+      { event: "first_start", detail: "bogus", n: 99, devices: 99 },
+    ]);
+    expect(s.first.angel).toEqual({ starts: 10, completes: 7 });
+    expect(s.first.none).toEqual({ starts: 20, completes: 8 });
+    expect(s.first.declined).toEqual({ starts: 0, completes: 0 });
+    expect(s.on).toEqual({ ask: 6, toggle: 2 });
+    expect([s.declined, s.off, s.graduated]).toEqual([4, 1, 3]);
+  });
+});

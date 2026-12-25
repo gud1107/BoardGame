@@ -68,6 +68,13 @@ const CHECKS = [
     effect: "🌗 테마 탭(신규 방문자 라이트/다크 비율) 기록",
     destructive: false,
   },
+  {
+    file: "supabase/angel_events.sql",
+    rpc: "admin_angel_stats",
+    args: {},
+    effect: "😇 천사 탭(천사 켠 사람 vs 안 켠 사람의 첫 판 완주율) 기록",
+    destructive: false,
+  },
 ];
 
 export default function SetupStatus() {
