@@ -54,3 +54,11 @@
 - **회전·전체화면 전환 시 칸 높이 (8262c64b)**: `useHeldMinHeight`가 창 너비가 바뀔 때(회전·창 크기; 주소창 때문에 높이만 바뀌는 건 무시)와 `HELD_HEIGHT_RESET_EVENT`(GameFullscreen이 full 바뀔 때 보냄)에 처음부터 다시 잼. 운영 확인: 세로에서 잡힌 199px → 가로 181px(현재 패널) → 세로 197px. 전체화면 끄기는 그때 칸과 패널 높이가 같아 리셋 효과를 따로 보진 못함.
 - **데스크톱 조사 건너뛰기 안 함**: herbal-brew는 휴대폰 0번, 데스크톱에서만 출렁였음(휴대폰은 최소 확대 0.8에 이미 걸려 높이가 바뀌어도 확대가 안 변함). 대신 휴대폰 나머지 24개와 데스크톱 37개를 동시에 돌려 시간을 반으로.
 - **조사 기준 수정**: "4초 안 되돌림"은 너무 좁음 — color-recall 휴대폰은 되돌림 0인데 80초에 11번(라운드마다 공개 → 카운트다운 → 기억 → 내 색으로 0.80↔0.97). 고칠 후보 = 80초에 4번 이상 + 한 번에 0.05 이상. 지금까지: color-recall(휴대폰), anchor-drop(데스크톱, 0.80↔0.85 작음).
+
+## 후속 5 (같은 날, v1.321.12) — 37개 조사 결과와 수정
+
+- **결과**(휴대폰 390×844 + 데스크톱 1280×720, 80초씩, 기준 = 0.05 이상 변화 4번 이상):
+  - 고침: **color-recall**(휴대폰 11번·최대 0.17, 데스크톱 6번), **three-day-resolve**(휴대폰 10번, 시즌마다 결심 폼 → 한 줄 대기 → 다음 날 판).
+  - 작거나 가끔(≤3번): dokkaebi-cave, torch-expedition, one-card, dice-city, rope-untangle. 많지만 아주 작음(<0.05): anchor-drop, yut-party(데스크톱).
+  - 줌 요소가 끝까지 안 보여 측정 못 함 16개: 캔버스 게임(hungry-shark, crab-survival, cloud-squadron, ink-duel, trick-shot, horror-elevator 등)과, 방에서 시작을 못 했을 수 있는 DOM 게임(cheat-exam, prism-five, pieces-of-language, doodle-phone, spot-difference, pet-guard, bullet-parcel, tug-race(휴대폰), lightning-pair(데스크톱)). worm은 사람 둘이 필요해 제외.
+- **수정 (6a9cd757)**: 두 게임 모두 단계 패널을 `useHeldMinHeight` 칸 하나에 넣고 `[&>*]:flex-1`로 늘림(color-recall은 기억할 색 견본도 칸만큼 커짐). 재측정: color-recall 휴대폰 11 → 1, 데스크톱 11 → 1, three-day-resolve 휴대폰 10 → 0(남은 1번은 칸이 처음 커질 때 한 방향).
