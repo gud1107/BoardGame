@@ -33,11 +33,13 @@ function SeatDot({ seat }: { seat: Seat }) {
   );
 }
 
-type CardSize = "sm" | "md" | "lg";
+/** "yard" fills a 6-column grid cell on phones (bigger, spaced thumb targets) and is "md" from sm up. */
+type CardSize = "sm" | "md" | "lg" | "yard";
 const SIZE: Record<CardSize, string> = {
   sm: "h-10 w-7 rounded-md text-[11px]",
   md: "h-14 w-10 rounded-lg text-sm",
   lg: "h-16 w-11 rounded-lg text-base sm:h-[4.5rem] sm:w-12",
+  yard: "aspect-[3/4] w-full rounded-lg text-sm sm:aspect-auto sm:h-14 sm:w-10",
 };
 
 /** A zodiac card. `v` 0 = face down. Number first (big), animal second — never color only. */
@@ -55,7 +57,7 @@ function ZCard({ v, size, raised, fresh, glow, dim, onClick, title }: { v: numbe
     body = (
       <>
         <span className={`absolute left-0.5 top-0 leading-none ${size === "sm" ? "text-[10px]" : "text-xs"}`}>{v}</span>
-        <span className={size === "sm" ? "text-sm leading-none" : size === "md" ? "text-xl leading-none" : "text-2xl leading-none"}>{z.emoji}</span>
+        <span className={size === "sm" ? "text-sm leading-none" : size === "md" ? "text-xl leading-none" : size === "yard" ? "text-2xl leading-none sm:text-xl" : "text-2xl leading-none"}>{z.emoji}</span>
         {size !== "sm" && <span className="text-[8px] font-bold leading-none opacity-80">{z.name}</span>}
         {size === "sm" && <span className="text-[9px] leading-none">{v}</span>}
       </>
@@ -216,7 +218,7 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
               type="button"
               disabled={!canAct || left <= 0}
               onClick={() => flip({ kind: "low", seat })}
-              className="min-h-10 flex-1 rounded-xl border border-sky-300/50 bg-sky-500/20 px-2 text-xs font-bold text-sky-50 transition hover:bg-sky-500/35 active:scale-95 disabled:border-white/10 disabled:bg-white/5 disabled:text-white/30"
+              className="min-h-12 flex-1 rounded-xl border border-sky-300/50 bg-sky-500/20 px-2 text-xs font-bold text-sky-50 sm:min-h-10 transition hover:bg-sky-500/35 active:scale-95 disabled:border-white/10 disabled:bg-white/5 disabled:text-white/30"
               aria-label={`${own ? "내" : nameOf(seat) + "의"} 제일 작은 수 공개`}
             >
               🔽 {own ? "내 " : ""}제일 작은 수{p.low > 0 ? ` (${p.low + 1}번째)` : ""}
@@ -226,7 +228,7 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
               type="button"
               disabled={!canAct || left <= 0}
               onClick={() => flip({ kind: "high", seat })}
-              className="min-h-10 flex-1 rounded-xl border border-orange-300/50 bg-orange-500/20 px-2 text-xs font-bold text-orange-50 transition hover:bg-orange-500/35 active:scale-95 disabled:border-white/10 disabled:bg-white/5 disabled:text-white/30"
+              className="min-h-12 flex-1 rounded-xl border border-orange-300/50 bg-orange-500/20 px-2 text-xs font-bold text-orange-50 sm:min-h-10 transition hover:bg-orange-500/35 active:scale-95 disabled:border-white/10 disabled:bg-white/5 disabled:text-white/30"
               aria-label={`${own ? "내" : nameOf(seat) + "의"} 제일 큰 수 공개`}
             >
               🔼 {own ? "내 " : ""}제일 큰 수{p.high > 0 ? ` (${p.high + 1}번째)` : ""}
@@ -327,15 +329,15 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
           <span>🏮 마당 — 엎어 둔 카드 {v.yard.filter((x) => x !== null).length}장</span>
           {claimed.size > 0 && <span className="text-[10px] font-normal text-white/50">모인 띠 {claimed.size}/12</span>}
         </div>
-        <div className="flex flex-wrap gap-1">
+        <div className="grid grid-cols-6 gap-2 sm:flex sm:flex-wrap sm:gap-1">
           {v.yard.map((val, i) =>
             val === null ? (
-              <div key={i} className="h-14 w-10 shrink-0 rounded-lg border-2 border-dashed border-white/10" aria-label="빈자리" />
+              <div key={i} className="aspect-[3/4] w-full shrink-0 rounded-lg border-2 border-dashed border-white/10 sm:aspect-auto sm:h-14 sm:w-10" aria-label="빈자리" />
             ) : (
               <ZCard
                 key={i}
                 v={val}
-                size="md"
+                size="yard"
                 raised={yardShown(v, i)}
                 glow={yardShown(v, i) && val === target && !failed}
                 fresh={freshKey === `y:${i}`}
