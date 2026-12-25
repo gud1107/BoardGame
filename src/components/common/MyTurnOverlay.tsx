@@ -5,6 +5,9 @@ import { getSoundEngine } from "@/lib/audio/soundEngine";
 
 const VISIBLE_MS = 1200;
 
+/** Dispatched on window whenever a board's MY TURN banner would show (also with the banner pref off). */
+export const MY_TURN_EVENT = "game:my-turn";
+
 /** Banner text for a phase where several seats choose at once (no turn order). */
 export const SIMULTANEOUS_LABEL = "골라주세요!";
 
@@ -103,6 +106,8 @@ export function useMyTurnAlert(isMyTurn: boolean, sound = true, label = "MY TURN
         engine.playMyTurnChime();
       }
       if (!step.banner) return;
+      // 😇 천사 도우미처럼 페이지 공용 리스너용 — 배너 설정이 "끔"이어도 신호는 보낸다
+      window.dispatchEvent(new Event(MY_TURN_EVENT));
       const shown = resolveMyTurnBanner(readMyTurnBannerPref(), often);
       if (shown === "off") return;
       setSize(shown);

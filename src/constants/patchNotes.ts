@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.315.0",
+    releaseDate: "2026-12-25",
+    title: "😇 천사 도우미 — \"이 게임 처음이에요\"라고 하면 옆에서 알려줘요",
+    changes: [
+      { game: "common", type: "FEAT", desc: "😇 처음 하는 게임에서 \"처음이에요!\"를 누르면 왼쪽 아래 천사가 목표·차례마다 할 일·알아둘 룰을 말풍선으로 알려줘요" },
+      { game: "common", type: "FEAT", desc: "🎓 3판을 하면 천사가 졸업해요 · 📖 룰 버튼이나 ••• 메뉴에서 언제든 다시 켜고 끌 수 있어요" },
+      { game: "common", type: "IMPROVE", desc: "🤫 천사는 내 화면에만 보이고 공개된 룰만 말해요 · 실시간 게임은 판 도중엔 조용히, 말풍선은 저절로 사라져 조작을 막지 않아요" },
+    ],
+  },
+  {
     version: "v1.314.1",
     releaseDate: "2026-12-25",
     title: "🛟 딱 맞춰 타! — 렉 줄이기, 캐릭터가 부드럽게 움직여요",

@@ -1,0 +1,351 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { getRoomRulebookSummary } from "@/constants/roomRulebookSummaries";
+import { MY_TURN_EVENT } from "@/components/common/MyTurnOverlay";
+import { markCoachSeen, useCoachSeen } from "./FirstPlayCoach";
+import {
+  ANGEL_IDLE_MS,
+  afterMatchEnd,
+  angelKey,
+  angelLine,
+  angelQuiet,
+  bubbleMs,
+  parseAngelState,
+  shouldSpeakTurn,
+  turnAngelOn,
+  type AngelEvent,
+  type AngelState,
+} from "./angelGuide";
+
+/**
+ * 😇 천사 도우미 — one shared helper on every game page (no per-game code).
+ *
+ * "이 게임 처음이세요?" → 처음이에요 turns it on for this game on this device.
+ * Then a small angel sits in the bottom-left corner and, from the game's
+ * 30초 룰 summary only, says:
+ *   on: the goal · match start: the first step · my turn (MY TURN banner
+ *   signal, 57 boards): the turn flow step by step · 30s without input: one
+ *   special rule · match end: a tip for next time, then 🎓 graduation after
+ *   3 matches.
+ * What it deliberately doesn't do is listed at the top of `angelGuide.ts`.
+ */
+
+/** Page → angel: a match just finished (online rooms stay on the page, so the stage can't tell). */
+export const MATCH_END_EVENT = "game:match-end";
+const ANGEL_ON_EVENT = "angel:on";
+const ASK_VISIBLE_MS = 15_000;
+
+/* ── per-game state in localStorage ─────────────────────────────────────── */
+
+const listeners = new Set<() => void>();
+
+function subscribe(onChange: () => void) {
+  listeners.add(onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    listeners.delete(onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function readRaw(gameId: string): string {
+  try {
+    return window.localStorage.getItem(angelKey(gameId)) ?? "";
+  } catch {
+    return JSON.stringify({ mode: "off", plays: 0 }); // no storage: never nag
+  }
+}
+
+function writeAngel(gameId: string, s: AngelState) {
+  try {
+    window.localStorage.setItem(angelKey(gameId), JSON.stringify(s));
+  } catch {
+    // ignore
+  }
+  listeners.forEach((l) => l());
+}
+
+export function useAngelState(gameId: string): AngelState {
+  // Server snapshot "off" → nothing in the hydration render.
+  const raw = useSyncExternalStore(subscribe, () => readRaw(gameId), () => '{"mode":"off","plays":0}');
+  return useMemo(() => parseAngelState(raw), [raw]);
+}
+
+export function enableAngel(gameId: string) {
+  writeAngel(gameId, turnAngelOn());
+  markCoachSeen(gameId);
+  window.dispatchEvent(new CustomEvent(ANGEL_ON_EVENT, { detail: gameId }));
+}
+
+export function disableAngel(gameId: string) {
+  const s = parseAngelState(readRaw(gameId));
+  writeAngel(gameId, { ...s, mode: "off" });
+  markCoachSeen(gameId);
+}
+
+/* ── html[data-match-live] (set by online rooms while a match runs) ─────── */
+
+function subscribeLive(onChange: () => void) {
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-match-live"] });
+  return () => mo.disconnect();
+}
+const readLive = () => !!document.documentElement.dataset.matchLive;
+
+/* ── on/off row for the 📖 룰 sheet and the ••• menu ───────────────────── */
+
+export function AngelToggle({ gameId, className = "" }: { gameId: string; className?: string }) {
+  const state = useAngelState(gameId);
+  if (!getRoomRulebookSummary(gameId)) return null;
+  const on = state.mode === "on";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => (on ? disableAngel(gameId) : enableAngel(gameId))}
+      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-white/85 hover:bg-white/10 light:text-slate-700 light:hover:bg-slate-100 ${className}`}
+    >
+      <span aria-hidden>😇</span>
+      <span className="flex-1">
+        천사 도우미
+        {state.mode === "graduated" && <span className="ml-1 text-[11px] text-white/45 light:text-slate-500">🎓 졸업함</span>}
+      </span>
+      <span
+        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? "bg-sky-400/25 text-sky-100 light:text-sky-700" : "bg-white/10 text-white/50 light:bg-slate-100 light:text-slate-500"}`}
+      >
+        {on ? "켬" : "끔"}
+      </span>
+    </button>
+  );
+}
+
+/* ── the angel ──────────────────────────────────────────────────────────── */
+
+type Bubble = { id: number; text: string };
+
+export default function FirstPlayAngel({
+  gameId,
+  realtime,
+  localLive,
+  askAllowed,
+  lifted = false,
+  onOpenRules,
+}: {
+  gameId: string;
+  realtime: boolean;
+  /** Local (non-room) games: the page stage is "playing". Rooms use html[data-match-live]. */
+  localLive: boolean;
+  /** False while the 👋 첫 방문 card is on screen (it carries its own 😇 button). */
+  askAllowed: boolean;
+  /** Sit above the floating 🐛 button (shown outside fullscreen at the same corner). */
+  lifted?: boolean;
+  onOpenRules: () => void;
+}) {
+  const summary = getRoomRulebookSummary(gameId);
+  const state = useAngelState(gameId);
+  const coachSeen = useCoachSeen(gameId);
+  const roomLive = useSyncExternalStore(subscribeLive, readLive, () => false);
+  const live = localLive || roomLive;
+
+  const [bubble, setBubble] = useState<Bubble | null>(null);
+  const [askHidden, setAskHidden] = useState(false);
+  const lastText = useRef<string | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const counters = useRef({ turn: 0, tip: 0, lastTurnAt: 0 });
+  const latest = useRef({ summary, state, realtime, live });
+  useEffect(() => {
+    latest.current = { summary, state, realtime, live };
+  });
+
+  const show = useCallback((text: string) => {
+    lastText.current = text;
+    setBubble((b) => ({ id: (b?.id ?? 0) + 1, text }));
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setBubble(null), bubbleMs(text));
+  }, []);
+
+  const say = useCallback(
+    (event: AngelEvent): boolean => {
+      const { summary: s, state: st, realtime: rt, live: lv } = latest.current;
+      if (!s) return false;
+      if (event !== "graduate" && st.mode !== "on") return false;
+      if (angelQuiet(event, { realtime: rt, live: lv })) return false;
+      const c = counters.current;
+      const text = angelLine(event, s, { turn: c.turn, tip: c.tip, plays: st.plays });
+      if (!text) return false;
+      show(text);
+      return true;
+    },
+    [show],
+  );
+
+  useEffect(
+    () => () => {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+    },
+    [],
+  );
+
+  // Turned on (here, in the 📖 sheet, the ••• menu or the 👋 card) → introduce itself.
+  useEffect(() => {
+    const onOn = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== gameId) return;
+      setTimeout(() => {
+        say("intro");
+        if (latest.current.live) setTimeout(() => say("match-start"), bubbleMs(lastText.current ?? "") + 300);
+      }, 0);
+    };
+    window.addEventListener(ANGEL_ON_EVENT, onOn);
+    return () => window.removeEventListener(ANGEL_ON_EVENT, onOn);
+  }, [gameId, say]);
+
+  // Match start: fresh per-match counters, then the first step (after the board has drawn).
+  const wasLive = useRef(false);
+  useEffect(() => {
+    if (live === wasLive.current) return;
+    wasLive.current = live;
+    if (!live) return;
+    counters.current = { turn: 0, tip: 0, lastTurnAt: 0 };
+    const t = setTimeout(() => say("match-start"), 1500);
+    return () => clearTimeout(t);
+  }, [live, say]);
+
+  // My turn → the next step of the turn flow (two loops per match, 15s apart at least).
+  useEffect(() => {
+    const onTurn = () => {
+      const { summary: s } = latest.current;
+      const c = counters.current;
+      const now = Date.now();
+      if (!s || !shouldSpeakTurn(c.turn, s.turnFlow.length, now - c.lastTurnAt)) return;
+      if (say("my-turn")) {
+        c.turn += 1;
+        c.lastTurnAt = now;
+      }
+    };
+    window.addEventListener(MY_TURN_EVENT, onTurn);
+    return () => window.removeEventListener(MY_TURN_EVENT, onTurn);
+  }, [say]);
+
+  // 30s with no input during a live match → one special rule (each used once).
+  const idleArmed = state.mode === "on" && live && !realtime;
+  useEffect(() => {
+    if (!idleArmed) return;
+    let t: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        if (say("idle")) counters.current.tip += 1;
+        arm();
+      }, ANGEL_IDLE_MS);
+    };
+    arm();
+    const evs = ["pointerdown", "keydown", "wheel"] as const;
+    for (const e of evs) window.addEventListener(e, arm, { passive: true });
+    return () => {
+      clearTimeout(t);
+      for (const e of evs) window.removeEventListener(e, arm);
+    };
+  }, [idleArmed, say]);
+
+  // Match end → a tip for next time, or 🎓 graduation on the 3rd.
+  useEffect(() => {
+    const onEnd = () => {
+      const st = parseAngelState(readRaw(gameId));
+      if (st.mode !== "on") return;
+      const r = afterMatchEnd(st);
+      setTimeout(() => say(r.graduated ? "graduate" : "match-end"), 800); // line uses the pre-match count
+      setTimeout(() => writeAngel(gameId, r.state), 900);
+    };
+    window.addEventListener(MATCH_END_EVENT, onEnd);
+    return () => window.removeEventListener(MATCH_END_EVENT, onEnd);
+  }, [gameId, say]);
+
+  // The "처음이세요?" question tucks itself away if ignored (the angel stays, tap to ask again).
+  const asking = !!summary && state.mode === undefined && !coachSeen && askAllowed;
+  useEffect(() => {
+    if (!asking || askHidden) return;
+    const t = setTimeout(() => setAskHidden(true), ASK_VISIBLE_MS);
+    return () => clearTimeout(t);
+  }, [asking, askHidden]);
+
+  if (!summary) return null;
+  const on = state.mode === "on";
+  if (!on && !asking && !bubble) return null;
+
+  const showAsk = asking && !askHidden;
+  const bubbleCls =
+    "angel-pop pointer-events-auto max-w-[min(19rem,calc(100vw-5.5rem))] rounded-2xl rounded-bl-sm border border-sky-200/40 bg-slate-900/92 px-3.5 py-2.5 text-sm leading-snug break-keep text-white shadow-[0_8px_28px_rgba(0,0,0,0.35)] backdrop-blur light:border-sky-200 light:bg-white/95 light:text-slate-800";
+  const chip =
+    "inline-flex min-h-8 items-center rounded-full px-3 text-xs font-semibold transition";
+
+  return (
+    <div data-angel="" className={`pointer-events-none fixed left-3 z-[45] flex items-end gap-2 sm:left-5 ${lifted ? "bottom-20 sm:bottom-24" : "bottom-3 sm:bottom-5"}`}>
+      <button
+        type="button"
+        onClick={() => {
+          if (asking) return setAskHidden((v) => !v);
+          if (bubble) {
+            if (hideTimer.current) clearTimeout(hideTimer.current);
+            return setBubble(null);
+          }
+          if (lastText.current) show(lastText.current);
+          else say("intro");
+        }}
+        aria-label={asking ? "천사 도우미: 이 게임 처음이세요?" : "천사 도우미 말풍선 열기/닫기"}
+        title="😇 천사 도우미"
+        className="angel-float pointer-events-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-sky-200/50 bg-gradient-to-b from-sky-300/30 to-indigo-400/25 text-2xl shadow-[0_0_18px_rgba(125,211,252,0.45)] backdrop-blur light:border-sky-300 light:from-sky-100 light:to-indigo-100"
+      >
+        <span aria-hidden>😇</span>
+      </button>
+
+      {showAsk && (
+        <div key="ask" role="dialog" aria-label="천사 도우미" className={bubbleCls}>
+          <p>
+            <span className="font-bold">이 게임 처음이세요?</span> 원하면 제가 옆에서 차례마다 살짝 알려드릴게요.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => enableAngel(gameId)} className={`${chip} bg-sky-500 text-white hover:bg-sky-400`}>
+              처음이에요!
+            </button>
+            <button
+              type="button"
+              onClick={() => disableAngel(gameId)}
+              className={`${chip} border border-white/20 text-white/75 hover:border-white/40 light:border-slate-300 light:text-slate-600`}
+            >
+              괜찮아요
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!showAsk && bubble && (
+        <div key={bubble.id} role="status" aria-live="polite" className={bubbleCls}>
+          <p>{bubble.text}</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onOpenRules}
+              className={`${chip} min-h-7 bg-white/10 text-sky-100 hover:bg-white/20 light:bg-sky-50 light:text-sky-700`}
+            >
+              📖 룰 전체
+            </button>
+            {on && (
+              <button
+                type="button"
+                onClick={() => {
+                  disableAngel(gameId);
+                  setBubble(null);
+                }}
+                className={`${chip} min-h-7 text-white/50 hover:text-white/80 light:text-slate-500 light:hover:text-slate-700`}
+              >
+                천사 끄기
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

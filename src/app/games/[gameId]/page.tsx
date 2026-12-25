@@ -21,6 +21,7 @@ import MatchRecordCard, { type MatchRecord } from "@/components/stats/MatchRecor
 import GameChampionChip from "@/components/stats/GameChampionChip";
 import RewardTracker from "@/components/skins/RewardTracker";
 import { FirstPlayCoachCard, RulesButton, RulesOverlay } from "@/components/guide/FirstPlayCoach";
+import FirstPlayAngel, { MATCH_END_EVENT } from "@/components/guide/FirstPlayAngel";
 import GameLeaveGuardModal from "@/components/GameLeaveGuardModal";
 import SoundToggleButton from "@/components/audio/SoundToggleButton";
 import { GameMoreMenu } from "@/components/common/GameMoreMenu";
@@ -293,6 +294,7 @@ export default function GamePlayPage() {
 
   async function handleGameComplete(res: GameCompletionResult) {
     setResult(res);
+    window.dispatchEvent(new Event(MATCH_END_EVENT)); // 😇 천사 도우미: 다음 판 팁 / 졸업
     endGamePlay(gamePlayIdRef.current, true, gamePlayGameIdRef.current);
     gamePlayIdRef.current = null;
     gamePlayGameIdRef.current = null;
@@ -479,6 +481,17 @@ export default function GamePlayPage() {
       {/* 첫 방문 안내 — 이 기기에서 이 게임을 처음 열 때 한 번만. 전체화면에선 숨김 */}
       {!fs.full && <FirstPlayCoachCard gameId={game.id} onOpenRules={() => setRulesOpen(true)} />}
       {rulesOpen && <RulesOverlay gameId={game.id} gameName={game.name} onClose={() => setRulesOpen(false)} />}
+      {/* 😇 천사 도우미 — "처음이에요"를 고른 기기에서만, 왼쪽 아래(30초 룰 요약만 사용, 방에는 아무것도 안 보냄) */}
+      {hydrated && (
+        <FirstPlayAngel
+          gameId={game.id}
+          realtime={!!game.tags?.includes("실시간")}
+          localLive={stage === "playing" && !game.onlineMultiplayer}
+          askAllowed={fs.full}
+          lifted={!fs.full}
+          onOpenRules={() => setRulesOpen(true)}
+        />
+      )}
 
       {stage === "select" && (
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 light:border-slate-200 light:bg-white light:shadow-sm">

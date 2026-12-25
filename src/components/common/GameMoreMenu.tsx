@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import BugReportModal from "@/components/bugReport/BugReportModal";
 import { useBettingStore } from "@/store/bettingStore";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import { AngelToggle } from "@/components/guide/FirstPlayAngel";
 import { applyReduceMotionPref, readReduceMotionPref } from "./GameImmersive";
 import { MY_TURN_BANNER_HELP, MY_TURN_BANNER_LABEL, readMyTurnBannerPref, writeMyTurnBannerPref, type MyTurnBannerPref } from "./MyTurnOverlay";
 
@@ -118,6 +119,7 @@ export function GameMoreMenu({ gameId, gameName }: { gameId: string; gameName: s
           <p className="px-3 pt-1 pb-1.5 text-[11px] leading-snug text-white/45 light:text-slate-500">
             누를 때마다 자동 → 크게 → 작게(위쪽 작은 표시) → 끔 · {MY_TURN_BANNER_HELP}
           </p>
+          <AngelToggle gameId={gameId} />
           {/* 폰 전체화면에선 윗줄의 테마 버튼이 빠지므로 여기서 */}
           <div className="flex items-center justify-between px-3 py-2 text-sm text-white/85 sm:hidden light:text-slate-700">
             <span>🎨 테마</span>

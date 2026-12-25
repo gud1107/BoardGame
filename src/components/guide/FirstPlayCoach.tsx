@@ -5,6 +5,7 @@ import Overlay from "@/components/Overlay";
 import RulebookSummaryCard from "@/components/lobby/RulebookSummaryCard";
 import { getRoomRulebookSummary } from "@/constants/roomRulebookSummaries";
 import { coachSeenKey } from "@/constants/gameGuide";
+import { AngelToggle, enableAngel } from "./FirstPlayAngel";
 
 /**
  * In-game half of the 📚 게임 도감: every game page (`/games/[gameId]`) gets
@@ -79,6 +80,13 @@ export function RulesOverlay({ gameId, gameName, onClose }: { gameId: string; ga
     <Overlay title={`📖 ${gameName} · 30초 핵심 룰`} onClose={onClose}>
       <div className="flex flex-col gap-3 pb-5">
         <RulebookSummaryCard gameId={gameId} />
+        {/* 😇 다시 부르기/끄기 — 졸업했거나 "괜찮아요"를 눌렀어도 여기서 언제든 */}
+        <div className="rounded-xl border border-white/10 light:border-slate-200">
+          <AngelToggle gameId={gameId} />
+          <p className="px-3 pb-2 text-[11px] leading-snug text-white/45 light:text-slate-500">
+            켜면 왼쪽 아래 천사가 차례마다 할 일을 알려줘요 · 이 기기에서만 보이고, 3판 하면 졸업해요
+          </p>
+        </div>
         {/* New tab: navigating this tab away would unmount the game and drop the player from the room. */}
         <a
           href={`/guide#${gameId}`}
@@ -134,6 +142,13 @@ export function FirstPlayCoachCard({ gameId, onOpenRules }: { gameId: string; on
           className="inline-flex min-h-9 items-center rounded-full bg-sky-500 px-4 text-xs font-semibold text-white transition hover:bg-sky-400"
         >
           📖 30초 룰 전부 보기
+        </button>
+        <button
+          type="button"
+          onClick={() => enableAngel(gameId)}
+          className="inline-flex min-h-9 items-center rounded-full border border-sky-300/50 bg-sky-400/10 px-4 text-xs font-semibold text-sky-100 transition hover:bg-sky-400/20 light:border-sky-300 light:bg-white light:text-sky-700"
+        >
+          😇 천사와 같이 하기
         </button>
         <button
           type="button"
