@@ -940,5 +940,12 @@
     "crop": [60, 150, 840, 1050],
     "speed": 1.5,
     "stillAt": 63.5
+  },
+  "dream-sketchbook": {
+    "from": 82,
+    "to": 90,
+    "crop": [60, 150, 840, 1050],
+    "speed": 1,
+    "stillAt": 90
   }
 }

@@ -55,6 +55,7 @@ const POSTER_VIDEO_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "dokkaebi-cave",
   "domino-chain",
   "doodle-phone",
+  "dream-sketchbook",
   "era-march",
   "everyone-choice",
   "finders-keepers",
