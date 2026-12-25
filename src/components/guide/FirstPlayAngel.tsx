@@ -11,6 +11,9 @@ import {
   ANGEL_FOLDED_MS,
   ANGEL_IDLE_MS,
   ANGEL_NUDGE_IGNORED_MAX,
+  foldOpenTiming,
+  missedSteps,
+  type FoldKind,
   afterMatchEnd,
   angelFirstKey,
   angelKey,
@@ -233,7 +236,8 @@ export default function FirstPlayAngel({
   const lastLine = useRef<Line | null>(null);
   const nextId = useRef(0);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const counters = useRef({ turn: 0, tip: 0, lastTurnAt: 0 });
+  // started = the opening line (step 0) was said; turn = turn lines said (steps 0,1,2… in order).
+  const counters = useRef({ turn: 0, tip: 0, lastTurnAt: 0, started: false });
   const shorts = ANGEL_SHORT_TURN_FLOW[gameId];
   const latest = useRef({ summary, state, realtime, live, shorts });
   // While the player reads an expanded bubble ("더 보기") nothing overwrites it: turn/idle lines
@@ -242,10 +246,13 @@ export default function FirstPlayAngel({
   const pending = useRef<Line | null>(null);
   // Folded lines nobody opened (replaced or expired) this match: after a couple the angel stops
   // wiggling (the ! stays) — a player deep in thought has said "not now" twice already.
-  const unopenedFold = useRef<number | null>(null);
+  // (Also measured: fold_seen / fold_open, to see whether the wiggle gets folded lines read.)
+  const unopenedFold = useRef<{ id: number; at: number; kind: FoldKind } | null>(null);
   const [ignoredFolds, setIgnoredFolds] = useState(0);
+  const ignoredRef = useRef(0);
   useEffect(() => {
     latest.current = { summary, state, realtime, live, shorts };
+    ignoredRef.current = ignoredFolds;
     expanded.current = bubble?.expanded === true;
   });
 
@@ -277,18 +284,20 @@ export default function FirstPlayAngel({
       // A folded line covers nothing, so it waits for the player (the angel starts to wiggle after
       // 30s) instead of vanishing unread after its few seconds; a newer line still replaces it.
       if (folded && id !== ASK_ID) {
-        unopenedFold.current = id;
+        const kind: FoldKind = ignoredRef.current < ANGEL_NUDGE_IGNORED_MAX ? "nudge" : "quiet";
+        unopenedFold.current = { id, at: Date.now(), kind };
+        trackAngelEvent(gameId, "fold_seen", kind);
         if (hideTimer.current) clearTimeout(hideTimer.current);
         hideTimer.current = setTimeout(() => {
           setBubble(null);
-          if (unopenedFold.current === id) {
+          if (unopenedFold.current?.id === id) {
             unopenedFold.current = null;
             setIgnoredFolds((n) => n + 1);
           }
         }, ANGEL_FOLDED_MS);
       }
     },
-    [bottomPx],
+    [bottomPx, gameId],
   );
   const placeSoon = useCallback(
     (id: number, allowFold = true) => requestAnimationFrame(() => requestAnimationFrame(() => place(id, allowFold))),
@@ -346,7 +355,9 @@ export default function FirstPlayAngel({
       if (event !== "graduate" && st.mode !== "on") return false;
       if (angelQuiet(event, { realtime: rt, live: lv })) return false;
       const c = counters.current;
-      const line = angelBubble(event, s, { turn: c.turn, tip: c.tip, plays: st.plays }, latest.current.shorts);
+      // Match end: a step never heard this match replaces the tip (not in realtime games, which never read steps mid-match).
+      const missed = event === "match-end" && !rt ? missedSteps(s.turnFlow.length, c.turn, c.started) : undefined;
+      const line = angelBubble(event, s, { turn: c.turn, tip: c.tip, plays: st.plays, missed }, latest.current.shorts);
       if (!line) return false;
       if (expanded.current) {
         // Being read: in-match lines would only interrupt (and come round again); the end-of-match
@@ -385,7 +396,10 @@ export default function FirstPlayAngel({
       if ((e as CustomEvent<string>).detail !== gameId) return;
       setTimeout(() => {
         say("intro");
-        if (latest.current.live) setTimeout(() => say("match-start"), bubbleMs(lastLine.current?.text ?? "") + 300);
+        if (latest.current.live)
+          setTimeout(() => {
+            if (say("match-start")) counters.current.started = true;
+          }, bubbleMs(lastLine.current?.text ?? "") + 300);
       }, 0);
     };
     window.addEventListener(ANGEL_ON_EVENT, onOn);
@@ -401,7 +415,7 @@ export default function FirstPlayAngel({
     if (live === wasLive.current) return;
     wasLive.current = live;
     if (!live) return;
-    counters.current = { turn: 0, tip: 0, lastTurnAt: 0 };
+    counters.current = { turn: 0, tip: 0, lastTurnAt: 0, started: false };
     const first = firstMatchStart(readFirstMark(gameId), parseAngelState(readRaw(gameId)).mode);
     if (first) {
       writeFirstMark(gameId, first.mark);
@@ -409,7 +423,7 @@ export default function FirstPlayAngel({
     }
     const t = setTimeout(() => {
       setIgnoredFolds(0);
-      say("match-start");
+      if (say("match-start")) counters.current.started = true;
     }, 1500);
     return () => clearTimeout(t);
   }, [live, say, gameId]);
@@ -495,6 +509,8 @@ export default function FirstPlayAngel({
   const askVisible = askHere && !folded;
   const bubbleVisible = bubbleHere && !folded;
   const unfold = () => {
+    const f = unopenedFold.current;
+    if (f && bubble && f.id === bubble.id) trackAngelEvent(gameId, "fold_open", foldOpenTiming(Date.now() - f.at, f.kind));
     unopenedFold.current = null;
     setLayout((l) => ({ ...l, folded: false }));
     // Opened by hand: from here on it lives like any shown line (not the long folded wait).

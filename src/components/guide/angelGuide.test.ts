@@ -24,6 +24,8 @@ import {
   turnAngelOn,
   turnLine,
   type TurnClock,
+  missedSteps,
+  foldOpenTiming,
 } from "./angelGuide";
 import { ROOM_RULEBOOK_SUMMARIES } from "@/constants/roomRulebookSummaries";
 import { ANGEL_SHORT_TURN_FLOW } from "@/constants/angelShortLines";
@@ -111,6 +113,37 @@ describe("turnLine (reading an expanded bubble never costs a step)", () => {
   });
   it("nothing is said or counted while reading", () => {
     expect(turnLine({ turn: 3, lastTurnAt: 0 }, 4, 99_000, true)).toBeNull();
+  });
+});
+
+describe("missed steps at match end", () => {
+  it("knows which steps were never heard", () => {
+    expect(missedSteps(4, 0, true)).toEqual([1, 2, 3]); // only the opening line
+    expect(missedSteps(4, 2, true)).toEqual([2, 3]);
+    expect(missedSteps(4, 0, false)).toEqual([0, 1, 2, 3]);
+    expect(missedSteps(4, 6, false)).toEqual([]);
+  });
+  it("match-end says a missed step (short form) instead of a tip, rotating by match", () => {
+    const long = { ...summary, turnFlow: ["카드를 낸다", "보석을 가져온다", "다".repeat(60)] };
+    const shorts = { 2: "다 하기" };
+    const first = angelLine("match-end", long, { ...c0, missed: [1, 2] }, shorts)!;
+    expect(first).toBe("수고했어요! 이번 판에 못 들은 단계예요 👉 (2/3) 보석을 가져온다 · 나머지 1개는 📖 룰 전체에서 (2판 더 하면 졸업이에요 🎓)");
+    const second = angelLine("match-end", long, { ...c0, plays: 1, missed: [1, 2] }, shorts)!;
+    expect(second).toContain("(3/3) 다 하기");
+    // Nothing missed → the usual tip.
+    expect(angelLine("match-end", long, { ...c0, missed: [] })).toContain(summary.specialRules[0]);
+    // The 3rd match graduates instead.
+    expect(angelLine("graduate", long, { ...c0, plays: 2, missed: [1] })).not.toContain("못 들은");
+  });
+});
+
+describe("foldOpenTiming (does the wiggle get folded lines read?)", () => {
+  it("buckets an open by the wiggle timeline", () => {
+    expect(foldOpenTiming(10_000, "nudge")).toBe("early");
+    expect(foldOpenTiming(36_000, "nudge")).toBe("nudged");
+    expect(foldOpenTiming(47_000, "nudge")).toBe("nudged");
+    expect(foldOpenTiming(55_000, "nudge")).toBe("late");
+    expect(foldOpenTiming(36_000, "quiet")).toBe("quiet");
   });
 });
 

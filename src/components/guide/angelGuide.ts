@@ -101,6 +101,26 @@ export function turnLine(c: TurnClock, steps: number, now: number, reading: bool
 /** Folded lines the player let expire (never opened) before the angel stops wiggling for the match. */
 export const ANGEL_NUDGE_IGNORED_MAX = 2;
 
+/* Wiggle timeline — keep in step with .angel-nudge in globals.css (30s delay, 6s cycles × 2, the shake at 84–96% of a cycle). */
+const NUDGE_DELAY_MS = 30_000;
+const NUDGE_CYCLE_MS = 6_000;
+const NUDGE_CYCLES = 2;
+/** First shake starts here; anything opened before it was noticed without the wiggle. */
+const NUDGE_FIRST_SHAKE_MS = NUDGE_DELAY_MS + NUDGE_CYCLE_MS * 0.84;
+/** A few seconds after the last shake to react; later opens came after the angel went still. */
+const NUDGE_REACT_UNTIL_MS = NUDGE_DELAY_MS + NUDGE_CYCLE_MS * NUDGE_CYCLES + 6_000;
+
+/** For a folded line: will the angel wiggle for it? (analytics detail of `fold_seen`) */
+export type FoldKind = "nudge" | "quiet";
+/** When a folded line was opened (analytics detail of `fold_open`): before the wiggle, during it, after it, or with the wiggle off. */
+export type FoldOpenTiming = "early" | "nudged" | "late" | "quiet";
+
+export function foldOpenTiming(msFolded: number, kind: FoldKind): FoldOpenTiming {
+  if (kind === "quiet") return "quiet";
+  if (msFolded < NUDGE_FIRST_SHAKE_MS) return "early";
+  return msFolded < NUDGE_REACT_UNTIL_MS ? "nudged" : "late";
+}
+
 /** Shorter than this ("1:1 오목.") says nothing on its own. */
 const SHORT_SENTENCE = 20;
 /** Longest intro summary: about four lines in a 360px bubble. */
@@ -146,10 +166,28 @@ export interface AngelCounters {
   tip: number;
   /** Matches finished before this one (picks the end tip). */
   plays: number;
+  /** Turn-flow steps never heard this match (match-end says one of them instead of a tip). */
+  missed?: number[];
+}
+
+/**
+ * Turn-flow steps the player never heard this match: the opening line reads
+ * step 0, turn lines read steps 0,1,2… in order. A short match (one Love Letter
+ * round), turns skipped while reading "더 보기", or a game with no turn signal
+ * can end before the last ones.
+ */
+export function missedSteps(steps: number, turnSaid: number, startSaid: boolean): number[] {
+  const heard = (i: number) => (i === 0 && startSaid) || i < turnSaid;
+  return Array.from({ length: Math.max(0, steps) }, (_, i) => i).filter((i) => !heard(i));
 }
 
 /** What the angel says, split into its fixed lead-in and the rule text (the part that may be shortened). */
-export function angelParts(event: AngelEvent, summary: RoomRulebookSummary, c: AngelCounters): { lead: string; body: string } | null {
+export function angelParts(
+  event: AngelEvent,
+  summary: RoomRulebookSummary,
+  c: AngelCounters,
+  shorts?: Readonly<Record<number, string>>,
+): { lead: string; body: string } | null {
   const flow = summary.turnFlow;
   const rules = summary.specialRules;
   switch (event) {
@@ -168,6 +206,13 @@ export function angelParts(event: AngelEvent, summary: RoomRulebookSummary, c: A
       const tip = rules.length ? rules[c.plays % rules.length] : flow[flow.length - 1];
       const left = ANGEL_GRADUATE_AFTER - (c.plays + 1);
       const tail = left > 0 ? ` (${left}판 더 하면 졸업이에요 🎓)` : "";
+      // A step never heard this match matters more than a tip: say it (short form when there is one).
+      const missed = (c.missed ?? []).filter((i) => i >= 0 && i < flow.length);
+      if (missed.length) {
+        const i = missed[c.plays % missed.length];
+        const rest = missed.length > 1 ? ` · 나머지 ${missed.length - 1}개는 📖 룰 전체에서` : "";
+        return { lead: "수고했어요! 이번 판에 못 들은 단계예요 👉 ", body: `(${i + 1}/${flow.length}) ${shorts?.[i] ?? flow[i]}${rest}${tail}` };
+      }
       return tip ? { lead: "수고했어요! 다음 판엔 이것도 노려 보세요: ", body: tip + tail } : { lead: "수고했어요!", body: tail };
     }
     case "graduate":
@@ -179,8 +224,13 @@ export function angelParts(event: AngelEvent, summary: RoomRulebookSummary, c: A
 }
 
 /** What the angel says, or null when it has nothing new (e.g. idle tips used up). */
-export function angelLine(event: AngelEvent, summary: RoomRulebookSummary, c: AngelCounters): string | null {
-  const p = angelParts(event, summary, c);
+export function angelLine(
+  event: AngelEvent,
+  summary: RoomRulebookSummary,
+  c: AngelCounters,
+  shorts?: Readonly<Record<number, string>>,
+): string | null {
+  const p = angelParts(event, summary, c, shorts);
   return p ? p.lead + p.body : null;
 }
 
@@ -338,7 +388,7 @@ export function angelBubble(
   c: AngelCounters,
   shorts?: Readonly<Record<number, string>>,
 ): { text: string; full: string } | null {
-  const p = angelParts(event, summary, c);
+  const p = angelParts(event, summary, c, shorts);
   if (!p) return null;
   const full = p.lead + p.body;
   if (!compactEvent(event)) return { text: full, full };

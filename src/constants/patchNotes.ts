@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.13",
+    releaseDate: "2026-12-25",
+    title: "😇 천사 도우미 — 판이 끝날 때 못 들은 진행 단계를 알려줘요",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "📋 판이 짧게 끝나 못 들은 진행 단계가 있으면, 판 끝 인사가 팁 대신 그 단계를 한 줄로 알려줘요 (나머지는 📖 룰 전체에)" },
+    ],
+  },
+  {
     version: "v1.321.12",
     releaseDate: "2026-12-25",
     title: "🎨 그 색 그대로·작심삼일 화면 출렁임 줄였어요",
