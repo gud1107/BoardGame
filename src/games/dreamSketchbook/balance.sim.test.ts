@@ -51,3 +51,11 @@ describe("꿈결 화첩 self-play balance", () => {
     for (const w of wins) expect(w / G).toBeLessThan(0.45);
   }, 120_000);
 });
+
+describe("꿈결 화첩 3-player guard", () => {
+  it("the dream-pile card keeps 'all found' under half with only two voters", () => {
+    const r = outcomes(3, 7, 30, 3300);
+    expect(r.all).toBeLessThan(0.45);
+    expect(r.split).toBeGreaterThan(0.35);
+  }, 120_000);
+});

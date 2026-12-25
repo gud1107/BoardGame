@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.318.0",
+    releaseDate: "2026-12-25",
+    title: "🎴 꿈결 화첩 3인전 다듬기 · 펼치기 화면 안정",
+    changes: [
+      { game: "dream-sketchbook", type: "IMPROVE", desc: "🌫 3인전은 덱의 주인 없는 꿈 더미 카드 1장이 탁자에 함께 섞여요(6장) — 둘 다 너무 쉽게 찾던 판이 줄었어요" },
+      { game: "dream-sketchbook", type: "IMPROVE", desc: "🤖 3인전 봇 이야기꾼이 덜 뻔한 말을 골라요 · '모두 찾음' 51% → 37%" },
+      { game: "dream-sketchbook", type: "FIX", desc: "✨ 펼치기 결과가 나올 때 전체 화면이 갑자기 작아지던 문제를 고쳤어요 · 결과는 탁자 바로 아래에 나와요" },
+    ],
+  },
+  {
     version: "v1.317.1",
     releaseDate: "2026-12-25",
     title: "😇 천사 도우미 다듬기 — 손패를 가리지 않게, 인사말은 이기는 법까지",

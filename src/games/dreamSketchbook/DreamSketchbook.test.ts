@@ -4,6 +4,7 @@ import { createElement } from "react";
 import CardArt from "./CardArt";
 import { CARDS, CARD_COUNT, CLUE_MAX, autoClue, cardWords, clueFit, clueKnownToBots, clueProblem, normalizeClue } from "./cards";
 import {
+  GHOST_OWNER,
   HAND_SIZE,
   applyAction,
   computeRankings,
@@ -122,10 +123,22 @@ describe("setup + flow", () => {
     for (const h of s.hands) expect(h).toHaveLength(HAND_SIZE);
   });
 
-  it("3 players add two cards each (5 on the table)", () => {
+  it("3 players add two cards each plus one ownerless dream-pile card (6 on the table)", () => {
     let s = startGame(3, 9);
     s = toVote(s);
-    expect(s.table).toHaveLength(5);
+    expect(s.table).toHaveLength(6);
+    expect(s.ghost).not.toBeNull();
+    expect(s.table).toContain(s.ghost);
+    expect(dsView(s, othersOf(s)[0]).ghost).toBeNull();
+    // both voters pick the dream-pile card: none found, nobody gets decoy points for it
+    const [a, b] = othersOf(s);
+    let r = must(s, { type: "VOTE", seat: a, step: s.step, card: s.ghost! });
+    r = must(r, { type: "VOTE", seat: b, step: r.step, card: s.ghost! });
+    expect(r.last!.outcome).toBe("none");
+    expect(r.last!.decoyVotes).toEqual([0, 0, 0]);
+    expect(r.last!.table.find((t) => t.card === s.ghost)!.owner).toBe(GHOST_OWNER);
+    expect(dsView(r, a).ghost).toBe(s.ghost);
+    expect(startGame(4, 9).ghost).toBeNull();
     const seat = othersOf(s)[0];
     expect(isLegal(s, { type: "VOTE", seat, step: s.step, card: s.submissions[seat]![1] })).toBe(false);
   });

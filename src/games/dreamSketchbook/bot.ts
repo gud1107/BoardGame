@@ -40,8 +40,13 @@ function gumbel(rng: Rng): number {
   return -Math.log(-Math.log(Math.max(1e-9, Math.min(1 - 1e-9, rng()))));
 }
 
-/** Fewer voters → a story must be harder to split them; more voters → easier (√(4 / voters)). */
+/**
+ * Fewer voters → a story must be harder to split them; more voters → easier (√(4 / voters)).
+ * 3 players (two voters) get a steeper 2.7: a 2026-12-25 sweep took Lv.10 "all found" from 49% to 39%;
+ * going higher stopped helping.
+ */
 export function headcountFactor(seatCount: number): number {
+  if (seatCount === 3) return 2.7;
   return Math.sqrt(4 / Math.max(2, seatCount - 1));
 }
 

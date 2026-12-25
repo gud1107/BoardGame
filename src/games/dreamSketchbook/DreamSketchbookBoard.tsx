@@ -245,7 +245,7 @@ export default function DreamSketchbookBoard({ state: v, viewerSeat: me, names, 
       const count = r.votes.filter((x) => x === tc.card).length;
       at(t + i * VOTE_GAP_MS, () => {
         sound().play("voteLand", count);
-        if (tc.owner !== r.teller) window.setTimeout(() => sound().play("decoyHit"), 120);
+        if (tc.owner !== r.teller && tc.owner >= 0) window.setTimeout(() => sound().play("decoyHit"), 120);
       });
     });
     t += votedCards.length * VOTE_GAP_MS + 300;
@@ -483,7 +483,9 @@ export default function DreamSketchbookBoard({ state: v, viewerSeat: me, names, 
               const flipped = reveal && owner !== null && rstep >= 1 + i;
               const isTellerCard = reveal ? card === reveal.tellerCard : false;
               const voters = reveal && rstep >= 100 ? reveal.votes.map((x, s) => (x === card ? s : -1)).filter((s) => s >= 0) : undefined;
-              const badge = flipped ? (
+              const badge = flipped && owner! < 0 ? (
+                "🌫 꿈 더미"
+              ) : flipped ? (
                 <span className="flex items-center gap-0.5">
                   <SeatDot seat={owner!} size={4} />
                   {owner === reveal!.teller ? "🌙" : ""} {short(owner!)}
@@ -518,15 +520,21 @@ export default function DreamSketchbookBoard({ state: v, viewerSeat: me, names, 
               );
             })}
           </div>
-          {canVote && (
-            <button type="button" onClick={submitVote} disabled={picked.length !== 1} className={`${BTN} mt-2 w-full bg-amber-400 text-slate-900 hover:bg-amber-300`}>
-              🔎 {picked.length === 1 ? `${tableCards.indexOf(picked[0]) + 1}번 카드에 투표` : "카드를 골라 주세요"}
-            </button>
-          )}
+          {/* one fixed-height slot under the table: vote button → waiting → reveal result. The board's
+              height stays put from vote to reveal, so the fullscreen fit-to-height zoom doesn't jump mid-reveal. */}
+          <div className="mt-2 flex min-h-[6.5rem] flex-col justify-center">
+            {canVote ? (
+              <button type="button" onClick={submitVote} disabled={picked.length !== 1} className={`${BTN} w-full bg-amber-400 text-slate-900 hover:bg-amber-300`}>
+                🔎 {picked.length === 1 ? `${tableCards.indexOf(picked[0]) + 1}번 카드에 투표` : "카드를 골라 주세요"}
+              </button>
+            ) : reveal && rstep >= 300 ? (
+              <RevealPanel r={reveal} me={me} short={short} />
+            ) : (
+              <p className="text-center text-xs text-white/55">{reveal ? "✨ 하나씩 펼치는 중…" : isTeller ? "🌙 내 카드가 너무 쉽지도 어렵지도 않기를…" : "✅ 투표했어요 — 모두 투표하면 바로 펼쳐요"}</p>
+            )}
+          </div>
         </div>
       )}
-
-      {!ended && reveal && rstep >= 300 && <RevealPanel r={reveal} me={me} short={short} />}
 
       {/* my hand while waiting (story for non-tellers / vote / reveal) — read-only, to plan ahead */}
       {!ended && myHand.length > 0 && !(v.phase === "story" && isTeller) && !(v.phase === "pick" && !isTeller && mySubmitted === null) && (
@@ -546,7 +554,7 @@ export default function DreamSketchbookBoard({ state: v, viewerSeat: me, names, 
       {/* log */}
       <div className={PANEL}>
         <div className={H}>📜 꿈 기록</div>
-        <ul className="flex flex-col gap-0.5 text-[11px] text-white/75">
+        <ul className="flex h-24 flex-col gap-0.5 overflow-y-auto text-[11px] text-white/75">
           {v.history.length === 0 && <li className="text-white/50">첫 이야기를 기다리고 있어요.</li>}
           {v.history.slice(0, 12).map((r) => {
             const o = OUTCOME_TEXT[r.outcome];
@@ -680,7 +688,7 @@ function CoachCard() {
       </div>
       <ol className="list-decimal space-y-0.5 pl-4 text-[11px] text-white/80">
         <li>🌙 이야기꾼이 카드 1장을 몰래 고르고 한 줄 이야기를 들려줘요.</li>
-        <li>🖌 나머지는 그 이야기에 어울리는 내 카드를 몰래 내요(3인전은 2장).</li>
+        <li>🖌 나머지는 그 이야기에 어울리는 내 카드를 몰래 내요(3인전은 2장 + 덱의 🌫 꿈 더미 1장이 섞여요).</li>
         <li>🔎 섞인 카드 중 이야기꾼의 카드를 찾아 투표해요. 내 카드엔 투표 못 해요.</li>
         <li>
           ✨ 몇 명만 찾으면 이야기꾼·찾은 사람 +{TELLER_POINTS}. 모두/아무도 못 찾으면 이야기꾼 0, 나머지 +{ALL_OR_NONE_POINTS}. 내 카드가 받은 표당 +{DECOY_VOTE_POINTS}.
@@ -696,27 +704,25 @@ function RevealPanel({ r, me, short }: { r: RoundResult; me: Seat; short: (s: Se
   const found = r.votes.map((x, s) => (x === r.tellerCard ? s : -1)).filter((s) => s >= 0);
   const mine = me >= 0 ? (r.gained[me] ?? 0) : null;
   return (
-    <div className={`${PANEL} ds-in ${r.outcome === "split" ? "border-amber-300/60" : "border-white/20"}`} role="status">
+    <div className={`ds-in rounded-xl border px-2 py-1.5 ${r.outcome === "split" ? "border-amber-300/60 bg-amber-400/10" : "border-white/20 bg-black/25"}`} role="status">
       <div className="text-center">
-        <div className="text-3xl ds-pop">{o.icon}</div>
-        <div className="text-base font-black">{o.title}</div>
-        <p className="text-[11px] text-white/65">
+        <div className="flex flex-wrap items-center justify-center gap-x-1.5 text-sm font-black">
+          <span className="ds-pop text-lg">{o.icon}</span>
+          {o.title}
+          {mine !== null && <span className="text-amber-200">· 나 +{mine}</span>}
+        </div>
+        <p className="text-[10px] text-white/60">
           {o.line}
           {r.autoClue && r.outcome === "split" ? " (자동 이야기라 이야기꾼은 0점)" : ""}
         </p>
-        {r.outcome !== "novote" && (
-          <p className="mt-0.5 text-[11px] text-white/65">
-            🔎 찾은 사람: {found.length > 0 ? found.map(short).join(", ") : "없음"}
-          </p>
-        )}
-        {mine !== null && <p className="mt-1 text-sm font-black text-amber-200">나 +{mine}점</p>}
       </div>
-      <div className="mt-1.5 flex flex-wrap justify-center gap-1">
+      <div className="mt-1 flex flex-wrap justify-center gap-1">
         {seats.map(({ s, g }) => (
-          <span key={s} className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${s === me ? "bg-amber-400/20" : "bg-black/30"}`}>
+          <span key={s} className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] ${s === me ? "bg-amber-400/20" : "bg-black/30"}`}>
             <SeatDot seat={s} size={4} />
             {short(s)}
             {s === r.teller && "🌙"}
+            {found.includes(s) && <span title="찾음">🔎</span>}
             <b className="tabular-nums text-amber-200">+{g}</b>
             {r.decoyVotes[s] > 0 && <span className="text-[10px] text-white/55">(표 {r.decoyVotes[s]})</span>}
           </span>

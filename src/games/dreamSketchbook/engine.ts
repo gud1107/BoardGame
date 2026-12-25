@@ -56,6 +56,7 @@ export type Outcome = "split" | "all" | "none" | "novote";
 
 export interface TableCard {
   card: number;
+  /** seat that put it on the table; GHOST_OWNER = the 3-player dream-pile card */
   owner: Seat;
 }
 
@@ -105,6 +106,8 @@ export interface GameState {
   autoClue: boolean;
   /** the teller's chosen card; null for other viewers until the reveal */
   tellerCard: number | null;
+  /** 3-player only: the ownerless deck card shuffled onto the table; null in a view until the reveal */
+  ghost: number | null;
   /** per seat: cards added this round; null = not yet. Others' look like [] in a view until the reveal */
   submissions: (number[] | null)[];
   /** shuffled cards on the table (vote / reveal), [] before */
@@ -133,7 +136,11 @@ export const tellerOf = (s: Pick<GameState, "firstTeller" | "seatCount">, round:
 export const othersOf = (s: Pick<GameState, "seatCount" | "teller">): Seat[] => Array.from({ length: s.seatCount }, (_, i) => i).filter((i) => i !== s.teller);
 /** Cards each non-teller adds: 2 in a 3-player game, else 1 (rulebook §4-2). */
 export const picksPerPlayer = (seatCount: number): number => (seatCount === 3 ? 2 : 1);
-export const tableSize = (seatCount: number): number => 1 + (seatCount - 1) * picksPerPlayer(seatCount);
+/** Owner id of the dream-pile card (no seat owns it). */
+export const GHOST_OWNER = -1;
+/** Ownerless deck cards added to the table: 1 in a 3-player game (only two voters, rulebook §4-3), else 0. */
+export const ghostCardsFor = (seatCount: number): number => (seatCount === 3 ? 1 : 0);
+export const tableSize = (seatCount: number): number => 1 + (seatCount - 1) * picksPerPlayer(seatCount) + ghostCardsFor(seatCount);
 
 function clone(s: GameState): GameState {
   return {
@@ -218,6 +225,7 @@ export function startGame(playerCount: number, seed: number, options: Partial<Ga
     clue: null,
     autoClue: false,
     tellerCard: null,
+    ghost: null,
     submissions: Array(n).fill(null),
     table: [],
     votes: Array(n).fill(null),
@@ -242,6 +250,7 @@ function beginRound(s: GameState, round: number) {
   s.clue = null;
   s.autoClue = false;
   s.tellerCard = null;
+  s.ghost = null;
   s.submissions = Array(s.seatCount).fill(null);
   s.table = [];
   s.votes = Array(s.seatCount).fill(null);
@@ -388,6 +397,8 @@ function tell(s: GameState, card: number, clue: string, auto: boolean) {
 
 function openTable(s: GameState) {
   const cards = [s.tellerCard!, ...othersOf(s).flatMap((seat) => s.submissions[seat] ?? [])];
+  s.ghost = ghostCardsFor(s.seatCount) > 0 ? draw(s) : null;
+  if (s.ghost !== null) cards.push(s.ghost);
   s.table = shuffled(s, cards);
   s.phase = "vote";
   s.step++;
@@ -420,7 +431,7 @@ export function scoreRound(
     const v = votes[seat]!;
     if (v === tellerCard) continue;
     const owner = owners.get(v);
-    if (owner === undefined || owner === seat || owner === teller) continue;
+    if (owner === undefined || owner < 0 || owner === seat || owner === teller) continue;
     decoyVotes[owner]++;
     gained[owner] += DECOY_VOTE_POINTS;
   }
@@ -430,6 +441,7 @@ export function scoreRound(
 function reveal(s: GameState) {
   const owners = new Map<number, Seat>();
   owners.set(s.tellerCard!, s.teller);
+  if (s.ghost !== null) owners.set(s.ghost, GHOST_OWNER);
   for (const seat of othersOf(s)) for (const c of s.submissions[seat] ?? []) owners.set(c, seat);
   const { outcome, gained, decoyVotes } = scoreRound(s.seatCount, s.teller, s.tellerCard!, owners, s.votes, s.autoClue);
   for (let seat = 0; seat < s.seatCount; seat++) s.scores[seat] += gained[seat];
@@ -525,6 +537,7 @@ export function dsView(s: GameState, seat: Seat): GameState {
     discard: [],
     hands: s.hands.map((h, i) => (i === me ? [...h] : [])),
     tellerCard: open || me === s.teller ? s.tellerCard : null,
+    ghost: open ? s.ghost : null,
     submissions: s.submissions.map((x, i) => (x === null ? null : open || i === me ? [...x] : [])),
     votes: s.votes.map((v, i) => (v === null ? null : open || i === me ? v : -1)),
   };

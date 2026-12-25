@@ -61,7 +61,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
         <section>
           <h3 className={H3}>4. 🔎 찾기 단계 (기본 {DEFAULT_OPTIONS.voteSeconds}초)</h3>
           <ul className="list-disc space-y-1 pl-5">
-            <li>이야기꾼의 카드와 덧칠한 카드가 섞여 1번부터 번호를 달고 펼쳐져요(4인 4장, 3인 5장, 8인 8장).</li>
+            <li>이야기꾼의 카드와 덧칠한 카드가 섞여 1번부터 번호를 달고 펼쳐져요(4인 4장, 8인 8장). <b>3인전은 덱의 🌫 꿈 더미 카드 1장을 더 섞어 6장</b> — 꿈 더미에 간 표는 못 찾음이고 점수 없음.</li>
             <li>
               이야기꾼이 아닌 사람은 이야기꾼의 카드라고 생각하는 1장에 몰래 투표해요. <b>내 카드에는 투표할 수 없어요.</b> 이야기꾼은 투표하지 않아요.
             </li>
