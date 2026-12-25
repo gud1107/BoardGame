@@ -391,6 +391,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "가장 높이", key: "maxHeight", unit: "m" },
     { label: "최고 점수", key: "maxScore", unit: "점" },
   ],
+  "dream-sketchbook": [
+    { label: "1등", key: "gamesWon", unit: "번" },
+    { label: "찾은 횟수", key: "finds", unit: "번" },
+    { label: "받은 표", key: "decoyVotes", unit: "표" },
+    { label: "최고 점수", key: "maxScore", unit: "점" },
+  ],
   "zodiac-clap": [
     { label: "우승", key: "gamesWon", unit: "번" },
     { label: "짝짝짝", key: "trios", unit: "번" },
@@ -907,6 +913,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "crumble-climb": [
     { id: "cc-finishes", label: "👑 등정", num: "finishes", format: "count", unit: "번" },
     { id: "cc-wins", label: "🥇 라운드 1등", num: "roundWins", format: "count", unit: "번" },
+  ],
+  "dream-sketchbook": [
+    { id: "ds-finds", label: "🔎 찾은 횟수", num: "finds", format: "count", unit: "번" },
+    { id: "ds-best", label: "🎴 최고 점수", num: "maxScore", format: "count", unit: "점" },
   ],
   "zodiac-clap": [
     { id: "zc-wins", label: "🏆 우승", num: "gamesWon", format: "count", unit: "번" },

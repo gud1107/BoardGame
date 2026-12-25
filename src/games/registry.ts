@@ -2142,6 +2142,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "dream-sketchbook",
+    name: "꿈결 화첩",
+    nameEn: "Dream Sketchbook",
+    description:
+      "오늘 밤의 🌙 이야기꾼이 꿈 카드 한 장을 몰래 고르고 한 줄 이야기를 들려줘요(\"잠 못 드는 밤\"). 나머지는 그 이야기에 어울리는 내 카드를 몰래 덧칠해 섞어 넣고, 번호 붙은 카드 속에서 이야기꾼의 카드를 찾아 투표해요. 몇 명만 찾으면 이야기꾼·찾은 사람 +3, 모두 찾거나 아무도 못 찾으면 이야기꾼만 0점! 내 카드가 받은 표마다 +1, 🔄 꿈 바꾸기로 손패 교체. 손그림 꿈 카드 96장 · 3~8인 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 3, max: 8 },
+    playTime: { minMinutes: 15, maxMinutes: 40 },
+    category: "party",
+    thumbnail: { emoji: "🎴", gradient: ["#a78bfa", "#0b0a24"] },
+    tags: ["그림카드", "스토리텔링", "연상", "단어", "한글", "블러핑", "투표", "동시선택", "숨겨진정보", "파티", "대인원", "초보환영", "AI봇", "색각배려"],
+    genres: ["party", "mind"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "zodiac-clap",
     name: "짝짝짝 십이지",
     nameEn: "Zodiac Clap",

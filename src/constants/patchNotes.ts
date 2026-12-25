@@ -64,6 +64,18 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.317.0",
+    releaseDate: "2026-12-25",
+    title: "🎴 새 게임 꿈결 화첩",
+    changes: [
+      { game: "dream-sketchbook", type: "FEAT", desc: "🎴 새 게임 꿈결 화첩 — 이야기꾼의 한 줄 이야기로 꿈 카드를 찾는 3~8인 그림 카드 파티 · AI 봇 Lv.1~10" },
+      { game: "dream-sketchbook", type: "FEAT", desc: "🖌 손으로 그린 듯한 꿈 카드 96장 · 🔍 누르면 크게 보기 · 3인전은 2장씩 덧칠해서 탁자 5장" },
+      { game: "dream-sketchbook", type: "FEAT", desc: "✨ 펼치기: 카드 주인이 한 장씩 뒤집히고 표가 내려앉은 뒤 이야기꾼 카드가 빛나요 · 너무 쉬워도 어려워도 0점" },
+      { game: "dream-sketchbook", type: "FEAT", desc: "🤖 이야기를 쓰면 봇이 아는 말인지 바로 알려 줘요 · 🔄 꿈 바꾸기로 손패 교체 · 🔒 서버 판정으로 남의 카드는 안 보여요" },
+      { game: "dream-sketchbook", type: "FEAT", desc: "🎵 오르골 왈츠 배경음 + 카드 고르기·뒤집기·투표·표 내려앉기까지 모든 동작에 효과음 · 업적 8개" },
+    ],
+  },
+  {
     version: "v1.316.1",
     releaseDate: "2026-12-25",
     title: "🛟 딱 맞춰 타! — 오싹한 오르골 자장가 배경음",

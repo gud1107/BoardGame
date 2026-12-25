@@ -106,6 +106,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "robo-vacuum": "2d",
   "seal-breakers": "2d",
   "moonless-village": "2d",
+  "dream-sketchbook": "2d",
   "zodiac-clap": "2d",
   "tiger-pass": "2d",
   "mind-frequency": "2d",

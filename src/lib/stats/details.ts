@@ -401,6 +401,12 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "👊 밀치기 (맞힘) · 🛡 막음", value: (d) => `${n(d.shoves)} (${n(d.shoveHits)}) · ${n(d.blocks)}` },
     { label: "🧱 방해 카드 · 🪨 낙석에 맞은 사람 · 🎁 아이템", value: (d) => `${n(d.cards)} · ${n(d.sabHits)} · ${n(d.items)}` },
   ],
+  "dream-sketchbook": [
+    { label: "🏆 1등 / ⭐ 최고 점수 · 💥 한 라운드 최고", value: (d) => `${n(d.gamesWon)} / ⭐${n(d.maxScore)} · ${n(d.maxRound)}점` },
+    { label: "🔎 찾은 횟수 / 투표 · 🎭 받은 표 · 한 라운드 최다", value: (d) => `${n(d.finds)} / ${n(d.voted)} · ${n(d.decoyVotes)} · ${n(d.maxDecoy)}표` },
+    { label: "🌙 이야기꾼 · 딱 좋음 · 🙈 너무 쉬움 · 🌫 너무 어려움", value: (d) => `${n(d.tellRounds)} · ${n(d.tellerHits)} · ${n(d.tooEasy)} · ${n(d.tooHard)}` },
+    { label: "🌙 이야기꾼 점수 · 🔄 꿈 바꾸기", value: (d) => `${n(d.tellerPoints)} · ${n(d.swaps)}` },
+  ],
   "zodiac-clap": [
     { label: "🏆 우승 (🎊 올해의 띠로 마무리)", value: (d) => `${n(d.gamesWon)} (${n(d.luckyWins)})` },
     { label: "👏 짝짝짝 · 🎊 올해의 띠 · 🙌 혼자 · 🎐 마당만 · 🤝 여럿에게서", value: (d) => `${n(d.trios)} · ${n(d.luckyTrios)} · ${n(d.selfTrios)} · ${n(d.yardTrios)} · ${n(d.tableTrios)}` },

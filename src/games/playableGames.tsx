@@ -71,6 +71,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "rope-untangle": dynamic(() => import("./ropeUntangle/RopeUntangleGame"), { ssr: false, loading: GameLoading }),
   "robo-vacuum": dynamic(() => import("./roboVacuum/RoboVacuumGame"), { ssr: false, loading: GameLoading }),
   "seal-breakers": dynamic(() => import("./sealBreakers/SealBreakersGame"), { ssr: false, loading: GameLoading }),
+  "dream-sketchbook": dynamic(() => import("./dreamSketchbook/DreamSketchbookGame"), { ssr: false, loading: GameLoading }),
   "zodiac-clap": dynamic(() => import("./zodiacClap/ZodiacClapGame"), { ssr: false, loading: GameLoading }),
   "moonless-village": dynamic(() => import("./moonlessVillage/MoonlessVillageGame"), { ssr: false, loading: GameLoading }),
   "tiger-pass": dynamic(() => import("./tigerPass/TigerPassGame"), { ssr: false, loading: GameLoading }),

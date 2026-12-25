@@ -17,6 +17,7 @@ import { ropeSecure } from "@/games/ropeUntangle/secure";
 import { roboSecure } from "@/games/roboVacuum/secure";
 import { sealSecure } from "@/games/sealBreakers/secure";
 import { clapSecure } from "@/games/zodiacClap/secure";
+import { dreamSecure } from "@/games/dreamSketchbook/secure";
 import { villageSecure } from "@/games/moonlessVillage/secure";
 import { tigerSecure } from "@/games/tigerPass/secure";
 import { freqSecure } from "@/games/mindFrequency/secure";
@@ -41,6 +42,7 @@ export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
   "rope-untangle": ropeSecure as unknown as SecureGameDef<unknown, unknown>,
   "robo-vacuum": roboSecure as unknown as SecureGameDef<unknown, unknown>,
   "seal-breakers": sealSecure as unknown as SecureGameDef<unknown, unknown>,
+  "dream-sketchbook": dreamSecure as unknown as SecureGameDef<unknown, unknown>,
   "zodiac-clap": clapSecure as unknown as SecureGameDef<unknown, unknown>,
   "moonless-village": villageSecure as unknown as SecureGameDef<unknown, unknown>,
   "tiger-pass": tigerSecure as unknown as SecureGameDef<unknown, unknown>,

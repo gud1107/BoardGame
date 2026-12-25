@@ -28,6 +28,7 @@ export const DAY_PREVIEW_ROWS = 4;
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-25": {
+    "dream-sketchbook": "🎴 새 게임 꿈결 화첩 — 한 줄 이야기로 꿈 카드를 숨기고 찾는 3~8인 그림 카드 파티",
     "lifeboat-rush": "🛟 딱 맞춰 타! 렉 줄이기·부드러운 움직임 · 오르골 자장가 왈츠로 배경음을 오싹하게",
     common: "😇 처음 하는 게임에 천사 도우미 · 🔗 초대 링크가 카톡에서 게임 카드로 보이고, 폰은 공유 창이 바로 떠요",
     "zodiac-clap": "👏 새 게임 짝짝짝 십이지 — 손패 끝과 마당을 뒤집어 같은 띠 셋을 모으는 3~6인 기억력 게임",
