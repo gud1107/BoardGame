@@ -23,6 +23,11 @@ export interface ZodiacClapBoardProps {
 export const SEAT_COLORS = ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#CC79A7", "#D55E00"];
 
 const PANEL = "rounded-2xl border border-white/10 bg-[#2a1220]/85 p-2 text-white shadow-lg sm:p-2.5";
+/** No new flip within this long of the last one (accidental double tap). */
+export const FLIP_COOLDOWN_MS = 450;
+/** Wall clock, read only from event handlers. */
+const clockMs = () => Date.now();
+
 const H = "mb-1.5 flex items-center justify-between gap-2 text-xs font-bold text-rose-50/85";
 
 function SeatDot({ seat }: { seat: Seat }) {
@@ -33,13 +38,13 @@ function SeatDot({ seat }: { seat: Seat }) {
   );
 }
 
-/** "yard" fills a 6-column grid cell on phones (bigger, spaced thumb targets) and is "md" from sm up. */
+/** "yard" fills a grid cell (6 columns on phones, 9 from sm; each column at most 4.5rem) — big, spaced thumb targets. */
 type CardSize = "sm" | "md" | "lg" | "yard";
 const SIZE: Record<CardSize, string> = {
   sm: "h-10 w-7 rounded-md text-[11px]",
   md: "h-14 w-10 rounded-lg text-sm",
   lg: "h-16 w-11 rounded-lg text-base sm:h-[4.5rem] sm:w-12",
-  yard: "aspect-[3/4] w-full rounded-lg text-sm sm:aspect-auto sm:h-14 sm:w-10",
+  yard: "aspect-[3/4] w-full rounded-lg text-sm",
 };
 
 /** A zodiac card. `v` 0 = face down. Number first (big), animal second — never color only. */
@@ -57,7 +62,7 @@ function ZCard({ v, size, raised, fresh, glow, dim, onClick, title }: { v: numbe
     body = (
       <>
         <span className={`absolute left-0.5 top-0 leading-none ${size === "sm" ? "text-[10px]" : "text-xs"}`}>{v}</span>
-        <span className={size === "sm" ? "text-sm leading-none" : size === "md" ? "text-xl leading-none" : size === "yard" ? "text-2xl leading-none sm:text-xl" : "text-2xl leading-none"}>{z.emoji}</span>
+        <span className={size === "sm" ? "text-sm leading-none" : size === "md" ? "text-xl leading-none" : size === "yard" ? "text-2xl leading-none" : "text-2xl leading-none"}>{z.emoji}</span>
         {size !== "sm" && <span className="text-[8px] font-bold leading-none opacity-80">{z.name}</span>}
         {size === "sm" && <span className="text-[9px] leading-none">{v}</span>}
       </>
@@ -128,11 +133,17 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
   const lucky = zodiacOf(v.lucky);
   const memo = v.options.memo;
 
-  // one tap = one flip; block a second tap until the table answers
+  // one tap = one flip; block a second tap until the table answers, and for
+  // FLIP_COOLDOWN_MS in any case — a thumb bounce onto the neighbouring card
+  // would otherwise flip it as soon as a fast (lockstep) table has answered.
   const [sentStage, setSentStage] = useState(-1);
+  const lastFlipAtRef = useRef(0);
   const canAct = myTurn && sentStage !== v.stage;
   function flip(src: Source) {
     if (!canAct) return;
+    const now = clockMs();
+    if (now - lastFlipAtRef.current < FLIP_COOLDOWN_MS) return;
+    lastFlipAtRef.current = now;
     sound().play("select");
     setSentStage(v.stage);
     onAction({ type: "REVEAL", seat: me, stage: v.stage, src });
@@ -329,10 +340,10 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
           <span>🏮 마당 — 엎어 둔 카드 {v.yard.filter((x) => x !== null).length}장</span>
           {claimed.size > 0 && <span className="text-[10px] font-normal text-white/50">모인 띠 {claimed.size}/12</span>}
         </div>
-        <div className="grid grid-cols-6 gap-2 sm:flex sm:flex-wrap sm:gap-1">
+        <div className="grid grid-cols-[repeat(6,minmax(0,4.5rem))] gap-2 sm:grid-cols-[repeat(9,minmax(0,4.5rem))]">
           {v.yard.map((val, i) =>
             val === null ? (
-              <div key={i} className="aspect-[3/4] w-full shrink-0 rounded-lg border-2 border-dashed border-white/10 sm:aspect-auto sm:h-14 sm:w-10" aria-label="빈자리" />
+              <div key={i} className="aspect-[3/4] w-full shrink-0 rounded-lg border-2 border-dashed border-white/10" aria-label="빈자리" />
             ) : (
               <ZCard
                 key={i}
