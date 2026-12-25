@@ -79,11 +79,16 @@ export function shouldSpeakTurn(spoken: number, steps: number, msSinceLast: numb
   return spoken === 0 || msSinceLast >= ANGEL_TURN_GAP_MS;
 }
 
+/** Sentences shorter than this ("1:1 오목.") say nothing on their own — keep the next one too. */
+const SHORT_SENTENCE = 20;
+
 /** First sentence only: bubbles stay one breath long; the full text is one tap away (📖). */
 export function firstSentence(text: string): string {
   const t = text.trim();
-  const m = t.match(/^.+?[.!?](?=\s|$)/);
-  return (m ? m[0] : t).trim();
+  const sentences = t.split(/(?<=[.!?])\s+/); // "3.5점"·"Lv.1" stay whole: a break needs a space after
+  let out = sentences[0];
+  for (let i = 1; out.length < SHORT_SENTENCE && i < sentences.length; i++) out = `${out} ${sentences[i]}`;
+  return out;
 }
 
 export interface AngelCounters {

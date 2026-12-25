@@ -15,7 +15,7 @@ import {
 import { ROOM_RULEBOOK_SUMMARIES } from "@/constants/roomRulebookSummaries";
 
 const summary = {
-  objective: "상대 기지를 먼저 부수면 승리. 친구와도 할 수 있어요.",
+  objective: "유닛을 보내 상대 기지를 먼저 부수면 승리. 친구와도 할 수 있어요.",
   turnFlow: ["카드를 낸다", "보석을 가져온다", "턴을 넘긴다"],
   specialRules: ["손패는 10장까지", "동점이면 선이 진다"],
 };
@@ -83,7 +83,7 @@ describe("angelLine", () => {
   });
   it("intro keeps only the first sentence of the objective", () => {
     const line = angelLine("intro", summary, c0)!;
-    expect(line).toContain("상대 기지를 먼저 부수면 승리.");
+    expect(line).toContain("유닛을 보내 상대 기지를 먼저 부수면 승리.");
     expect(line).not.toContain("친구와도");
   });
   it("match-end counts down to graduation", () => {
@@ -103,7 +103,10 @@ describe("angelLine", () => {
 describe("helpers", () => {
   it("firstSentence falls back to the whole text", () => {
     expect(firstSentence("문장 하나")).toBe("문장 하나");
-    expect(firstSentence("첫째. 둘째.")).toBe("첫째.");
+    expect(firstSentence("AI 봇 Lv.1~10과 3.5점 차이로 겨루는 대결 게임이에요. 둘째.")).toBe("AI 봇 Lv.1~10과 3.5점 차이로 겨루는 대결 게임이에요.");
+    expect(firstSentence("첫 문장은 스무 글자를 넘기는 충분히 긴 문장. 둘째.")).toBe("첫 문장은 스무 글자를 넘기는 충분히 긴 문장.");
+    // a too-short first sentence keeps the next one (오목: "1:1 오목.")
+    expect(firstSentence("1:1 오목. 흑이 먼저, 번갈아 돌을 둬요. 5개를 이으면 승리.")).toBe("1:1 오목. 흑이 먼저, 번갈아 돌을 둬요.");
   });
   it("bubbleMs stays within 5~11s", () => {
     expect(bubbleMs("짧")).toBe(5_000);
