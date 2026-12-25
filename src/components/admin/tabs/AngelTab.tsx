@@ -19,7 +19,7 @@ const COHORTS: { key: Cohort; label: string; note: string }[] = [
 ];
 
 export interface AngelSummary {
-  first: Record<Cohort, { starts: number; completes: number }>;
+  first: Record<Cohort, { starts: number; completes: number; takeovers: number }>;
   on: Record<string, number>;
   off: number;
   declined: number;
@@ -29,7 +29,11 @@ export interface AngelSummary {
 /** Folds the RPC's event × detail rows into the tab's numbers (first-match counts are rows: one per browser per game). */
 export function summarizeAngelRows(rows: AngelRow[]): AngelSummary {
   const s: AngelSummary = {
-    first: { angel: { starts: 0, completes: 0 }, declined: { starts: 0, completes: 0 }, none: { starts: 0, completes: 0 } },
+    first: {
+      angel: { starts: 0, completes: 0, takeovers: 0 },
+      declined: { starts: 0, completes: 0, takeovers: 0 },
+      none: { starts: 0, completes: 0, takeovers: 0 },
+    },
     on: {},
     off: 0,
     declined: 0,
@@ -40,6 +44,7 @@ export function summarizeAngelRows(rows: AngelRow[]): AngelSummary {
     const c = r.detail as Cohort;
     if (r.event === "first_start" && s.first[c]) s.first[c].starts += n;
     else if (r.event === "first_complete" && s.first[c]) s.first[c].completes += n;
+    else if (r.event === "first_takeover" && s.first[c]) s.first[c].takeovers += n;
     else if (r.event === "angel_on") s.on[r.detail || "?"] = (s.on[r.detail || "?"] ?? 0) + n;
     else if (r.event === "angel_off") s.off += n;
     else if (r.event === "angel_decline") s.declined += n;
@@ -81,7 +86,7 @@ export default function AngelTab({ since, exclude, reloadKey }: { since: string 
               key={c.key}
               label={`${c.label} · 첫 판 끝까지`}
               value={rate(f.completes, f.starts)}
-              sub={`${fmt(f.completes)} / ${fmt(f.starts)}판 — ${c.note}`}
+              sub={`${fmt(f.completes)} / ${fmt(f.starts)}판 · 🤖 끊겨서 봇이 마무리 ${fmt(f.takeovers)} — ${c.note}`}
             />
           );
         })}

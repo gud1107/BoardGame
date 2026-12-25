@@ -14,7 +14,8 @@
 --   angel_decline   detail = ask                    ("괜찮아요")
 --   angel_graduate  detail = ''                     (3 matches done)
 --   first_start     detail = angel | declined | none   (cohort at the first match's start)
---   first_complete  detail = same cohort as its first_start
+--   first_complete  detail = same cohort as its first_start (finished it myself)
+--   first_takeover  detail = same cohort — dropped out and a takeover bot finished my seat
 -- first_* are sent only by browsers that were new to that game when the
 -- angel shipped (no 👋 first-visit card seen yet), once per game.
 
@@ -39,7 +40,7 @@ create or replace function log_angel_event(
 ) returns void as $$
 begin
   if p_game_id is null or p_game_id !~ '^[a-z0-9-]{1,48}$'
-     or p_event not in ('angel_on', 'angel_off', 'angel_decline', 'angel_graduate', 'first_start', 'first_complete')
+     or p_event not in ('angel_on', 'angel_off', 'angel_decline', 'angel_graduate', 'first_start', 'first_complete', 'first_takeover')
      or coalesce(p_detail, '') !~ '^[a-z_]{0,16}$'
      or (p_device_id is not null and p_device_id !~ '^[0-9a-f-]{36}$') then
     return;
