@@ -1,6 +1,9 @@
 import type { BotLevel } from "@/games/shared/bot/botDifficulty";
+import { seededRng } from "@/lib/rng";
 import {
   allPlays,
+  applyAction,
+  DECK_SIZE,
   canCallSmall,
   COMPASS,
   FOX,
@@ -16,6 +19,7 @@ import {
   rankOf,
   ROPE,
   sortHand,
+  teamOf,
   TIGER,
   tigerView,
   type Combo,
@@ -34,6 +38,12 @@ import {
  * situational penalties (wasting a 🐯/bomb, overtaking the partner), and the
  * level decides how much Gumbel noise blurs the choice and which tactics
  * (calls, 🪢 timing, bomb timing, wishes, partner play) the bot knows.
+ *
+ * Lv.9–10 add `lookahead` once the hands get short: they deal the unseen
+ * cards out at random (respecting the counts and the cards they passed),
+ * play the best few candidates to the end of the round with Lv.8 bots, and
+ * keep the one with the best average round score. Less noise alone made
+ * Lv.10 no stronger than Lv.8 (50% in self-play).
  */
 
 type Rng = () => number;
@@ -254,6 +264,11 @@ function choosePlay(v: GameState, seat: Seat, level: number, rng: Rng): EngineAc
   const playOf = (c: Combo): EngineAction => ({ type: "PLAY", seat, stage: v.stage, cards: c.cards, wish: c.cards.includes(COMPASS) ? chooseWish(hand.filter((id) => !c.cards.includes(id)), level, rng) : null });
   const pass: EngineAction = { type: "PASS", seat, stage: v.stage };
   if (plays.length === 0) return pass;
+  const act = (c: Combo | null) => (c ? playOf(c) : pass);
+  const decide = (scored: { item: Combo | null; score: number }[]): EngineAction => {
+    const looked = level >= 9 ? lookahead(v, seat, level, scored, act, rng) : undefined;
+    return act(looked !== undefined ? looked : pickMin(scored, level, rng));
+  };
 
   // go out whenever one play empties the hand
   const finisher = plays.find((c) => c.len === hand.length && !(v.topSeat === partnerOf(seat) && isBomb(c)));
@@ -288,7 +303,7 @@ function choosePlay(v: GameState, seat: Seat, level: number, rng: Rng): EngineAc
       if (smart && partnerCalled && c.type === "single" && c.rank <= 9) score -= 0.4; // low singles the caller can climb over
       return { item: c, score };
     });
-    return playOf(pickMin(scored, level, rng)!);
+    return decide(scored);
   }
 
   // following
@@ -316,6 +331,108 @@ function choosePlay(v: GameState, seat: Seat, level: number, rng: Rng): EngineAc
     return { item: c, score };
   });
   if (!forced) scored.push({ item: null, score: 0 });
-  const pick = pickMin(scored, level, rng);
-  return pick ? playOf(pick) : pass;
+  return decide(scored);
+}
+
+// ───────────────────────── Lv.9–10 lookahead ─────────────────────────
+
+/** When it kicks in (cards left in all hands), worlds sampled, candidates tried. */
+const LOOKAHEAD: Record<9 | 10, { cards: number; worlds: number; top: number }> = {
+  9: { cards: 12, worlds: 6, top: 3 },
+  10: { cards: 26, worlds: 12, top: 5 },
+};
+const ROLLOUT_LEVEL = 8;
+/** Bot moves per decision over all rollouts — keeps a server-side decision in the tens of ms. */
+const ROLLOUT_BUDGET = 4000;
+
+/** One full state consistent with what `seat` can see: unseen cards dealt at random to the hidden hands. */
+export function determinize(v: GameState, seat: Seat, rng: Rng): GameState | null {
+  const seen = new Set<number>(v.hands[seat]);
+  for (const pile of v.won) for (const id of pile) seen.add(id);
+  for (const t of v.table) for (const id of t.combo.cards) seen.add(id);
+  for (const id of v.gift?.cards ?? []) seen.add(id);
+  const hands = v.hands.map((h, p) => (p === seat ? [...h] : []));
+  const need = v.hands.map((h, p) => (p === seat ? 0 : h.length));
+  // the cards I passed are still in those hands unless they have been played
+  const passed = v.exchange[seat];
+  if (passed) {
+    const to = [nextSeat(seat), partnerOf(seat), prevSeat(seat)];
+    passed.forEach((id, k) => {
+      if (!seen.has(id) && need[to[k]] > 0) {
+        hands[to[k]].push(id);
+        need[to[k]]--;
+        seen.add(id);
+      }
+    });
+  }
+  const pool: number[] = [];
+  for (let id = 0; id < DECK_SIZE; id++) if (!seen.has(id)) pool.push(id);
+  if (pool.length !== need.reduce((a, n) => a + n, 0)) return null;
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  let k = 0;
+  need.forEach((n, p) => {
+    for (let i = 0; i < n; i++) hands[p].push(pool[k++]);
+  });
+  return { ...v, viewer: -1, hands };
+}
+
+/** Plays a full state to the end of the round; returns my team's round score minus theirs. */
+function rollout(s: GameState, team: number, cap: number, rng: Rng): number {
+  const base = s.scores;
+  let steps = 0;
+  while ((s.phase === "play" || s.phase === "gift") && steps < cap) {
+    const p = pendingSeats(s)[0];
+    if (p === undefined) break;
+    const a = chooseBotAction(s, p, ROLLOUT_LEVEL, rng);
+    if (!a) break;
+    const next = applyAction(s, a);
+    if (next === s) break;
+    s = next;
+    steps++;
+  }
+  if (s.phase !== "roundEnd" && s.phase !== "ended") return 0;
+  return s.scores[team] - base[team] - (s.scores[1 - team] - base[1 - team]);
+}
+
+function lookahead(
+  v: GameState,
+  seat: Seat,
+  level: number,
+  scored: { item: Combo | null; score: number }[],
+  act: (c: Combo | null) => EngineAction,
+  rng: Rng,
+): Combo | null | undefined {
+  const cfg = LOOKAHEAD[level >= 10 ? 10 : 9];
+  if (v.phase !== "play" || v.hands.reduce((a, h) => a + h.length, 0) > cfg.cards) return undefined;
+  const cands = [...scored].sort((a, b) => a.score - b.score).slice(0, cfg.top);
+  if (cands.length < 2) return undefined;
+  const worlds: GameState[] = [];
+  for (let i = 0; i < cfg.worlds; i++) {
+    const w = determinize(v, seat, rng);
+    if (w) worlds.push(w);
+  }
+  if (worlds.length === 0) return undefined;
+  const cap = Math.max(20, Math.floor(ROLLOUT_BUDGET / (cands.length * worlds.length)));
+  // common random numbers: every candidate meets the same worlds and the same rollout dice
+  const seeds = worlds.map(() => Math.floor(rng() * 2 ** 31));
+  const team = teamOf(seat);
+  let best: Combo | null | undefined;
+  let bestValue = -Infinity;
+  for (const c of cands) {
+    let total = 0;
+    worlds.forEach((w, i) => {
+      const start = applyAction(w, act(c.item));
+      total += start === w ? -1000 : rollout(start, team, cap, seededRng(seeds[i]));
+    });
+    // the heuristic score breaks near-ties (it is in "control turns", rollouts in points)
+    const value = total / worlds.length - c.score * 2;
+    if (value > bestValue) {
+      bestValue = value;
+      best = c.item;
+    }
+  }
+  return best;
 }

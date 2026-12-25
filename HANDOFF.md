@@ -34,8 +34,8 @@
 |---|---|
 | `GAME_REGISTRY` 게임 | 133종 (준비중 0) |
 | Vitest 테스트 파일 (`src/**/*.test.ts`) | 312개 |
-| 최신 패치노트 | v1.313.0 |
-| 세션 기록 (`docs/sessions/`) | 127개 |
+| 최신 패치노트 | v1.313.1 |
+| 세션 기록 (`docs/sessions/`) | 128개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-25 [🐯 호랑이 고개 Lv.9·10 수읽기 + 🪲 반딧불 정원 재측정](./docs/sessions/2026-12/2026-12-25-tiger-pass-lookahead.md)
 - 2026-12-25 [🌑 그믐 마을 (새 게임)](./docs/sessions/2026-12/2026-12-25-moonless-village.md)
 - 2026-12-25 [🪲 반딧불 정원 (새 게임)](./docs/sessions/2026-12/2026-12-25-firefly-garden.md)
 - 2026-12-25 [🐯 호랑이 고개 (새 게임)](./docs/sessions/2026-12/2026-12-25-tiger-pass.md)
@@ -72,7 +73,6 @@
 - 2026-12-22 [🛗 공포의 엘리베이터 — 열림·닫힘 버튼](./docs/sessions/2026-12/2026-12-22-horror-elevator.md)
 - 2026-12-20 [🏃 이상한 복도 탈출 모드](./docs/sessions/2026-12/2026-12-20-strange-corridor-escape.md)
 - 2026-12-20 [🛗 공포의 엘리베이터 (새 게임)](./docs/sessions/2026-12/2026-12-20-horror-elevator.md)
-- 2026-12-17 [🔒 보안 점검과 강화](./docs/sessions/2026-12/2026-12-17-security-hardening.md)
 <!-- /handoff:recent -->
 
 ## 4. Next Action Items (우선순위 순)

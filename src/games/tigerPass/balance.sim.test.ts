@@ -32,3 +32,16 @@ describe("호랑이 고개 self-play balance", () => {
     expect(r.callRate).toBeGreaterThanOrEqual(0.5);
   }, 180_000);
 });
+
+describe("호랑이 고개 Lv.9–10 lookahead", () => {
+  it("a Lv.10 pair beats a Lv.8 pair (seats swapped every game)", () => {
+    const G = 40;
+    let wins = 0;
+    for (let g = 0; g < G; g++) {
+      const strongTeam = g % 2;
+      const { state } = playOut(strongTeam === 0 ? [10, 8, 10, 8] : [8, 10, 8, 10], 9100 + g, { target: 300 });
+      if (state.outcome?.winnerTeam === strongTeam) wins++;
+    }
+    expect(wins / G).toBeGreaterThanOrEqual(0.6);
+  }, 180_000);
+});

@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.313.1",
+    releaseDate: "2026-12-25",
+    title: "🐯 호랑이 고개 — Lv.9·10 봇이 끝판을 수읽기해요",
+    changes: [
+      { game: "tiger-pass", type: "IMPROVE", desc: "🤖 Lv.9·10 봇이 손패가 줄어든 끝판에 안 나온 카드로 여러 판을 미리 둬 보고 고릅니다 — Lv.10이 Lv.8 팀을 72% 이겨요(전에는 50%로 차이 없음)" },
+    ],
+  },
+  {
     version: "v1.313.0",
     releaseDate: "2026-12-25",
     title: "🌑 새 게임 그믐 마을 — 진행자가 이끄는 정체 추리",
