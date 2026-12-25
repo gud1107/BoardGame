@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
+import { useHeldMinHeight } from "@/lib/useHeldMinHeight";
 import {
   ALL_TUNED_BONUS,
   BOOST_MISS_PENALTY,
@@ -219,6 +220,9 @@ export default function MindFrequencyBoard({ state: v, viewerSeat: me, names, bo
   const isDj = v.dj === me;
   const pending = pendingSeats(v);
   const myTurn = pending.includes(me) && (v.phase === "clue" || v.phase === "tune");
+  // DJ panel / tuning panel / "waiting…" line / result list all take this one slot,
+  // held at its tallest so the fullscreen height fit stops re-zooming every round.
+  const actionSlotRef = useHeldMinHeight<HTMLDivElement>();
   const secLeft = deadlineMs ? Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000)) : null;
   const card = v.card !== null ? spectrumOf(v.card) : null;
 
@@ -427,6 +431,8 @@ export default function MindFrequencyBoard({ state: v, viewerSeat: me, names, bo
       )}
 
       {/* action areas */}
+      {!ended && (
+      <div ref={actionSlotRef} className="flex flex-col">
       {!ended && v.phase === "clue" && isDj && (
         <DjPanel v={v} botSeats={botSeats} idx={djIdx} onIdx={(i) => {
           sound().play("select");
@@ -492,6 +498,9 @@ export default function MindFrequencyBoard({ state: v, viewerSeat: me, names, bo
           popping it in when the needles finish grew the board mid-animation, and the
           fullscreen height fit then shrank the whole dial at the climax. */}
       {!ended && reveal && (step === 99 ? <RevealPanel r={reveal} me={me} nameOf={nameOf} /> : <div className="invisible" aria-hidden><RevealPanel r={reveal} me={me} nameOf={nameOf} /></div>)}
+
+      </div>
+      )}
 
       {ended && <FinalPanel v={v} me={me} nameOf={nameOf} onGameEnd={onGameEnd} />}
 
