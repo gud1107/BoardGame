@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loading3D, ViewToggle, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { Loading3D, ViewToggle, useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import { REPLAY_TICK_MS, levelOf, mergedTracks, type GameState, type Seat } from "./engine";
 import { parseLevel, type LevelDef } from "./levels";
 import { canAct, simulate, sortTracks, actLabel, type Act, type Frame, type SelfTrack } from "./sim";
@@ -128,14 +128,14 @@ interface StageProps {
 
 /** 3D 프레임 — 전체 보기는 지도 비율(기울기 반영)에 맞춘 높이로 빈 공간 없이, 확대는 정사각형 */
 function Stage({ def, frame, meta, replay, board, zoom, onZoom, focus }: StageProps) {
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   if (board.view === "3d") {
     const lv = parseLevel(def);
     const zoomed = zoom && focus !== null;
     const ratio = zoomed ? 1 : (lv.w + 0.6) / (lv.h * Math.sin((64 * Math.PI) / 180) + 1.4);
     return (
       <div className="relative z-10 w-full overflow-hidden rounded-2xl border border-black/50" style={{ aspectRatio: String(ratio), minHeight: 240, maxHeight: "70vh" }}>
-        <HeistScene3D def={def} frame={frame} meta={meta} lowDetail={lowDetail} replay={replay} focus={zoomed ? focus : null} />
+        <HeistScene3D def={def} frame={frame} meta={meta} key={lowDetail ? "low" : "high"} lowDetail={lowDetail} replay={replay} focus={zoomed ? focus : null} />
         {focus !== null && (
           <button
             type="button"

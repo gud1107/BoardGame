@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import {
   canStop,
   computeRankings,
@@ -128,7 +128,7 @@ interface CoachState {
 
 export default function HundredTalesBoard({ state, viewerSeat, names, connectedSeats, botSeats, deadlineMs, nowMs, onAction, onGameEnd }: Props) {
   const board = useBoardView("hundred-tales-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rules, setRules] = useState(false);
   const [sentTurn, setSentTurn] = useState<number | null>(null);
   const name = useCallback((s: Seat) => (s === viewerSeat ? "나" : (names[s] ?? `${s + 1}번`)), [names, viewerSeat]);

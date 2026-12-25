@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import Tooltip from "@/components/Tooltip";
 import RulebookModal from "./RulebookModal";
 import {
@@ -159,7 +159,7 @@ export default function MemoryFeastBoard({
   onGameEnd,
 }: MemoryFeastBoardProps) {
   const board3d = useBoardView("memory-feast-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const opponentRole = other(viewerRole);
   const cfg = configFor(state.difficulty, state.tokenMode);

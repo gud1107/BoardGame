@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { dojoAudio } from "../sound";
 import { normParam, type AimAdapter, type AimStage, type Params, type ShotRun } from "./types";
 
@@ -31,7 +31,7 @@ export default function AimScreen<S extends AimStage>({
   onExit: () => void;
 }) {
   const board3d = useBoardView("myosu-dojo-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const is3D = board3d.view === "3d";
   const [params, setParams] = useState<Params>(() => adapter.defaults(stage));
   const [run, setRun] = useState<ShotRun | null>(null);
@@ -313,6 +313,7 @@ export default function AimScreen<S extends AimStage>({
               frame={run ? run.frames[Math.min(frame, run.frames.length - 1)] : null}
               showGuide={!run}
               look={adapter.look3d}
+              key={lowDetail ? "low" : "high"}
               lowDetail={lowDetail}
               onDown={(wx, wy) => {
                 pressAt(wx, wy);

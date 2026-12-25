@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Loading3D, ViewToggle, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { Loading3D, ViewToggle, useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import {
   FLARES_PER_PLAYER,
   MOVE_MAX,
@@ -252,7 +252,7 @@ function Grid2D({
 export default function LanternKeepersBoard(props: LanternKeepersBoardProps) {
   const { state: view, viewerSeat, names, deadlineMs, nowMs, onAction, onGameEnd } = props;
   const board = useBoardView("lantern-keepers-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [zoom, setZoom] = useState(() => typeof window !== "undefined" && window.innerWidth < 640);
   const [helpOpen, setHelpOpen] = useState(view.round === 1);
   const [showChecked, setShowChecked] = useState(false);
@@ -546,6 +546,7 @@ export default function LanternKeepersBoard(props: LanternKeepersBoardProps) {
           names={names}
           fx={fx}
           showChecked={showChecked}
+          key={lowDetail ? "low" : "high"}
           lowDetail={lowDetail}
           focus={zoom && me ? displayPos[viewerSeat] : null}
           onCellTap={onCellTap}

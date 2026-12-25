@@ -2,7 +2,7 @@
 
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import dynamic from "next/dynamic";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { useState } from "react";
 import RulebookModal from "./RulebookModal";
 import { CardBack, CardFace, CardSlot, cardLabel } from "./CardArt";
@@ -87,7 +87,7 @@ function describeLastEvent(event: LoveLetterView["lastEvent"], names: Record<Sea
 
 export default function LoveLetterBoard({ state, viewerSeat, names, connectedSeats, onAction, onGameEnd }: LoveLetterBoardProps) {
   const board3d = useBoardView("love-letter-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const [pendingCard, setPendingCard] = useState<Card | null>(null);
   const [confirmPrincess, setConfirmPrincess] = useState<Card | null>(null);

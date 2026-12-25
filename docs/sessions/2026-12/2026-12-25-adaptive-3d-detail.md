@@ -25,3 +25,12 @@
 **확인**: `qualityVerdict.test.ts`(판정 경계·저장·서버), 실험판 [probe-entry.tsx](../../../scripts/3d-perf/probe-entry.tsx) — 기록 없음 → 저화질로 열림·고화질 판정 안 남김(이 PC는 저화질에서도 프레임당 23ms), `high` 기록 → 고화질로 열림 → 22fps 감지 → `low`로 고쳐 저장.
 
 재측정: `node scripts/3d-perf/switch-run.mjs [배속] [초] [전환ms] high,low,switch` / `ENTRY=probe-entry.tsx node scripts/3d-perf/switch-run.mjs 1 20 0 fresh,high`.
+
+## 후속: ••• 메뉴 "✨ 3D 화질" (패치 v1.321.15, 2026-12-26)
+
+요청: "유저가 직접 고르는 자동 / 고화질 / 가볍게 선택지가 테이블 게임에도 있으면?"
+
+- **설정** [qualityVerdict.ts](../../../src/games/shared/three/qualityVerdict.ts) `readDetailPref`/`writeDetailPref`/`useDetailPref` — `localStorage["bg.gfx.pref.v1"]`(자동이면 키 없음), 모든 게임 공용, 다른 탭 변경도 반영. `savedTier`는 이 선택을 먼저 보고, 자동일 때만 판정(`autoTier`)을 따른다 → 실시간 게임의 "자동"도 다음 입장부터 따른다(실시간 게임은 게임 안 ✨ 버튼이 따로 있음).
+- **보드** 55개: `useState(preferLowDetail)` → [viewPref.tsx](../../../src/games/shared/three/viewPref.tsx) `useLowDetail()` — 자동은 마운트 때 한 번, 메뉴 선택은 즉시.
+- **멈춤 없이 바꾸기**: 그 자리에서 바꾸면(그림자·후처리·외곽선 재컴파일) 최악 0.65~6.9초 멈춤, 3D를 새로 열면 최악 0.12~0.13초(실험판 A/B 2회씩). 그래서 [TableScene.tsx](../../../src/games/shared/three/TableScene.tsx)가 `key={lowDetail}`로 스스로 다시 열리고(PrewarmGate + 로딩 커버), TableScene을 안 쓰는 28개 보드는 3D 요소에 같은 key를 달았다. 실제 훅 경로(`ENTRY=probe-entry.tsx … menu`): 첫 전환 최악 1.23초(그래픽 캐시가 빈 고화질 첫 입장과 같은 수준), 두 번째 0.15초.
+- **메뉴** [GameMoreMenu.tsx](../../../src/components/common/GameMoreMenu.tsx): three.js 캔버스(`canvas[data-engine^="three"]`)가 있을 때만 보인다. ••• 메뉴는 전체화면 상단 바에만 있다(입장 기본이 전체화면).

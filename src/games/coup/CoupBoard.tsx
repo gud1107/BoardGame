@@ -3,7 +3,7 @@
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { FRAME_3D_H, useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import type { CoupBeat } from "./three/CoupTable3D";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -165,7 +165,7 @@ const ATTACK_COLOR: Partial<Record<ActionKind, string>> = { coup: "#ef4444", ass
 export default function CoupBoard({ state, viewerSeat, names, connectedSeats, onAction, onGameEnd }: CoupBoardProps) {
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const { view: boardView, setView: setBoardView, canToggle } = useBoardView("coup-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [pendingTargetAction, setPendingTargetAction] = useState<ActionKind | null>(null);
   /** Action button under the pointer/focus — lights up the hand card that backs it. */
   const [hoverAction, setHoverAction] = useState<ActionKind | null>(null);

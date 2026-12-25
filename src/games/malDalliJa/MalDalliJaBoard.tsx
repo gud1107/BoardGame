@@ -3,7 +3,7 @@
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import { useEffect, useRef, useState } from "react";
 import Avatar from "@/components/common/Avatar";
 import { AnimatedHorse, MoveParticleLayer, buildMoveAnim, type MoveAnim, type MoveEvent, type MoveParticle } from "./MoveEffects";
@@ -135,7 +135,7 @@ export default function MalDalliJaBoard({
 }: MalDalliJaBoardProps) {
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const { view: boardView, setView: setBoardView, canToggle } = useBoardView("mal-dalli-ja-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const opponentSeat = otherSeat(viewerSeat);
   const isMyTurn = state.phase === "playing" && state.activeSeat === viewerSeat;
 
@@ -540,6 +540,7 @@ export default function MalDalliJaBoard({
             onCellClick={handleCellClick}
             onAnimDone={handleAnimDone}
             onHop={() => getSoundEngine().playHoofBeat()}
+            key={lowDetail ? "low" : "high"}
             lowDetail={lowDetail}
           />
           <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-[11px] whitespace-nowrap text-white/70">

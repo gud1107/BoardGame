@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
 import {
   commitRange,
@@ -391,7 +391,7 @@ export default function ShowMeTheCoinBoard({
   const { timeLeft: countRevealTimeLeft } = useCountdown(COUNT_REVEAL_SECONDS, state.round, state.phase === "countReveal");
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const board3d = useBoardView("show-me-the-coin-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
 
   // Chip-clink spark on the vault every time the pot grows (ante/bet/raise/call) — see VaultPot's doc.
   const prevPotRef = useRef(state.pot);

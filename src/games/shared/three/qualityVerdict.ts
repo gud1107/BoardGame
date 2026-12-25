@@ -14,7 +14,7 @@
  * remembered as "low" again. Deliberately free of `three` so boards can import it.
  */
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 export type Tier = "high" | "low";
 
@@ -65,8 +65,60 @@ export function recordVerdict(tier: Tier, detail: { workMs: number; intervalMs: 
 }
 
 /** The tier an auto scene opens at: high only once this device has proved it has room for it. */
-export function savedTier(): Tier {
+export function autoTier(): Tier {
   return typeof window !== "undefined" && readVerdict() === "high" ? "high" : "low";
+}
+
+/**
+ * The player's own choice in the ••• menu ("🎨 3D 화질"), shared by every game. "auto" follows
+ * {@link autoTier}; "high" / "low" override it, also for the real-time games' own "자동".
+ */
+export type DetailPref = "auto" | Tier;
+
+const PREF_KEY = "bg.gfx.pref.v1";
+const prefListeners = new Set<() => void>();
+
+export function readDetailPref(): DetailPref {
+  try {
+    const v = window.localStorage.getItem(PREF_KEY);
+    return v === "high" || v === "low" ? v : "auto";
+  } catch {
+    return "auto";
+  }
+}
+
+export function writeDetailPref(pref: DetailPref) {
+  try {
+    if (pref === "auto") window.localStorage.removeItem(PREF_KEY);
+    else window.localStorage.setItem(PREF_KEY, pref);
+  } catch {
+    /* private mode — the choice still applies until the page reloads */
+  }
+  prefListeners.forEach((f) => f());
+}
+
+function subscribeDetailPref(onChange: () => void) {
+  prefListeners.add(onChange);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === PREF_KEY) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    prefListeners.delete(onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+/** The ••• menu choice, live (another tab changing it counts too). */
+export function useDetailPref(): DetailPref {
+  return useSyncExternalStore(subscribeDetailPref, readDetailPref, () => "auto");
+}
+
+/** The tier an auto scene opens at, after the player's own choice. */
+export function savedTier(): Tier {
+  if (typeof window === "undefined") return "low";
+  const pref = readDetailPref();
+  return pref === "auto" ? autoTier() : pref;
 }
 
 /**

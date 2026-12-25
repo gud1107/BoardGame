@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import RulebookModal from "./RulebookModal";
 import PredictionStatusBoard from "./PredictionStatusBoard";
 import RankedLeaderboard from "./RankedLeaderboard";
@@ -73,7 +73,7 @@ export default function DestinyWar39Board({ state, viewerSeat, names, connectedS
   const R = round.roundNumber;
   const playerCount = state.playerCount;
   const board3d = useBoardView("destiny-war-39-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
 
   // Freeze-frame the trick that just resolved (winner glowing) for
   // TRICK_REVEAL_MS before letting the next turn / round-end summary render

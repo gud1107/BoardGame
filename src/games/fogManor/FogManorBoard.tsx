@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Frame3D, Loading3D, ViewToggle, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, ViewToggle, useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import { FLOOR_NAMES, PASSAGES, ROOMS, ROOM_BASE, SEAT_COLORS, SEAT_GLYPHS, SUSPECTS, cardLabel, cardsOf, reachable } from "./data";
 import { rankOf, roundsLeft, showableCards, type EngineAction, type GameState, type Guess, type LogEntry } from "./engine";
 import CaseCard from "./Cards";
@@ -52,7 +52,7 @@ const BTN = "rounded-xl px-3 py-2 text-sm font-bold transition disabled:cursor-n
 export default function FogManorBoard(props: FogManorBoardProps) {
   const { state: view, viewerSeat: me, names, deadlineMs, nowMs, onAction, onGameEnd } = props;
   const board = useBoardView("fog-manor-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rules, setRules] = useState(false);
   const [composer, setComposer] = useState<null | "ask" | "accuse">(null);
   const [askTarget, setAskTarget] = useState<number | null>(null);
@@ -221,6 +221,7 @@ export default function FogManorBoard(props: FogManorBoardProps) {
                     return e && e.kind === "move" ? { seat: e.seat, from: e.from, to: e.to, key: view.log.lastIndexOf(e) } : null;
                   })()}
                   eliminated={view.eliminated}
+                  key={lowDetail ? "low" : "high"}
                   lowDetail={lowDetail}
                 />
               </Frame3D>

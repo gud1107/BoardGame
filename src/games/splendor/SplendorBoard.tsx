@@ -3,7 +3,7 @@
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import RulebookModal from "./RulebookModal";
 import { GemChip, GemCountBadge } from "./GemToken";
 import { GEM_ORDER, type DevelopmentCard, type GemColor, type Noble, type TokenColor, type Tier } from "./cards";
@@ -275,7 +275,7 @@ export default function SplendorBoard({ state, viewerSeat, names, connectedSeats
   const [tokenPick, setTokenPick] = useState<GemColor[]>([]);
   const [selectedCard, setSelectedCard] = useState<{ card: DevelopmentCard; source: "market" | "reserved" } | null>(null);
   const board3d = useBoardView("splendor-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [discardPick, setDiscardPick] = useState<TokenBundle>({});
   // Venetian Jewel Market sound suite (splendorSound.ts) — per-seat state-diff cues heard by every client.
   useSoundCues(state, getSplendorSound, splendorSoundCues);

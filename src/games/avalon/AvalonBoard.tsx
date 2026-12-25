@@ -3,7 +3,7 @@
 import { type CSSProperties, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePortrait } from "@/games/shared/portrait/usePortrait";
-import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { FRAME_3D_H, useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import RulebookModal from "./RulebookModal";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -146,7 +146,7 @@ export default function AvalonBoard({
 }: AvalonBoardProps) {
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const { view: boardView, setView: setBoardView, canToggle } = useBoardView("avalon-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [roleModalOpen, setRoleModalOpen] = useState(true);
   const [selection, setSelection] = useState<SeatIndex[]>([]);
   // Snap-lock animation state for the vote/quest-card buttons themselves —

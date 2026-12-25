@@ -4,7 +4,7 @@ import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
 import CombinationBadge from "./CombinationBadge";
 import {
@@ -345,7 +345,7 @@ export default function LoveWinsAllBoard({ state, viewerSeat, names, opponentCon
   useSuiteBgm(getLoveWinsAllBgm, state.phase !== "gameOver", state.phase === "bet2" || state.phase === "showdown" ? 1 : 0);
   const opponentSeat = otherSeat(viewerSeat);
   const board3d = useBoardView("love-wins-all-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const is3D = board3d.view === "3d";
   const { timeLeft } = useCountdown(REVEAL_SECONDS, `${state.round}:${state.lastRoundResult?.roundNumber ?? 0}`, state.phase === "showdown" || state.phase === "gameOver");
   const [rulebookOpen, setRulebookOpen] = useState(false);

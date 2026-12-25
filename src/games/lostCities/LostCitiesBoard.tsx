@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import Avatar from "@/components/common/Avatar";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
@@ -196,7 +196,7 @@ export default function LostCitiesBoard({ state, viewerSeat, names, opponentConn
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const opponentSeat = otherSeat(viewerSeat);
   const board3d = useBoardView("lost-cities-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const isGamePlaying = state.phase === "playing";
   const isMyTurn = isGamePlaying && state.activeSeat === viewerSeat;
   const isOpponentTurn = isGamePlaying && state.activeSeat === opponentSeat;

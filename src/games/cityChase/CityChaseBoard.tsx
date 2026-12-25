@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
-import { preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import CityMap, { buildingType, cellLabel, HELI_STYLES, TOKEN_CLASS, TokenChip, unitName } from "./CityMap";
 import {
   currentActor,
@@ -48,7 +48,7 @@ export default function CityChaseBoard({ state, viewerSeat, names, connectedSeat
   const over = state.phase === "gameOver";
   const [showHeat, setShowHeat] = useState(false);
   const { view: boardView, setView: setBoardView, canToggle } = useBoardView("city-chase-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   // Thief tapped a building they can't enter: a robbed one sounds its alarm, anything else just explains why.
   const [blocked, setBlocked] = useState<{ cell: Cell; key: number; text: string } | null>(null);
   useEffect(() => {
@@ -229,6 +229,7 @@ export default function CityChaseBoard({ state, viewerSeat, names, connectedSeat
               onPointClick={handlePoint}
               heat={heat}
               latestSearch={latestSearch}
+              key={lowDetail ? "low" : "high"}
               lowDetail={lowDetail}
               names={names}
               alarm={blocked && state.path.includes(blocked.cell) ? blocked : null}

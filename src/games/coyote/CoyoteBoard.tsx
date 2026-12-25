@@ -3,7 +3,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
-import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { FRAME_3D_H, useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import type { CoyoteSeat3D } from "./three/CoyoteTable3D";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
@@ -106,7 +106,7 @@ export default function CoyoteBoard({ state, viewerSeat, names, connectedSeats, 
   const [historyOpen, setHistoryOpen] = useState(false);
   const history = state.resolutionHistory ?? [];
   const { view: boardView, setView: setBoardView, canToggle } = useBoardView("coyote-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
 
   // Same "diff consecutive lockstep snapshots on render" pattern every other
   // Board in this project uses to drive purely cosmetic flourishes — see
@@ -643,6 +643,7 @@ export default function CoyoteBoard({ state, viewerSeat, names, connectedSeats, 
             roundNumber={state.roundNumber}
             currentBid={state.currentBid ? { seat: state.currentBid.seat, number: state.currentBid.number } : null}
             maxHearts={STARTING_HEARTS}
+            key={lowDetail ? "low" : "high"}
             lowDetail={lowDetail}
           />
           {state.phase === "playing" && (

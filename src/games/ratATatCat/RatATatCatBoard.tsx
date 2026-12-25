@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import Avatar from "@/components/common/Avatar";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import CardFlightEffect, { type CardFlight } from "./CardFlightEffect";
@@ -143,7 +143,7 @@ const SPECIAL_INSTRUCTIONS: Record<"peek" | "swap" | "drawTwo", string> = {
 export default function RatATatCatBoard({ state, viewerSeat, names, connectedSeats, onAction, onGameEnd }: RatATatCatBoardProps) {
   const [swapMySlot, setSwapMySlot] = useState<SlotIndex | null>(null);
   const board3d = useBoardView("rat-a-tat-cat-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
 
   // ---------------------------------------------------------------------
   // Peek temporary-reveal timers (setup end-cards + the Peek power card) —

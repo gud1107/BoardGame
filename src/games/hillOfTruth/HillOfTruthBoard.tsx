@@ -4,7 +4,7 @@ import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
 import {
   ANSWER_COOLDOWN_MS,
@@ -82,7 +82,7 @@ export default function HillOfTruthBoard({
   useSuiteBgm(getHillOfTruthBgm, state.phase === "playing");
   const scenario = getScenario(state.scenarioId);
   const board3d = useBoardView("hill-of-truth-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [askText, setAskText] = useState("");
   const [askMode, setAskMode] = useState<QuestionMode>("public");
   const [answerText, setAnswerText] = useState("");

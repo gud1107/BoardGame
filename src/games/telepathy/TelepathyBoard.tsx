@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { getTelepathyBgm, MISTAKE_MOOD } from "./telepathyBgm";
@@ -292,7 +292,7 @@ export default function TelepathyBoard({ state, mySeat, names, botSeats, hostOff
   const board3d = useBoardView("telepathy-view");
   const is3D = board3d.view === "3d";
   const [helpOpen, setHelpOpen] = useState(false);
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [historyAt, setHistoryAt] = useState<number | null>(null);
   // 🤖 자동 내기: when nobody else holds a card nothing can be a mistake, so
   // (if switched on) play my remaining cards for me. Remembered per browser.

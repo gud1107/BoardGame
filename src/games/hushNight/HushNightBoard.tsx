@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import {
   computeRankings,
   EXIT,
@@ -116,7 +116,7 @@ interface Props {
 
 export default function HushNightBoard({ state, viewerSeat, names, connectedSeats, botSeats, phaseStart, nowMs, myCommitted, onCommit, onGameEnd }: Props) {
   const board = useBoardView("hush-night-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rules, setRules] = useState(false);
   const [modeRaw, setMode] = useState<{ step: number; kind: MoveKind } | null>(null);
   const [selRaw, setSel] = useState<{ step: number; cell: Cell } | null>(null);
@@ -200,6 +200,7 @@ export default function HushNightBoard({ state, viewerSeat, names, connectedSeat
             selected={sel}
             preview={preview?.path ?? []}
             dread={dread}
+            key={lowDetail ? "low" : "high"}
             lowDetail={lowDetail}
             onTap={tap}
           />

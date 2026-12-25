@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Frame3D, Loading3D, ViewToggle, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, ViewToggle, useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import { MAX_WINDOW, ROOMS, ROOM_COUNT, SEAT_COLORS, SEAT_GLYPHS, TICKS, VAULT, canStep, hasStairs, roomLabel, timeLabel } from "./data";
 import {
   SCORE_ESCAPE,
@@ -62,7 +62,7 @@ function Glyph({ seat, small }: { seat: number; small?: boolean }) {
 export default function CctvAlibiBoard(props: CctvAlibiBoardProps) {
   const { state: view, viewerSeat: me, names, deadlineMs, nowMs, onAction, onGameEnd } = props;
   const board = useBoardView("cctv-alibi-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rules, setRules] = useState(false);
   const [tips, setTips] = useState(false);
   const [tab, setTab] = useState<Tab>("footage");
@@ -267,7 +267,7 @@ export default function CctvAlibiBoard(props: CctvAlibiBoardProps) {
   const mapNode =
     board.view === "3d" ? (
       <Frame3D tall hint={night ? (stepOptions.length ? "빛나는 방을 눌러 한 칸 이동 (제자리 = 머무르기)" : "밤 동선") : `${timeLabel(t)} CCTV`}>
-        <CctvScene3D actors={actors} stepKey={stepKey} names={names} viewerSeat={me} pickable={stepOptions} onPickRoom={stepTo} errands={night && !iAmCulprit ? myErrands : []} ghost={ghost} scan={scan} lowDetail={lowDetail} />
+        <CctvScene3D actors={actors} stepKey={stepKey} names={names} viewerSeat={me} pickable={stepOptions} onPickRoom={stepTo} errands={night && !iAmCulprit ? myErrands : []} ghost={ghost} scan={scan} key={lowDetail ? "low" : "high"} lowDetail={lowDetail} />
         <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,0.035)_0px,rgba(255,255,255,0.035)_1px,transparent_1px,transparent_3px)]" aria-hidden />
         <span className="pointer-events-none absolute top-2 left-2 rounded bg-black/55 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
           <span className={night ? "text-white/55" : "animate-pulse text-rose-400"}>●</span> {night ? "STANDBY" : "REC"} CAM-01 {timeLabel(night ? route.length : t)}

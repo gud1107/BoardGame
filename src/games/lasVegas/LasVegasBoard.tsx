@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { CASINO_PHOTOS } from "./CasinoPhotoArt";
 import { CASINO_THEME_NAMES } from "./CasinoEmblem";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
@@ -179,7 +179,7 @@ function RollViewerPanel({
 
 export default function LasVegasBoard({ state, viewerSeat, names, connectedSeats, onAction, onGameEnd }: LasVegasBoardProps) {
   const board3d = useBoardView("las-vegas-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rulebookOpen, setRulebookOpen] = useState(false);
   // Mobile-only compact zero-scroll dashboard branch (2026-09-07 요청) — see
   // useIsMobile.ts's doc for why only one of the two layout trees below is

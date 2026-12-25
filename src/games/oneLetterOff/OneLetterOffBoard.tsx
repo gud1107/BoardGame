@@ -4,7 +4,7 @@ import MyTurnOverlay, { SIMULTANEOUS_LABEL } from "@/components/common/MyTurnOve
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { resolveLook } from "@/lib/character/avatar";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -682,7 +682,7 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
 
   // 3D quiz-show stage (default) or the flat whiteboard
   const board3d = useBoardView("one-letter-off-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const byName = useRoomCharacters((s) => s.byName);
   const looks = useMemo(() => Array.from({ length: v.seatCount }, (_, s) => resolveLook(s, undefined, roomCharacterOf(byName, names[s]))), [v.seatCount, byName, names]);
   const hostLook = useMemo(() => resolveLook(7), []);
@@ -761,6 +761,7 @@ export default function OneLetterOffBoard({ state: v, viewerSeat: me, names, dea
                 onPick={pickTile}
                 current={reveal.cur}
                 shown={reveal.shown}
+                key={lowDetail ? "low" : "high"}
                 lowDetail={lowDetail}
               />
             </Frame3D>

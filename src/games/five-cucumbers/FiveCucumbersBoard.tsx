@@ -4,7 +4,7 @@ import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
-import { CameraToggle, Loading3D, preferLowDetail, useBoardView, useCameraView, ViewToggle } from "@/games/shared/three/viewPref";
+import { CameraToggle, Loading3D, useLowDetail, useBoardView, useCameraView, ViewToggle } from "@/games/shared/three/viewPref";
 import RulebookModal from "./RulebookModal";
 import CucumberSoundHud from "./CucumberSoundHud";
 import { getCucumberSound } from "./cucumberSound";
@@ -261,7 +261,7 @@ export default function FiveCucumbersBoard({ state, viewerSeat, names, connected
   // (my character still sits in my chair there, seen over my own shoulder)
   const cam = useCameraView("five-cucumbers-camera");
   const fpv = is3D && cam.camera === "fpv";
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const [scoresOpen, setScoresOpen] = useState(false);
   /** first person: the 👇/👀 override of where my eyes rest, for one turn only (`turnKey`) */

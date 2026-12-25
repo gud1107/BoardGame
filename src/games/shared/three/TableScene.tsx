@@ -699,7 +699,16 @@ function CameraOverlay({ cam, me }: { cam: ReturnType<typeof useCameraView>; me:
   );
 }
 
+/**
+ * A detail change (the ••• menu's 🎨 3D 화질) reopens the table — new canvas, PrewarmGate,
+ * opening cover — instead of flipping shadows / post FX / outlines on the live one, which
+ * recompiled every program in place and froze the page 0.65–6.9 s (scripts/3d-perf/switch-run.mjs).
+ */
 export default function TableScene(props: TableSceneProps) {
+  return <TableSceneBody key={props.lowDetail ? "low" : "high"} {...props} />;
+}
+
+function TableSceneBody(props: TableSceneProps) {
   const [warm, setWarm] = useState(false);
   const onWarm = useCallback(() => setWarm(true), []);
   // scrolled out of view: stop drawing (the table only shows state, nothing advances in frames)

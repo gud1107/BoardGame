@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import {
   ANOMALY_TEXT,
   computeRankings,
@@ -72,7 +72,7 @@ interface Props {
 
 export default function StrangeCorridorBoard({ state, viewerSeat, names, connectedSeats, botSeats, phaseStart, nowMs, onAction, onGameEnd }: Props) {
   const board = useBoardView("strange-corridor-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rules, setRules] = useState(false);
   const [selRaw, setSel] = useState<{ step: number; id: string } | null>(null);
   const sel = selRaw && selRaw.step === state.step ? selRaw.id : null;
@@ -187,6 +187,7 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
             revealId={revealId}
             resetKey={`${state.phase === "study" ? "s" : "w"}${state.round}`}
             dread={dread}
+            key={lowDetail ? "low" : "high"}
             lowDetail={lowDetail}
             onPick={canAnswer ? pick : null}
             seat={viewerSeat}

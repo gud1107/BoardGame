@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { ANOMALY_TEXT, ESCAPE_HALL, FLOORS, KIND_LABEL, type Anomaly, type CorridorState, type EscapeMove, type FloorId, type LastMove, type Prop, type Runner, type Seat } from "./engine";
 import { EXIT_SIGN, FLOOR_INFO, matchPhaseMs, matchRankings, movesFor, runnerProps, type MatchAction } from "./escape";
 import Corridor2D from "./Corridor2D";
@@ -109,7 +109,7 @@ interface Props {
 
 export default function EscapeBoard({ state, viewerSeat, names, connectedSeats, botSeats, phaseStart, nowMs, onAction, onGameEnd }: Props) {
   const board = useBoardView("strange-corridor-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rules, setRules] = useState(false);
   const e = state.escape!;
   const playing = viewerSeat >= 0 && viewerSeat < state.playerCount;
@@ -264,6 +264,7 @@ export default function EscapeBoard({ state, viewerSeat, names, connectedSeats, 
             revealId={null}
             resetKey={`e${watching}:${runner.steps}:${retry}`}
             dread={Math.min(1, runner.sign / EXIT_SIGN)}
+            key={lowDetail ? "low" : "high"}
             lowDetail={lowDetail}
             onPick={null}
             seat={Math.max(0, viewerSeat)}

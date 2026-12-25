@@ -3,7 +3,7 @@
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
@@ -827,7 +827,7 @@ function PlayLog({ v, nameOf }: { v: GameState; nameOf: (s: Seat) => string }) {
 
 export default function DiamondDuelBoard({ state: v, viewerSeat: me, names, deadlineMs, nowMs, onAction, onGameEnd, onRulebook }: Props) {
   const board3d = useBoardView("diamond-duel-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const sound = getDiamondDuelSound;
   useSoundCues(v, sound, duelSoundCues);
   useSuiteBgm(sound, v.phase !== "ended", duelIntensity(v));
@@ -895,7 +895,7 @@ export default function DiamondDuelBoard({ state: v, viewerSeat: me, names, dead
 
           {board3d.view === "3d" && (
             <div className="relative h-[clamp(230px,38svh,340px)] w-full overflow-hidden rounded-2xl border border-black/50 bg-[#0b1530] sm:h-[clamp(280px,48svh,460px)] [html[data-game-full]_&]:h-[400px]">
-              <Ballpark3D state={v} names={names} lowDetail={lowDetail} />
+              <Ballpark3D state={v} names={names} key={lowDetail ? "low" : "high"} lowDetail={lowDetail} />
               {callout && <CalloutBadge c={callout} inScene />}
               {v.phase === "pitch" && (
                 <span className="pointer-events-none absolute bottom-2 left-1/2 max-w-[92%] -translate-x-1/2 truncate rounded-full bg-black/55 px-3 py-1 text-[11px] whitespace-nowrap text-white/75">

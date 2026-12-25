@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useWideFullscreen } from "@/components/common/useWideFullscreen";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import RulebookModal from "./RulebookModal";
 import { RESOURCE_ORDER, bundleTotal, type MerchantCard, type Resource, type ResourceBundle } from "./cards";
 import { detectAcquireEvent, FlyingResourceBurst, type AcquireAnimEvent } from "./MerchantEffects";
@@ -163,7 +163,7 @@ export default function CenturyBoard({ state, viewerSeat, names, connectedSeats,
   const me = state.players.find((p) => p.seat === viewerSeat)!;
   const isMyTurn = state.phase === "playing" && state.activeSeat === viewerSeat;
   const board3d = useBoardView("century-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const mustDiscard = state.phase === "discarding" && state.awaitingDiscardSeat === viewerSeat;
 
   const rulebookButton = (

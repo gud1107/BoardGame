@@ -3,7 +3,7 @@
 import { useFitToWindowBottom, useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { ASSET_DEFS, countAuctionCards, EXCLUDE_COUNT, MARKETS, purseValue, SECTORS } from "./constants";
 import { computeRankings } from "./engine";
 import ActionPanel from "./ActionPanel";
@@ -90,7 +90,7 @@ export default function GreatLegacyBoard({ state, viewerSeat, names, connectedSe
   const auction = state.auction;
   const board3d = useBoardView("great-legacy-view");
   const wideFs = useWideFullscreen();
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const totalLots = countAuctionCards(state.mode) - EXCLUDE_COUNT[state.mode];
 
   const rankings = state.phase === "gameOver" ? computeRankings(state) : null;

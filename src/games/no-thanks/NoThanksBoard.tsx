@@ -3,7 +3,7 @@
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import Avatar from "@/components/common/Avatar";
 import { detectAuctionEvent, FlyingToken, type AnimEvent } from "./AuctionEffects";
 import RulebookModal from "./RulebookModal";
@@ -145,7 +145,7 @@ function DeckStack({ count }: { count: number }) {
 export default function NoThanksBoard({ state, viewerSeat, names, connectedSeats, onAction, onGameEnd }: NoThanksBoardProps) {
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const board3d = useBoardView("no-thanks-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const is3D = board3d.view === "3d";
   // 3D folds the 2D player strip behind a toggle (the table already shows it).
   const [stripOpen, setStripOpen] = useState(false);

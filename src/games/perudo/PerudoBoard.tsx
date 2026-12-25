@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
 import { callAs } from "@/lib/audio/seatVoice";
-import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { FRAME_3D_H, useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import RulebookModal from "./RulebookModal";
 import PerudoSoundHud from "./PerudoSoundHud";
@@ -148,7 +148,7 @@ export default function PerudoBoard({
 }: PerudoBoardProps) {
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const { view: boardView, setView: setBoardView, canToggle } = useBoardView("perudo-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const me = state.players.find((p) => p.seat === viewerSeat)!;
   const isMyTurn = state.activeSeat === viewerSeat && state.phase === "playing";
   const iAmAlive = me.diceCount > 0;

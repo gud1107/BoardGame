@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import dynamic from "next/dynamic";
-import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { FRAME_3D_H, useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
 import type { LiarSeat3D } from "./three/LiarTable3D";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
@@ -121,7 +121,7 @@ export default function LiarGameBoard({ state, viewerSeat, names, connectedSeats
 
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const { view: boardView, setView: setBoardView, canToggle } = useBoardView("liar-game-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [hideCard, setHideCard] = useState(false);
   const [text, setText] = useState("");
   const [chat, setChat] = useState("");
@@ -342,6 +342,7 @@ export default function LiarGameBoard({ state, viewerSeat, names, connectedSeats
             liarSeat={revealed && outcome ? outcome.liarSeat : state.phase === "guess" ? plan.liarSeat : null}
             votes={revealed && outcome ? outcome.firstVotes : null}
             overview={revealed}
+            key={lowDetail ? "low" : "high"}
             lowDetail={lowDetail}
           />
           <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-[11px] whitespace-nowrap text-white/70">

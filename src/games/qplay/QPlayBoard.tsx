@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import {
   CHOSUNG_TRIES,
   CLIMB_TOP,
@@ -600,7 +600,7 @@ function FinalPanel({ state, viewerSeat, names, onGameEnd }: { state: GameState;
 
 export default function QPlayBoard({ state, viewerSeat, names, connectedSeats, isHost, deadlineMs, nowMs, onAction, onGameEnd }: Props) {
   const board3d = useBoardView("qplay-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rules, setRules] = useState(false);
   const mini = currentMini(state);
   const info = MINI_INFO[mini];

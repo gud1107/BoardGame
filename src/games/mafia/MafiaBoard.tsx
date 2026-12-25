@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { FRAME_3D_H, preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { FRAME_3D_H, useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import type { ChatMessage } from "@/lib/chat/types";
 import type { MafiaSeat3D } from "./three/MafiaTable3D";
 import RulebookModal from "./RulebookModal";
@@ -159,7 +159,7 @@ const PHASE_LABEL: Record<MafiaState["phase"], string> = {
 export default function MafiaBoard({ state, viewerSeat, names, connectedSeats, onAction, onGameEnd, isChatInputFocused = false, roomCode, publicChat = [] }: MafiaBoardProps) {
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const { view: boardView, setView: setBoardView, canToggle } = useBoardView("mafia-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   // 게임 시작 직후 딱 1회만 노출(2026-09-20 요청) — 예전엔 `state.players`
   // 배열 레퍼런스가 바뀔 때마다(사망/방탄 소모/스파이 접선 등 어떤 플레이어
   // 상태 변화든) 팝업을 재오픈하는 버그가 있었다. 이제는 게임당 1회만 열고,

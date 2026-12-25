@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.15",
+    releaseDate: "2026-12-26",
+    title: "✨ 3D 화질을 직접 고를 수 있어요",
+    changes: [
+      { game: "common", type: "FEAT", desc: "✨ ••• 메뉴에 3D 화질 추가 — 누를 때마다 자동 → 고화질 → 가볍게 · 모든 3D 게임에 함께 적용돼요" },
+      { game: "common", type: "IMPROVE", desc: "🧊 화질을 바꾸면 3D 화면을 잠깐 다시 불러와요 — 그 자리에서 바꿀 때 생기던 최대 7초 멈춤 대신 로딩 화면이 잠깐 떠요" },
+    ],
+  },
+  {
     version: "v1.321.14",
     releaseDate: "2026-12-25",
     title: "🧊 3D 테이블이 훨씬 빨리 부드러워져요",

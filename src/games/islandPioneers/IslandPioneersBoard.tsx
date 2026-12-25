@@ -3,7 +3,7 @@
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -70,7 +70,7 @@ const SIDE_NAMES = ["북", "동", "남", "서"];
 export default function IslandPioneersBoard({ state, viewerSeat, names, connectedSeats, isHost, onAction, onGameEnd, onRulebook }: IslandPioneersBoardProps) {
   const board3d = useBoardView("island-pioneers-view");
   const wideFs = useWideFullscreen();
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const sound = getIslandPioneersSound;
   useSoundCues(state, sound, islandSoundCues);
   useSuiteBgm(sound, state.phase !== "gameOver", islandIntensity(state));
@@ -524,6 +524,7 @@ export default function IslandPioneersBoard({ state, viewerSeat, names, connecte
                 ghost={myTurn && draft && draft.cell !== null && pickedTile !== undefined ? { cell: draft.cell, tile: pickedTile, rot: draft.rot, ok: !!ghostOk, settler: draft.settler, seat: viewerSeat } : null}
                 flashCells={flashOn ? [...flashCells] : []}
                 lastCell={ev?.cell ?? null}
+                key={lowDetail ? "low" : "high"}
                 lowDetail={lowDetail}
               />
             </Frame3D>
@@ -540,6 +541,7 @@ export default function IslandPioneersBoard({ state, viewerSeat, names, connecte
                 ghost={myTurn && draft && draft.cell !== null && pickedTile !== undefined ? { cell: draft.cell, tile: pickedTile, rot: draft.rot, ok: !!ghostOk, settler: draft.settler, seat: viewerSeat } : null}
                 flashCells={flashOn ? [...flashCells] : []}
                 lastCell={ev?.cell ?? null}
+                key={lowDetail ? "low" : "high"}
                 lowDetail={lowDetail}
               />
             </Frame3D>

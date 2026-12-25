@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import {
   ADJ,
   canUndo,
@@ -126,7 +126,7 @@ export default function SantoriniBoard({ state, viewerSeat, names, connectedSeat
 
   // ── view ──
   const board = useBoardView("santorini-view");
-  const [quality] = useState<"high" | "low">(() => (preferLowDetail() ? "low" : "high"));
+  const quality: "high" | "low" = useLowDetail() ? "low" : "high";
 
   // ── coach card ──
   const [coach, setCoach] = useState(() => {
@@ -401,6 +401,7 @@ export default function SantoriniBoard({ state, viewerSeat, names, connectedSeat
         last={{ from: state.last.move?.from ?? null, to: state.last.move?.to ?? null, builds: state.last.builds }}
         hint={hintView}
         winnerCell={winnerCell}
+        key={quality}
         quality={quality}
         onCell={onCell}
       />

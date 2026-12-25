@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import {
   BALLS,
   CELLS,
@@ -143,7 +143,7 @@ export default function PyramidStackBoard({ state, viewerSeat, names, connectedS
   }
 
   const view = useBoardView("pyramid-stack-view");
-  const [quality] = useState<"high" | "low">(() => (preferLowDetail() ? "low" : "high"));
+  const quality: "high" | "low" = useLowDetail() ? "low" : "high";
 
   const [coach, setCoach] = useState(() => {
     try {
@@ -282,7 +282,7 @@ export default function PyramidStackBoard({ state, viewerSeat, names, connectedS
   const boardNode =
     view.view === "3d" ? (
       <Frame3D tall hint={moving ? "초록 자리를 누르면 놓기 · 반짝이는 내 공을 누르면 올리기 · 드래그로 회전" : "드래그로 회전 · 휠/두 손가락으로 확대 · 더블클릭하면 원래 시점"}>
-        <PyramidStack3D {...boardProps} reserve={reserveByColor} fly={fly} topWin={state.endReason === "top"} quality={quality} />
+        <PyramidStack3D {...boardProps} reserve={reserveByColor} fly={fly} topWin={state.endReason === "top"} key={quality} quality={quality} />
       </Frame3D>
     ) : (
       <Board2D {...boardProps} />

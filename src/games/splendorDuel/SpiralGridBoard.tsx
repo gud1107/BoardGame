@@ -4,7 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { DuelToken } from "./DuelToken";
 import { GRID_SIZE, SPIRAL_ORDER, type BoardToken } from "./engine";
-import { preferLowDetail, webglAvailable } from "@/games/shared/three/viewPref";
+import { useLowDetail, webglAvailable } from "@/games/shared/three/viewPref";
 import type { GemSpot } from "./three/GemLayer3D";
 
 // three.js loads only for the gem layer; the 2D gems show until it's ready (and stay without WebGL).
@@ -40,7 +40,7 @@ export default function SpiralGridBoard({
 }) {
   const orderOf = new Map(SPIRAL_ORDER.map((cell, i) => [cell, i + 1]));
   const [gl] = useState(webglAvailable);
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [ready3d, setReady3d] = useState(false);
   const onReady = useCallback(() => setReady3d(true), []);
   // Socket centers in % of the plate, measured from the real cells so the 3D gems sit exactly in them.
@@ -119,7 +119,7 @@ export default function SpiralGridBoard({
             </button>
           );
         })}
-        {gl && spots.length === grid.length && <GemLayer3D grid={grid} spots={spots} selected={selected} dim={dim} lowDetail={lowDetail} onReady={onReady} />}
+        {gl && spots.length === grid.length && <GemLayer3D grid={grid} spots={spots} selected={selected} dim={dim} key={lowDetail ? "low" : "high"} lowDetail={lowDetail} onReady={onReady} />}
       </div>
     </div>
   );

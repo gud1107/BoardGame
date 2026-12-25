@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Overlay from "@/components/Overlay";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import Avatar from "@/components/common/Avatar";
 import RulebookModal from "./RulebookModal";
 import DealerReveal from "./DealerReveal";
@@ -241,7 +241,7 @@ export default function GridPokerBoard({
   // Desktop never sets this; it renders every opponent's board inline.
   const [viewedSeat, setViewedSeat] = useState<SeatIndex | null>(null);
   const board3d = useBoardView("grid-poker-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const is3D = board3d.view === "3d";
   // 3D folds the 2D opponent boards behind a toggle (the table already shows them).
   const [opponentsOpen, setOpponentsOpen] = useState(false);

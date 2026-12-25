@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import type { MineCell3D } from "@/games/mineOfOblivion/three/MineField3D";
 import ChessPawn from "./ChessPawn";
 import { BombTickBadge } from "./MineOfOblivion2Effects";
@@ -94,7 +94,7 @@ export default function MineOfOblivion2Grid({
       : "max-h-[62vh] w-full overflow-auto rounded-xl border border-white/10 bg-black/40 p-1.5";
   const zoomBtnSizeClassName = variant === "mobile" ? "h-6 w-6 text-xs" : "h-7 w-7 text-sm";
   const board3d = useBoardView("mine-of-oblivion-2-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
 
   if (board3d.view === "3d") {
     // same per-tile rules as RowCells below, flattened for the 3D field
@@ -134,6 +134,7 @@ export default function MineOfOblivion2Grid({
           activeSeat={state.phase === "PLAYER_MOVE" ? state.activeSeat : null}
           onTap={onTap}
           event={state.lastEvent ? { kind: state.lastEvent.kind, index: idx(state.lastEvent.tile), key: `${state.actionsPlayed}-${explodedBombTiles.size}` } : null}
+          key={lowDetail ? "low" : "high"}
           lowDetail={lowDetail}
         />
         <div className="absolute right-1 top-1 z-10">

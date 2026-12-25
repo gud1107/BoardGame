@@ -4,7 +4,7 @@ import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { bangCenterCue, bangIntensity, bangSoundCues, getBangSound } from "./bangSound";
 import RulebookModal from "./RulebookModal";
@@ -276,7 +276,7 @@ export default function BangBoard({
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const board3d = useBoardView("bang-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   // the 3D table keeps showing the latest play after the 2D banner has finished
   const [lastPlay3D, setLastPlay3D] = useState<CenterPlayEvent | null>(null);
   const newestCenter = centerEvents[centerEvents.length - 1] ?? null;

@@ -5,7 +5,7 @@ import { useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { resolveLook } from "@/lib/character/avatar";
 import { roomCharacterOf, useRoomCharacters } from "@/lib/character/roomCharacters";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -203,7 +203,7 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
   // 3D classroom with uniformed VRM students (default) or the flat seating chart
   const board3d = useBoardView("cheat-exam-view");
   const wideFs = useWideFullscreen();
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const byName = useRoomCharacters((s) => s.byName);
   const looks = useMemo(() => Array.from({ length: v.seatCount }, (_, s) => resolveLook(s, undefined, roomCharacterOf(byName, names[s]))), [v.seatCount, byName, names]);
   const hint3d =
@@ -334,7 +334,7 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
         <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-2.5">
           <div className="min-w-0">
             <Frame3D fill hint={hint3d}>
-              <CheatExamClassroom3D v={v} me={me} names={names} looks={looks} lowDetail={lowDetail} />
+              <CheatExamClassroom3D v={v} me={me} names={names} looks={looks} key={lowDetail ? "low" : "high"} lowDetail={lowDetail} />
             </Frame3D>
           </div>
           <div className="flex min-w-0 flex-col gap-2.5">{examControls}</div>
@@ -344,7 +344,7 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
         !side &&
         (board3d.view === "3d" ? (
           <Frame3D tall hint={hint3d}>
-            <CheatExamClassroom3D v={v} me={me} names={names} looks={looks} lowDetail={lowDetail} />
+            <CheatExamClassroom3D v={v} me={me} names={names} looks={looks} key={lowDetail ? "low" : "high"} lowDetail={lowDetail} />
           </Frame3D>
         ) : (
           <Classroom v={v} me={me} nameOf={nameOf} rustles={rustles} lastRecord={lastRecord} />

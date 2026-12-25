@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { preferLowDetail, webglAvailable } from "@/games/shared/three/viewPref";
+import { useLowDetail, webglAvailable } from "@/games/shared/three/viewPref";
 import { BASE, DIST, ROOMS, SPOTS, room, spot, type RoomId } from "./house";
 import {
   computeRankings,
@@ -73,7 +73,7 @@ function sameMove(a: Move, b: Move) {
 export default function HideAndSeekBoard(props: HideAndSeekBoardProps) {
   const { state, viewerSeat: me, names, onCommit } = props;
   const mine = state.seats[me];
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [gl] = useState(() => webglAvailable());
   const nm = (s: Seat) => (s === me ? "나" : (names[s] ?? `${s + 1}번`));
 
@@ -411,6 +411,7 @@ export default function HideAndSeekBoard(props: HideAndSeekBoardProps) {
             onPickSpot={(id) => setTarget({ spot: id })}
             onPickRoom={(id) => setTarget({ room: id })}
             focus={focus}
+            key={lowDetail ? "low" : "high"}
             lowDetail={lowDetail}
             walk={{ spec: walkSpec, input: walkInput, drive, onNear: setNear }}
             nearTarget={nearTarget?.at ?? null}

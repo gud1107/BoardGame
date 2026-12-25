@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import Tooltip from "@/components/Tooltip";
 import SkinBackFace from "@/components/skins/SkinBackFace";
 import { useCardBackSkin } from "@/lib/skins/useSkins";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { getHanamikojiSound, hanamikojiSoundCues } from "./hanamikojiSound";
@@ -289,7 +289,7 @@ export default function HanamikojiBoard({
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const opponentRole = other(viewerRole);
   const board3d = useBoardView("hanamikoji-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const is3D = board3d.view === "3d";
   // 3D folds the 2D geisha board behind a toggle (the table already shows it).
   const [geishaOpen, setGeishaOpen] = useState(false);

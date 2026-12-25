@@ -2,7 +2,7 @@
 
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import dynamic from "next/dynamic";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import type { MineCell3D } from "./three/MineField3D";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -98,7 +98,7 @@ export default function MineOfOblivionBoard({ state, viewerSeat, names, opponent
   const [selectedMines, setSelectedMines] = useState<TileId[]>([]);
   const [zoom, setZoom] = useState(1);
   const board3d = useBoardView("mine-of-oblivion-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
 
   const iAmReady = state.mineReady[viewerSeat];
   const opponentReady = state.mineReady[opponentSeat];
@@ -267,6 +267,7 @@ export default function MineOfOblivionBoard({ state, viewerSeat, names, opponent
             activeSeat={state.phase === "PLAYER_MOVE" ? state.activeSeat : null}
             onTap={handleTileTap}
             event={state.lastEvent ? { kind: state.lastEvent.kind, index: tileIndex(state.lastEvent.tile), key: `${state.actionsPlayed}` } : null}
+            key={lowDetail ? "low" : "high"}
             lowDetail={lowDetail}
           />
         </Frame3D>

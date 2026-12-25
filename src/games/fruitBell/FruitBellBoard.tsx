@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { BellIcon, CardBack, CardFace, CardSlot, FruitIcon } from "./CardArt";
 import { BELL_COUNT, FLIP_GAP_MS, FRUIT_NAMES, HURRY_MS, INTRO_MS, MODE_INFO, SEAT_COLORS, SEAT_SYMBOLS, timeLimitLabel, TURN_MS, WRONG_LOCK_MS } from "./data";
 import { held, isOut, timeLeft, type BellAction, type BellState, type LastRing } from "./engine";
@@ -145,7 +145,7 @@ function mmss(ms: number) {
 export default function FruitBellBoard({ state, mySeat, names, botSeats, onAction, clockOffset }: FruitBellBoardProps) {
   const sound = getFruitBellSound;
   const view = useBoardView("fruit-bell-view");
-  const [quality] = useState<"high" | "low">(() => (preferLowDetail() ? "low" : "high"));
+  const quality: "high" | "low" = useLowDetail() ? "low" : "high";
   const [rulebook, setRulebook] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -500,6 +500,7 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
             wrong={wrongFresh ? wrongFx : null}
             bellKey={bellKey}
             canFlip={canFlip}
+            key={quality}
             quality={quality}
             onRing={ring}
             onFlip={flip}

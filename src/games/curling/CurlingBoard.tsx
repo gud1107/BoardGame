@@ -4,7 +4,7 @@ import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import dynamic from "next/dynamic";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
   AIM_LIMIT,
@@ -445,7 +445,7 @@ interface Props {
 
 export default function CurlingBoard({ state, viewerSeat, names, connectedSeats, botSeats, canDrive, deadlineMs, nowMs, live, liveInfo, aim, myIntensity, onThrow, onAimLive, onSweep, onAction, onGameEnd, reactions, onReact, onEvent, calls, onCall, predictions, predictLocked, onPredict, seer }: Props) {
   const board3d = useBoardView("curling-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const lt = state.lastThrow;
   const [rules, setRules] = useState(false);
   // §21 first-time help: the tour opens by itself once per device, coach tips show once each
@@ -709,7 +709,7 @@ export default function CurlingBoard({ state, viewerSeat, names, connectedSeats,
       {/* 3D 중계 — 같은 live 스냅샷을 읽기만 한다(입력은 아래 2D 시트) */}
       {board3d.view === "3d" && (
         <div className="relative h-[26vh] max-h-[320px] min-h-[180px] overflow-hidden rounded-2xl border border-white/10 light:border-slate-300">
-          <CurlingBroadcast3D stones={state.stones} live={live} lowDetail={lowDetail} />
+          <CurlingBroadcast3D stones={state.stones} live={live} key={lowDetail ? "low" : "high"} lowDetail={lowDetail} />
           <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-bold text-white/85">📺 3D 중계</span>
         </div>
       )}

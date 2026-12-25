@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { speakLineAs } from "@/lib/audio/characterVoice";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { resolveLook } from "@/lib/character/avatar";
 import { isTrait, ROLES, ROLE_BY_ID, ROLE_CAST, SCENE_COUNT, sceneView, STATS, TRAITS, type Fx, type RoleDef, type SetId } from "./data";
 import {
@@ -203,7 +203,7 @@ function npcSeedOf(role: string, name: string): number {
 
 export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, connectedSeats, phaseStart, nowMs, onAction, onGameEnd }: Props) {
   const board = useBoardView("life-skit-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rules, setRules] = useState(false);
   const spectating = viewerSeat < 0 || viewerSeat >= state.seatCount;
   const me = spectating ? 0 : viewerSeat;
@@ -382,7 +382,7 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
   const stage =
     board.view === "3d" && role ? (
       <Frame3D>
-        <SkitStage3D set={set} sceneKey={stageKey} hero={{ look: heroLook, seed: focus * 7 + 3, costume: role.costume, role: role.id }} npc={{ g: view?.npc.g ?? "f", seed: npcSeed, joseon: role.era === "joseon" }} mood={mood} act={act} lowDetail={lowDetail} />
+        <SkitStage3D set={set} sceneKey={stageKey} hero={{ look: heroLook, seed: focus * 7 + 3, costume: role.costume, role: role.id }} npc={{ g: view?.npc.g ?? "f", seed: npcSeed, joseon: role.era === "joseon" }} mood={mood} act={act} key={lowDetail ? "low" : "high"} lowDetail={lowDetail} />
         {stageOverlay}
       </Frame3D>
     ) : (

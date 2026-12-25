@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { useCallback, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -50,7 +50,7 @@ export interface ForSaleBoardProps {
 
 export default function ForSaleBoard({ state, viewerSeat, names, connectedSeats, onAction, onGameEnd }: ForSaleBoardProps) {
   const board3d = useBoardView("for-sale-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const is3D = board3d.view === "3d";
   // 3D folds the 2D bid list behind a toggle (the table already shows it).
   const [bidsOpen, setBidsOpen] = useState(false);

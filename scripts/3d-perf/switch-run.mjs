@@ -89,11 +89,16 @@ try {
     }
     const openWorst = Math.round(Math.max(...log.filter(([t]) => t - t0 < (ready ?? SECONDS) * 1000 + 1000).map((r) => r[1])));
     const openLong = Math.round(lt.filter(([s]) => s - t0 < (ready ?? SECONDS) * 1000 + 1000).reduce((a, r) => a + r[1], 0));
-    let switchWorst = null, switchLong = null;
+    let switchWorst = null, switchLong = null, recoverS = null;
     if (sw) {
       const win = log.filter(([t]) => t > sw && t <= sw + 10000);
       switchWorst = Math.round(Math.max(...win.map((r) => r[1])));
       switchLong = Math.round(lt.filter(([s]) => s >= sw - 50 && s < sw + 10000).reduce((a, r) => a + r[1], 0));
+      // smooth again: first second-long window after the switch with ≥ 70 % of 60 fps
+      for (let s = 0.25; s < 15 && recoverS === null; s += 0.25) {
+        const n = log.filter(([t]) => t >= sw + s * 1000 && t < sw + (s + 1) * 1000).length;
+        if (n >= 42) recoverS = s;
+      }
     }
     const tail = log.filter(([t]) => t > log[log.length - 1][0] - 5000);
     const sorted = tail.map((r) => r[1]).sort((a, b) => a - b);
@@ -101,7 +106,7 @@ try {
     const tailP95 = Math.round(sorted[Math.floor(sorted.length * 0.95)]);
     const wk = work.filter(([t]) => t > log[log.length - 1][0] - 5000).map((r) => r[1]).sort((a, b) => a - b);
     const workMed = wk.length ? Math.round(wk[Math.floor(wk.length / 2)] * 10) / 10 : null;
-    console.log(JSON.stringify({ mode, throttle: THROTTLE, smoothFromS: ready, openWorstMs: openWorst, openLongTaskMs: openLong, switchWorstMs: switchWorst, switchLongTaskMs: switchLong, last5sFps: tailFps, last5sP95: tailP95, last5sWorkMedMs: workMed, openedLow, verdict, errors: errors.slice(0, 2) }));
+    console.log(JSON.stringify({ mode, throttle: THROTTLE, smoothFromS: ready, openWorstMs: openWorst, openLongTaskMs: openLong, switchWorstMs: switchWorst, switchLongTaskMs: switchLong, smoothAgainAfterS: recoverS, last5sFps: tailFps, last5sP95: tailP95, last5sWorkMedMs: workMed, openedLow, verdict, errors: errors.slice(0, 2) }));
     await ctx.close();
   }
 } finally {

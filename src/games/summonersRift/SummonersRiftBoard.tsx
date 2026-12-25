@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
 import { useFitToWindowBottom, useWideFullscreen } from "@/components/common/useWideFullscreen";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
 import RulebookModal from "./RulebookModal";
 import SummonersRiftLastRoundModal from "./SummonersRiftLastRoundModal";
@@ -381,7 +381,7 @@ export default function SummonersRiftBoard({ state, viewerSeat, names, connected
   const wideFs = useWideFullscreen();
   // Before the game-over early return below (hook order); `side` further down is the same test.
   const sideColRef = useFitToWindowBottom<HTMLDivElement>(wideFs && board3d.view === "3d" && state.phase !== "gameOver");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const [lastRoundOpen, setLastRoundOpen] = useState(false);
 

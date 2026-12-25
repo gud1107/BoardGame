@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { preferLowDetail, webglAvailable } from "@/games/shared/three/viewPref";
+import { useLowDetail, webglAvailable } from "@/games/shared/three/viewPref";
 import {
   aliveChance,
   attackRange,
@@ -119,7 +119,7 @@ function hearts(n: number) {
 export default function PlayDeadBoard(props: PlayDeadBoardProps) {
   const { state, viewerSeat: me, names, onCommit } = props;
   const mine = state.seats[me];
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   useSoundCues(state, getPlayDeadSound, playDeadSoundCues);
   useSuiteBgm(getPlayDeadSound, state.phase !== "ended", playDeadIntensity(state));
   const [gl] = useState(() => webglAvailable());
@@ -331,6 +331,7 @@ export default function PlayDeadBoard(props: PlayDeadBoardProps) {
             pickable={pickable}
             picked={choosing ? target : null}
             onPick={(s) => setTarget(s)}
+            key={lowDetail ? "low" : "high"}
             lowDetail={lowDetail}
           />
         ) : (

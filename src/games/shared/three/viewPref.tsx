@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, type ReactNode } from "react";
-import { noteActiveTier, savedTier } from "./qualityVerdict";
+import { autoTier, noteActiveTier, readDetailPref, useDetailPref } from "./qualityVerdict";
 
 /**
  * The board-side half of the 3D kit — deliberately free of any `three`
@@ -114,8 +114,28 @@ export function CameraToggle({ cam }: { cam: ReturnType<typeof useCameraView> })
  */
 export function preferLowDetail(): boolean {
   if (typeof window === "undefined") return true;
+  const pref = readDetailPref();
+  const low = pref === "auto" ? autoLowDetail() : pref === "low";
+  noteActiveTier(low ? "low" : "high");
+  return low;
+}
+
+function autoLowDetail(): boolean {
+  if (typeof window === "undefined") return true;
   const cores = navigator.hardwareConcurrency ?? 4;
-  const low = window.innerWidth < 640 || cores < 4 || savedTier() === "low";
+  return window.innerWidth < 640 || cores < 4 || autoTier() === "low";
+}
+
+/**
+ * {@link preferLowDetail} for a board: "자동" is read once at mount (a verdict recorded mid-game
+ * must not switch the scene on screen), while the player's ••• menu choice applies right away —
+ * scenes key themselves on it, so the switch reopens the table behind its loading cover instead
+ * of recompiling in place (measured: in-place 0.65–6.9 s freeze, reopened ~0.13 s worst frame).
+ */
+export function useLowDetail(): boolean {
+  const pref = useDetailPref();
+  const [autoLow] = useState(autoLowDetail);
+  const low = pref === "auto" ? autoLow : pref === "low";
   noteActiveTier(low ? "low" : "high");
   return low;
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
-import { preferLowDetail, useBoardView } from "@/games/shared/three/viewPref";
+import { useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
 import { passAs } from "@/lib/audio/seatVoice";
@@ -95,7 +95,7 @@ function BubbleTimer({ onDone }: { onDone: () => void }) {
 export default function DalmutiBoard({ state, viewerSeat, names, connectedSeats, onAction, onGameEnd }: DalmutiBoardProps) {
   const [rulebookOpen, setRulebookOpen] = useState(false);
   const { view: boardView, setView: setBoardView, canToggle } = useBoardView("dalmuti-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const is3D = boardView === "3d";
   // 3D folds the 2D scoreboard behind a toggle (the table already shows the seats).
   const [scoreOpen, setScoreOpen] = useState(false);

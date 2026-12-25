@@ -6,7 +6,7 @@ import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
 import {
   CAMEL_IDS,
@@ -141,7 +141,7 @@ export default function CamelDerbyBoard({ state, viewerSeat, names, connectedSea
   useSuiteBgm(sound, state.phase !== "gameOver", derbyIntensity(state));
 
   const board3d = useBoardView("camel-derby-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   const wide = useWideFullscreen();
   const nameOf = (seat: SeatIndex) => names[seat] ?? `${seat + 1}번`;
   const me = state.players[viewerSeat];

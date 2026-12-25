@@ -3,7 +3,7 @@
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Frame3D, Loading3D, preferLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
+import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import {
   checkCommit,
   COLOR_NAMES,
@@ -135,7 +135,7 @@ function wantsHoldTip(): boolean {
 
 export default function StarRummyBoard({ state, viewerSeat, names, connectedSeats, isHost, onAction, onGameEnd, onRulebook }: StarRummyBoardProps) {
   const board3d = useBoardView("star-rummy-view");
-  const [lowDetail] = useState(preferLowDetail);
+  const lowDetail = useLowDetail();
   useSoundCues(state, getStarRummySound, starRummySoundCues);
   useSuiteBgm(getStarRummySound, state.phase !== "gameOver", starRummyIntensity(state));
   const [sortBy, setSortBy] = useState<"color" | "number">("color");
