@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -65,6 +65,12 @@ function Burst({ at, x, z, y = 0.3, color, n, power, geo = sparkGeo, life = 700,
       }),
     [at, n, power, up],
   );
+  // 조각마다 재질을 새로 만들지 않고 연출 하나에 두 개(흰색·본색)만
+  const mats = useMemo(() => {
+    const make = (c: string) => (glow ? new THREE.MeshBasicMaterial({ color: c, toneMapped: false }) : new THREE.MeshStandardMaterial({ color: c, roughness: 0.3, metalness: 0.2 }));
+    return [make("#ffffff"), make(color)];
+  }, [glow, color]);
+  useEffect(() => () => mats.forEach((m) => m.dispose()), [mats]);
   useFrame(() => {
     const g = group.current;
     if (!g) return;
@@ -84,9 +90,7 @@ function Burst({ at, x, z, y = 0.3, color, n, power, geo = sparkGeo, life = 700,
   return (
     <group ref={group} position={[x, y, z]}>
       {dirs.map((_, i) => (
-        <mesh key={i} geometry={geo}>
-          {glow ? <meshBasicMaterial color={i % 3 === 0 ? "#ffffff" : color} toneMapped={false} /> : <meshStandardMaterial color={i % 3 === 0 ? "#ffffff" : color} roughness={0.3} metalness={0.2} />}
-        </mesh>
+        <mesh key={i} geometry={geo} material={mats[i % 3 === 0 ? 0 : 1]} />
       ))}
     </group>
   );
@@ -127,7 +131,7 @@ function Splash({ at, x, z, y }: { at: number; x: number; z: number; y: number }
   );
 }
 
-export function FxLayer({ items }: { items: FxItem[] }) {
+export const FxLayer = memo(function FxLayer({ items }: { items: FxItem[] }) {
   return (
     <>
       {items.map((it) => {
@@ -187,4 +191,4 @@ export function FxLayer({ items }: { items: FxItem[] }) {
       })}
     </>
   );
-}
+});

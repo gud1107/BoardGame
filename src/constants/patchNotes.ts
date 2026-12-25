@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.314.1",
+    releaseDate: "2026-12-25",
+    title: "🛟 딱 맞춰 타! — 렉 줄이기, 캐릭터가 부드럽게 움직여요",
+    changes: [
+      { game: "lifeboat-rush", type: "IMPROVE", desc: "🏃 다른 사람·봇이 뚝뚝 끊기지 않고 부드럽게 달려요 (연습 모드·방장 화면 포함) · 내 캐릭터도 인터넷이 느릴 때 덜 튀어요" },
+      { game: "lifeboat-rush", type: "IMPROVE", desc: "⚡ 3D 무대 렉 줄이기 — 효과가 터질 때 무대 전체를 다시 그리지 않고, 바다·보트·남의 캐릭터를 가볍게" },
+      { game: "lifeboat-rush", type: "FIX", desc: "🎆 판정 때 살아남은 보트 위 금빛 폭죽이 안 보이던 문제를 고쳤어요" },
+    ],
+  },
+  {
     version: "v1.314.0",
     releaseDate: "2026-12-25",
     title: "👏 새 게임 짝짝짝 십이지 — 같은 띠 셋이면 짝짝짝!",

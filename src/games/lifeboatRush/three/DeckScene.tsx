@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { resolveLook } from "@/games/shared/three/SeatedPerson";
@@ -34,6 +34,7 @@ export interface DeckSceneProps {
   quality: "high" | "low";
   fx: FxItem[];
   onFps?: (fps: number) => void;
+  mySeat: number;
 }
 
 /* ── 하늘·비·번개 ───────────────────────────────────────────────────── */
@@ -144,7 +145,7 @@ function Rain({ count, radius }: { count: number; radius: number }) {
 /* ── 바다 ───────────────────────────────────────────────────────────── */
 
 function Ocean({ quality }: { quality: "high" | "low" }) {
-  const seg = quality === "high" ? 72 : 1;
+  const seg = quality === "high" ? 56 : 1;
   const geo = useMemo(() => new THREE.PlaneGeometry(420, 420, seg, seg), [seg]);
   useEffect(() => () => geo.dispose(), [geo]);
   const base = useMemo(() => Float32Array.from(geo.getAttribute("position").array as Float32Array), [geo]);
@@ -159,7 +160,7 @@ function Ocean({ quality }: { quality: "high" | "low" }) {
       arr[i + 2] = Math.sin(x * 0.08 + t * 1.1) * 0.55 + Math.sin(y * 0.11 - t * 0.8) * 0.45 + Math.sin((x + y) * 0.21 + t * 1.7) * 0.18;
     }
     a.needsUpdate = true;
-    geo.computeVertexNormals();
+    // 법선은 다시 계산하지 않는다: flatShading이라 셰이더가 면마다 법선을 구한다 (예전엔 매 프레임 낭비)
   });
   return (
     <mesh geometry={geo} rotation-x={-Math.PI / 2} position-y={SEA_Y} receiveShadow={false}>
@@ -315,7 +316,10 @@ function Funnel({ radius, quality }: { radius: number; quality: "high" | "low" }
 }
 
 /** 🎶 댄스 원: 산책 중엔 바닥 고리가 빛나고 전구가 반짝, 질주 중엔 어둡게 */
-function DanceRing({ shared }: { shared: MutableRefObject<SceneShared> }) {
+const BULB_ON = ["#fde047", "#f472b6", "#60a5fa"].map((c) => new THREE.Color(c));
+const BULB_OFF = new THREE.Color("#334155");
+
+const DanceRing = memo(function DanceRing({ shared }: { shared: MutableRefObject<SceneShared> }) {
   const mat = useRef<THREE.MeshBasicMaterial>(null);
   const bulbs = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -326,7 +330,7 @@ function DanceRing({ shared }: { shared: MutableRefObject<SceneShared> }) {
     bulbs.current?.children.forEach((c, i) => {
       const m = (c as THREE.Mesh).material as THREE.MeshBasicMaterial;
       const lit = on ? (Math.floor(t * 3) + i) % 3 !== 0 : i % 4 === 0;
-      m.color.set(lit ? ["#fde047", "#f472b6", "#60a5fa"][i % 3] : "#334155");
+      m.color.copy(lit ? BULB_ON[i % 3] : BULB_OFF);
     });
   });
   return (
@@ -348,15 +352,29 @@ function DanceRing({ shared }: { shared: MutableRefObject<SceneShared> }) {
       </group>
     </group>
   );
-}
+});
 
 /* ── 구명보트 ───────────────────────────────────────────────────────── */
 
 const gaugeGeo = new THREE.BoxGeometry(0.2, 0.03, 0.08);
 const bubbleGeo = new THREE.SphereGeometry(0.07, 8, 6);
 const GAUGE_N = 20;
+// 게이지 20칸·거품 10개는 보트마다 재질 하나를 나눠 쓴다 (예전엔 조각마다 따로)
+const gaugeMat = new THREE.MeshBasicMaterial({ color: "#4ade80", toneMapped: false });
+const bubbleMat = new THREE.MeshStandardMaterial({ color: "#bae6fd", transparent: true, opacity: 0.75, roughness: 0.1 });
+const LAMP = {
+  green: new THREE.Color("#22c55e"),
+  leakOn: new THREE.Color("#38bdf8"),
+  leakOff: new THREE.Color("#0c4a6e"),
+  openOn: new THREE.Color("#facc15"),
+  openOff: new THREE.Color("#78350f"),
+  sunk: new THREE.Color("#1f2937"),
+  closed: new THREE.Color("#7f1d1d"),
+};
+const HULL = new THREE.Color("#f97316");
+const HULL_SUNK = new THREE.Color("#7c2d12");
 
-function Lifeboat({ geo, b, shared }: { geo: DeckGeo; b: number; shared: MutableRefObject<SceneShared> }) {
+const Lifeboat = memo(function Lifeboat({ geo, b, shared }: { geo: DeckGeo; b: number; shared: MutableRefObject<SceneShared> }) {
   const boat = geo.boats[b];
   const group = useRef<THREE.Group>(null);
   const gate = useRef<THREE.Group>(null);
@@ -370,6 +388,7 @@ function Lifeboat({ geo, b, shared }: { geo: DeckGeo; b: number; shared: Mutable
   const doorLocal = boat.doorD - L; // 보트 중심에서 본 문 위치 (−x 쪽)
   const beta = Math.atan2(DOOR_H, L - boat.doorD);
   const gateY = useRef(0);
+  const gaugeLit = useRef(-1);
   useFrame(({ clock }) => {
     const sh = shared.current;
     const snap = sh.buf.latest();
@@ -390,26 +409,30 @@ function Lifeboat({ geo, b, shared }: { geo: DeckGeo; b: number; shared: Mutable
     if (lamp.current) {
       const c =
         st === "locked" || st === "saved"
-          ? "#22c55e"
+          ? LAMP.green
           : st === "leaky"
             ? Math.sin(t * 14) > 0
-              ? "#38bdf8"
-              : "#0c4a6e"
+              ? LAMP.leakOn
+              : LAMP.leakOff
             : st === "open"
               ? Math.sin(t * 8) > 0
-                ? "#facc15"
-                : "#78350f"
+                ? LAMP.openOn
+                : LAMP.openOff
               : st === "sunk"
-                ? "#1f2937"
-                : "#7f1d1d";
-      lamp.current.color.set(c);
+                ? LAMP.sunk
+                : LAMP.closed;
+      lamp.current.color.copy(c);
     }
-    if (hullMat.current) hullMat.current.color.set(st === "sunk" ? "#7c2d12" : "#f97316");
+    if (hullMat.current) hullMat.current.color.copy(st === "sunk" ? HULL_SUNK : HULL);
     // 잠금 게이지
     const frac = st === "open" ? lockFrac(snap, b) : st === "locked" || st === "saved" ? 1 : 0;
-    gauge.current?.children.forEach((c, i) => {
-      c.visible = frac > 0 && i < Math.round(frac * GAUGE_N);
-    });
+    const lit = frac > 0 ? Math.round(frac * GAUGE_N) : 0;
+    if (gauge.current && lit !== gaugeLit.current) {
+      gaugeLit.current = lit;
+      gauge.current.children.forEach((c, i) => {
+        c.visible = i < lit;
+      });
+    }
     // 🕳️ 구멍 난 보트 거품 (호출~질주 동안 모두에게 보임)
     const leaky = !!snap.call && snap.call.leaky === b && (snap.phase === "call" || snap.phase === "run" || snap.phase === "judge");
     if (bubbles.current) {
@@ -499,24 +522,20 @@ function Lifeboat({ geo, b, shared }: { geo: DeckGeo; b: number; shared: Mutable
           {Array.from({ length: GAUGE_N }, (_, i) => {
             const a = (i / GAUGE_N) * Math.PI * 2 + Math.PI;
             return (
-              <mesh key={i} geometry={gaugeGeo} position={[Math.cos(a) * 1.15, 0.04, -Math.sin(a) * 1.15]} rotation-y={a + Math.PI / 2} visible={false}>
-                <meshBasicMaterial color="#4ade80" toneMapped={false} />
-              </mesh>
+              <mesh key={i} geometry={gaugeGeo} material={gaugeMat} position={[Math.cos(a) * 1.15, 0.04, -Math.sin(a) * 1.15]} rotation-y={a + Math.PI / 2} visible={false} />
             );
           })}
         </group>
         {/* 거품 */}
         <group ref={bubbles} visible={false}>
           {Array.from({ length: 10 }, (_, i) => (
-            <mesh key={i} geometry={bubbleGeo}>
-              <meshStandardMaterial color="#bae6fd" transparent opacity={0.75} roughness={0.1} />
-            </mesh>
+            <mesh key={i} geometry={bubbleGeo} material={bubbleMat} />
           ))}
         </group>
       </group>
     </group>
   );
-}
+});
 
 function arrowShape(r: number): THREE.Shape {
   const s = new THREE.Shape();
@@ -571,7 +590,7 @@ export function modeOf(snap: Snap, p: PlayerState, simNow: number, geo: DeckGeo)
   return sp > 0.6 ? "run" : "idle";
 }
 
-function RunnerSlot({ seat, names, shared, lowDetail, geo }: { seat: number; names: Record<number, string>; shared: MutableRefObject<SceneShared>; lowDetail: boolean; geo: DeckGeo }) {
+const RunnerSlot = memo(function RunnerSlot({ seat, names, shared, lowDetail, geo }: { seat: number; names: Record<number, string>; shared: MutableRefObject<SceneShared>; lowDetail: boolean; geo: DeckGeo }) {
   const chars = useRoomCharacters((st) => st.byName);
   const name = names[seat] ?? "";
   const look = useMemo(() => resolveLook(seat, ["none"], roomCharacterOf(chars, name)), [seat, chars, name]);
@@ -609,13 +628,13 @@ function RunnerSlot({ seat, names, shared, lowDetail, geo }: { seat: number; nam
     return f;
   };
   return <Runner look={look} seed={seat * 13 + 5} color={SEAT_COLORS[seat % SEAT_COLORS.length]} lowDetail={lowDetail} read={read} />;
-}
+});
 
 const gullBody = new THREE.SphereGeometry(0.22, 10, 8);
 const gullWing = new THREE.BoxGeometry(0.55, 0.03, 0.2);
 
 /** 🐦 탈락한 사람 = 하늘을 도는 유령 갈매기 (반투명) */
-function Gull({ seat, shared, geo }: { seat: number; shared: MutableRefObject<SceneShared>; geo: DeckGeo }) {
+const Gull = memo(function Gull({ seat, shared, geo }: { seat: number; shared: MutableRefObject<SceneShared>; geo: DeckGeo }) {
   const g = useRef<THREE.Group>(null);
   const wl = useRef<THREE.Mesh>(null);
   const wr = useRef<THREE.Mesh>(null);
@@ -657,7 +676,7 @@ function Gull({ seat, shared, geo }: { seat: number; shared: MutableRefObject<Sc
       </group>
     </group>
   );
-}
+});
 
 /* ── 기울기 (🌊 큰 파도) ──────────────────────────────────────────── */
 
@@ -829,13 +848,18 @@ function StormLights({ high, radius }: { high: boolean; radius: number }) {
   );
 }
 
-export default function DeckScene({ shared, names, seatCount, quality, fx, onFps }: DeckSceneProps) {
+/**
+ * 무대 본체 — 연출(fx)이 바뀔 때마다 보트·캐릭터까지 React가 다시 훑지 않도록 따로 memo.
+ * (예전엔 밀치기 불꽃 하나에도 이 전체가 다시 그려졌다)
+ */
+const World = memo(function World({ shared, names, seatCount, quality, mySeat }: { shared: MutableRefObject<SceneShared>; names: Record<number, string>; seatCount: number; quality: "high" | "low"; mySeat: number }) {
   const high = quality === "high";
   const geo = deckFor(seatCount);
-  // 12명이 모두 VRM이면 무거워서, 9명 이상이면 가벼운 몸으로
-  const lowBodies = !high || seatCount > 8;
+  // VRM 몸: 9명 이상이면 모두 가볍게, 7~8명이면 내 캐릭터만 외곽선·머리카락 흔들림을 켠다
+  // (위에서 내려다보는 카메라라 남의 외곽선은 거의 안 보이는데 그리는 횟수는 두 배)
+  const lowFor = (seat: number) => !high || seatCount > 8 || (seatCount > 6 && seat !== mySeat);
   return (
-    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 22, 18], near: 0.1, far: 500 }} style={{ touchAction: "none" }}>
+    <>
       <fog attach="fog" args={["#0f1b33", 40, 150]} />
       <Sky />
       <StormLights high={high} radius={geo.radius} />
@@ -849,16 +873,30 @@ export default function DeckScene({ shared, names, seatCount, quality, fx, onFps
           <Lifeboat key={b.i} geo={geo} b={b.i} shared={shared} />
         ))}
         {Array.from({ length: seatCount }, (_, seat) => (
-          <RunnerSlot key={seat} seat={seat} names={names} shared={shared} lowDetail={lowBodies} geo={geo} />
+          <RunnerSlot key={seat} seat={seat} names={names} shared={shared} lowDetail={lowFor(seat)} geo={geo} />
         ))}
-        <FxLayer items={fx} />
       </Tilt>
       {Array.from({ length: seatCount }, (_, seat) => (
         <Gull key={seat} seat={seat} shared={shared} geo={geo} />
       ))}
       <CameraRig shared={shared} geo={geo} />
+    </>
+  );
+});
+
+function DeckScene({ shared, names, seatCount, quality, fx, onFps, mySeat }: DeckSceneProps) {
+  const high = quality === "high";
+  return (
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 22, 18], near: 0.1, far: 500 }} style={{ touchAction: "none" }}>
+      <World shared={shared} names={names} seatCount={seatCount} quality={quality} mySeat={mySeat} />
+      {/* 연출은 같은 기울기를 따로 계산하는 그룹에 (기울기는 시각·스냅샷만의 함수라 본체와 똑같이 움직인다) */}
+      <Tilt shared={shared}>
+        <FxLayer items={fx} />
+      </Tilt>
       <FpsProbe onFps={onFps} />
       <AdaptiveResolution max={high ? 1.75 : 1.5} />
     </Canvas>
   );
 }
+
+export default memo(DeckScene);

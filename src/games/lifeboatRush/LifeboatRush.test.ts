@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DOOR_GRACE_MS, LOCK_MS, LEAK_REVEAL_FRAC, PUSH_CD_MS, sanitizeOptions, type GameOptions } from "./data";
 import { POD_R, boatInside, deckFor, podAt } from "./deck";
-import { isSnap, makeSnap, stateFromSnap } from "./net";
+import { SnapBuffer, isSnap, makeSnap, stateFromSnap } from "./net";
 import {
   aliveCount,
   boatFits,
@@ -405,5 +405,36 @@ describe("순위·기록·네트워크", () => {
     const { s } = humans(3);
     const d = lifeboatRushStatDetails(s, 0);
     for (const k of ["survived", "maxSurvived", "fails", "wins", "lastIn", "kickOuts", "danceSec", "betWins", "perfect"]) expect(d).toHaveProperty(k);
+  });
+});
+
+describe("SnapBuffer 보간 (렉 수정 2026-12-25)", () => {
+  /** 한 사람이 x축으로 4m/s 걷는 스냅샷을 everyMs 간격으로 넣고, 그 사이 프레임마다 그린 x를 모은다 */
+  function walk(everyMs: number, jitterMs = 0) {
+    const { s, rt } = humans(4);
+    stepMs(rt, 4000); // 카운트다운 → 산책
+    const buf = new SnapBuffer();
+    const xs: number[] = [];
+    let seq = 0;
+    let arrive = 0;
+    for (let k = 0; k < 40; k++) {
+      s.players[1].x = -3 + (s.t / 1000) * 4 - 16;
+      s.players[1].vx = 4;
+      buf.push(makeSnap(s, ++seq), arrive + (k % 3 === 1 ? jitterMs : 0));
+      for (let f = 0; f < everyMs; f += 16) xs.push(buf.body(1, arrive + f)!.x);
+      stepMs(rt, everyMs);
+      arrive += everyMs;
+    }
+    return xs.slice(30);
+  }
+  it("방장(33ms마다)도 프레임마다 앞으로 움직인다 — 예전엔 30Hz 계단", () => {
+    const xs = walk(33);
+    let still = 0;
+    for (let i = 1; i < xs.length; i++) if (xs[i] - xs[i - 1] < 1e-6) still++;
+    expect(still).toBe(0);
+  });
+  it("손님(100ms마다 + 도착이 들쭉날쭉)도 뒤로 튀지 않는다", () => {
+    const xs = walk(100, 45);
+    for (let i = 1; i < xs.length; i++) expect(xs[i]).toBeGreaterThanOrEqual(xs[i - 1] - 0.02);
   });
 });

@@ -499,6 +499,8 @@ export default function LifeboatRushGame({ onComplete }: PlayableGameProps) {
   );
 
   // --- 이름 ----------------------------------------------------------------
+  // 스냅샷마다 새 객체가 되면 3D 무대 전체가 다시 그려진다 → 봇 여부만 문자열로 본다
+  const botFlags = snap ? snap.players.map((p) => (p.bot ? 1 : 0)).join("") : "";
   const names = useMemo(() => {
     const map: Record<number, string> = {};
     const count = snap?.seatCount ?? knownTarget;
@@ -509,10 +511,10 @@ export default function LifeboatRushGame({ onComplete }: PlayableGameProps) {
       }
       const occ = occupants.find((o) => o.seat === s);
       const bi = botSeats.indexOf(s);
-      map[s] = s === mySeat ? myName : (occ?.name ?? (bi >= 0 ? botDisplayName(bi, botLevels[bi]) : snap?.players[s]?.bot ? `🤖 AI ${s + 1}` : `${s + 1}번`));
+      map[s] = s === mySeat ? myName : (occ?.name ?? (bi >= 0 ? botDisplayName(bi, botLevels[bi]) : botFlags[s] === "1" ? `🤖 AI ${s + 1}` : `${s + 1}번`));
     }
     return map;
-  }, [occupants, botSeats, botLevels, mySeat, myName, snap?.seatCount, snap?.players, knownTarget, practice, practiceLevel]);
+  }, [occupants, botSeats, botLevels, mySeat, myName, snap?.seatCount, botFlags, knownTarget, practice, practiceLevel]);
 
   // --- 끝 -------------------------------------------------------------------
   useEffect(() => {

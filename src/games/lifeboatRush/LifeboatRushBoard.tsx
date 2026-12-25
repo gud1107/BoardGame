@@ -556,10 +556,13 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
               s.play("void");
               return;
             }
-            for (const b of ev.boats) {
+            // 0.65초 뒤라 위의 add 묶음은 이미 넘어갔다 — 여기서 바로 넣는다 (예전엔 금빛 폭죽이 안 보였다)
+            const at = performance.now();
+            const saved: FxItem[] = ev.boats.map((b) => {
               const bc = boatCenter(b);
-              fxAt("saved", bc.cx, bc.cz);
-            }
+              return { id: ++fxSeq.current, at, kind: "saved" as const, x: bc.cx, z: bc.cz };
+            });
+            if (saved.length) setFx((f) => [...f.filter((x) => at - x.at < 2200), ...saved].slice(-60));
             if (mineSaved) s.play("saved");
             else if (ev.boats.length) s.play("savedOther");
             if (snap.call) for (const b of snap.call.open) if (!ev.boats.includes(b)) s.play("sink");
@@ -613,6 +616,13 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
     if (add.length) setFx((f) => [...f.filter((x) => now - x.at < 2200), ...add].slice(-60));
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [fresh, snap, mySeat, names, pushFeed, showBanner, sound, geo, boatCenter, nm, mode]);
+
+  // 끝난 연출은 다음 이벤트를 기다리지 않고 치운다 (숨겨진 채 매 프레임 도는 조각이 쌓이지 않게)
+  useEffect(() => {
+    if (fx.length === 0) return;
+    const id = window.setTimeout(() => setFx((f) => f.filter((x) => performance.now() - x.at < 2200)), 2400);
+    return () => window.clearTimeout(id);
+  }, [fx]);
 
   // 화면 가장자리 번쩍임 (소리 없이도 보이게)
   useEffect(() => {
@@ -697,6 +707,10 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
   };
 
   const quality: "high" | "low" = view.quality === "auto" ? (touch || lowFps ? "low" : "high") : view.quality;
+  // 3D 무대는 memo — 매 렌더 새 함수를 넘기면 그 memo가 무너진다
+  const onFps = useCallback((f: number) => {
+    if (f < 28) setLowFps(true);
+  }, []);
   const use3d = view.mode === "3d" && canGl;
   const cdFrac = (until: number, total: number) => (snap.t >= until ? 1 : Math.max(0, 1 - (until - snap.t) / total));
   const order = useMemo(() => {
@@ -827,7 +841,7 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
         ref={stageRef}
         className={`relative w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0b2a4a] select-none light:border-slate-200 ${full ? "fixed inset-0 z-[80] h-[100dvh] w-screen rounded-none border-0" : touch ? "h-[64svh] min-h-[340px]" : "aspect-[16/10] max-h-[76vh]"}`}
       >
-        {use3d ? <DeckScene shared={shared} names={names} seatCount={snap.seatCount} quality={quality} fx={fx} onFps={(f) => f < 28 && !lowFps && setLowFps(true)} /> : <Deck2D shared={shared} />}
+        {use3d ? <DeckScene shared={shared} names={names} seatCount={snap.seatCount} quality={quality} fx={fx} onFps={onFps} mySeat={mySeat} /> : <Deck2D shared={shared} />}
 
         {/* 번쩍임 (소리 없이도 보이게) */}
         {flash && (
