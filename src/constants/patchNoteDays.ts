@@ -28,6 +28,7 @@ export const DAY_PREVIEW_ROWS = 4;
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-25": {
+    common: "😇 처음 하는 게임에 천사 도우미 · 🔗 초대 링크가 카톡에서 게임 카드로 보이고, 폰은 공유 창이 바로 떠요",
     "zodiac-clap": "👏 새 게임 짝짝짝 십이지 — 손패 끝과 마당을 뒤집어 같은 띠 셋을 모으는 3~6인 기억력 게임",
     "moonless-village": "🌑 새 게임 그믐 마을 — 진행자가 이끄는 5~12인 정체 추리, 역할 23종·증언·유령표·귓속말",
     "tiger-pass": "🐯 새 게임 호랑이 고개 — 짝꿍과 2:2로 한 단계씩 올라타는 팀 클라이밍, 산사태·장담·쌍봉 등정",

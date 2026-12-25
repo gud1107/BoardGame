@@ -120,7 +120,7 @@ export default function SiteHeader() {
         <div className="flex items-center gap-2 sm:hidden">
           <button
             onClick={() => setProfileModalOpen(true)}
-            className="shrink-0 rounded-full ring-1 ring-amber-300/35 transition hover:ring-amber-200/70"
+            className="relative shrink-0 rounded-full ring-1 ring-amber-300/35 transition after:absolute after:-inset-2 after:content-[''] hover:ring-amber-200/70"
             aria-label="프로필 수정"
           >
             <Avatar src={profileAvatarUrl} size={28} />
@@ -170,7 +170,7 @@ export default function SiteHeader() {
             )}
             <button
               onClick={() => setProfileModalOpen(true)}
-              className="shrink-0 rounded-full ring-1 ring-amber-300/35 transition hover:ring-amber-200/70"
+              className="relative shrink-0 rounded-full ring-1 ring-amber-300/35 transition after:absolute after:-inset-2 after:content-[''] hover:ring-amber-200/70"
               aria-label="프로필 수정"
               title="프로필 수정"
             >

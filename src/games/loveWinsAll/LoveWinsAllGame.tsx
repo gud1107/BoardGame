@@ -1,5 +1,6 @@
 "use client";
 
+import { shareInvite } from "@/lib/site/shareInvite";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { RealtimeChannel, RealtimePresenceState } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
@@ -934,7 +935,7 @@ export default function LoveWinsAllGame({ onComplete }: PlayableGameProps) {
                 룰셋: {chosenVariant === "base" ? "기본판" : "러브 윈즈 올 2"}
               </span>
               <button
-                onClick={() => navigator.clipboard?.writeText(shareUrl)}
+                onClick={() => void shareInvite(shareUrl)}
                 className="rounded-full border border-white/15 light:border-slate-200 px-4 py-2 text-xs text-white/70 light:text-slate-700 hover:border-white/30"
               >
                 🔗 초대 링크 복사

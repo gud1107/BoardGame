@@ -25,8 +25,15 @@ export function kstMonthLabel(now: number): string {
 }
 
 /** "🔥 10월 N회 플레이" (this month's real starts) — hidden at 0 so an empty counter never reads as "unpopular". */
+/**
+ * Below this many starts in a month the label is hidden (2026-12-25): "🔥 12월
+ * 1회 플레이" on the #1 spotlight read as an empty site rather than social
+ * proof. Sorting/ranking still use the real counts.
+ */
+export const PLAY_COUNT_LABEL_MIN = 10;
+
 export function PlayCountLabel({ plays, now, className = "" }: { plays: number; now: number; className?: string }) {
-  if (plays <= 0 || !(now > 0)) return null;
+  if (plays < PLAY_COUNT_LABEL_MIN || !(now > 0)) return null;
   return (
     <span className={`text-orange-300/90 light:text-orange-600 ${className}`}>
       🔥 {kstMonthLabel(now)} {plays.toLocaleString("ko-KR")}회 플레이

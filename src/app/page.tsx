@@ -419,6 +419,23 @@ export default function DashboardPage() {
         <p className="mt-3 text-sm text-white/65 break-keep light:text-slate-600">
           {catalog.length}종의 게임 · 1~10명 · 폰과 데스크톱 어디서나
         </p>
+        {/* 2026-12-25: 134 games is a lot for a first visit — one tap on the
+            group size narrows it (same state as the 인원 filter in ⚙ 필터). */}
+        {browsing && (
+          <div role="group" aria-label="몇 명이서 하세요?" className="mt-4 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[13px] font-semibold text-amber-100/90 light:text-slate-700">👥 몇 명이서?</span>
+            {PLAYER_FILTERS.slice(1).map((f, i) => (
+              <button
+                key={f.label}
+                type="button"
+                onClick={() => setFilterIdx(i + 1)}
+                className="min-h-9 rounded-full border border-amber-300/30 bg-amber-300/[0.06] px-3.5 text-[13px] font-semibold text-amber-50 transition hover:border-amber-200/70 active:scale-95 light:border-amber-700/30 light:bg-amber-50 light:text-amber-900"
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* sm+ search — moved up here from below the grid (2026-11-22), where

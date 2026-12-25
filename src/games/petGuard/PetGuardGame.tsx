@@ -1,5 +1,6 @@
 "use client";
 
+import { shareInvite } from "@/lib/site/shareInvite";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { RealtimeChannel, RealtimePresenceState } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
@@ -858,7 +859,7 @@ export default function PetGuardGame({ onComplete }: PlayableGameProps) {
           <>
             <p className="text-sm text-white/50 light:text-slate-500">초대 코드</p>
             <p className="text-4xl font-bold tracking-[0.3em] text-white light:text-slate-900">{roomCode}</p>
-            <button onClick={() => navigator.clipboard?.writeText(shareUrl)} className="rounded-full border border-white/15 light:border-slate-300 px-4 py-2 text-xs text-white/70 light:text-slate-600 hover:border-white/30 light:hover:border-slate-400">
+            <button onClick={() => void shareInvite(shareUrl)} className="rounded-full border border-white/15 light:border-slate-300 px-4 py-2 text-xs text-white/70 light:text-slate-600 hover:border-white/30 light:hover:border-slate-400">
               🔗 초대 링크 복사
             </button>
             <p className="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-xs font-semibold text-amber-200 light:bg-amber-50 light:text-amber-700" title={MODE_INFO[host?.mode ?? mode].desc}>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { getGameMeta } from "@/games/registry";
+import { useRouter } from "next/navigation";
+import { GAME_REGISTRY, getGameMeta } from "@/games/registry";
 import type { ActiveRoomRecord } from "@/lib/activeRooms/types";
 
 /**
@@ -27,6 +28,7 @@ export default function PublicRoomBrowser({
 }) {
   const [filter, setFilter] = useState("all");
   const [notice, setNotice] = useState<string | null>(null);
+  const router = useRouter();
 
   const publicRooms = useMemo(
     () =>
@@ -61,14 +63,21 @@ export default function PublicRoomBrowser({
         <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-white/25 light:bg-slate-400" />
         <span className="shrink-0 text-[13px] font-bold text-amber-50 light:text-slate-900">공개방</span>
         <span className="min-w-0 flex-1 truncate text-xs text-white/45 light:text-slate-500">
-          {notice ?? "지금 열린 방이 없어요 · 게임을 골라 공개방을 열어 보세요"}
+          {notice ?? "지금 열린 방이 없어요 · 공개방을 열면 여기서 누구나 들어와요"}
         </span>
+        {/* 2026-12-25: with nothing open, 빠른 참가 could only answer "없어요" —
+            a dead end for a first visit. Offer a random playable game instead. */}
         <button
           type="button"
-          onClick={quickJoin}
+          onClick={() => {
+            const pool = GAME_REGISTRY.filter((g) => g.playable);
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            if (pick) router.push(`/games/${pick.id}`);
+          }}
+          title="아무 게임이나 골라 드려요"
           className="shrink-0 rounded-full border border-amber-300/40 bg-amber-300/[0.06] px-3 py-1 text-xs font-semibold text-amber-100 transition hover:border-amber-200/80 hover:bg-amber-300/[0.12] active:scale-95 light:border-amber-700/35 light:bg-amber-50/70 light:text-amber-900"
         >
-          빠른 참가
+          🎲 랜덤 게임
         </button>
       </section>
     );

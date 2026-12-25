@@ -11,6 +11,7 @@ import RoomEntryToasts from "@/components/lobby/RoomEntryToasts";
 import AppUiSounds from "@/components/audio/AppUiSounds";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/contexts/ThemeContext";
 import { KAKAO_INAPP_ESCAPE_SCRIPT } from "@/lib/kakaoInAppEscape";
+import { SITE_NAME, SITE_URL } from "@/lib/site/siteUrl";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -34,8 +35,18 @@ const displaySerif = Noto_Serif_KR({
 });
 
 export const metadata: Metadata = {
-  title: "보드게임 허브",
+  // Absolute base for share-preview images/URLs (games/[gameId]/layout.tsx).
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
   description: "핸드폰과 데스크톱에서 함께 즐기는 보드게임 모음 + 내기 정산 시스템",
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "ko_KR",
+    title: SITE_NAME,
+    description: "설치 없이 폰·PC에서 친구들과 바로 하는 보드게임 100여 종",
+    images: [{ url: "/posters/art/five-cucumbers.webp", width: 480, height: 640, alt: SITE_NAME }],
+  },
   // Home-screen install on iOS (Android/desktop read app/manifest.ts).
   appleWebApp: { capable: true, title: "보드게임", statusBarStyle: "black" },
 };

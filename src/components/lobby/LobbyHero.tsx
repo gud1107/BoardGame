@@ -77,9 +77,16 @@ export default function LobbyHero({
 
   useEffect(() => {
     // Client-only capability check; the first render has no clips either way.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setClipsOk(canAutoplayClips());
-  }, []);
+    // Both heroes are mounted (the xl+ dashboard one and the phone/tablet one,
+    // each CSS-hidden on the other side), so only the one on screen may play —
+    // otherwise every phone downloaded and decoded the same clip twice
+    // (measured 2026-12-25). Re-checked when the window crosses xl.
+    const wide = window.matchMedia("(min-width: 1280px)");
+    const update = () => setClipsOk(canAutoplayClips() && wide.matches === dashboard);
+    update();
+    wide.addEventListener("change", update);
+    return () => wide.removeEventListener("change", update);
+  }, [dashboard]);
 
   const slideLeft = useCallback((i: number) => {
     const track = trackRef.current;
@@ -195,7 +202,7 @@ export default function LobbyHero({
           <div
             role="tablist"
             aria-label="추천 게임 고르기"
-            className={`absolute bottom-1.5 flex ${dashboard ? "left-7" : "left-3 sm:left-7"}`}
+            className={`absolute bottom-0.5 flex ${dashboard ? "left-6" : "left-2 sm:left-6"}`}
           >
             {picks.map((p, i) => (
               <button
@@ -205,7 +212,7 @@ export default function LobbyHero({
                 aria-selected={i === active}
                 aria-label={`${i + 1}번째 추천: ${p.game.name}`}
                 onClick={() => goTo(i, true)}
-                className="group/tab flex h-6 items-center px-[3px]"
+                className="group/tab flex h-8 items-center px-1.5"
               >
                 <span
                   className={`relative block h-1.5 overflow-hidden rounded-full bg-white/25 transition-all duration-300 group-hover/tab:bg-white/40 ${

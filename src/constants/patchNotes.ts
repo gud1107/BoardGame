@@ -64,6 +64,18 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.316.0",
+    releaseDate: "2026-12-25",
+    title: "🔗 초대 링크가 카톡에서 게임 카드로 보여요",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🔗 초대 링크를 카톡·디스코드에 붙이면 게임 이름·한 줄 소개·게임 화면이 미리보기로 떠요" },
+      { game: "common", type: "IMPROVE", desc: "📤 폰에서 \"초대 링크 복사\"를 누르면 공유 창이 바로 떠요 · PC는 복사됐다고 알려 주고, 복사가 막히면 링크를 직접 보여 줘요" },
+      { game: "common", type: "FEAT", desc: "👥 로비 첫 화면에서 \"몇 명이서?\"를 누르면 그 인원에 맞는 게임만 보여요 · 열린 방이 없을 땐 🎲 랜덤 게임" },
+      { game: "common", type: "FIX", desc: "🧯 화면이 멈추거나 없는 주소로 들어가면 빈 오류 대신 다시 시도·로비로·버그 신고 버튼이 나와요" },
+      { game: "common", type: "IMPROVE", desc: "📱 폰에서 추천 배너 영상을 두 번 받던 문제를 고치고, 배너 점·프로필 버튼을 누르기 쉽게 키웠어요" },
+    ],
+  },
+  {
     version: "v1.315.0",
     releaseDate: "2026-12-25",
     title: "😇 천사 도우미 — \"이 게임 처음이에요\"라고 하면 옆에서 알려줘요",

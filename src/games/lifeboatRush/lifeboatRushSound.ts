@@ -1,18 +1,39 @@
 import { defineSuite, fx, type Instrument, type SfxRecipe, type SuiteConfig } from "@/lib/audio/proceduralSuite";
 
 /**
- * 딱 맞춰 타! "Deck Dance" — D 도리안 120 BPM 3박 갑판 춤곡(오리지널). 아코디언 쿵짝짝 위로
- * 휘슬이 뱃노래 가락을 분다. 의자 뺏기처럼 **호출 순간 노래가 뚝 끊기고** 긴장 박동으로 바뀐다.
+ * 딱 맞춰 타! "Last Waltz" — D 화성단조 96 BPM 3박 자장가 왈츠(오리지널 가락, 2026-12-25 교체).
+ * 데스게임 장르의 "아이 놀이 노래가 오히려 무서운" 분위기: 살짝 음이 어긋난 오르골이 동요 같은 가락을
+ * 치고, 리코더가 한 옥타브 아래서 숨죽여 따라 부르고, 시계가 째깍거린다. 가락 곳곳에 증4도(G#)·반음
+ * 미끄럼을 넣어 귀에 걸리게 했다. 의자 뺏기처럼 **호출 순간 노래가 뚝 끊기고** 심장박동으로 바뀐다.
  * 판 상황에 따라 4단계 (LifeboatRushBoard가 `setIntensity`):
- *   0 🎵 산책 — 춤곡 · 1 📢🏃 호출·질주 — 낮은 북 심장박동 + 현 트레몰로 ·
- *   2 질주 마지막 3초·결승 — 하이햇 16분 + 높은 현 · 3 ⚖️ 판정 — 북 롤 뒤 낮은 울림만.
- * 폭풍 바람 소리는 모든 단계에 깔린다.
+ *   0 🎵 산책 — 오르골 왈츠 + 째깍 · 1 📢🏃 호출·질주 — 심장박동 + 반음 부딪는 낮은 현 + 높은 합창 ·
+ *   2 질주 마지막 3초·결승 — 심장 두 배 + 째깍 16분 + 높은 현 비명 · 3 ⚖️ 판정 — 낮은 울림·합창만.
+ * 폭풍 바람과 아주 낮은 D 웅웅거림은 모든 단계에 깔린다.
  *
  * 효과음은 스냅샷 이벤트(sim.ts `GameEvent`)마다 보드가 울린다. 소리로만 알리는 신호는 없다 —
  * 호출 숫자·뱃고동 횟수(점)·문 열림·잠금 게이지·파도 경고·판정 모두 화면 글자·아이콘과 같이 나온다(접근성).
  */
 
 const INSTR: Record<string, Instrument> = {
+  /** 음이 살짝 어긋난 오르골 (두 겹이 ±14센트 — 낡은 태엽 상자처럼 출렁인다) */
+  toybox: [
+    { wave: "sine", dur: 1.3, peak: 0.14, attack: 0.001, detune: -14 },
+    { wave: "sine", dur: 1.1, peak: 0.1, attack: 0.001, detune: 14 },
+    { wave: "sine", freq: 3, dur: 0.25, peak: 0.04 },
+    { wave: "sine", freq: 5.4, dur: 0.08, peak: 0.025 },
+  ],
+  /** 바닥에 깔리는 낮은 웅웅거림 (천천히 숨 쉬듯) */
+  drone: [
+    { wave: "sawtooth", hold: true, dur: 1, peak: 0.05, attack: 1.5, detune: -5, filter: { type: "lowpass", freq: 260, q: 2 }, tremolo: 0.4 },
+    { wave: "sine", hold: true, dur: 1, peak: 0.12, attack: 1.5 },
+  ],
+  /** 심장박동 (쿵-쿵) */
+  heart: [
+    { wave: "sine", freq: 62, to: 38, glide: 0.12, dur: 0.22, peak: 0.6, attack: 0.004 },
+    { wave: "noise", dur: 0.05, peak: 0.05, filter: { type: "lowpass", freq: 220 } },
+  ],
+  /** 높은 현 비명 (빠른 떨림) */
+  screech: [{ wave: "sawtooth", hold: true, dur: 1, peak: 0.05, attack: 0.04, vibrato: { rate: 9, depth: 0.012 }, filter: { type: "bandpass", freq: 2600, q: 1.5 } }],
   /** 아코디언: 살짝 어긋난 톱니파 두 겹 + 리드 떨림 */
   accordion: [
     { wave: "sawtooth", hold: true, dur: 1, peak: 0.06, attack: 0.02, detune: -7, filter: { type: "lowpass", freq: 3.2, track: true, q: 1 }, tremolo: 6 },
@@ -113,35 +134,63 @@ const SFX = {
   tick: [{ inst: "bell", note: "D5", dur: 0.25, gain: 0.5 }],
   /** 질주 마지막 3초 (arg = 남은 초) */
   clock: (n: number) => [{ inst: "woodblock", note: n <= 1 ? "A5" : "D5", dur: 0.08, gain: 0.55 }],
-  go: [...fx.chord("accordion", ["D4", "F4", "A4"], 0.5, 0.8), { inst: "tambourine", note: "C4", gain: 0.8 }, { inst: "horn", note: "D3", dur: 0.5, gain: 0.5 }],
+  go: [...fx.arp("toybox", ["D5", "F5", "A5", "G#5"], 0.12, 0.9, 0.8), { inst: "horn", note: "D3", dur: 0.6, gain: 0.5 }],
   victory: [...fx.arp("brass", ["D4", "F#4", "A4", "D5", "F#5"], 0.09, 0.5), ...fx.chord("accordion", ["D4", "F#4", "A4", "D5"], 2, 0.8), { inst: "horn", note: "D3", at: 0.5, dur: 1.2, gain: 0.5 }, { inst: "triangle", note: "C6", at: 0.45, gain: 0.6 }],
   defeat: [{ inst: "accordion", note: "A3", dur: 0.4, gain: 0.7 }, { inst: "accordion", note: "F3", at: 0.35, dur: 0.4, gain: 0.7 }, { inst: "accordion", note: "D3", at: 0.7, dur: 1, gain: 0.7 }],
   ui: [fx.click(1200, 0.06)],
 } satisfies Record<string, SfxRecipe>;
 
-// 3박(12칸 = 4분음표 3개) 마디. 쿵-짝-짝.
+// 3박(12칸 = 4분음표 3개) 마디, 16마디 = 192칸 한 바퀴.
 export const LIFEBOAT_RUSH_SUITE: SuiteConfig = {
-  bpm: 120,
-  swing: 0.06,
+  bpm: 96,
   instruments: INSTR,
   tracks: [
-    // 모든 단계: 폭풍 바람
-    { voice: "wind", div: 12, pattern: "C4 - - - - - - -", gain: 0.6 },
-    // 0단계: 갑판 춤곡
-    { voice: "softKick", pattern: "x . . . . . . . . . . . | x . . . . . . . x . . .", gain: 0.42, maxLevel: 1 },
-    { voice: "tambourine", pattern: ". . . . x . . . x . . . | . . . . x . . . x . x .", gain: 0.6, maxLevel: 1 },
-    { voice: "upright", div: 4, pattern: "D2 . . | A1 . . | C2 . . | G1 . . | D2 . . | A1 . . | F2 . . | A1 . E2", gain: 0.42, maxLevel: 1 },
-    { voice: "accordion", div: 4, pattern: ". D4+F4+A4 D4+F4+A4 | . C4+E4+A4 C4+E4+A4 | . C4+E4+G4 C4+E4+G4 | . B3+D4+G4 B3+D4+G4 | . D4+F4+A4 D4+F4+A4 | . C#4+E4+A4 C#4+E4+A4 | . C4+F4+A4 C4+F4+A4 | . C#4+E4+G4 C#4+E4+A4", gain: 0.5, maxLevel: 1 },
-    { voice: "whistle", div: 2, pattern: "A5 - D6 - E6 F6 | E6 - D6 - C6 - | B5 - G5 - A5 B5 | C6 - - - . . | A5 - D6 - E6 F6 | G6 - F6 - E6 - | D6 - C6 - A5 - | D6 - - - . .", gain: 0.12, maxLevel: 1 },
-    // 1~2단계: 호출·질주 — 심장박동 북 + 현 트레몰로
-    { voice: "taiko", pattern: "x . . . . . x . . . . . | x . . . . . x . . . x .", gain: 0.5, level: 1, maxLevel: 3 },
-    { voice: "strings", pattern: "D3 D3 D3 D3 D3 D3 D3 D3 D3 D3 D3 D3 | Eb3 Eb3 Eb3 Eb3 Eb3 Eb3 Eb3 Eb3 Eb3 Eb3 Eb3 Eb3", gain: 0.07, level: 1, maxLevel: 3 },
-    { voice: "hat", pattern: "x . . x . . x . . x . .", gain: 0.5, level: 1, maxLevel: 2 },
-    // 2단계: 마지막 3초·결승 — 16분 하이햇 + 높은 현
-    { voice: "hat", pattern: "x x x x x x x x x x x x", gain: 0.55, level: 2, maxLevel: 3 },
-    { voice: "strings", div: 2, pattern: "A4 Bb4 A4 Bb4 A4 Bb4 | A4 Bb4 A4 C5 Bb4 A4", gain: 0.06, level: 2, maxLevel: 3 },
-    // 3단계: 판정 — 낮은 울림만
+    // 모든 단계: 폭풍 바람 + 낮은 D 웅웅거림
+    { voice: "wind", div: 12, pattern: "C4 - - - - - - -", gain: 0.55 },
+    { voice: "drone", div: 12, pattern: "D1+A1 - - - - - - - - - - - - - - -", gain: 0.5 },
+    // 0단계: 오르골 자장가 왈츠 (8분음표 6칸 = 한 마디) — 동요처럼 들리다가 G#·반음 미끄럼에서 귀가 걸린다
+    {
+      voice: "toybox",
+      div: 2,
+      pattern:
+        "A4 - D5 - F5 E5 | D5 - C#5 - D5 - | A4 - Bb4 - A4 G4 | F4 - - - . . | F4 - G4 - A4 Bb4 | A4 - G#4 - A4 - | E5 - D5 - C#5 Bb4 | A4 - - - . . | D5 - F5 - A5 G5 | F5 - E5 - D5 - | Bb4 - A4 - G4 F4 | E4 - - - . . | D4 - F4 - E4 G4 | F4 - Bb4 - A4 G#4 | A4 - C#5 - E5 Eb5 | D5 - - - . .",
+      gain: 0.55,
+      maxLevel: 1,
+    },
+    // 리코더가 한 옥타브 아래서 숨죽여 같은 가락
+    {
+      voice: "recorder",
+      div: 2,
+      transpose: -12,
+      pattern:
+        "A4 - D5 - F5 E5 | D5 - C#5 - D5 - | A4 - Bb4 - A4 G4 | F4 - - - . . | F4 - G4 - A4 Bb4 | A4 - G#4 - A4 - | E5 - D5 - C#5 Bb4 | A4 - - - . . | D5 - F5 - A5 G5 | F5 - E5 - D5 - | Bb4 - A4 - G4 F4 | E4 - - - . . | D4 - F4 - E4 G4 | F4 - Bb4 - A4 G#4 | A4 - C#5 - E5 Eb5 | D5 - - - . .",
+      gain: 0.05,
+      maxLevel: 1,
+    },
+    // 피치카토 베이스 (첫 박만) + 둘째·셋째 박 오르골 화음 (쿵-짝-짝이지만 작고 차갑게)
+    { voice: "pizz", div: 4, pattern: "D2 . . | D2 . . | G1 . . | D2 . . | Bb1 . . | A1 . . | A1 . . | D2 . . | D2 . . | Bb1 . . | G1 . . | A1 . . | Bb1 . . | G1 . . | A1 . . | D2 . .", gain: 0.5, maxLevel: 1 },
+    {
+      voice: "musicbox",
+      div: 4,
+      pattern:
+        ". D4+F4 D4+F4 | . D4+F4 D4+F4 | . Bb3+D4 Bb3+D4 | . D4+F4 D4+F4 | . D4+F4 D4+F4 | . C#4+E4 C#4+E4 | . C#4+G4 C#4+G4 | . D4+F4 D4+F4 | . D4+F4 D4+F4 | . D4+F4 D4+F4 | . Bb3+D4 Bb3+D4 | . C#4+E4 C#4+E4 | . D4+F4 D4+F4 | . Bb3+D4 Bb3+D4 | . C#4+G4 C#4+G4 | . D4+F4 D4+F4",
+      gain: 0.22,
+      maxLevel: 1,
+    },
+    // 째깍째깍 (언제 부를지 모른다는 느낌)
+    { voice: "tock", div: 4, pattern: "x x x", gain: 0.35, maxLevel: 1 },
+    // 1~2단계: 호출·질주 — 노래가 끊기고 심장박동 + 반음으로 부딪는 낮은 현 + 높은 합창
+    { voice: "heart", pattern: "x . x . . . . . . . . .", gain: 0.75, level: 1, maxLevel: 3 },
+    { voice: "strings", div: 12, pattern: "D3+Eb3 - - - D3+Eb3 - - - C#3+D3 - - - D3+Eb3 - - -", gain: 0.09, level: 1, maxLevel: 3 },
+    { voice: "choir", div: 12, pattern: "A5 - - - Bb5 - - - A5 - - - G#5 - - -", gain: 0.05, level: 1, maxLevel: 3 },
+    { voice: "tick", div: 2, pattern: "x x x x x x", gain: 0.3, level: 1, maxLevel: 2 },
+    // 2단계: 마지막 3초·결승 — 심장 두 배 + 째깍 16분 + 높은 현 비명
+    { voice: "heart", pattern: ". . . . . . x . x . . .", gain: 0.7, level: 2, maxLevel: 3 },
+    { voice: "tick", pattern: "x x x x x x x x x x x x", gain: 0.32, level: 2, maxLevel: 3 },
+    { voice: "screech", pattern: "A5 Bb5 A5 Bb5 A5 Bb5 A5 Bb5 A5 Bb5 A5 Bb5", gain: 0.5, level: 2, maxLevel: 3 },
+    // 3단계: 판정 — 낮은 울림과 합창만 (숨죽이고 결과를 기다림)
     { voice: "pad", div: 12, pattern: "D2+A2 - - - - - - -", gain: 0.3, level: 3 },
+    { voice: "choir", div: 12, pattern: "D4+F4 - - - C#4+E4 - - -", gain: 0.06, level: 3 },
   ],
   sfx: SFX,
 };
