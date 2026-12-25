@@ -14,6 +14,7 @@ import { endGamePlay, startGamePlay } from "@/lib/analytics/track";
 import RoundResultEntry from "@/components/betting/RoundResultEntry";
 import GameThumbnail from "@/components/GameThumbnail";
 import BugReportFloatingButton from "@/components/bugReport/BugReportFloatingButton";
+import HostAwayBanner from "@/components/common/HostAwayBanner";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import { GameFullscreenButton, GameLeaveButton, MAX_W_PX, useGameFullscreen } from "@/components/common/GameFullscreen";
 import { recordMatchStat } from "@/lib/stats/playerStats";
@@ -631,6 +632,7 @@ export default function GamePlayPage() {
         </div>
       )}
 
+      <HostAwayBanner />
       <BugReportFloatingButton gameId={game.id} gameName={game.name} />
     </>
       )}

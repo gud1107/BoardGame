@@ -1,5 +1,6 @@
 "use client";
 
+import { useBotDriver } from "@/games/shared/room/useBotDriver";
 import { shareInvite } from "@/lib/site/shareInvite";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { RealtimeChannel, RealtimePresenceState } from "@supabase/supabase-js";
@@ -519,8 +520,9 @@ export default function PetGuardGame({ onComplete }: PlayableGameProps) {
   // Simultaneous phase: whichever bot seat still has to submit acts next.
   const botActor = useCallback((state: PetState): SeatIndex | null => pendingSeats(state).find((s) => allBotSeatSetRef.current.has(s)) ?? null, []);
 
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
   useBotAutoplay<PetState, EngineAction, SeatIndex>({
-    active: isHost && phase === "playing" && gameState?.phase === "design",
+    active: botDriver && phase === "playing" && gameState?.phase === "design",
     state: gameState,
     currentActor: botActor,
     botSeats: allBotSeatSet,

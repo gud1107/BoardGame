@@ -1,5 +1,6 @@
 "use client";
 
+import { useBotDriver } from "@/games/shared/room/useBotDriver";
 import { shareInvite } from "@/lib/site/shareInvite";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { RealtimeChannel, RealtimePresenceState } from "@supabase/supabase-js";
@@ -530,8 +531,9 @@ export default function YutPartyGame({ onComplete }: PlayableGameProps) {
     return chooseBotAction(state, actor, level);
   }, []);
 
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
   useBotAutoplay<YutState, EngineAction, SeatIndex>({
-    active: isHost && phase === "playing" && gameState?.phase !== "gameOver",
+    active: botDriver && phase === "playing" && gameState?.phase !== "gameOver",
     state: gameState,
     currentActor: pendingBot,
     botSeats: allBotSeatSet,

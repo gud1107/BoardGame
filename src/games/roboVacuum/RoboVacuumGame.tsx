@@ -1,5 +1,6 @@
 "use client";
 
+import { useBotDriver } from "@/games/shared/room/useBotDriver";
 import { shareInvite } from "@/lib/site/shareInvite";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { RealtimeChannel, RealtimePresenceState } from "@supabase/supabase-js";
@@ -757,8 +758,9 @@ export default function RoboVacuumGame({ onComplete }: PlayableGameProps) {
     return chooseBotAction(state, actor, level);
   }, []);
 
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
   useBotAutoplay<GameState, EngineAction, Seat>({
-    active: isHost && phase === "playing" && !secureMatchId,
+    active: botDriver && phase === "playing" && !secureMatchId,
     state: lockstepState,
     currentActor,
     botSeats: allBotSeatSet,

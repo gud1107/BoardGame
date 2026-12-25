@@ -245,6 +245,7 @@ export default function DesktopDashboard({
           className="mt-3 shrink-0"
           randomPool={games}
           randomLabel={filterIdx > 0 ? PLAYER_FILTERS[filterIdx]?.label : null}
+          randomRange={PLAYER_FILTERS[filterIdx]?.range}
         />
 
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin]">

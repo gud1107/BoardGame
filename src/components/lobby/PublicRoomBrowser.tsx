@@ -24,6 +24,7 @@ export default function PublicRoomBrowser({
   className = "",
   randomPool,
   randomLabel = null,
+  randomRange,
 }: {
   rooms: ActiveRoomRecord[];
   gameId?: string;
@@ -35,6 +36,8 @@ export default function PublicRoomBrowser({
   randomPool?: GameMeta[];
   /** Active 인원 filter ("2인") for the button and the picker heading. */
   randomLabel?: string | null;
+  /** That filter's player range — the draw favors games made for it. */
+  randomRange?: [number, number];
 }) {
   const [filter, setFilter] = useState("all");
   const [notice, setNotice] = useState<string | null>(null);
@@ -88,7 +91,7 @@ export default function PublicRoomBrowser({
         >
           {randomLabel ? `🎲 ${randomLabel} 랜덤` : "🎲 랜덤 게임"}
         </button>
-        {pickerOpen && <RandomGamePicker pool={pool} label={randomLabel} onClose={() => setPickerOpen(false)} />}
+        {pickerOpen && <RandomGamePicker pool={pool} label={randomLabel} range={randomRange} onClose={() => setPickerOpen(false)} />}
       </section>
     );
   }

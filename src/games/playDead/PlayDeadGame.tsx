@@ -1,5 +1,6 @@
 "use client";
 
+import { useBotDriver } from "@/games/shared/room/useBotDriver";
 import { shareInvite } from "@/lib/site/shareInvite";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { RealtimeChannel, RealtimePresenceState } from "@supabase/supabase-js";
@@ -606,8 +607,9 @@ export default function PlayDeadGame({ onComplete }: PlayableGameProps) {
     return null;
   }, []);
 
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
   useBotAutoplay<GameState, EngineAction, Seat>({
-    active: isHost && phase === "playing",
+    active: botDriver && phase === "playing",
     state: gameState,
     currentActor,
     botSeats: allBotSeatSet,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBotDriver } from "@/games/shared/room/useBotDriver";
 import { shareInvite } from "@/lib/site/shareInvite";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { RealtimeChannel, RealtimePresenceState } from "@supabase/supabase-js";
@@ -546,8 +547,9 @@ export default function DoodlePhoneGame({ onComplete }: PlayableGameProps) {
   }, []);
   const botDrawingTurn = gameState !== null && gamePhase(gameState) === "turns" && turnKind(gameState, currentTurn(gameState)) === "drawing";
 
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
   useBotAutoplay<DoodlePhoneState, EngineAction, SeatIndex>({
-    active: isHost && phase === "playing" && gameState !== null && gamePhase(gameState) === "turns",
+    active: botDriver && phase === "playing" && gameState !== null && gamePhase(gameState) === "turns",
     state: gameState,
     currentActor: botCurrentActor,
     botSeats: allBotSeatSet,

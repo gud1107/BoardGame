@@ -8,6 +8,7 @@ import { GENRE_META } from "@/games/genres";
 import { getPosterImage, getPosterKeyArt } from "@/constants/posterImages";
 import { getPosterTagline } from "@/constants/posterTaglines";
 import { playUiSound } from "@/lib/audio/uiSound";
+import { groupFitWeight } from "@/constants/playerFilters";
 
 /** Reel tick delays (ms): fast, then easing out into the pick — ~2.2s total. */
 const TICKS = [55, 55, 60, 60, 65, 70, 75, 85, 95, 105, 120, 140, 165, 195, 235, 285, 345];
@@ -16,9 +17,18 @@ function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-function pickFrom(pool: GameMeta[], avoid?: string): GameMeta | undefined {
+/** Weighted draw — games that fit the chosen group size come up more often (`groupFitWeight`). */
+function pickFrom(pool: GameMeta[], range: [number, number] | undefined, avoid?: string): GameMeta | undefined {
   const choices = pool.length > 1 && avoid ? pool.filter((g) => g.id !== avoid) : pool;
-  return choices[Math.floor(Math.random() * choices.length)];
+  const weights = choices.map((g) => groupFitWeight(g.players, range));
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (total <= 0) return choices[Math.floor(Math.random() * choices.length)];
+  let r = Math.random() * total;
+  for (let i = 0; i < choices.length; i++) {
+    r -= weights[i];
+    if (r < 0) return choices[i];
+  }
+  return choices[choices.length - 1];
 }
 
 function players(g: GameMeta) {
@@ -48,18 +58,21 @@ const CONFETTI = ["🎉", "✨", "🎲", "⭐", "🎊", "💫", "🃏", "🎉", 
 /**
  * 🎲 랜덤 게임 (2026-12-25 rework): a slot-machine reel over `pool` — the
  * lobby's current result list, so a "👥 2인" pick only ever lands on games
- * that seat two — that slows down, lands with a pop and a confetti burst, and
+ * that seat two, weighted toward games made for exactly that size — that slows down, lands with a pop and a confetti burst, and
  * then asks: ▶ 이 게임 할래요 / 🎲 다시 뽑기 / 그만둘래요. Nothing navigates
  * until the visitor confirms. Reduced motion skips the reel.
  */
 export default function RandomGamePicker({
   pool,
   label,
+  range,
   onClose,
 }: {
   pool: GameMeta[];
   /** Active 인원 filter shown in the heading ("2인"), if any. */
   label?: string | null;
+  /** Its player range — the draw favors games made for exactly that size. */
+  range?: [number, number];
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -73,7 +86,7 @@ export default function RandomGamePicker({
   const spin = useCallback(() => {
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
-    const target = pickFrom(pool, lastPick.current);
+    const target = pickFrom(pool, range, lastPick.current);
     if (!target) return;
     lastPick.current = target.id;
     setResult(null);
@@ -101,7 +114,7 @@ export default function RandomGamePicker({
         playUiSound("select");
       }, at + 220),
     );
-  }, [pool]);
+  }, [pool, range]);
 
   useEffect(() => {
     // Opening the picker is the "pull the lever" moment — start right away.
@@ -195,6 +208,11 @@ export default function RandomGamePicker({
           {result && (
             <>
               <p className="mt-1 text-sm text-white/70 break-keep light:text-slate-600">{getPosterTagline(game)}</p>
+              {label && range && groupFitWeight(game.players, range) >= 5 && (
+                <p className="mt-2 inline-block rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300 light:bg-emerald-50 light:text-emerald-700">
+                  💯 {label}에 딱 맞춘 게임
+                </p>
+              )}
               <p className="mt-2 text-xs font-semibold text-amber-300 light:text-amber-700">
                 {genre ? `${genre.emoji} ${genre.label} · ` : ""}
                 {players(game)} · {minutes(game)}

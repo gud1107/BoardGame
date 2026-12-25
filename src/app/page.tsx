@@ -478,6 +478,7 @@ export default function DashboardPage() {
         className="mb-2"
         randomPool={filtered}
         randomLabel={filterIdx > 0 ? PLAYER_FILTERS[filterIdx]?.label : null}
+        randomRange={PLAYER_FILTERS[filterIdx]?.range}
       />
 
       {/* 2026-09-16: the Netflix-style horizontal-scroll category carousel

@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.3",
+    releaseDate: "2026-12-25",
+    title: "📡 방장이 나가도 봇 차례가 멈추지 않아요 · 🎲 2인 랜덤은 2인 전용 게임을 더 자주",
+    changes: [
+      { game: "common", type: "FIX", desc: "📡 턴제 게임 65종 — 방장이 튕기거나 나가면 봇 차례가 영영 멈추던 문제를 고쳤어요 · 8초 뒤 남은 사람 화면에서 봇이 이어서 둬요" },
+      { game: "common", type: "IMPROVE", desc: "📡 그동안 화면 위에 \"방장 연결이 끊겼어요\" 안내가 떠요 · 방장이 돌아오면 저절로 사라져요" },
+      { game: "common", type: "IMPROVE", desc: "🎲 \"몇 명이서?\"로 고른 인원에 딱 맞춘 게임이 더 자주 나와요 — 2인이면 2인 전용 게임이 13%→31% · 💯 표시도 붙어요" },
+    ],
+  },
+  {
     version: "v1.321.2",
     releaseDate: "2026-12-25",
     title: "🛟 딱 맞춰 타! — 음악이 마디 끝에서 멈추면 뛰어요",

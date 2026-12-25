@@ -1,5 +1,6 @@
 "use client";
 
+import { useBotDriver } from "@/games/shared/room/useBotDriver";
 import { shareInvite } from "@/lib/site/shareInvite";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { RealtimeChannel, RealtimePresenceState } from "@supabase/supabase-js";
@@ -501,8 +502,9 @@ export default function StarRummyGame({ onComplete }: PlayableGameProps) {
     return chooseBotAction(state, actor, level);
   }, []);
 
+  const botDriver = useBotDriver({ isHost, occupants, mySeat, playing: phase === "playing" });
   useBotAutoplay<StarRummyState, EngineAction, SeatIndex>({
-    active: isHost && phase === "playing" && gameState?.phase === "playing",
+    active: botDriver && phase === "playing" && gameState?.phase === "playing",
     state: gameState,
     currentActor,
     botSeats: allBotSeatSet,
