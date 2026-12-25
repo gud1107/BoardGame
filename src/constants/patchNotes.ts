@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.321.10",
+    releaseDate: "2026-12-25",
+    title: "😇 천사 도우미 — 흔들림은 두 번만, 오래 고민할 땐 조용히",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "👋 접힌 천사는 새 안내마다 30초 뒤 두 번만 흔들고 멈춰요 · 한 판에서 두 번 그냥 넘기면 그 판엔 더 안 흔들어요(! 표시는 남아요)" },
+      { game: "common", type: "IMPROVE", desc: "📖 \"더 보기\"로 읽느라 건너뛴 차례 안내는 다음 차례에 그대로 이어져요 — 단계가 빠지지 않아요" },
+    ],
+  },
+  {
     version: "v1.321.9",
     releaseDate: "2026-12-25",
     title: "👆 짝짝짝 십이지 — 폰·태블릿에서 잘못 뒤집기 줄이기",

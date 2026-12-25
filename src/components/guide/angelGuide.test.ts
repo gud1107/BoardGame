@@ -22,6 +22,8 @@ import {
   parseAngelState,
   shouldSpeakTurn,
   turnAngelOn,
+  turnLine,
+  type TurnClock,
 } from "./angelGuide";
 import { ROOM_RULEBOOK_SUMMARIES } from "@/constants/roomRulebookSummaries";
 import { ANGEL_SHORT_TURN_FLOW } from "@/constants/angelShortLines";
@@ -81,6 +83,34 @@ describe("shouldSpeakTurn", () => {
   it("stops after the turn-flow loops are used up", () => {
     expect(shouldSpeakTurn(3 * ANGEL_TURN_LOOPS, 3, 60_000)).toBe(false);
     expect(shouldSpeakTurn(0, 0, 60_000)).toBe(false);
+  });
+});
+
+describe("turnLine (reading an expanded bubble never costs a step)", () => {
+  /** My turn every `everyMs`; `readingAt` = turn numbers that arrive while 더 보기 is open. */
+  const play = (steps: number, turns: number, everyMs: number, readingAt: Set<number>) => {
+    let c: TurnClock = { turn: 0, lastTurnAt: 0 };
+    const heard: number[] = [];
+    for (let t = 0; t < turns; t++) {
+      const next = turnLine(c, steps, 1_000 + t * everyMs, readingAt.has(t));
+      if (next) {
+        heard.push(next.step);
+        c = next.said;
+      }
+    }
+    return heard;
+  };
+  it("a skipped turn delays the next step instead of dropping it", () => {
+    // 1~2턴마다 내 차례(8초), 4단계 게임, 2·3·4번째 차례에 펼쳐 읽는 중.
+    const heard = play(4, 40, 8_000, new Set([2, 3, 4]));
+    expect(heard).toEqual([0, 1, 2, 3, 0, 1, 2, 3]);
+  });
+  it("reading on every other turn still reaches every step in order", () => {
+    const reading = new Set(Array.from({ length: 60 }, (_, i) => i).filter((i) => i % 2 === 1));
+    expect(play(4, 60, 8_000, reading).slice(0, 4)).toEqual([0, 1, 2, 3]);
+  });
+  it("nothing is said or counted while reading", () => {
+    expect(turnLine({ turn: 3, lastTurnAt: 0 }, 4, 99_000, true)).toBeNull();
   });
 });
 

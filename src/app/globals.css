@@ -6710,9 +6710,10 @@ html[data-game-full] [data-fs-bar] {
   from { opacity: 0; transform: translateY(6px) scale(0.92); }
   to { opacity: 1; transform: none; }
 }
-/* 접힌 채 30초가 지나면 6초마다 한 번 살짝 흔들기 — 노란 ! 만으로는 붐비는 화면에서 안 보여서 */
+/* 접힌 채 30초가 지나면 6초 간격으로 두 번만 살짝 흔들기(새 안내마다 다시) — 노란 ! 만으로는 붐비는 화면에서 안 보여서.
+   계속 흔들면 오래 고민하는 판에 방해가 되므로 두 번 뒤엔 멈춤 */
 .angel-nudge {
-  animation: angel-nudge 6s ease-in-out 30s infinite;
+  animation: angel-nudge 6s ease-in-out 30s 2;
 }
 @keyframes angel-nudge {
   0%, 84%, 100% { transform: rotate(0); }

@@ -10,6 +10,7 @@ import { markCoachSeen, useCoachSeen } from "./FirstPlayCoach";
 import {
   ANGEL_FOLDED_MS,
   ANGEL_IDLE_MS,
+  ANGEL_NUDGE_IGNORED_MAX,
   afterMatchEnd,
   angelFirstKey,
   angelKey,
@@ -23,7 +24,7 @@ import {
   angelQuiet,
   bubbleMs,
   parseAngelState,
-  shouldSpeakTurn,
+  turnLine,
   turnAngelOn,
   type AngelEvent,
   type AngelState,
@@ -239,6 +240,10 @@ export default function FirstPlayAngel({
   // are skipped (said on a later turn), an end-of-match line waits until the bubble closes.
   const expanded = useRef(false);
   const pending = useRef<Line | null>(null);
+  // Folded lines nobody opened (replaced or expired) this match: after a couple the angel stops
+  // wiggling (the ! stays) — a player deep in thought has said "not now" twice already.
+  const unopenedFold = useRef<number | null>(null);
+  const [ignoredFolds, setIgnoredFolds] = useState(0);
   useEffect(() => {
     latest.current = { summary, state, realtime, live, shorts };
     expanded.current = bubble?.expanded === true;
@@ -272,8 +277,15 @@ export default function FirstPlayAngel({
       // A folded line covers nothing, so it waits for the player (the angel starts to wiggle after
       // 30s) instead of vanishing unread after its few seconds; a newer line still replaces it.
       if (folded && id !== ASK_ID) {
+        unopenedFold.current = id;
         if (hideTimer.current) clearTimeout(hideTimer.current);
-        hideTimer.current = setTimeout(() => setBubble(null), ANGEL_FOLDED_MS);
+        hideTimer.current = setTimeout(() => {
+          setBubble(null);
+          if (unopenedFold.current === id) {
+            unopenedFold.current = null;
+            setIgnoredFolds((n) => n + 1);
+          }
+        }, ANGEL_FOLDED_MS);
       }
     },
     [bottomPx],
@@ -286,6 +298,10 @@ export default function FirstPlayAngel({
   const show = useCallback(
     (line: Line, allowFold = true) => {
       lastLine.current = line;
+      if (unopenedFold.current !== null) {
+        unopenedFold.current = null;
+        setIgnoredFolds((n) => n + 1); // a newer line replaces one that sat folded, unopened
+      }
       const id = (nextId.current += 1);
       setBubble({ id, text: line.text, full: line.full, expanded: false });
       if (hideTimer.current) clearTimeout(hideTimer.current);
@@ -391,7 +407,10 @@ export default function FirstPlayAngel({
       writeFirstMark(gameId, first.mark);
       trackAngelEvent(gameId, "first_start", first.cohort);
     }
-    const t = setTimeout(() => say("match-start"), 1500);
+    const t = setTimeout(() => {
+      setIgnoredFolds(0);
+      say("match-start");
+    }, 1500);
     return () => clearTimeout(t);
   }, [live, say, gameId]);
 
@@ -400,12 +419,8 @@ export default function FirstPlayAngel({
     const onTurn = () => {
       const { summary: s } = latest.current;
       const c = counters.current;
-      const now = Date.now();
-      if (!s || !shouldSpeakTurn(c.turn, s.turnFlow.length, now - c.lastTurnAt)) return;
-      if (say("my-turn")) {
-        c.turn += 1;
-        c.lastTurnAt = now;
-      }
+      const next = s && turnLine(c, s.turnFlow.length, Date.now(), expanded.current);
+      if (next && say("my-turn")) Object.assign(c, next.said);
     };
     window.addEventListener(MY_TURN_EVENT, onTurn);
     return () => window.removeEventListener(MY_TURN_EVENT, onTurn);
@@ -480,6 +495,7 @@ export default function FirstPlayAngel({
   const askVisible = askHere && !folded;
   const bubbleVisible = bubbleHere && !folded;
   const unfold = () => {
+    unopenedFold.current = null;
     setLayout((l) => ({ ...l, folded: false }));
     // Opened by hand: from here on it lives like any shown line (not the long folded wait).
     if (bubbleHere && bubble) {
@@ -512,9 +528,12 @@ export default function FirstPlayAngel({
           folded ? "천사 도우미가 할 말이 있어요 — 눌러서 보기" : asking ? "천사 도우미: 이 게임 처음이세요?" : "천사 도우미 말풍선 열기/닫기"
         }
         title="😇 천사 도우미"
-        className={`${folded ? "angel-nudge" : "angel-float"} pointer-events-auto relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-sky-200/50 bg-gradient-to-b from-sky-300/30 to-indigo-400/25 text-2xl shadow-[0_0_18px_rgba(125,211,252,0.45)] backdrop-blur light:border-sky-300 light:from-sky-100 light:to-indigo-100`}
+        className={`${folded ? "" : "angel-float"} pointer-events-auto relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-sky-200/50 bg-gradient-to-b from-sky-300/30 to-indigo-400/25 text-2xl shadow-[0_0_18px_rgba(125,211,252,0.45)] backdrop-blur light:border-sky-300 light:from-sky-100 light:to-indigo-100`}
       >
-        <span aria-hidden>😇</span>
+        {/* Keyed per line: each new folded line gets its own two wiggles, 30s in. */}
+        <span aria-hidden key={folded ? layout.id : "still"} className={folded && ignoredFolds < ANGEL_NUDGE_IGNORED_MAX ? "angel-nudge inline-block" : undefined}>
+          😇
+        </span>
         {folded && (
           <span aria-hidden className="absolute -top-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-amber-400 text-[10px] font-black text-slate-900 ring-2 ring-slate-900 light:ring-white">
             !

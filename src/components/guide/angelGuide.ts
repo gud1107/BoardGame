@@ -81,6 +81,26 @@ export function shouldSpeakTurn(spoken: number, steps: number, msSinceLast: numb
   return spoken === 0 || msSinceLast >= ANGEL_TURN_GAP_MS;
 }
 
+/** Turn lines said this match and when the last one was said. */
+export interface TurnClock {
+  turn: number;
+  lastTurnAt: number;
+}
+
+/**
+ * A "my turn" signal → which turn-flow step to say (`step`), and the clock
+ * once it has been said (`said`). While the player is reading an expanded
+ * bubble nothing is said and nothing is counted: the 2-loop cap counts lines
+ * actually heard, so a skipped turn only delays the next step, never drops it.
+ */
+export function turnLine(c: TurnClock, steps: number, now: number, reading: boolean): { step: number; said: TurnClock } | null {
+  if (reading || !shouldSpeakTurn(c.turn, steps, now - c.lastTurnAt)) return null;
+  return { step: c.turn % steps, said: { turn: c.turn + 1, lastTurnAt: now } };
+}
+
+/** Folded lines the player let expire (never opened) before the angel stops wiggling for the match. */
+export const ANGEL_NUDGE_IGNORED_MAX = 2;
+
 /** Shorter than this ("1:1 오목.") says nothing on its own. */
 const SHORT_SENTENCE = 20;
 /** Longest intro summary: about four lines in a 360px bubble. */
