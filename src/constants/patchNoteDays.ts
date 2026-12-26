@@ -28,6 +28,7 @@ export const DAY_PREVIEW_ROWS = 4;
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-27": {
+    "ball-storm": "⛈️ 새 게임 공벼락 — 사방에서 쏟아지는 공을 피해 끝까지 버티는 1~8인 3D 서바이벌",
     "shadow-sculptor": "🏮 새 게임 그림자 조각가 — 조각을 돌려 한지 그림자를 맞추는 1~8인 3D 퍼즐",
   },
   "2026-12-26": {

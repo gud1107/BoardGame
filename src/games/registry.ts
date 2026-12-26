@@ -2057,6 +2057,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "ball-storm",
+    name: "공벼락",
+    nameEn: "Ball Storm",
+    description:
+      "사방의 대포가 쏘는 공을 피해 끝까지 살아남는 실시간 3D 서바이벌! 한 대만 맞아도 아웃. 공은 벽에 튕길 때마다 빨라지고 ⚡ 번개 · 🌑 바위 · 💠 분열 · 👁️ 추적 · 💣 폭탄 공이 차례로 쏟아져요. ⤴ 점프로 넘고, 🌀 구르기로 공을 통과하고, 🏏 방망이로 되받아쳐 상대를 맞혀요. 라운드 사이 🏪 상점에서 몸놀림을 키우고 🎁 상자에서 거울 방패 · 얼음 종 · 순간이동 · 충격파를 뽑아요. 탈락해도 🎪 관중 대포로 계속 참여! 🏆 혼자 기록 도전은 공개 랭킹으로, 🎉 2~8인 파티는 3·5·7라운드 점수 합으로 겨뤄요. 경기장 3곳, AI 봇 Lv.1~10.",
+    players: { min: 1, max: 8 },
+    playTime: { minMinutes: 1, maxMinutes: 9 },
+    category: "party",
+    thumbnail: { emoji: "⛈️", gradient: ["#ef4444", "#1e3a8a"] },
+    tags: ["피구", "피하기", "서바이벌", "기록도전", "실시간", "액션", "혼자", "3D", "AI봇"],
+    genres: ["action", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "pin-panic",
     name: "핀의 반격",
     nameEn: "Pin Panic",

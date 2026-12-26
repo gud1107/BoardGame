@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.327.0",
+    releaseDate: "2026-12-27",
+    title: "⛈️ 새 게임 공벼락 — 사방에서 쏟아지는 공을 피해라",
+    changes: [
+      { game: "ball-storm", type: "FEAT", desc: "⛈️ 새 게임 공벼락 — 사방의 대포가 쏘는 공을 피해 끝까지 살아남는 1~8인 실시간 3D 서바이벌" },
+      { game: "ball-storm", type: "FEAT", desc: "🏆 혼자 기록 도전(공개 랭킹) · 🎉 3/5/7라운드 파티 · 공 6종 · 경기장 3곳 · 75초 뒤엔 공벼락" },
+      { game: "ball-storm", type: "FEAT", desc: "🏪 라운드 사이 상점 — 👟 몸놀림 키우기, 🎁 상자에서 방망이 · 방패 · 얼음 종 · 순간이동 · 충격파" },
+      { game: "ball-storm", type: "FEAT", desc: "🎪 탈락해도 관중 대포로 계속 참여 · AI 봇 Lv.1~10 · 업적 7개" },
+    ],
+  },
+  {
     version: "v1.326.0",
     releaseDate: "2026-12-27",
     title: "🏮 새 게임 그림자 조각가 — 딱 한 각도에서 토끼가 돼요",

@@ -93,6 +93,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "cargo-stack": "both",
   "snowball-fort": "both",
   "thin-ice-party": "both",
+  "ball-storm": "both",
   "pin-panic": "both",
   "crumble-climb": "both",
   "noon-draw": "both",

@@ -129,7 +129,8 @@ describe("game sound suites", () => {
     // + veil of ignorance (무지의 장막).
     // + windup pretend (태엽 인형인 척).
     // + shadow sculptor (그림자 조각가).
-    expect(suites.length).toBe(124);
+    // + ball storm (공벼락).
+    expect(suites.length).toBe(125);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

@@ -59,6 +59,7 @@ export const GAME_DIFFICULTY: Record<string, 1 | 2 | 3 | 4 | 5> = {
   "pocha-panic": 2,
   "finders-keepers": 2,
   "thin-ice-party": 2,
+  "ball-storm": 1,
   "pin-panic": 1,
   "crumble-climb": 2,
   "noon-draw": 1,

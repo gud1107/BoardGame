@@ -481,6 +481,14 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🛡️ 방어 · 💖 회복 · 🕊️ 부활 · 😵 쓰러짐", value: (d) => `${n(d.blockGained)} · ${n(d.healed)} · ${n(d.revives)} · ${n(d.downs)}` },
     { label: "💀 정예 · 🚪 수문장 · 🌑 보스 · 🔨 강화 · 🔥 보탠 횃불", value: (d) => `${n(d.elites)} · ${n(d.guardians)} · ${n(d.bossKills)} · ${n(d.upgrades)} · ${n(d.torchGiven)}` },
   ],
+  "ball-storm": [
+    { label: "🏆 혼자 기록 도전 최고 / 판", value: (d) => `${n(d.maxSoloSec)}초 / ${n(d.soloRuns)}판` },
+    { label: "🎉 파티 라운드 1등 / 3등 안 / 판", value: (d) => `${n(d.roundWins)} / ${n(d.podiums)} / ${n(d.partyGames)}판` },
+    { label: "🏏 되받아친 공 / 맞힌 사람 · 💥 맞음", value: (d) => `${n(d.returns)} / ${n(d.kos)} · ${n(d.hits)}` },
+    { label: "💨 아슬 · 🦘 넘기 · 🌀 구르기", value: (d) => `${n(d.close)} · ${n(d.hurdles)} · ${n(d.rolls)}` },
+    { label: "⏱ 버틴 시간 합 · 한 번 최장", value: (d) => `${n(d.surviveSec)}초 · ${n(d.maxSurviveSec)}초` },
+    { label: "🎪 관중 대포 발사 / 명중 · 🪙 코인 · 🎁 상자", value: (d) => `${n(d.shots)} / ${n(d.shotHits)} · ${n(d.coins)} · ${n(d.crates)}` },
+  ],
   "pin-panic": [
     { label: "🏆 혼자 기록 도전 최고 / 판", value: (d) => `${n(d.maxSoloSec)}초 / ${n(d.soloRuns)}판` },
     { label: "🎉 파티 라운드 1등 / 3등 안 / 판", value: (d) => `${n(d.roundWins)} / ${n(d.podiums)} / ${n(d.partyGames)}판` },

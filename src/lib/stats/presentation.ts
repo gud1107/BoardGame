@@ -475,6 +475,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "회복", key: "healed", unit: "" },
     { label: "처치", key: "kills", unit: "마리" },
   ],
+  "ball-storm": [
+    { label: "최장 버티기", key: "maxSurviveSec", unit: "초" },
+    { label: "아슬아슬", key: "close", unit: "번" },
+    { label: "되받아쳐 맞힘", key: "kos", unit: "명" },
+    { label: "라운드 1등", key: "roundWins", unit: "번" },
+  ],
   "pin-panic": [
     { label: "최장 버티기", key: "maxSurviveSec", unit: "초" },
     { label: "아슬아슬", key: "close", unit: "번" },
@@ -994,6 +1000,11 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "torch-expedition": [
     { id: "te-hit", label: "💥 최고 한 방", num: "maxHit", format: "count", unit: "" },
     { id: "te-boss", label: "🌑 보스 격파", num: "bossKills", format: "count", unit: "번" },
+  ],
+  "ball-storm": [
+    { id: "bs-solo", label: "🏆 혼자 최고 기록", num: "maxSoloSec", format: "count", unit: "초" },
+    { id: "bs-wins", label: "⛈️ 라운드 1등", num: "roundWins", format: "count", unit: "번" },
+    { id: "bs-kos", label: "🏏 되받아쳐 맞힘", num: "kos", format: "count", unit: "명" },
   ],
   "pin-panic": [
     { id: "pp-solo", label: "🏆 혼자 최고 기록", num: "maxSoloSec", format: "count", unit: "초" },
