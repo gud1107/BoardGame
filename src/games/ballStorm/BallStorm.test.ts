@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { botThink } from "./bot";
 import { BALL_INFO, BOMB_MS, CANNON_CD_MS, CRATE_COST, OWN_BOUNCES, PTS_KO, ROLL_MS, STEP_MS, TOOL_KINDS, gapMs, makeArena, placePoints, sanitizeOptions, speedMul, type ToolKind } from "./data";
-import { SnapBuffer, isSnap, makeSnap, stateFromSnap } from "./net";
+import { HOST_GRACE_MS, HOST_SILENT_MS, SnapBuffer, hostGoneAt, isSnap, makeSnap, newerHost, stateFromSnap } from "./net";
 import { keepInside, moveBall, wallPoint, type Ball } from "./physics";
 import { applyInput, computeRanks, createHost, createMatch, ownerOf, setAway, shopBuy, step, unlockedKinds, type HostRuntime, type MatchState, type PlayerInput } from "./sim";
 import { pathToMe } from "./stage";
@@ -406,5 +406,34 @@ describe("진행·온라인", () => {
     expect(pathToMe(at, 0, A, { x: 0, z: 0 }, 0)).not.toBeNull();
     const away = putBall(s, { x: -4, z: 0, vz: 7 });
     expect(pathToMe(away, 0, A, { x: 4, z: -4 }, 0)).toBeNull();
+  });
+});
+
+describe("방장 승계", () => {
+  it("퇴장 알림보다 늦게 온 스냅샷이 퇴장 기록을 지우지 않는다", () => {
+    expect(hostGoneAt(1000, 1200, 5000)).toBe(1200);
+    expect(hostGoneAt(1000, 400, 5000)).toBe(1000);
+  });
+  it("명단에 남아 있어도 오래 조용하면 나간 것으로 본다 — 잠깐 끊긴 건 아니다", () => {
+    expect(hostGoneAt(null, 1000, 1000 + HOST_SILENT_MS - 1)).toBeNull();
+    const now = 1000 + HOST_SILENT_MS;
+    expect(now - hostGoneAt(null, 1000, now)!).toBe(HOST_GRACE_MS);
+  });
+  it("나중에 이어받은 사람이 방장이고, 동시에 이어받으면 앞자리다", () => {
+    expect(newerHost([1, 2], undefined)).toBe(true);
+    expect(newerHost(undefined, [1, 2])).toBe(false);
+    expect(newerHost([1, 1], [1, 2])).toBe(true);
+    expect(newerHost([1, 2], [1, 1])).toBe(false);
+    expect(newerHost([1, 1], [1, 1])).toBe(false);
+  });
+  it("돌아온 옛 방장의 스냅샷은 번호가 더 커도 버리고, 새 방장 것은 번호가 작아도 받는다", () => {
+    const m = createMatch(3, [{ bot: false, level: 5 }, { bot: false, level: 5 }], sanitizeOptions({}));
+    const buf = new SnapBuffer();
+    buf.push({ ...makeSnap(m, 50), term: [0, 0] }, 0);
+    buf.push({ ...makeSnap(m, 40), term: [1, 1] }, 100);
+    expect(buf.latest()?.seq).toBe(40);
+    buf.push({ ...makeSnap({ ...m, t: m.t + 500 }, 90), term: [0, 0] }, 200);
+    expect(buf.latest()?.seq).toBe(40);
+    expect(stateFromSnap(buf.latest()!)).not.toHaveProperty("term");
   });
 });

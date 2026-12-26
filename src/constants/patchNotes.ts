@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.328.1",
+    releaseDate: "2026-12-27",
+    title: "📡 공벼락 — 방장이 나가거나 끊겨도 판이 바로 이어져요",
+    changes: [
+      { game: "ball-storm", type: "FIX", desc: "👑 방장이 나갔을 때 다음 사람이 이어받지 못하고 멈추던 문제를 고쳤어요" },
+      { game: "ball-storm", type: "FIX", desc: "📱 방장이 앱을 내려 멈춰도 8초쯤 뒤 다른 사람이 판을 이어받아요" },
+      { game: "ball-storm", type: "FIX", desc: "📡 잠깐 끊겼다 돌아오면 '연결 실패' 화면 대신 하던 판으로 바로 돌아가요" },
+    ],
+  },
+  {
     version: "v1.328.0",
     releaseDate: "2026-12-27",
     title: "⛈️ 공벼락 다듬기 — 온라인 조작이 바로바로, 휴대폰에서 더 부드럽게",

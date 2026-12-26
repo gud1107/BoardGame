@@ -20,7 +20,7 @@ import { selfResult } from "@/games/shared/selfResult";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { botThink } from "./bot";
 import { ARENA_INFO, ARENA_KINDS, DEFAULT_OPTIONS, GAME_ID, MAX_PLAYERS, MIN_PLAYERS, SOLO_BEST_KEY, sanitizeOptions, type ArenaChoice, type GameOptions } from "./data";
-import { SnapBuffer, isSnap, makeSnap, stateFromSnap, type Snap } from "./net";
+import { HOST_GRACE_MS, SnapBuffer, hostGoneAt, isSnap, makeSnap, newerHost, startTicker, stateFromSnap, type Snap, type Term } from "./net";
 import { applyInput, createHost, createMatch, hostStep, setAway, type GameEvent, type HostRuntime, type PlayerInput } from "./sim";
 import { ballStormStatDetails } from "./stats";
 import BallStormBoard from "./BallStormBoard";
@@ -45,7 +45,6 @@ import { cleanRoomCodeInput, generateRoomCode, isRoomCode } from "@/games/shared
 const TICK_MS = 33;
 const SNAP_MS = 100;
 const LEAVE_GRACE_MS = 10_000;
-const HOST_GRACE_MS = 3000;
 
 type Occupant = {
   deviceId: string;
@@ -203,7 +202,14 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
     phaseRef.current = phase;
   }, [phase]);
   const leftAtRef = useRef<Map<number, number>>(new Map());
+  /** 방장이 명단에서 빠진 시각 · 마지막 스냅샷을 받은 시각 · 내 연결이 살아 있다고 서버가 답한 시각 */
   const hostGoneAtRef = useRef<number | null>(null);
+  const lastSnapAtRef = useRef(0);
+  const provenAtRef = useRef(0);
+  const probingRef = useRef(false);
+  const termRef = useRef<Term>([0, 0]);
+  /** 이 시각까지는 안내 문구를 지우지 않는다 */
+  const holdNoticeRef = useRef(0);
   /** 손님: 보낸 입력 번호 (새로고침해도 예전 번호와 안 겹치게 시각에서 시작) · 방장: 자리마다 마지막으로 받은 입력 */
   const [inputStart] = useState(() => Date.now() % 1e9);
   const inputNo = useRef(inputStart);
@@ -237,6 +243,10 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
     }
     playerCountRef.current = targetPlayerCount;
     optionsRef.current = options;
+    termRef.current = [0, 0];
+    hostGoneAtRef.current = null;
+    bufRef.current = new SnapBuffer();
+    setBuf(bufRef.current);
     becomeHost(intent === "create");
     setMyName(name);
     setMyPlayerId(identity.name.trim() ? identity.playerId : undefined);
@@ -254,9 +264,21 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
     channelRef.current = channel;
 
     channel.on("broadcast", { event: "snap" }, ({ payload }) => {
-      if (hostRef.current) return;
       if (!isSnap(payload)) return;
-      hostGoneAtRef.current = null;
+      if (hostRef.current) {
+        // 내 연결이 끊긴 사이 다른 사람이 판을 이어받았다 → 손님으로 돌아간다
+        if (!newerHost(payload.term, termRef.current)) return;
+        hostRef.current = null;
+        becomeHost(false);
+        bufRef.current = new SnapBuffer();
+        setBuf(bufRef.current);
+        setNotice("📡 끊긴 사이 다른 사람이 판을 이어받았어요");
+        holdNoticeRef.current = Date.now() + 3500;
+        const seat = getStoredSeat(roomCode);
+        if (seat !== null) void channel.track({ deviceId, seat, name: myName, playerId: myPlayerId } satisfies Occupant);
+      } else if (newerHost(bufRef.current.latest()?.term, payload.term)) return;
+      termRef.current = payload.term ?? [0, 0];
+      lastSnapAtRef.current = Date.now();
       ingest(payload);
       if (phaseRef.current !== "playing" && (phaseRef.current !== "post-game" || payload.phase !== "gameOver")) {
         finishedRef.current = payload.phase === "gameOver" && phaseRef.current === "post-game";
@@ -277,7 +299,7 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
       if (!amHostRef.current) return;
       channel.send({ type: "broadcast", event: "bot-roster", payload: { botSeats: botSeatsRef.current, botLevels: botLevelsRef.current } });
       const rt = hostRef.current;
-      if (rt) channel.send({ type: "broadcast", event: "snap", payload: makeSnap(rt.state, ++seqRef.current) });
+      if (rt) channel.send({ type: "broadcast", event: "snap", payload: { ...makeSnap(rt.state, ++seqRef.current), term: termRef.current } });
     });
 
     let resolveFirst = () => {};
@@ -290,7 +312,8 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
       // 방장: 나갔던 사람이 돌아오면 AI에서 다시 사람으로
       const rt = hostRef.current;
       if (rt) {
-        const here = new Set(list.map((o) => o.seat));
+        // 멈춰서 판을 넘긴 옛 방장은 명단에 남아 있어도 아직 돌아온 게 아니다
+        const here = new Set(list.filter((o) => !o.isHost || o.deviceId === deviceId).map((o) => o.seat));
         for (const p of rt.state.players) {
           if (here.has(p.seat) && leftAtRef.current.has(p.seat)) leftAtRef.current.delete(p.seat);
           if (here.has(p.seat) && p.away) setAway(rt, p.seat, false);
@@ -299,7 +322,7 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
       // 손님: 방장이 사라졌나
       if (!amHostRef.current) {
         if (list.some((o) => o.isHost)) hostGoneAtRef.current = null;
-        else if (phaseRef.current === "playing" && hostGoneAtRef.current === null) hostGoneAtRef.current = Date.now();
+        else hostGoneAtRef.current ??= Date.now();
       }
       if (!saw) {
         saw = true;
@@ -337,16 +360,24 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
           ...(amHostRef.current ? { isHost: true, targetPlayerCount: playerCountRef.current, opts: optionsRef.current } : {}),
         } satisfies Occupant);
         channel.send({ type: "broadcast", event: "state-request", payload: {} });
-        setPhase((p) => (p === "connecting" ? "waiting" : p));
+        if (holdNoticeRef.current === Infinity) {
+          setNotice(null);
+          holdNoticeRef.current = 0;
+        }
+        setPhase((p) => (p === "connecting" || p === "channel-error" ? (hostRef.current ? "playing" : "waiting") : p));
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        setPhase("channel-error");
+        // 하던 판이면 화면을 그대로 두고 다시 잇는다 (채널은 스스로 재접속한다)
+        if (phaseRef.current === "playing" || phaseRef.current === "post-game") {
+          setNotice("📡 연결이 끊겼어요 — 다시 잇는 중…");
+          holdNoticeRef.current = Infinity;
+        } else setPhase("channel-error");
       }
     });
     return () => {
       supabase.removeChannel(channel);
       if (channelRef.current === channel) channelRef.current = null;
     };
-  }, [roomCode, myName, myPlayerId, ingest]);
+  }, [roomCode, myName, myPlayerId, ingest, becomeHost]);
 
   const deviceId = typeof window !== "undefined" ? getDeviceId() : "";
   const host = occupants.find((o) => o.isHost);
@@ -404,7 +435,7 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
     let last = performance.now();
     let lastSnap = 0;
     let lastRender = 0;
-    const id = window.setInterval(() => {
+    return startTicker(TICK_MS, () => {
       const rt = hostRef.current;
       if (!rt) return;
       const now = performance.now();
@@ -424,10 +455,9 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
           const a = ackRef.current.get(p.seat);
           return a ? [a.n, Math.round(now - a.at)] : 0;
         });
-        channelRef.current.send({ type: "broadcast", event: "snap", payload: { ...s, ack } });
+        channelRef.current.send({ type: "broadcast", event: "snap", payload: { ...s, ack, term: termRef.current } });
       }
-    }, TICK_MS);
-    return () => window.clearInterval(id);
+    });
   }, [amHost, phase, ingest]);
 
   // 자동 시작: 자리가 다 차면
@@ -441,14 +471,20 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
   // 손님: 방장이 사라지면 승계
   useEffect(() => {
     if (practice || amHost || phase !== "playing" || mySeat === null) return;
+    let ticked = Date.now();
     const id = window.setInterval(() => {
-      const goneAt = hostGoneAtRef.current;
+      const now = Date.now();
+      // 화면을 껐다 켠 직후: 밀린 소식을 먼저 받고 판단한다 (그 사이 이미 다른 사람이 이어받았을 수 있다)
+      if (now - ticked > 2500) lastSnapAtRef.current = now;
+      ticked = now;
+      if (now < holdNoticeRef.current) return;
+      const goneAt = hostGoneAt(hostGoneAtRef.current, lastSnapAtRef.current, now);
       const last = bufRef.current.latest();
-      if (goneAt === null || !last || last.phase === "gameOver") {
-        setNotice(null);
+      if (goneAt === null || !last || last.phase === "gameOver" || now - lastSnapAtRef.current < 600) {
+        setNotice(goneAt === null && last && last.phase !== "gameOver" && now - lastSnapAtRef.current > 2000 ? "📡 방장 응답을 기다리는 중…" : null);
         return;
       }
-      const left = HOST_GRACE_MS - (Date.now() - goneAt);
+      const left = HOST_GRACE_MS - (now - goneAt);
       const heirs = occupantsRef.current.filter((o) => !o.isHost && o.seat < last.seatCount).map((o) => o.seat);
       // 방금 새로고침한 사람은 방에 있어도 판 정보가 없다 — 한 사람에 2.5초씩 차례를 준다
       const heir = heirs.length ? [...heirs].sort((a, b) => a - b)[Math.floor(Math.max(0, -left) / 2500) % heirs.length] : -1;
@@ -460,19 +496,38 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
         setNotice(heir >= 0 ? "📡 다른 사람이 판을 이어받는 중…" : "📡 방장을 기다리는 중…");
         return;
       }
+      const me: Occupant = { deviceId: getDeviceId(), seat: mySeat, name: myName, playerId: myPlayerId };
+      // 방장이 명단에 남아 있으면 끊긴 쪽이 나일 수도 있다 → 서버 대답을 받고서 이어받는다
+      if (hostGoneAtRef.current === null && now - provenAtRef.current > 3000) {
+        const ch = channelRef.current;
+        if (!ch || probingRef.current) return;
+        probingRef.current = true;
+        void ch
+          .track(me)
+          .then((r) => {
+            if (r === "ok") provenAtRef.current = Date.now();
+          })
+          .catch(() => {})
+          .finally(() => {
+            probingRef.current = false;
+          });
+        return;
+      }
       // 내가 이어받는다
       const state = stateFromSnap(last);
       const rt = createHost(state, botThink);
-      const here = new Set(occupantsRef.current.map((o) => o.seat));
+      const here = new Set(occupantsRef.current.filter((o) => !o.isHost).map((o) => o.seat));
       for (const p of state.players) if (!p.bot && !here.has(p.seat)) setAway(rt, p.seat, true);
       hostRef.current = rt;
       seqRef.current = last.seq;
+      termRef.current = [(last.term?.[0] ?? 0) + 1, mySeat];
+      ackRef.current.clear();
       hostGoneAtRef.current = null;
       leftAtRef.current.clear();
       becomeHost(true);
       setNotice("👑 방장이 나가서 내가 판을 이어받았어요");
       window.setTimeout(() => setNotice(null), 3500);
-      channelRef.current?.track({ deviceId: getDeviceId(), seat: mySeat, name: myName, playerId: myPlayerId, isHost: true, targetPlayerCount: last.seatCount, opts: last.options } satisfies Occupant);
+      channelRef.current?.track({ ...me, isHost: true, targetPlayerCount: last.seatCount, opts: last.options } satisfies Occupant);
     }, 500);
     return () => window.clearInterval(id);
   }, [practice, amHost, phase, mySeat, myName, myPlayerId, becomeHost]);
