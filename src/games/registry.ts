@@ -207,6 +207,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "windup-pretend",
+    name: "태엽 인형인 척",
+    nameEn: "Wind-Up Pretenders",
+    description:
+      "한밤의 장난감 가게, 태엽 인형 수십 개 사이에 살아 있는 인형(나!)이 섞여 있어요. 오르골 곡이 바뀔 때마다 태엽 인형처럼 걷고 돌고 앉으면서, 참기 힘든 장난을 몰래 풀어 별사탕을 모으고 고양이 문으로 탈출하세요. 🗝️ 시계공은 수상한 인형의 태엽을 감아 보지만, 진짜 태엽 인형도 가끔 고장 나 똑같은 장난을 쳐요. 잡혀도 무대 뒤에서 친구를 도울 수 있어요.",
+    players: { min: 2, max: 6 },
+    playTime: { minMinutes: 4, maxMinutes: 20 },
+    category: "party",
+    thumbnail: { emoji: "🗝️", gradient: ["#c98f2d", "#2f4a5e"] },
+    tags: ["숨바꼭질", "군중 속에 숨기", "비대칭", "실시간", "3D", "파티", "코믹", "AI봇"],
+    genres: ["party", "action"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "tagger-among-us",
     name: "술래는 우리 중에",
     nameEn: "Tagger Among Us",

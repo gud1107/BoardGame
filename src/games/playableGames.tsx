@@ -113,6 +113,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "mannequin-mall": dynamic(() => import("./mannequinMall/MannequinMallGame"), { ssr: false, loading: GameLoading }),
   "possession-night": dynamic(() => import("./possessionNight/PossessionNightGame"), { ssr: false, loading: GameLoading }),
   "hushed-ward": dynamic(() => import("./hushedWard/HushedWardGame"), { ssr: false, loading: GameLoading }),
+  "windup-pretend": dynamic(() => import("./windupPretend/WindupPretendGame"), { ssr: false, loading: GameLoading }),
   "tagger-among-us": dynamic(() => import("./taggerAmongUs/TaggerAmongUsGame"), { ssr: false, loading: GameLoading }),
   alkkagi: dynamic(() => import("./alkkagi/AlkkagiGame"), { ssr: false, loading: GameLoading }),
   "cloud-squadron": dynamic(() => import("./cloudSquadron/CloudSquadronGame"), { ssr: false, loading: GameLoading }),

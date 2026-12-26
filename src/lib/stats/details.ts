@@ -108,6 +108,13 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "캐슬링 / 앙파상", value: (d) => `${n(d.castles)} / ${n(d.enPassants)}` },
     { label: "승진 (언더프로모션)", value: (d) => `${n(d.promotions)} (${n(d.underPromotions)})` },
   ],
+  "windup-pretend": [
+    { label: "🚪 탈출 · ⏰ 안 들킴 / 인형 라운드", value: (d) => `${n(d.escapes)} · ${n(d.survived)} / ${n(d.dollRounds)}` },
+    { label: "🍬 별사탕 · 🤹 장난 (못 참고 터짐)", value: (d) => `${n(d.candies)} · ${n(d.gags)} (${n(d.bursts)})` },
+    { label: "🗝️ 찾아냄 · 헛다리 / 시계공 라운드 (모두 잡음)", value: (d) => `${n(d.catches)} · ${n(d.wrong)} / ${n(d.keeperRounds)} (${n(d.sweeps)})` },
+    { label: "🧺 들킴 · 🎭 바람잡이", value: (d) => `${n(d.caught)} · ${n(d.pranks)}` },
+    { label: "🏆 한 판 최고 점수", value: (d) => `${n(d.maxScore)}점` },
+  ],
   "tagger-among-us": [
     { label: "🏃 탈출 / 도망자 판 (한 번도 안 얼고)", value: (d) => `${n(d.escapes)} / ${n(d.runnerGames)} (${n(d.cleanEscapes)})` },
     { label: "🧧 봉인 · 🫱 땡! · ❄ 얼음", value: (d) => `${n(d.seals)} · ${n(d.thaws)} · ${n(d.frozen)}` },

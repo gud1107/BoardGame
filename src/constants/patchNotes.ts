@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.323.0",
+    releaseDate: "2026-12-26",
+    title: "🗝️ 새 게임 태엽 인형인 척 — 쉿, 나는 태엽 인형입니다",
+    changes: [
+      { game: "windup-pretend", type: "FEAT", desc: "🗝️ 새 게임 태엽 인형인 척 — 태엽 인형 수십 개 사이에 숨어 별사탕을 모으고 탈출하는 2~6인 실시간 3D 숨바꼭질" },
+      { game: "windup-pretend", type: "FEAT", desc: "🎵 오르골 곡마다 모두 걷고·돌고·인사하고·앉고·만세 — 닭걸음·들썩춤·🔩 나사 응가 같은 장난은 어울리는 곡에 묻혀요" },
+      { game: "windup-pretend", type: "FEAT", desc: "🔔 시계공은 태엽을 감아 보고 멈춤 종을 쳐요 · 진짜 태엽 인형도 가끔 고장 나 똑같은 장난을 쳐요" },
+      { game: "windup-pretend", type: "FEAT", desc: "🎭 잡혀도 무대 뒤에서 태엽 인형을 고장 내 친구를 도와요 · 혼자 연습 · AI 봇 Lv.1~10 · 업적 7개" },
+    ],
+  },
+  {
     version: "v1.322.0",
     releaseDate: "2026-12-26",
     title: "🎭 새 게임 무지의 장막 — 누구로 태어날지 모른 채 법을 정하라",

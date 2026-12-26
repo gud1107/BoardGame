@@ -18,6 +18,7 @@ export type GameViewMode = "3d" | "both" | "2d";
 
 export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   // 3D 전용 (1인칭/실시간 3D)
+  "windup-pretend": "3d",
   "tagger-among-us": "3d",
   "hushed-ward": "3d",
   "mannequin-mall": "3d",

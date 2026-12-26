@@ -127,7 +127,8 @@ describe("game sound suites", () => {
     // + dream sketchbook (꿈결 화첩).
     // + one card (원카드).
     // + veil of ignorance (무지의 장막).
-    expect(suites.length).toBe(122);
+    // + windup pretend (태엽 인형인 척).
+    expect(suites.length).toBe(123);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

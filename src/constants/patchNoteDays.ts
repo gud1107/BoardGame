@@ -28,6 +28,7 @@ export const DAY_PREVIEW_ROWS = 4;
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
   "2026-12-26": {
+    "windup-pretend": "🗝️ 새 게임 태엽 인형인 척 — 태엽 인형 틈에 숨어 장난치고 탈출하는 2~6인 실시간 3D 숨바꼭질",
     "veil-of-ignorance": "🎭 새 게임 무지의 장막 — 누구로 태어날지 모른 채 법에 투표하는 3~8인 철학 게임",
   },
   "2026-12-25": {
