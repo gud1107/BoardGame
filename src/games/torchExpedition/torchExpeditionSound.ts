@@ -49,7 +49,7 @@ const SFX = {
   vote: [fx.click(1100, 0.09), fx.pop(700, 1000, 0.07, 0.02)],
   pick: [...fx.arp("brass", ["A3", "D4", "F4", "A4"], 0.06, 0.4, 0.5)],
   reward: [...fx.arp("harp", ["F5", "A5", "D6"], 0.06, 0.5, 0.5), fx.cardSlide(0, 0.1)],
-  skip: [fx.whoosh(1500, 600, 0.2, 0.05)],
+  skip: [fx.whoosh(1500, 600, 0.2, 0.1)],
   gold: [...fx.coin(0, 2400, 0.1), ...fx.coin(0.07, 2900, 0.09)],
   goldLoss: [...fx.coin(0, 1600, 0.08), fx.buzz(300, 200, 0.2, 0.05, 0.05)],
   relic: [...fx.arp("bell", ["D6", "F#6", "A6", "D7"], 0.07, 1.2, 0.45), ...fx.chord("choir", ["D4", "F#4", "A4"], 1.4, 0.3, 0.1)],

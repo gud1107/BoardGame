@@ -51,6 +51,7 @@ export type BandCue = keyof typeof SFX | { name: keyof typeof SFX; arg: number }
 
 export const BLINDFOLD_BAND_SUITE: SuiteConfig = {
   bpm: 100,
+  bgmLevel: 0.35,
   swing: 0.04,
   tracks: [
     { voice: "pizz", div: 4, pattern: "C2 . G2 . | A1 . E2 . | F1 . C2 . | G1 . D2 .", gain: 0.55 },

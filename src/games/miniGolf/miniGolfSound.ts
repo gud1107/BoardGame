@@ -48,7 +48,7 @@ const SFX = {
   obstacle: [fx.whoosh(500, 1800, 0.3, 0.1), { inst: "brass", note: "F4", at: 0.1, dur: 0.35, gain: 0.5 }, { inst: "brass", note: "C5", at: 0.25, dur: 0.4, gain: 0.5 }],
   turn: [{ inst: "marimba", note: "C5", dur: 0.3 }, { inst: "marimba", note: "F5", at: 0.1, dur: 0.45 }],
   /** arg = power 0..1 — the meter / slingshot stretching. */
-  meter: (p: number) => [{ wave: "triangle", freq: 380 + p * 640, dur: 0.035, peak: 0.03, attack: 0.002 }],
+  meter: (p: number) => [{ wave: "triangle", freq: 380 + p * 640, dur: 0.035, peak: 0.07, attack: 0.002 }],
   hole: [...fx.arp("pluck", ["F4", "A4", "C5", "F5"], 0.06, 0.5, 0.6)],
   victory: [
     ...fx.arp("brass", ["F4", "A4", "C5", "F5"], 0.1, 0.5),

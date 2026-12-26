@@ -71,6 +71,7 @@ export type DuelCue = keyof typeof SFX;
 
 export const DIAMOND_DUEL_SUITE: SuiteConfig = {
   bpm: 120,
+  bgmLevel: 0.5,
   tracks: [
     { voice: "organ", div: 4, pattern: "F2 A2 C3 D3 | A#2 D3 F3 G3 | F2 A2 C3 A2 | C3 E3 G3 E3", gain: 0.14 },
     { voice: "organ", div: 4, pattern: ". F4+A4+C5 . F4+A4+C5 | . F4+A#4+D5 . F4+A#4+D5 | . F4+A4+C5 . F4+A4+C5 | . E4+G4+C5 . E4+G4+C5", gain: 0.07 },

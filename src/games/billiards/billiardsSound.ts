@@ -15,7 +15,7 @@ import type { BilliardsState } from "./engine";
 const SFX = {
   chalk: [{ wave: "noise", dur: 0.12, peak: 0.05, attack: 0.01, filter: { type: "bandpass", freq: 3200, q: 1.5 } }, { wave: "noise", at: 0.14, dur: 0.1, peak: 0.04, filter: { type: "bandpass", freq: 2800, q: 1.5 } }],
   /** arg = power 0..1 while pulling back the cue. */
-  pull: (p: number) => [{ wave: "triangle", freq: 220 + p * 380, to: 240 + p * 400, glide: 0.08, dur: 0.07, peak: 0.02 + p * 0.025, attack: 0.02, filter: { type: "lowpass", freq: 1400 } }],
+  pull: (p: number) => [{ wave: "triangle", freq: 220 + p * 380, to: 240 + p * 400, glide: 0.08, dur: 0.07, peak: 0.05 + p * 0.025, attack: 0.02, filter: { type: "lowpass", freq: 1400 } }],
   /** arg = power 0..1 — the tip meets the cue ball. */
   strike: (p: number) => [fx.click(2100 + p * 900, 0.14 + p * 0.14), fx.thud(320, 0.05, 0.08 + p * 0.14, 0.003), { wave: "noise", dur: 0.03, peak: 0.03 + p * 0.05, filter: { type: "highpass", freq: 4000 } }],
   /** arg = impulse (≈0..22) — phenolic balls: bright, short "딱". */

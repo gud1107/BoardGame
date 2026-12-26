@@ -35,7 +35,7 @@ const SFX = {
   loot: [fx.cardSlide(SHOW.act + 0.2, 0.1), fx.cardSlide(SHOW.act + 0.35, 0.08), ...fx.coin(SHOW.impact, 1900, 0.08)],
   finish: [fx.whoosh(2500, 5000, 0.18, 0.12, SHOW.act + 0.3), fx.thud(120, 0.2, 0.4, SHOW.impact)],
   ambush: [fx.whoosh(400, 2000, 0.3, 0.12, SHOW.act), ...fx.crack(SHOW.act + 0.4, 0.4)],
-  rise: [fx.whoosh(300, 900, 0.3, 0.07, SHOW.act)],
+  rise: [fx.whoosh(300, 900, 0.3, 0.14, SHOW.act)],
   fall: [fx.thud(80, 0.45, 0.55, SHOW.fall), ...impactLayers("thump", 0.6, SHOW.fall, 0.5)],
   surge: [...fx.chord("brass", ["E3", "B3", "E4"], 1.1, 0.8), fx.thud(55, 0.8, 0.5)],
   // 🧬 증강 — 보급 무전(카드가 뜸) → 상자 걸쇠(내가 고름) → 나팔(모두 공개)

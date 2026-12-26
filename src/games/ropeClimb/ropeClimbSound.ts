@@ -49,7 +49,7 @@ const SFX = {
   /** 체력 경고 (25 아래로) */
   tired: [fx.thud(70, 0.16, 0.3), fx.thud(70, 0.16, 0.24, 0.22)],
   /** 줄이 팽팽해 더 못 감 */
-  taut: [{ wave: "sawtooth", freq: 190, to: 230, glide: 0.08, dur: 0.1, peak: 0.05, attack: 0.002, filter: { type: "bandpass", freq: 800, q: 4 } }],
+  taut: [{ wave: "sawtooth", freq: 190, to: 230, glide: 0.08, dur: 0.1, peak: 0.12, attack: 0.002, filter: { type: "bandpass", freq: 800, q: 4 } }],
   denied: [{ wave: "square", freq: 180, to: 150, glide: 0.06, dur: 0.07, peak: 0.04, attack: 0.002, filter: { type: "lowpass", freq: 900 } }],
   ui: [fx.click(1200, 0.06)],
   tick: [{ inst: "woodblock", note: 1, dur: 0.2, gain: 0.9 }],

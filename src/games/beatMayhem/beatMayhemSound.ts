@@ -23,7 +23,7 @@ const SFX = {
   /** 노트를 놓침 */
   miss: [{ wave: "square", freq: 160, to: 110, glide: 0.08, dur: 0.1, peak: 0.05, attack: 0.002, filter: { type: "lowpass", freq: 700 } }],
   /** 빈 곳을 침 */
-  empty: [fx.click(500, 0.05)],
+  empty: [fx.click(500, 0.11)],
   tick: [{ inst: "woodblock", note: 1, dur: 0.2, gain: 0.9 }],
   go: [...fx.chord("stab", ["E4", "G#4", "B4", "E5"], 0.4, 0.6), { inst: "clap", note: 1, gain: 0.7 }],
   /** 게이지가 다 참 */

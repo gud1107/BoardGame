@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.324.0",
+    releaseDate: "2026-12-26",
+    title: "🔊 게임 소리 총점검 · 🎬 모든 게임에 미리보기 영상",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "🔊 배경음이 유독 작던 게임 15개를 다른 게임과 비슷한 크기로 키웠어요 (태엽 인형인 척·한끗 차이·그 색 그대로 등)" },
+      { game: "common", type: "IMPROVE", desc: "🔔 음악에 묻히던 효과음을 또렷하게 — 탄막 택배 레이저 경고, 와르르 타워 삐걱 소리, 볼링·미니골프 힘 게이지 등" },
+      { game: "common", type: "FIX", desc: "⚡ 소리를 켜 둔 분은 페이지를 열 때마다 화면을 두 번 그리던 문제를 고쳤어요" },
+      { game: "windup-pretend", type: "IMPROVE", desc: "🏷️ 이름표가 잘리지 않고, 가까이 가도 화면을 가리지 않아요" },
+    ],
+  },
+  {
     version: "v1.323.0",
     releaseDate: "2026-12-26",
     title: "🗝️ 새 게임 태엽 인형인 척 — 쉿, 나는 태엽 인형입니다",

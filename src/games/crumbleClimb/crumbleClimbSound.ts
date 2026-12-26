@@ -77,7 +77,7 @@ const SFX = {
   /** 쓸 수 없을 때 누름 */
   denied: [{ wave: "square", freq: 180, to: 150, glide: 0.06, dur: 0.07, peak: 0.04, attack: 0.002, filter: { type: "lowpass", freq: 900 } }],
   /** 발소리 (돌 발판) */
-  step: (n: number) => [fx.click(Math.round(n) % 2 === 0 ? 700 : 600, 0.035), { wave: "noise", dur: 0.04, peak: 0.02, filter: { type: "bandpass", freq: 1800, q: 1.5 } }],
+  step: (n: number) => [fx.click(Math.round(n) % 2 === 0 ? 700 : 600, 0.06), { wave: "noise", dur: 0.04, peak: 0.02, filter: { type: "bandpass", freq: 1800, q: 1.5 } }],
   /** 메뉴·버튼 */
   ui: [fx.click(1200, 0.06)],
   tick: [{ inst: "bell", note: "D6", dur: 0.25, gain: 0.5 }],

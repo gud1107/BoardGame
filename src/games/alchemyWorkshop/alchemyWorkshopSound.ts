@@ -30,6 +30,7 @@ export type AlchemyCue = keyof typeof SFX;
 
 export const ALCHEMY_WORKSHOP_SUITE: SuiteConfig = {
   bpm: 104,
+  bgmLevel: 0.48,
   swing: 0.08,
   tracks: [
     { voice: "harpsichord", div: 4, pattern: "D4+F4+A4 . . C4+E4+G4 . . | D4+F4+A4 . . A3+C4+E4 . .", gain: 0.24 },

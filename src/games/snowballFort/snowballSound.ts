@@ -14,7 +14,7 @@ const SFX = {
   hit: [fx.thud(180, 0.12, 0.45), { wave: "noise", dur: 0.12, peak: 0.16, attack: 0.002, filter: { type: "lowpass", freq: 2200, to: 600 } }],
   /** 내가 맞음 — 더 둔하고 크게 */
   ouch: [fx.thud(120, 0.2, 0.6), { wave: "noise", dur: 0.18, peak: 0.2, attack: 0.002, filter: { type: "lowpass", freq: 1600, to: 400 } }, ...fx.arp("pizz", ["E4", "C4"], 0.06, 0.25, 0.5)],
-  splat: [{ wave: "noise", dur: 0.09, peak: 0.07, attack: 0.003, filter: { type: "bandpass", freq: 1400, q: 0.8 } }],
+  splat: [{ wave: "noise", dur: 0.09, peak: 0.14, attack: 0.003, filter: { type: "bandpass", freq: 1400, q: 0.8 } }],
   freeze: [...fx.arp("glock", ["E6", "C6", "G5", "E5"], 0.05, 0.5, 0.7), { wave: "noise", dur: 0.5, peak: 0.06, attack: 0.05, filter: { type: "highpass", freq: 6000 } }],
   myFreeze: [...fx.arp("glock", ["G5", "E5", "C5", "G4"], 0.08, 0.6, 0.8), fx.buzz(300, 150, 0.4, 0.08, 0.1)],
   thaw: [...fx.arp("glock", ["C5", "E5", "G5"], 0.05, 0.4, 0.6)],

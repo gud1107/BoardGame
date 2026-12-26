@@ -43,23 +43,24 @@ const SFX = {
 
 export const WINDUP_PRETEND_SUITE: SuiteConfig = {
   bpm: 104,
+  bgmLevel: 1, // 곡이 곧 단서라 다른 게임보다 또렷하게
   tracks: [
     { voice: "tock", div: 4, pattern: "x . x .", gain: 0.05 },
     // 0 행진: 뒤뚱뒤뚱 걷는 저음과 짧은 가락
     { voice: "marimba", div: 4, pattern: "F3 C4 F3 C4 | Bb2 F3 C3 G3 | F3 C4 D3 A3 | G3 C3 F3 .", gain: 0.12, maxLevel: 1 },
     { voice: "musicbox", div: 4, pattern: "A5 . C6 A5 F5 . G5 . | D5 . F5 D5 E5 . . . | A5 . C6 D6 A5 . F5 . | G5 E5 C5 E5 F5 . . .", gain: 0.13, maxLevel: 1 },
     // 1 왈츠: 길게 도는 가락
-    { voice: "pad", div: 16, pattern: "F3+C4 | D3+A3 | Bb2+F3 | C3+G3", gain: 0.1, level: 1, maxLevel: 2 },
-    { voice: "musicbox", div: 4, pattern: "C6 . A5 . | F5 . A5 . | D6 . Bb5 . | G5 . . .", gain: 0.15, level: 1, maxLevel: 2 },
+    { voice: "pad", div: 16, pattern: "F3+C4 | D3+A3 | Bb2+F3 | C3+G3", gain: 0.13, level: 1, maxLevel: 2 },
+    { voice: "musicbox", div: 4, pattern: "C6 . A5 . | F5 . A5 . | D6 . Bb5 . | G5 . . .", gain: 0.19, level: 1, maxLevel: 2 },
     // 2 인사: 두 음씩 꾸벅
-    { voice: "glock", div: 4, pattern: "F6 C6 . . | F6 C6 . . | E6 Bb5 . . | D6 A5 . .", gain: 0.1, level: 2, maxLevel: 3 },
-    { voice: "marimba", div: 4, pattern: "F3 . A3 . | Bb3 . G3 .", gain: 0.11, level: 2, maxLevel: 3 },
+    { voice: "glock", div: 4, pattern: "F6 C6 . . | F6 C6 . . | E6 Bb5 . . | D6 A5 . .", gain: 0.15, level: 2, maxLevel: 3 },
+    { voice: "marimba", div: 4, pattern: "F3 . A3 . | Bb3 . G3 .", gain: 0.165, level: 2, maxLevel: 3 },
     // 3 휴식: 띄엄띄엄 졸린 자장가
-    { voice: "pad", div: 16, pattern: "Bb2+F3 | F2+C3", gain: 0.11, level: 3, maxLevel: 4 },
-    { voice: "musicbox", div: 4, pattern: "D5 . . . | C5 . . A4 | Bb4 . . . | A4 . . .", gain: 0.12, level: 3, maxLevel: 4 },
+    { voice: "pad", div: 16, pattern: "Bb2+F3 | F2+C3", gain: 0.2, level: 3, maxLevel: 4 },
+    { voice: "musicbox", div: 4, pattern: "D5 . . . | C5 . . A4 | Bb4 . . . | A4 . . .", gain: 0.21, level: 3, maxLevel: 4 },
     // 4 만세: 위로 튀어 오르는 팡파르
-    { voice: "marimba", div: 2, pattern: "F3 F3 C4 F3 A3 F3 C4 F3 | Bb3 Bb3 D4 Bb3 C4 C4 G3 C4", gain: 0.12, level: 4 },
-    { voice: "glock", div: 2, pattern: "F5 A5 C6 F6 . F6 . . | G5 Bb5 D6 G6 . E6 . .", gain: 0.11, level: 4 },
+    { voice: "marimba", div: 2, pattern: "F3 F3 C4 F3 A3 F3 C4 F3 | Bb3 Bb3 D4 Bb3 C4 C4 G3 C4", gain: 0.1, level: 4 },
+    { voice: "glock", div: 2, pattern: "F5 A5 C6 F6 . F6 . . | G5 Bb5 D6 G6 . E6 . .", gain: 0.09, level: 4 },
   ],
   sfx: SFX,
 };

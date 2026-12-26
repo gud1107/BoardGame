@@ -15,7 +15,7 @@ import type { AlkkagiState } from "./engine";
 const SFX = {
   pick: [fx.click(3400, 0.08), { inst: "woodblock", note: "E6", gain: 0.25 }],
   /** arg = power 0..1 while pulling back. */
-  stretch: (p: number) => [{ wave: "triangle", freq: 300 + p * 500, to: 340 + p * 520, glide: 0.08, dur: 0.08, peak: 0.025 + p * 0.03, attack: 0.02, filter: { type: "lowpass", freq: 1600 } }],
+  stretch: (p: number) => [{ wave: "triangle", freq: 300 + p * 500, to: 340 + p * 520, glide: 0.08, dur: 0.08, peak: 0.045 + p * 0.03, attack: 0.02, filter: { type: "lowpass", freq: 1600 } }],
   cancel: [fx.pop(700, 420, 0.1)],
   /** arg = power 0..1 — the fingernail snap. */
   flick: (p: number) => [fx.click(2600 + p * 1400, 0.12 + p * 0.1), fx.thud(260, 0.06, 0.12 + p * 0.12, 0.005)],
@@ -30,7 +30,7 @@ const SFX = {
   },
   /** The hit that sends a stone off the board — a heavy crack under the clack. */
   smash: [fx.thud(95, 0.35, 0.55), ...fx.crack(0.01, 0.3), { inst: "taiko", note: "A1", at: 0.02, gain: 0.55 }],
-  fall: [fx.whoosh(1400, 380, 0.28, 0.06)],
+  fall: [fx.whoosh(1400, 380, 0.28, 0.12)],
   /** arg = strength 0..1 — stone hits the wooden floor and bounces once. */
   floor: (k: number) => [fx.thud(200, 0.12, 0.25 + k * 0.25), fx.click(1500, 0.08 + k * 0.06), fx.click(1700, 0.04 + k * 0.03, 0.11)],
   combo: [...fx.arp("koto", ["A4", "C5", "D5", "E5", "G5"], 0.06, 0.4, 0.7), fx.click(3600, 0.1, 0.3)],

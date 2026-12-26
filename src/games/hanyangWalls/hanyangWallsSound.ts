@@ -33,6 +33,7 @@ export type HanyangCue = keyof typeof SFX;
 
 export const HANYANG_WALLS_SUITE: SuiteConfig = {
   bpm: 88,
+  bgmLevel: 0.5,
   swing: 0.06,
   tracks: [
     { voice: "harp", div: 4, pattern: "A4 C5 E5 C5 | G4 C5 D5 C5 | A4 C5 E5 G5 | E5 D5 C5 D5", gain: 0.22 },

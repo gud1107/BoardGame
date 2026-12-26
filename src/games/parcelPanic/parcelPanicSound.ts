@@ -68,7 +68,7 @@ const SFX = {
   /** ★ 별 하나 더 */
   star: [...fx.arp("harp", ["G5", "Bb5", "D6", "G6", "Bb6"], 0.05, 0.6, 0.5), ...fx.coin(0.25, 2600, 0.12), { inst: "triangle", note: "G7", at: 0.35, gain: 0.4 }],
   /** 상자 나옴 (컨베이어 입구 덜컥) — 아주 작게 */
-  spawn: [fx.click(900, 0.03)],
+  spawn: [fx.click(900, 0.08)],
   ready: [{ inst: "glock", note: "G6", dur: 0.16, gain: 0.22 }],
   denied: [{ wave: "square", freq: 180, to: 150, glide: 0.06, dur: 0.07, peak: 0.04, attack: 0.002, filter: { type: "lowpass", freq: 900 } }],
   tick: [{ inst: "bell", note: "G5", dur: 0.25, gain: 0.55 }],

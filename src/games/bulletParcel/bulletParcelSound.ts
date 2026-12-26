@@ -55,7 +55,7 @@ const SFX = {
   /** 👻 유령 돌풍 (탈락자가 모두에게 탄 비) */
   gust: [fx.whoosh(300, 1800, 0.6, 0.12), { wave: "sine", freq: 520, to: 380, glide: 0.5, dur: 0.6, peak: 0.05, attack: 0.08, vibrato: { rate: 6, depth: 0.04 } }],
   /** 레이저 예고 */
-  laserWarn: [{ wave: "sawtooth", freq: 900, to: 1800, glide: 0.6, dur: 0.7, peak: 0.03, attack: 0.05, filter: { type: "bandpass", freq: 1600, q: 3 } }],
+  laserWarn: [{ wave: "sawtooth", freq: 900, to: 1800, glide: 0.6, dur: 0.7, peak: 0.07, attack: 0.05, filter: { type: "bandpass", freq: 1600, q: 3 } }],
   /** 물량 단계 오름 */
   level: [...fx.arp("chip", ["E5", "G5", "B5", "E6"], 0.06, 0.15, 0.5)],
   /** 택배 폭주 */

@@ -104,7 +104,7 @@ export function shownAct(s: Snap, seat: number, sh: SceneShared, t: number): { a
 }
 
 const LOOK_KEY = { v: "" };
-function crowdFrame(parts: Parts, ring: THREE.Mesh | null, tags: (THREE.Sprite | null)[], sh: SceneShared, dt: number) {
+function crowdFrame(parts: Parts, ring: THREE.Mesh | null, tags: (THREE.Sprite | null)[], sh: SceneShared, dt: number, eye: THREE.Vector3) {
   const s = sh.buf.latest();
   if (!s || !parts.body) return;
   const now = performance.now();
@@ -140,6 +140,9 @@ function crowdFrame(parts: Parts, ring: THREE.Mesh | null, tags: (THREE.Sprite |
     if (tag) {
       tag.visible = reveal;
       tag.position.set(at.x, 2.05, at.z);
+      // 카메라 바로 앞의 이름표가 화면을 가리지 않게, 가까울수록 작게
+      const k = Math.min(1, Math.max(0.3, tag.position.distanceTo(eye) / 7));
+      tag.scale.set(1.5 * k, 0.375 * k, 1);
     }
     if (sh.local.target === `p${seat}`) {
       tx = at.x;
@@ -180,13 +183,13 @@ function Crowd({ shared, names, high }: { shared: Shared; names: Record<number, 
   const parts = useRef<Parts>({ body: null, ruffle: null, head: null, face: null, cap: null, arm: null, leg: null, key: null });
   const ring = useRef<THREE.Mesh>(null);
   const tagRefs = useRef<(THREE.Sprite | null)[]>([]);
-  const tags = useMemo(() => Array.from({ length: MAX_PLAYERS }, (_, i) => labelTexture(`${SEAT_SYMBOLS[i]} ${(names[i] ?? "").slice(0, 8)}`, SEAT_COLORS[i])), [names]);
+  const tags = useMemo(() => Array.from({ length: MAX_PLAYERS }, (_, i) => labelTexture(`${SEAT_SYMBOLS[i]} ${(names[i] ?? "").replace(/^🤖\s*|\[Lv\.\d+\]\s*/g, "").slice(0, 8)}`, SEAT_COLORS[i])), [names]);
   useEffect(() => () => tags.forEach((x) => x.dispose()), [tags]);
   useEffect(() => () => {
     Object.values(geo).forEach((g) => g.dispose());
     face.dispose();
   }, [geo, face]);
-  useFrame((_, dt) => crowdFrame(parts.current, ring.current, tagRefs.current, shared.current, Math.min(0.05, dt)));
+  useFrame(({ camera }, dt) => crowdFrame(parts.current, ring.current, tagRefs.current, shared.current, Math.min(0.05, dt), camera.position));
   const N = 48 + MAX_PLAYERS;
   const mesh = (k: keyof Parts, count: number, mat: React.ReactNode) => (
     <instancedMesh key={k} ref={(o) => { parts.current[k] = o; }} args={[geo[k], undefined, count]} frustumCulled={false} castShadow={high && k !== "face"} receiveShadow={high}>

@@ -36,6 +36,7 @@ const SFX = {
 
 export const EVERYONE_CHOICE_SUITE: SuiteConfig = {
   bpm: 112,
+  bgmLevel: 0.5,
   swing: 0.12,
   tracks: [
     { voice: "marimba", div: 4, pattern: "C5 E5 G5 E5 A5 G5 E5 . | F5 A5 G5 E5 D5 . . . | C5 E5 G5 E5 A5 G5 C6 . | B5 G5 A5 F5 G5 . . . ", gain: 0.12 },

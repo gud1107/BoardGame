@@ -66,7 +66,7 @@ const SFX = {
   gift: [...fx.coin(0), ...fx.coin(0.12, 3000)],
   turn: [{ inst: "epiano", note: "E5", dur: 0.35 }, { inst: "epiano", note: "B5", at: 0.1, dur: 0.5 }],
   /** arg = power 0..1 — the meter ticking up while held. */
-  meter: (p: number) => [{ wave: "triangle", freq: 400 + p * 700, dur: 0.04, peak: 0.03, attack: 0.002 }],
+  meter: (p: number) => [{ wave: "triangle", freq: 400 + p * 700, dur: 0.04, peak: 0.07, attack: 0.002 }],
   frame: [...fx.arp("epiano", ["E4", "G4", "B4"], 0.06, 0.4, 0.5)],
   victory: [
     ...fx.arp("brass", ["E4", "G#4", "B4", "E5"], 0.1, 0.5),

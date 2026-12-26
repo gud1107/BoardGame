@@ -45,6 +45,7 @@ const SFX = {
 
 export const LANTERN_SUITE: SuiteConfig = {
   bpm: 68,
+  bgmLevel: 0.44,
   tracks: [
     { voice: "harp", div: 2, pattern: "D3 A3 D4 F4 A4 F4 D4 A3 | C3 G3 C4 E4 G4 E4 C4 G3 | A2 E3 A3 C4 E4 C4 A3 E3 | B2 F#3 B3 D4 F#4 D4 B3 F#3", gain: 0.2 },
     { voice: "pad", div: 8, pattern: "D3+A3+F4 | C3+G3+E4 | A2+E3+C4 | B2+F#3+D4", gain: 0.16 },

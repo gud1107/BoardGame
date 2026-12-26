@@ -44,6 +44,7 @@ export type ExamCue = keyof typeof SFX;
 
 export const CHEAT_EXAM_SUITE: SuiteConfig = {
   bpm: 84,
+  bgmLevel: 0.53,
   tracks: [
     { voice: "tick", div: 4, pattern: "x . . . x . . .", gain: 0.3 },
     { voice: "tock", div: 4, pattern: ". . x . . . x .", gain: 0.25 },

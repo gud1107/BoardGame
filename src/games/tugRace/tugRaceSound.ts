@@ -45,7 +45,7 @@ export const TUG_RACE_SUITE: SuiteConfig = {
     { voice: "bass", pattern: "D2 . A1 . D2 . A1 . | G1 . D2 . A1 . D2 .", gain: 0.22, maxLevel: 1 },
     { voice: "glock", div: 2, pattern: ". . A5 . . . F#5 . | . . G5 . . . E5 .", gain: 0.05, maxLevel: 1 },
     // 1: 당기는 중 — 얇은 패드만
-    { voice: "pad", div: 1, pattern: "D3+A3 - - - - - - - G2+D3 - - - - - - -", gain: 0.035, level: 1 },
+    { voice: "pad", div: 2, pattern: "D3+A3 - - - - - - - G2+D3 - - - - - - -", gain: 0.45, level: 1 },
   ],
   sfx: SFX,
 };

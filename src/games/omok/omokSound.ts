@@ -41,6 +41,7 @@ export type OmokCue = keyof typeof SFX;
 
 export const OMOK_SUITE: SuiteConfig = {
   bpm: 72,
+  bgmLevel: 0.4,
   swing: 0.06,
   tracks: [
     { voice: "koto", div: 2, pattern: "D5 . A4 . | C5 . . A4 | G4 . A4 . | D4 . . . | F4 . G4 A4 | C5 . A4 . | G4 . F4 . | D4 . . .", gain: 0.3 },

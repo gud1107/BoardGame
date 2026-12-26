@@ -89,6 +89,7 @@ const SFX = {
 
 export const HUNDRED_TALES_SUITE: SuiteConfig = {
   bpm: 64,
+  bgmLevel: 0.4,
   swing: 0,
   tracks: [
     { voice: "choir", div: 8, pattern: "A2+E3 - D2+A2 - | F2+C3 - E2+B2 -", gain: 0.14 },

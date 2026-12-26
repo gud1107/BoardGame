@@ -18,13 +18,13 @@ const SFX = {
   wiggle: [{ inst: "woodblock", note: "D6", gain: 0.25 }, { inst: "woodblock", note: "C6", at: 0.07, gain: 0.2 }, { inst: "woodblock", note: "D6", at: 0.14, gain: 0.15 }],
   /** arg = strain 0..1 — rougher and louder as strain climbs. */
   scrape: (strain: number) => [
-    { wave: "noise", dur: 0.09, peak: 0.05 + strain * 0.07, attack: 0.02, filter: { type: "bandpass", freq: 700 + strain * 900, q: 2.2 } },
+    { wave: "noise", dur: 0.09, peak: 0.11 + strain * 0.09, attack: 0.02, filter: { type: "bandpass", freq: 700 + strain * 900, q: 2.2 } },
     ...(strain > 0.5 ? [fx.click(900 + strain * 600, 0.03 * strain, 0.03)] : []),
   ],
   /** Wood creak — arg 0..1. */
   creak: (k: number) => [
-    { wave: "sawtooth", freq: 120 + k * 40, to: 95 + k * 30, glide: 0.4, dur: 0.45, peak: 0.035 + k * 0.05, attack: 0.08, tremolo: 34, filter: { type: "bandpass", freq: 650, q: 4 } },
-    { wave: "noise", dur: 0.3, peak: 0.02 + k * 0.03, attack: 0.1, filter: { type: "bandpass", freq: 1400, q: 6 } },
+    { wave: "sawtooth", freq: 120 + k * 40, to: 95 + k * 30, glide: 0.4, dur: 0.45, peak: 0.08 + k * 0.08, attack: 0.08, tremolo: 34, filter: { type: "bandpass", freq: 650, q: 4 } },
+    { wave: "noise", dur: 0.3, peak: 0.045 + k * 0.05, attack: 0.1, filter: { type: "bandpass", freq: 1400, q: 6 } },
   ],
   stuck: [
     { wave: "sawtooth", freq: 160, to: 130, glide: 0.25, dur: 0.3, peak: 0.07, attack: 0.02, tremolo: 42, filter: { type: "bandpass", freq: 800, q: 5 } },
@@ -32,7 +32,7 @@ const SFX = {
   ],
   jerk: [...fx.crack(0, 0.25), fx.thud(110, 0.3, 0.45, 0.02), { inst: "woodblock", note: "F4", at: 0.05, gain: 0.6 }],
   free: [{ inst: "woodblock", note: "E5", gain: 0.7 }, fx.pop(500, 900, 0.12, 0.02)],
-  lift: [fx.whoosh(500, 1400, 0.3, 0.05)],
+  lift: [fx.whoosh(500, 1400, 0.3, 0.1)],
   place: [fx.thud(150, 0.22, 0.4), { inst: "woodblock", note: "C5", gain: 0.6 }, fx.click(1800, 0.06, 0.02)],
   /** One clack from the physics collapse — arg = impact strength 0..1. */
   clack: (k: number) => [{ inst: "woodblock", note: k > 0.6 ? "G4" : k > 0.3 ? "C5" : "F5", gain: 0.25 + k * 0.6 }, fx.thud(90 + k * 60, 0.18, 0.15 + k * 0.35)],

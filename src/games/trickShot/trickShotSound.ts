@@ -64,6 +64,7 @@ const SFX = {
 
 export const TRICK_SHOT_SUITE: SuiteConfig = {
   bpm: 138,
+  bgmLevel: 0.48,
   tracks: [
     { voice: "guitar", div: 2, pattern: "E3 . E3 G3 . E3 A3 . | E3 . E3 G3 . B3 A3 G3 | D3 . D3 F#3 . D3 G3 . | B2 . B2 D3 . F#3 E3 . ", gain: 0.1 },
     { voice: "bass", div: 2, pattern: "E2 . . E2 B1 . . . | E2 . . E2 B1 . . . | D2 . . D2 A1 . . . | B1 . . B1 F#1 . . . ", gain: 0.17 },

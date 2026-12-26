@@ -52,6 +52,7 @@ const SFX = {
 
 export const COLOR_RECALL_SUITE: SuiteConfig = {
   bpm: 86,
+  bgmLevel: 0.66,
   swing: 0.18,
   tracks: [
     { voice: "epiano", div: 16, pattern: "F3+A3+C4+E4 - | E3+G3+B3+D4 - | D3+F3+A3+C4 - | G3+B3+D4+F4 - ", gain: 0.07 },

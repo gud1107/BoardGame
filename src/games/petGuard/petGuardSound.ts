@@ -51,7 +51,7 @@ function causeLayer(c: HitCause): SfxPart[] {
 const SFX = {
   ui: [fx.click(1500, 0.08)],
   place: [fx.thud(260, 0.12, 0.3), fx.click(1900, 0.06, 0.02)],
-  remove: [fx.whoosh(1400, 500, 0.15, 0.08)],
+  remove: [fx.whoosh(1400, 500, 0.15, 0.17)],
   invalid: [fx.buzz(240, 150, 0.18, 0.09)],
   submit: [...fx.arp("marimba", ["C5", "E5", "G5"], 0.06, 0.3, 0.8)],
   reveal: [fx.whoosh(300, 2400, 0.5, 0.1), ...fx.chord("brass", ["C4", "G4", "C5"], 0.6, 0.45, 0.25)],

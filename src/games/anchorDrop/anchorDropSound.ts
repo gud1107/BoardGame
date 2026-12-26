@@ -39,6 +39,7 @@ export type AnchorCue = keyof typeof SFX;
 
 export const ANCHOR_DROP_SUITE: SuiteConfig = {
   bpm: 88,
+  bgmLevel: 0.41,
   tracks: [
     { voice: "upright", div: 4, pattern: "D2 . . A2 | . . D2 . | C2 . . G2 | . . C2 . | A#1 . . F2 | . . A#1 . | A1 . . E2 | . . A1 .", gain: 0.45 },
     { voice: "harp", div: 8, pattern: "D4 F4 A4 C5 | C4 E4 G4 A4 | A#3 D4 F4 A4 | A3 C#4 E4 G4", gain: 0.12 },

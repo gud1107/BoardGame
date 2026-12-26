@@ -954,5 +954,42 @@
     "crop": [60, 150, 840, 1050],
     "speed": 1.5,
     "stillAt": 36
+  },
+  "veil-of-ignorance": {
+    "from": 53,
+    "to": 65,
+    "crop": [160, 172, 640, 800],
+    "speed": 1.5,
+    "stillAt": 64
+  },
+  "mannequin-mall": {
+    "from": 26.3,
+    "to": 37,
+    "crop": [240, 336, 480, 600],
+    "speed": 1.3
+  },
+  "hushed-ward": {
+    "from": 41.5,
+    "to": 47,
+    "crop": [240, 336, 480, 600],
+    "speed": 1
+  },
+  "tagger-among-us": {
+    "from": 63.9,
+    "to": 69.6,
+    "crop": [240, 336, 480, 600],
+    "speed": 1
+  },
+  "beat-mayhem": {
+    "from": 12.5,
+    "to": 20.5,
+    "crop": [140, 225, 680, 850],
+    "speed": 1
+  },
+  "myosu-dojo": {
+    "from": 52,
+    "to": 58.5,
+    "crop": [180, 165, 760, 950],
+    "speed": 1
   }
 }

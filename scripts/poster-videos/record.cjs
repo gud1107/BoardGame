@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS tool script */
+/* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/no-this-alias -- CommonJS tool script */
 // usage: POSTER_RAW_DIR=<dir> PWCORE=<path to playwright-core> node record.cjs <gameId> [recordSeconds] [baseUrl]
 // Drives a bot game like the 10-19 poster capture, records the viewport with
 // Playwright (needs its ffmpeg build in ms-playwright), and writes
@@ -35,7 +35,8 @@ const VW = 960, VH = 1200;
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.LOCALAPPDATA + '/ms-playwright/chromium-1234/chrome-win64/chrome.exe',
-    args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
+    // POSTER_GPU=1 renders on the real GPU: far lighter on the CPU and 3D scenes appear in seconds, not minutes
+    args: ['--no-sandbox', ...(process.env.POSTER_GPU ? ['--use-angle=d3d11'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
   });
   const t0 = Date.now();
   const log = [];
@@ -191,6 +192,41 @@ const VW = 960, VH = 1200;
       // games that look by dragging), press E/Space/click to interact.
       const cx = clip.x + clip.w / 2, cy = clip.y + clip.h / 2;
       await page.mouse.click(cx, cy).catch(() => {});
+      // DRIVE_EYES=1: look before walking. In a flashlight game a wall right ahead
+      // is a big white spot, so turn on the spot until the view opens up, then
+      // walk straight for a while — random turns end up filming wallpaper.
+      if (process.env.DRIVE_EYES) {
+        const sharp = require(path.join(root, 'node_modules/sharp'));
+        const see = async () => {
+          const shot = await page.screenshot({ type: 'jpeg', quality: 40, clip: { x: clip.x, y: clip.y + clip.h * 0.25, width: clip.w, height: clip.h * 0.5 } });
+          const px = await sharp(shot).greyscale().resize(32, 20, { fit: 'fill' }).raw().toBuffer();
+          return { glare: px.filter((v) => v > 205).length / px.length, dark: px.filter((v) => v < 14).length / px.length };
+        };
+        const turn = (dx, ms) => page.evaluate(async ([dx, n]) => {
+          const t = document.pointerLockElement || document;
+          for (let i = 0; i < n; i++) {
+            const ev = new MouseEvent('mousemove', { bubbles: true, clientX: innerWidth / 2, clientY: innerHeight / 2 });
+            Object.defineProperty(ev, 'movementX', { value: dx / n });
+            Object.defineProperty(ev, 'movementY', { value: 0 });
+            t.dispatchEvent(ev);
+            await new Promise((r) => setTimeout(r, 25));
+          }
+        }, [dx, Math.round(ms / 25)]).catch(() => {});
+        let side = 1;
+        while (Date.now() < end) {
+          let v = await see();
+          for (let i = 0; i < 9 && (v.glare > 0.1 || v.dark > 0.9) && Date.now() < end; i++) { await turn(side * 260, 450); v = await see(); }
+          side = Math.random() < 0.5 ? 1 : -1;
+          await page.keyboard.down(DRIVE_HOLD);
+          for (let i = 0; i < 7 && Date.now() < end; i++) {
+            await turn((Math.random() - 0.5) * 60, 350);
+            if (Math.random() < 0.25) await page.keyboard.press(DRIVE_TAP[Math.floor(Math.random() * DRIVE_TAP.length)]);
+            if ((await see()).glare > 0.16) break;
+          }
+          await page.keyboard.up(DRIVE_HOLD);
+          await clickFirst(/^(\S+\s*)?다음 라운드( 시작)?$|^확인했어요$|다시 하기|한 판 더|^확인$/);
+        }
+      }
       while (Date.now() < end) {
         const strafe = Math.random() < 0.35 ? DRIVE_STRAFE[Math.floor(Math.random() * DRIVE_STRAFE.length)] : null;
         await page.keyboard.down(DRIVE_HOLD);

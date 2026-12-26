@@ -49,8 +49,8 @@ const SFX = {
   ],
   /** The hull groans — heel past 60 % of the limit. */
   creak: [
-    { wave: "sawtooth", freq: 95, to: 130, glide: 0.5, dur: 0.6, peak: 0.05, at: 0.45, attack: 0.08, filter: { type: "bandpass", freq: 420, q: 4 } },
-    { wave: "sawtooth", freq: 140, to: 105, glide: 0.4, dur: 0.45, peak: 0.035, at: 0.95, attack: 0.06, filter: { type: "bandpass", freq: 520, q: 4 } },
+    { wave: "sawtooth", freq: 95, to: 130, glide: 0.5, dur: 0.6, peak: 0.1, at: 0.45, attack: 0.08, filter: { type: "bandpass", freq: 420, q: 4 } },
+    { wave: "sawtooth", freq: 140, to: 105, glide: 0.4, dur: 0.45, peak: 0.07, at: 0.95, attack: 0.06, filter: { type: "bandpass", freq: 520, q: 4 } },
   ],
   /** arg = crates — they slide off and hit the water. */
   splash: (count: number) => {

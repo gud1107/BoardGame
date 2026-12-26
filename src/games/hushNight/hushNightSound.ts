@@ -50,6 +50,7 @@ const SFX = {
 
 export const HUSH_NIGHT_SUITE: SuiteConfig = {
   bpm: 56,
+  bgmLevel: 0.47,
   swing: 0,
   tracks: [
     { voice: "organ", div: 16, pattern: "D2+A2 - ", gain: 0.08 },

@@ -35,6 +35,7 @@ export type OneLetterCue = keyof typeof SFX;
 
 export const ONE_LETTER_OFF_SUITE: SuiteConfig = {
   bpm: 108,
+  bgmLevel: 0.79,
   tracks: [
     { voice: "marimba", div: 8, pattern: "C5 . E5 G5 . E5 D5 . | C5 . E5 G5 A5 G5 E5 . | F5 . A5 C6 . A5 G5 . | E5 . D5 C5 . D5 E5 .", gain: 0.12 },
     { voice: "pizz", div: 4, pattern: "C3 G2 C3 G2 | A2 E2 A2 E2 | F2 C3 F2 C3 | G2 D3 G2 B2", gain: 0.16 },

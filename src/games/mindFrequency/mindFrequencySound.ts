@@ -28,8 +28,8 @@ const SFX = {
     fx.whoosh(900, 3200, 0.3, 0.05, 0.05),
   ],
   dial: (pos: number) => [
-    { wave: "noise", dur: 0.07, peak: 0.035, attack: 0.01, filter: { type: "bandpass", freq: 900 + pos * 35, q: 6 } },
-    { wave: "sine", freq: 500 + pos * 9, to: 520 + pos * 9, glide: 0.05, dur: 0.06, peak: 0.025, attack: 0.005 },
+    { wave: "noise", dur: 0.07, peak: 0.07, attack: 0.01, filter: { type: "bandpass", freq: 900 + pos * 35, q: 6 } },
+    { wave: "sine", freq: 500 + pos * 9, to: 520 + pos * 9, glide: 0.05, dur: 0.06, peak: 0.05, attack: 0.005 },
   ],
   nudge: [fx.click(1900, 0.07), { inst: "tock", note: "C6", at: 0, dur: 0.05, gain: 0.4 }],
   lock: [fx.thud(160, 0.18, 0.4), fx.click(1200, 0.14, 0.01), { inst: "woodblock", note: "C5", at: 0.03, dur: 0.08, gain: 0.7 }, { inst: "vibes", note: "A5", at: 0.08, dur: 0.3, gain: 0.35 }],

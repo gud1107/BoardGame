@@ -149,7 +149,7 @@ interface AudioSettingsStore extends AudioSettings {
 }
 
 export const useAudioSettingsStore = create<AudioSettingsStore>((set, get) => ({
-  ...loadInitial(),
+  ...DEFAULT_AUDIO_SETTINGS,
   setMasterMuted: (muted) => set(() => { const next = { ...snapshot(get()), masterMuted: muted }; persist(next); return next; }),
   toggleMasterMuted: () => get().setMasterMuted(!get().masterMuted),
   setBgmMuted: (muted) => set(() => { const next = { ...snapshot(get()), bgmMuted: muted }; persist(next); return next; }),
@@ -161,6 +161,12 @@ export const useAudioSettingsStore = create<AudioSettingsStore>((set, get) => ({
   setUiMuted: (muted) => set(() => { const next = { ...snapshot(get()), uiMuted: muted }; persist(next); return next; }),
   markUiPromptSeen: () => set(() => { const next = { ...snapshot(get()), uiPromptSeen: true }; persist(next); return next; }),
 }));
+
+// The saved settings go in *after* creation: zustand hydrates with the initial
+// state, so the first client render matches the server's (muted) HTML and only
+// then switches. Creating the store with them made every page of a visitor with
+// sound on fail hydration (React #418) and re-render from scratch.
+if (typeof window !== "undefined") useAudioSettingsStore.setState(loadInitial());
 
 export function isBgmEffectivelyMuted(s: AudioSettings): boolean {
   return s.masterMuted || s.bgmMuted;

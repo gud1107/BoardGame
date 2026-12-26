@@ -28,7 +28,7 @@ const SFX = {
     ];
   },
   /** 플라스틱 발이 바닥을 긁음 (arg = 크기) */
-  scrape: (v: number) => [{ wave: "noise", dur: 0.18, peak: 0.05 * vol(v), attack: 0.03, filter: { type: "bandpass", freq: 700, to: 400, q: 2 } }],
+  scrape: (v: number) => [{ wave: "noise", dur: 0.18, peak: 0.11 * vol(v), attack: 0.03, filter: { type: "bandpass", freq: 700, to: 400, q: 2 } }],
   /** 심장 "쿵-쿵". arg = 세기 0~1 */
   beat: (v: number) => {
     const k = 0.35 + vol(v) * 0.65;
