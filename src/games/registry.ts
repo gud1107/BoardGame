@@ -2227,6 +2227,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "veil-of-ignorance",
+    name: "무지의 장막",
+    nameEn: "Veil of Ignorance",
+    description:
+      "내가 누구로 태어날지 모른다면, 어떤 사회를 고르시겠어요? 신분을 모르는 채 세금·의료·상속 같은 법 두 장에 투표하고, 장막이 걷히면 👑 부자부터 🤒 환자까지 — 우리가 만든 법대로 살며 수입만큼 점수를 얻어요. 세대가 지날수록 내 신분의 힌트가 또렷해지는데, 알고 나서도 똑같이 투표할 수 있을까요? 비밀 신념 5가지(⚖️ 정의론자 · 🧮 공리주의자 · 🤝 평등주의자 · 🗽 자유지상주의자 · 🏔️ 탁월주의자), 두 표짜리 📣 목소리, 격차가 벌어지면 터지는 🔥 혁명! 끝나면 나의 철학 성향 카드가 나와요. 법 카드 30장 · 3~8인 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 3, max: 8 },
+    playTime: { minMinutes: 6, maxMinutes: 12 },
+    category: "party",
+    thumbnail: { emoji: "🎭", gradient: ["#818cf8", "#14162e"] },
+    tags: ["철학", "투표", "토론", "딜레마", "정의", "비밀목표", "눈치", "동시선택", "숨겨진정보", "파티", "초보환영", "AI봇", "색각배려"],
+    genres: ["mind", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "mind-frequency",
     name: "마음 주파수",
     nameEn: "Mind Frequency",

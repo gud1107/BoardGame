@@ -435,6 +435,11 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🏔️ 쌍봉 등정 · 💣 산사태 · 🐯 호랑이 트릭", value: (d) => `${n(d.doubles)} · ${n(d.bombs)} · ${n(d.tigerTricks)}` },
     { label: "🧺 딴 카드 점수 · 최고 라운드 팀 점수", value: (d) => `${n(d.cardPoints)} · ${n(d.maxRoundTeam)}점` },
   ],
+  "veil-of-ignorance": [
+    { label: "🏆 1등 / ⭐ 최고 점수 · 🕯️ 신념 점수", value: (d) => `${n(d.gamesWon)} / ⭐${n(d.maxScore)} · ${n(d.creedPoints)}점` },
+    { label: "🗳️ 신념대로 · 이익대로 · 🕊️ 손해를 감수한 투표", value: (d) => `${n(d.creedVotes)} · ${n(d.selfVotes)} · ${n(d.conscience)}` },
+    { label: "👑 부자로 산 생 · 🤒 환자로 산 생 · 🔥 혁명 · 📜 통과시킨 법", value: (d) => `${n(d.richLives)} · ${n(d.sickLives)} · ${n(d.revolts)} · ${n(d.lawsPassed)}` },
+  ],
   "mind-frequency": [
     { label: "🏆 1등 / ⭐ 최고 점수 · 💥 한 라운드 최고", value: (d) => `${n(d.gamesWon)} / ⭐${n(d.maxScore)} · ${n(d.maxRound)}점` },
     { label: "📡 완벽 수신 · 🎵 3점 이상 · 🔇 불통 / 맞춘 판", value: (d) => `${n(d.perfects)} · ${n(d.clears)} · ${n(d.lost)} / ${n(d.tuned)}` },

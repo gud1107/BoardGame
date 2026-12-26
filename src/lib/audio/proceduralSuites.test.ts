@@ -126,7 +126,8 @@ describe("game sound suites", () => {
     // + zodiac clap (짝짝짝 십이지).
     // + dream sketchbook (꿈결 화첩).
     // + one card (원카드).
-    expect(suites.length).toBe(121);
+    // + veil of ignorance (무지의 장막).
+    expect(suites.length).toBe(122);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

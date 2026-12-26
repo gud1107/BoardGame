@@ -427,6 +427,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "장담 성공", key: "smallWins", unit: "번" },
     { label: "산사태", key: "bombs", unit: "번" },
   ],
+  "veil-of-ignorance": [
+    { label: "1등", key: "gamesWon", unit: "번" },
+    { label: "신념 점수", key: "creedPoints", unit: "점" },
+    { label: "양심 투표", key: "conscience", unit: "번" },
+    { label: "최고 점수", key: "maxScore", unit: "점" },
+  ],
   "mind-frequency": [
     { label: "1등", key: "gamesWon", unit: "번" },
     { label: "완벽 수신", key: "perfects", unit: "번" },
@@ -943,6 +949,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "tiger-pass": [
     { id: "tp-wins", label: "🐯 승리", num: "gamesWon", format: "count", unit: "판" },
     { id: "tp-first", label: "🥇 라운드 1등", num: "firstOut", format: "count", unit: "번" },
+  ],
+  "veil-of-ignorance": [
+    { id: "vi-creed", label: "🕯️ 신념 점수", num: "creedPoints", format: "count", unit: "점" },
+    { id: "vi-best", label: "🎭 최고 점수", num: "maxScore", format: "count", unit: "점" },
   ],
   "mind-frequency": [
     { id: "mf-perfects", label: "📡 완벽 수신", num: "perfects", format: "count", unit: "번" },

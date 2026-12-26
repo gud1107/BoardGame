@@ -76,6 +76,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "zodiac-clap": dynamic(() => import("./zodiacClap/ZodiacClapGame"), { ssr: false, loading: GameLoading }),
   "moonless-village": dynamic(() => import("./moonlessVillage/MoonlessVillageGame"), { ssr: false, loading: GameLoading }),
   "tiger-pass": dynamic(() => import("./tigerPass/TigerPassGame"), { ssr: false, loading: GameLoading }),
+  "veil-of-ignorance": dynamic(() => import("./veilOfIgnorance/VeilOfIgnoranceGame"), { ssr: false, loading: GameLoading }),
   "mind-frequency": dynamic(() => import("./mindFrequency/MindFrequencyGame"), { ssr: false, loading: GameLoading }),
   "horror-elevator": dynamic(() => import("./horrorElevator/HorrorElevatorGame"), { ssr: false }),
   "torch-expedition": dynamic(() => import("./torchExpedition/TorchExpeditionGame"), { ssr: false, loading: GameLoading }),

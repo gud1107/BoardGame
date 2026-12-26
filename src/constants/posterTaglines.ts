@@ -39,6 +39,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "zodiac-clap": "같은 띠 셋이면 짝짝짝! — 본 카드는 기억하고, 꽝이면 제자리로",
   "moonless-village": "달 없는 밤, 누군가는 거짓을 말한다 — 악령을 찾아 처형하라",
   "tiger-pass": "짝꿍과 둘이서 넘는 고개 — 한 단계 더 높게, 먼저 손을 비워라",
+  "veil-of-ignorance": "내가 누구로 태어날지 모른다면 — 어떤 세상에 손을 들겠는가",
   "mind-frequency": "단어 하나로 마음을 송출하라 — 비밀 주파수에 바늘을 맞춰라",
   "horror-elevator": "사람은 태우고, 괴물은 절대 태우지 마라",
   "torch-expedition": "횃불이 꺼지기 전에 — 함께 내려가, 함께 돌아온다",

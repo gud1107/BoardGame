@@ -110,6 +110,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "dream-sketchbook": "2d",
   "zodiac-clap": "2d",
   "tiger-pass": "2d",
+  "veil-of-ignorance": "2d",
   "mind-frequency": "2d",
   "horror-elevator": "2d",
   "torch-expedition": "2d",

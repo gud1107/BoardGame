@@ -27,6 +27,9 @@ export const DAY_PREVIEW_ROWS = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2026-12-26": {
+    "veil-of-ignorance": "🎭 새 게임 무지의 장막 — 누구로 태어날지 모른 채 법에 투표하는 3~8인 철학 게임",
+  },
   "2026-12-25": {
     "one-card": "🃏 새 게임 원카드 — 공격·받아치기·원카드 외치기까지, 손패를 먼저 터는 2~8인 트럼프 게임",
     "dream-sketchbook": "🎴 새 게임 꿈결 화첩 — 한 줄 이야기로 꿈 카드를 숨기고 찾는 3~8인 그림 카드 파티",

@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.322.0",
+    releaseDate: "2026-12-26",
+    title: "🎭 새 게임 무지의 장막 — 누구로 태어날지 모른 채 법을 정하라",
+    changes: [
+      { game: "veil-of-ignorance", type: "FEAT", desc: "🎭 새 게임 무지의 장막 — 누구로 태어날지 모른 채 법에 투표하고, 그 법대로 살아가는 3~8인 철학 투표 게임" },
+      { game: "veil-of-ignorance", type: "FEAT", desc: "🌫️ 세대가 지날수록 내 신분 힌트가 또렷해져요 · 비밀 신념 5가지 · 📣 두 표짜리 목소리 · 🔥 격차가 크면 혁명" },
+      { game: "veil-of-ignorance", type: "FEAT", desc: "📜 법 카드 30장 — 숫자만 보면 신분별 이익이 바로 보이고, 카드마다 생각할 질문이 하나씩 적혀 있어요" },
+      { game: "veil-of-ignorance", type: "FEAT", desc: "🗿 끝나면 알기 전과 알고 난 뒤의 투표를 비교한 철학 성향 카드 · 🔒 서버 판정 · AI 봇 Lv.1~10 · 업적 8개" },
+    ],
+  },
+  {
     version: "v1.321.15",
     releaseDate: "2026-12-26",
     title: "✨ 3D 화질을 직접 고를 수 있어요",

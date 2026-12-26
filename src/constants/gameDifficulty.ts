@@ -77,6 +77,7 @@ export const GAME_DIFFICULTY: Record<string, 1 | 2 | 3 | 4 | 5> = {
   "dream-sketchbook": 1,
   "zodiac-clap": 1,
   "tiger-pass": 3,
+  "veil-of-ignorance": 2,
   "mind-frequency": 1,
   "horror-elevator": 1,
   "torch-expedition": 3,

@@ -21,6 +21,7 @@ import { dreamSecure } from "@/games/dreamSketchbook/secure";
 import { oneSecure } from "@/games/oneCard/secure";
 import { villageSecure } from "@/games/moonlessVillage/secure";
 import { tigerSecure } from "@/games/tigerPass/secure";
+import { veilSecure } from "@/games/veilOfIgnorance/secure";
 import { freqSecure } from "@/games/mindFrequency/secure";
 import { elevatorSecure } from "@/games/horrorElevator/secure";
 
@@ -48,6 +49,7 @@ export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
   "zodiac-clap": clapSecure as unknown as SecureGameDef<unknown, unknown>,
   "moonless-village": villageSecure as unknown as SecureGameDef<unknown, unknown>,
   "tiger-pass": tigerSecure as unknown as SecureGameDef<unknown, unknown>,
+  "veil-of-ignorance": veilSecure as unknown as SecureGameDef<unknown, unknown>,
   "mind-frequency": freqSecure as unknown as SecureGameDef<unknown, unknown>,
   "horror-elevator": elevatorSecure as unknown as SecureGameDef<unknown, unknown>,
 };
