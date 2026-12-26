@@ -8,6 +8,7 @@ export const OG_IMAGE_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "alley-map",
   "anchor-drop",
   "avalon",
+  "ball-storm",
   "bang",
   "beat-mayhem",
   "billiards-party",

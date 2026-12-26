@@ -862,6 +862,12 @@
     "speed": 2,
     "stillAt": 40
   },
+  "ball-storm": {
+    "from": 26.6,
+    "to": 34.6,
+    "crop": [120, 110, 780, 975],
+    "stillAt": 28.6
+  },
   "pin-panic": {
     "from": 108,
     "to": 116.5,

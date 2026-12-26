@@ -64,6 +64,18 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.328.0",
+    releaseDate: "2026-12-27",
+    title: "⛈️ 공벼락 다듬기 — 온라인 조작이 바로바로, 휴대폰에서 더 부드럽게",
+    changes: [
+      { game: "ball-storm", type: "IMPROVE", desc: "🌐 손님도 누르자마자 움직여요 — 화면에서 피했는데 맞던 일이 크게 줄었어요" },
+      { game: "ball-storm", type: "IMPROVE", desc: "📱 휴대폰에서 훨씬 부드러워요 (8인전 기준 프레임 약 2배)" },
+      { game: "ball-storm", type: "IMPROVE", desc: "🔊 배경음을 낮추고 대포 조준 · 새 공 알림 소리를 또렷하게" },
+      { game: "ball-storm", type: "IMPROVE", desc: "🎬 로비 포스터와 미리보기 영상, 공유 카드를 넣었어요" },
+      { game: "common", type: "IMPROVE", desc: "💇 일부 3D 캐릭터의 머리카락을 가볍게 그려요 — 3D 게임이 전체적으로 덜 버벅여요" },
+    ],
+  },
+  {
     version: "v1.327.1",
     releaseDate: "2026-12-27",
     title: "🏮 그림자 조각가 — 등불 흔들기 고침 · 미리보기 영상",

@@ -28,7 +28,10 @@ export function mergeHair(root: THREE.Object3D): number {
       })
       .join();
     mesh.updateMatrix();
-    const key = [mesh.parent.uuid, mesh.skeleton.uuid, mats.map((m) => m.uuid).join(), attrs, mesh.matrix.elements.join(), mesh.bindMatrix.elements.join(), mesh.layers.mask, mesh.renderOrder].join("|");
+    // the loader clones the outline material once per primitive: 51 locks sharing one surface material
+    // carry 51 identical outlines, so only the surface has to be the same object
+    const matKey = mats.map((m, i) => (i > 0 && (m as { isOutline?: boolean }).isOutline ? `outline:${m.name}` : m.uuid)).join();
+    const key = [mesh.parent.uuid, mesh.skeleton.uuid, matKey, attrs, mesh.matrix.elements.join(), mesh.bindMatrix.elements.join(), mesh.layers.mask, mesh.renderOrder].join("|");
     const list = groups.get(key);
     if (list) list.push(mesh);
     else groups.set(key, [mesh]);

@@ -204,6 +204,10 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
   }, [phase]);
   const leftAtRef = useRef<Map<number, number>>(new Map());
   const hostGoneAtRef = useRef<number | null>(null);
+  /** 손님: 보낸 입력 번호 (새로고침해도 예전 번호와 안 겹치게 시각에서 시작) · 방장: 자리마다 마지막으로 받은 입력 */
+  const [inputStart] = useState(() => Date.now() % 1e9);
+  const inputNo = useRef(inputStart);
+  const ackRef = useRef<Map<number, { n: number; at: number }>>(new Map());
   const finishedRef = useRef(false);
   const practice = intent === "practice";
 
@@ -263,6 +267,7 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
       const rt = hostRef.current;
       if (!rt) return;
       applyInput(rt, Number(payload?.s), payload?.i as PlayerInput);
+      if (Number.isFinite(payload?.n)) ackRef.current.set(Number(payload.s), { n: payload.n as number, at: performance.now() });
     });
     channel.on("broadcast", { event: "bot-roster" }, ({ payload }) => {
       setBotSeats((payload?.botSeats as number[]) ?? []);
@@ -415,7 +420,11 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
       ingest(s, render);
       if (channelRef.current && now - lastSnap >= SNAP_MS) {
         lastSnap = now;
-        channelRef.current.send({ type: "broadcast", event: "snap", payload: s });
+        const ack = s.players.map((p): [number, number] | 0 => {
+          const a = ackRef.current.get(p.seat);
+          return a ? [a.n, Math.round(now - a.at)] : 0;
+        });
+        channelRef.current.send({ type: "broadcast", event: "snap", payload: { ...s, ack } });
       }
     }, TICK_MS);
     return () => window.clearInterval(id);
@@ -499,8 +508,10 @@ export default function BallStormGame({ onComplete }: PlayableGameProps) {
     (inp: PlayerInput) => {
       if (mySeat === null) return;
       const rt = hostRef.current;
-      if (rt) applyInput(rt, mySeat, inp);
-      else channelRef.current?.send({ type: "broadcast", event: "in", payload: { s: mySeat, i: inp } });
+      if (rt) return applyInput(rt, mySeat, inp);
+      const n = ++inputNo.current;
+      bufRef.current.sent(mySeat, n, inp, performance.now());
+      channelRef.current?.send({ type: "broadcast", event: "in", payload: { s: mySeat, i: inp, n } });
     },
     [mySeat],
   );

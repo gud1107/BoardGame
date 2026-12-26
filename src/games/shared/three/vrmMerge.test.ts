@@ -29,6 +29,17 @@ describe("mergeHair", () => {
     expect(g.groups.map((x) => [x.start, x.count, x.materialIndex])).toEqual([[0, total, 0], [0, total, 1]]);
   });
 
+  it("merges locks whose outline material was cloned per lock, but not ones with another surface", () => {
+    const sk = new THREE.Skeleton([new THREE.Bone()]);
+    const surface = named("HAIR");
+    const outline = () => Object.assign(named("HAIR (Outline)"), { isOutline: true });
+    const root = new THREE.Group();
+    for (let i = 0; i < 3; i++) root.add(lock([surface, outline()], sk));
+    root.add(lock([named("HAIR"), outline()], sk));
+    expect(mergeHair(root)).toBe(2);
+    expect(root.children).toHaveLength(2);
+  });
+
   it("leaves body meshes, hidden, blended, morphing meshes and other skeletons alone", () => {
     const sk = new THREE.Skeleton([new THREE.Bone()]);
     const hair = named("HAIR");

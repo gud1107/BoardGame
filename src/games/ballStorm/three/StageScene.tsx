@@ -242,7 +242,7 @@ const Balls = memo(function Balls({ shared }: { shared: Shared }) {
     if (!B || !S || !E || !D || !snap) return;
     const now = performance.now();
     const dt = Math.min(dtRaw, 0.05);
-    const t = sh.buf.hostNow(now);
+    const t = sh.buf.viewNow(now);
     const list = sh.buf.balls(now);
     const meP = snap.players[sh.mySeat];
     const me = meP?.alive && snap.phase === "fight" ? sh.buf.ahead(sh.mySeat, now) : null;
@@ -340,7 +340,7 @@ const Cannons = memo(function Cannons({ shared }: { shared: Shared }) {
     const sh = shared.current;
     const snap = sh.buf.latest();
     if (!g || !snap) return;
-    const t = sh.buf.hostNow(performance.now());
+    const t = sh.buf.viewNow(performance.now());
     g.children.forEach((c, i) => {
       const a = snap.aims[i];
       c.visible = !!a;
@@ -450,19 +450,19 @@ const SpectatorCannons = memo(function SpectatorCannons({ shared, seatCount, myS
 
 /* ── 캐릭터 ─────────────────────────────────────────────────────────── */
 
-export function modeOf(s: MatchState, p: PlayerState): DodgerMode {
+export function modeOf(s: MatchState, p: PlayerState, t = s.t): DodgerMode {
   if (s.phase === "gameOver") return s.options.mode === "party" && s.ranks?.[p.seat] === 1 ? "cheer" : "sad";
   if (s.phase === "shop") return "idle";
   if (!p.alive) return "down";
   if (s.phase === "roundEnd") return "cheer";
-  if (s.t < p.rollUntil) return "roll";
-  if (swinging(p, s.t)) return "swing";
+  if (t < p.rollUntil) return "roll";
+  if (swinging(p, t)) return "swing";
   if (p.air === "stagger") return "stagger";
   if (p.air === "jump") return "jump";
   return Math.hypot(p.vx, p.vz) > 0.6 ? "run" : "idle";
 }
 
-const Slot = memo(function Slot({ seat, name, mine, shared, lowDetail }: { seat: number; name: string; mine: boolean; shared: Shared; lowDetail: boolean }) {
+const Slot = memo(function Slot({ seat, name, mine, shared, lowDetail, half }: { seat: number; name: string; mine: boolean; shared: Shared; lowDetail: boolean; half: boolean }) {
   const chars = useRoomCharacters((st) => st.byName);
   const look = useMemo(() => resolveLook(seat, ["none"], roomCharacterOf(chars, name)), [seat, chars, name]);
   const frame = useRef<DodgerFrame>({ x: 0, y: 0, z: 0, face: 0, mode: "idle", speed: 0, visible: false, shield: false, roll: 0, swing: 0, down: 0, tool: "bat" });
@@ -471,19 +471,20 @@ const Slot = memo(function Slot({ seat, name, mine, shared, lowDetail }: { seat:
     const sh = shared.current;
     const f = frame.current;
     const snap = sh.buf.latest();
-    const p = snap?.players[seat];
     const now = performance.now();
+    const mineNow = seat === sh.mySeat ? sh.buf.myself(now) : null;
+    const p = mineNow ?? snap?.players[seat];
     const pose = p ? sh.buf.pose(seat, sh.mySeat, now) : null;
     if (!snap || !p || !pose) {
       f.visible = false;
       return f;
     }
-    const t = sh.buf.hostNow(now);
+    const t = mineNow ? sh.buf.viewNow(now) : sh.buf.hostNow(now);
     f.x = pose.x;
     f.y = pose.y;
     f.z = pose.z;
     f.face = pose.face;
-    f.mode = modeOf(snap, p);
+    f.mode = mineNow ? modeOf(snap, p, t) : modeOf(snap, p);
     // 다 쓰러진 뒤 1.2초면 치운다 (바닥에 누운 몸이 공을 가리지 않게)
     f.visible = p.alive || snap.phase !== "fight" || snap.t - p.outAt < 1600;
     f.speed = Math.min(1, Math.hypot(p.vx, p.vz) / 5.5);
@@ -496,7 +497,7 @@ const Slot = memo(function Slot({ seat, name, mine, shared, lowDetail }: { seat:
     f.down += ((f.mode === "down" ? 1 : 0) - f.down) * Math.min(1, dt * 9);
     return f;
   };
-  return <Dodger look={look} seed={seat * 13 + 3} color={seatColor(seat)} mine={mine} lowDetail={lowDetail} read={read} />;
+  return <Dodger look={look} seed={seat * 13 + 3} color={seatColor(seat)} mine={mine} lowDetail={lowDetail} half={half} read={read} />;
 });
 
 /* ── 연출 ───────────────────────────────────────────────────────────── */
@@ -718,7 +719,7 @@ export default function StageScene({ shared, names, seatCount, mySeat, arena, qu
       <Coins shared={shared} />
       <SpectatorCannons shared={shared} seatCount={seatCount} mySeat={mySeat} />
       {Array.from({ length: seatCount }, (_, seat) => (
-        <Slot key={seat} seat={seat} name={names[seat] ?? ""} mine={seat === mySeat} shared={shared} lowDetail={!high || (seatCount > 5 && seat !== mySeat)} />
+        <Slot key={seat} seat={seat} name={names[seat] ?? ""} mine={seat === mySeat} shared={shared} lowDetail={!high || (seatCount > 5 && seat !== mySeat)} half={!high && seat !== mySeat} />
       ))}
       <FxLayer items={fx} />
       <CameraRig shared={shared} />

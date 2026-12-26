@@ -14,17 +14,17 @@ const SFX = {
   land: [fx.thud(170, 0.1, 0.22)],
   roll: [fx.whoosh(400, 2200, 0.24, 0.13), fx.thud(140, 0.08, 0.12, 0.18)],
   /** 대기 중인데 누름 */
-  denied: [{ wave: "square", freq: 180, to: 150, glide: 0.06, dur: 0.07, peak: 0.04, attack: 0.002, filter: { type: "lowpass", freq: 900 } }],
+  denied: [{ wave: "square", freq: 180, to: 150, glide: 0.06, dur: 0.07, peak: 0.09, attack: 0.002, filter: { type: "lowpass", freq: 900 } }],
   /** 구르기·도구를 다시 쓸 수 있음 */
   ready: [{ inst: "vibes", note: "A5", dur: 0.2, gain: 0.3 }, { inst: "vibes", note: "E6", at: 0.06, dur: 0.25, gain: 0.25 }],
   /** 대포가 조준 — 위이잉 */
-  aim: [{ wave: "sawtooth", freq: 220, to: 660, glide: 0.7, dur: 0.75, peak: 0.035, attack: 0.05, filter: { type: "lowpass", freq: 1600 } }],
+  aim: [{ wave: "sawtooth", freq: 220, to: 660, glide: 0.7, dur: 0.75, peak: 0.08, attack: 0.05, filter: { type: "lowpass", freq: 1600 } }],
   /** 대포 발사 — 뻥 */
   fire: [fx.pop(520, 130, 0.2), fx.thud(95, 0.22, 0.3), { wave: "noise", dur: 0.12, peak: 0.08, attack: 0.002, filter: { type: "lowpass", freq: 1500 } }],
   /** 벽에 튕김. arg = 세기 0~1 */
   bounce: (v: number) => {
     const k = v > 0 && v <= 1 ? v : 0.5;
-    return [{ wave: "sine", freq: 340 - 160 * k, to: 110, glide: 0.07, dur: 0.1, peak: 0.12 * k, attack: 0.002 }];
+    return [{ wave: "sine", freq: 340 - 160 * k, to: 110, glide: 0.07, dur: 0.1, peak: 0.2 * k, attack: 0.002 }];
   },
   pop: [fx.pop(700, 1300, 0.1)],
   split: [fx.pop(300, 900, 0.18), ...fx.arp("glock", ["A5", "C6", "E6"], 0.04, 0.2, 0.35)],
@@ -37,7 +37,7 @@ const SFX = {
   myOut: [fx.buzz(330, 110, 0.6, 0.14), { inst: "marimba", note: "A2", at: 0.12, dur: 0.5, gain: 0.5 }],
   bump: [{ wave: "sine", freq: 280, to: 120, glide: 0.1, dur: 0.14, peak: 0.25, attack: 0.002 }, { wave: "noise", dur: 0.06, peak: 0.07, filter: { type: "lowpass", freq: 1800 } }],
   /** 도구 */
-  bat: [fx.whoosh(700, 3200, 0.16, 0.14)],
+  bat: [fx.whoosh(700, 3200, 0.18, 0.32)],
   shield: [{ inst: "bell", note: "A5", dur: 0.5, gain: 0.4 }, { wave: "sine", freq: 300, to: 900, glide: 0.25, dur: 0.35, peak: 0.08, attack: 0.01 }],
   frost: [...fx.arp("glock", ["E6", "D6", "B5", "A5"], 0.05, 0.4, 0.4), { wave: "noise", dur: 0.5, peak: 0.06, attack: 0.02, filter: { type: "highpass", freq: 4500 } }],
   blink: [{ wave: "sine", freq: 1400, to: 300, glide: 0.1, dur: 0.12, peak: 0.12, attack: 0.002 }, { wave: "sine", freq: 300, to: 1600, glide: 0.12, at: 0.11, dur: 0.15, peak: 0.12, attack: 0.002 }],
@@ -47,7 +47,7 @@ const SFX = {
   coin: [...fx.coin(0, 1900, 0.13)],
   shot: [fx.thud(80, 0.3, 0.35), fx.whoosh(300, 900, 0.25, 0.08)],
   /** 새 공 종류 · 공벼락 */
-  unlock: [...fx.arp("stab", ["A4", "C5", "E5", "G5"], 0.06, 0.25, 0.5)],
+  unlock: [...fx.arp("stab", ["A4", "C5", "E5", "G5"], 0.06, 0.3, 1.3)],
   storm: [fx.thud(45, 1.1, 0.55), { wave: "noise", dur: 1.4, peak: 0.16, attack: 0.02, filter: { type: "lowpass", freq: 900, to: 90 } }, ...fx.chord("brass", ["A3", "C4", "E4"], 0.7, 0.55, 0.1)],
   /** 상점 */
   shop: [...fx.arp("marimba", ["A4", "C5", "E5", "A5"], 0.07, 0.3, 0.5)],
@@ -64,11 +64,13 @@ const SFX = {
   milestone: [{ inst: "vibes", note: "A5", dur: 0.25, gain: 0.35 }, { inst: "vibes", note: "E6", at: 0.08, dur: 0.3, gain: 0.3 }],
   victory: [...fx.arp("brass", ["A3", "C#4", "E4", "A4", "C#5"], 0.09, 0.5), ...fx.chord("strings", ["A3", "C#4", "E4", "A4"], 2, 0.7, 0.45), { inst: "triangle", note: "C6", at: 0.45, gain: 0.6 }],
   defeat: [{ inst: "brass", note: "E4", dur: 0.4, gain: 0.5 }, { inst: "brass", note: "C4", at: 0.3, dur: 0.4, gain: 0.5 }, { inst: "brass", note: "A3", at: 0.6, dur: 0.9, gain: 0.5 }],
-  ui: [fx.click(1200, 0.06)],
+  ui: [fx.click(1200, 0.12)],
 } satisfies Record<string, SfxRecipe>;
 
 export const BALL_STORM_SUITE: SuiteConfig = {
   bpm: 138,
+  // 조준·새 공 같은 경고음이 묻히지 않게 배경음을 기본(0.25)보다 낮춘다
+  bgmLevel: 0.17,
   tracks: [
     { voice: "kick", pattern: "x . . . x . . . x . . . x . x .", gain: 0.44 },
     { voice: "clap", pattern: ". . . . x . . . . . . . x . . .", gain: 0.22 },

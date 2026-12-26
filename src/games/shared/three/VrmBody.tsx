@@ -133,7 +133,12 @@ export interface VrmBodyProps {
   attach?: Partial<Record<VRMHumanBoneName, ReactNode>>;
   /** Drawn while the model loads (or if it fails) — keep it a silhouette, never a cartoon stand-in. */
   fallback?: ReactNode;
-  onReady?: () => void;
+  onReady?: (vrm: VRM) => void;
+  /**
+   * Asked first thing every frame: `true` skips this frame's joints, face and springs (`pose` isn't
+   * called) and the next frame covers the time. For crowds on slow devices; the caller moves the body meanwhile.
+   */
+  hold?: () => boolean;
   /** After the channels are on the bones and before the VRM ticks: IK / hand shapes on the normalized bones (a held bat…). */
   ik?: (vrm: VRM, dt: number) => void;
 }
@@ -200,6 +205,7 @@ export default function VrmBody(props: VrmBodyProps) {
   useLayoutEffect(() => {
     live.current = props;
   });
+  const held = useRef(0);
   const st = useRef<{ cur: Float32Array; want: Float32Array; springs: { current: number }; first: boolean } | null>(null);
   const gait = useRef<GaitState | null>(null);
   const rig = useRef<{ of: VRM; rig: GaitRig } | null>(null);
@@ -213,7 +219,7 @@ export default function VrmBody(props: VrmBodyProps) {
 
   const { onReady } = props;
   useEffect(() => {
-    if (vrm) onReady?.();
+    if (vrm) onReady?.(vrm);
   }, [vrm, onReady]);
 
   // ghosts: every material see-through with a glow of the seat colour (materials are per instance)
@@ -221,7 +227,12 @@ export default function VrmBody(props: VrmBodyProps) {
 
   useFrame(({ clock }, dtRaw) => {
     const p = live.current;
-    const dt = Math.min(dtRaw, 0.05);
+    if (p.hold?.()) {
+      held.current += dtRaw;
+      return;
+    }
+    const dt = Math.min(dtRaw + held.current, held.current > 0 ? 0.1 : 0.05);
+    held.current = 0;
     const t = clock.elapsedTime;
     const s = (st.current ??= { cur: new Float32Array(BODY_CHANNELS), want: new Float32Array(BODY_CHANNELS), springs: { current: 0 }, first: true });
     s.want.fill(0);

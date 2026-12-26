@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { PersonLook } from "@/games/shared/three/SeatedPerson";
 import VrmBody, { addCrouch, addWalk, setBone, BODY, BODY_DROP } from "@/games/shared/three/VrmBody";
+import type { VRM } from "@pixiv/three-vrm";
 import type { ToolKind } from "../data";
 
 /**
@@ -36,6 +37,7 @@ export interface DodgerFrame {
 
 export const HEAD_Y = 1.3;
 const PIVOT = 0.55;
+const FACE_TRIM = /EyeHighlight|EyeExtra|FaceEyelash|FaceBrow/;
 
 const footGeo = new THREE.RingGeometry(0.34, 0.46, 32);
 const shadowGeo = new THREE.CircleGeometry(0.42, 24);
@@ -43,7 +45,7 @@ const bubbleGeo = new THREE.SphereGeometry(0.95, 24, 16);
 const batGeo = new THREE.CylinderGeometry(0.075, 0.035, 0.85, 12);
 const arcGeo = new THREE.RingGeometry(0.75, 1.9, 28, 1, -1.5, 3);
 
-export default function Dodger({ look, seed, color, mine, lowDetail, read }: { look: PersonLook; seed: number; color: string; mine: boolean; lowDetail: boolean; read: () => DodgerFrame }) {
+export default function Dodger({ look, seed, color, mine, lowDetail, half, read }: { look: PersonLook; seed: number; color: string; mine: boolean; lowDetail: boolean; half: boolean; read: () => DodgerFrame }) {
   const root = useRef<THREE.Group>(null);
   const tumble = useRef<THREE.Group>(null);
   const foot = useRef<THREE.Group>(null);
@@ -53,25 +55,94 @@ export default function Dodger({ look, seed, color, mine, lowDetail, read }: { l
   const phase = useRef(0);
   const modeRef = useRef<DodgerMode>("idle");
 
-  const pose = (o: Float32Array, t: number, dt: number) => {
-    const f = read();
-    modeRef.current = f.mode;
+  const skip = useRef(false);
+  /** bones = 안 그리려고 숨긴 것들 (뼈대, 저사양의 얼굴 잔부분) — 나갈 때 되돌린다 */
+  const rig = useRef<{ meshes: THREE.Mesh[]; bones: THREE.Object3D[]; at: THREE.Vector3; baked: boolean }>({ meshes: [], bones: [], at: new THREE.Vector3(), baked: false });
+
+  /**
+   * 느린 기기에서는(half) 관절과 뼈 행렬을 한 프레임 걸러 계산한다. 거른 프레임에는 그려지는 메시만
+   * 움직인 만큼 옮긴다 — 몸은 매 프레임 부드럽게 가고, 팔다리만 절반 속도로 갱신된다.
+   */
+  const hold = () => {
+    skip.current = half && rig.current.baked && !skip.current;
+    if (skip.current) place(read());
+    return skip.current;
+  };
+
+  const place = (f: DodgerFrame) => {
     const r = root.current;
     if (r) {
       r.visible = f.visible;
       r.position.set(f.x, f.y, f.z);
-      r.rotation.y = Math.PI / 2 - f.face;
     }
+    if (foot.current) foot.current.position.set(f.x, 0.012, f.z);
+    if (bubble.current) bubble.current.position.set(f.x, 0.75 + f.y, f.z);
+  };
+
+  // 뼈는 그려지지 않는데도 렌더러가 매 프레임 수백 개를 훑는다 → 메시가 없는 가지는 숨긴다 (스키닝에는 영향 없음)
+  const onReady = useCallback((vrm: VRM) => {
+    const g = rig.current;
+    g.bones = vrm.scene.children.filter((c) => {
+      let mesh = false;
+      c.traverse((o) => (mesh ||= (o as THREE.Mesh).isMesh === true));
+      return !mesh && c.visible;
+    });
+    for (const b of g.bones) b.visible = false;
+    // 위에서 작게 보는 몸이라 외곽선은 안 보인다 — 저사양에선 메시마다 한 번씩 더 그리지 않게 끈다
+    // 얼굴의 잔부분(눈썹·속눈썹·눈 반짝임)도 머리가 12px쯤이라 보이지 않는다
+    if (half) vrm.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const x of mats) if ((x as { isOutline?: boolean }).isOutline) x.visible = false;
+      if (mesh.visible && FACE_TRIM.test(mats[0].name)) {
+        mesh.visible = false;
+        g.bones.push(mesh);
+      }
+    });
+    g.meshes = [];
+    g.baked = false;
+  }, [half]);
+
+  useEffect(() => {
+    const r = root.current;
+    const g = rig.current;
+    if (!r) return;
+    r.updateMatrixWorld = function (force?: boolean) {
+      if (!skip.current || !g.baked) {
+        THREE.Group.prototype.updateMatrixWorld.call(this, force);
+        if (!g.meshes.length) this.traverse((o) => void ((o as THREE.Mesh).isMesh && g.meshes.push(o as THREE.Mesh)));
+        g.at.copy(this.position);
+        g.baked = g.bones.length > 0;
+        return;
+      }
+      const dx = this.position.x - g.at.x, dy = this.position.y - g.at.y, dz = this.position.z - g.at.z;
+      for (const m of g.meshes) {
+        const e = m.matrixWorld.elements;
+        e[12] += dx;
+        e[13] += dy;
+        e[14] += dz;
+      }
+      g.at.copy(this.position);
+    };
+    return () => {
+      for (const b of g.bones) b.visible = true;
+    };
+  }, []);
+
+  const pose = (o: Float32Array, t: number, dt: number) => {
+    const f = read();
+    modeRef.current = f.mode;
+    place(f);
+    if (root.current) root.current.rotation.y = Math.PI / 2 - f.face;
     if (tumble.current) tumble.current.rotation.x = f.mode === "roll" ? f.roll * Math.PI * 2 : -f.down * 1.45;
     if (tumble.current) tumble.current.position.y = PIVOT - f.down * (PIVOT - 0.2);
     if (foot.current) {
       foot.current.visible = f.visible && f.mode !== "down";
-      foot.current.position.set(f.x, 0.012, f.z);
       foot.current.scale.setScalar(1 - Math.min(0.35, f.y * 0.25));
     }
     if (bubble.current) {
       bubble.current.visible = f.visible && f.shield;
-      bubble.current.position.set(f.x, 0.75 + f.y, f.z);
       bubble.current.scale.setScalar(1 + Math.sin(t * 20) * 0.02);
     }
     const swinging = f.mode === "swing";
@@ -200,6 +271,8 @@ export default function Dodger({ look, seed, color, mine, lowDetail, read }: { l
               seed={seed}
               headY={HEAD_Y}
               pose={pose}
+              hold={hold}
+              onReady={onReady}
               face={face}
               lowDetail={lowDetail}
               follow={22}

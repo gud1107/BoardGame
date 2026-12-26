@@ -668,6 +668,26 @@ function openShop(rt: HostRuntime) {
   emit(s, { k: "shop" });
 }
 
+/**
+ * 손님 화면의 예측 한 칸 (net.ts): 나만 움직이고 공을 굴린다. 내 도구에 튕기는 공까지 방장과 같은 코드다.
+ * 탈락 · 코인 · 새 조준은 방장만 정한다.
+ */
+export function predictStep(rt: HostRuntime, seat: number) {
+  const s = rt.state;
+  const dt = STEP_MS / 1000;
+  const p = s.players[seat];
+  s.t += STEP_MS;
+  if (p.alive) {
+    control(rt, p);
+    moveBody(rt, p, dt);
+  }
+  advanceBalls(s, dt, false);
+  if (p.alive && s.t < p.shieldUntil)
+    for (const b of s.balls) if (!harmless(b, seat) && ballTouches(b, p.x, p.z, p.y)) returnBall(s, b, seat, b.x - p.x || 1, b.z - p.z);
+  for (const a of s.aims) if (a.fireAt <= s.t) addBall(s, a.kind, a.x, a.z, a.vx, a.vz);
+  s.aims = s.aims.filter((a) => a.fireAt > s.t);
+}
+
 function fight(rt: HostRuntime, dt: number) {
   const s = rt.state;
   for (const p of s.players) {
@@ -992,7 +1012,7 @@ function lifeOf(b: Ball): number {
   return b.via === "cannon" ? 4 : BALL_INFO[b.kind].life;
 }
 
-function advanceBalls(s: MatchState, dt: number) {
+function advanceBalls(s: MatchState, dt: number, harm = true) {
   const born: { from: Ball; a: number }[] = [];
   s.balls = s.balls.filter((b) => {
     if (b.kind === "seek") {
@@ -1022,7 +1042,7 @@ function advanceBalls(s: MatchState, dt: number) {
       emit(s, { k: "boom", x: b.x, z: b.z });
       for (const p of s.players) {
         if (!p.alive || s.t < p.ghostUntil || s.t < p.shieldUntil) continue;
-        if (Math.hypot(p.x - b.x, p.z - b.z) < BOMB_R + BODY_R * 0.3) knockOut(s, p, b);
+        if (harm && Math.hypot(p.x - b.x, p.z - b.z) < BOMB_R + BODY_R * 0.3) knockOut(s, p, b);
       }
       return false;
     }

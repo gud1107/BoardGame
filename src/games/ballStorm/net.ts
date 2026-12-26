@@ -1,16 +1,20 @@
-import { moveBall, type Ball } from "./physics";
-import type { GameEvent, MatchState, PlayerState } from "./sim";
+import { STEP_MS } from "./data";
+import { keepInside, moveBall, type Ball } from "./physics";
+import { applyInput, createHost, predictStep, type GameEvent, type MatchState, type PlayerInput, type PlayerState } from "./sim";
 
 /**
  * 방장 → 손님 스냅샷(~10번/초)과 받는 쪽 버퍼.
  *
  * 스냅샷은 `MatchState` 전체(좌표만 반올림)라서 방장이 나가면 손님 하나가 마지막 스냅샷으로 판을 이어받는다.
  * - 남의 몸: 시뮬 시각 축으로 두 스냅샷 사이를 보간(조금 늦게) — 패킷이 들쭉날쭉해도 튀지 않는다.
- * - 내 몸: 최신 스냅샷 + 속도로 조금 앞서.
- * - 공: 최신 스냅샷에서 지금까지 `moveBall`로 굴려 본 자리 — 벽에 튕기는 것까지 방장과 같다.
+ * - 내 몸과 공: **지금 누른 것이 방장에게 닿는 시각**까지 미리 굴려 그린다(`view`). 그래서 손님도 누르자마자
+ *   움직이고, 화면에서 피한 공은 방장 판정에서도 피한 것이 된다. 입력마다 번호를 붙여 보내고 방장이
+ *   스냅샷의 `ack`로 어디까지 받았는지 알려 주면, 그 뒤의 입력만 같은 시뮬 코드로 다시 굴린다.
+ * - 아직 `ack`를 못 받았거나 방장 자신이면: 내 몸은 최신 스냅샷 + 속도, 공은 `moveBall`로 굴린 자리.
  */
 
-export type Snap = MatchState & { seq: number };
+/** ack[자리] = [방장이 마지막으로 받은 입력 번호, 받고 지난 ms] */
+export type Snap = MatchState & { seq: number; ack?: ([number, number] | 0)[] };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
@@ -46,8 +50,9 @@ export function makeSnap(s: MatchState, seq: number): Snap {
 
 /** 스냅샷을 다시 방장용 상태로 (방장 승계). 깊은 복사라 버퍼의 스냅샷과 섞이지 않는다. */
 export function stateFromSnap(snap: Snap): MatchState {
-  const { seq: _seq, ...rest } = JSON.parse(JSON.stringify(snap)) as Snap;
+  const { seq: _seq, ack: _ack, ...rest } = JSON.parse(JSON.stringify(snap)) as Snap;
   void _seq;
+  void _ack;
   return rest;
 }
 
@@ -59,6 +64,10 @@ export function isSnap(v: unknown): v is Snap {
 const HIST = 16;
 const DELAY_MIN = 45;
 const DELAY_MAX = 220;
+/** 내 입력을 앞당겨 그리는 한도 — 이보다 먼 방장과는 늦은 만큼 늦게 보인다 */
+const LEAD_MAX = 280;
+/** 예측이 스냅샷과 어긋난 만큼을 이 시간에 걸쳐 녹인다 */
+const FIX_MS = 70;
 
 export interface Pose {
   x: number;
@@ -84,6 +93,14 @@ export class SnapBuffer {
   private gap = 100;
   private seen = new Set<number>();
   private mine: { seat: number; x: number; y: number; z: number; face: number; at: number; round: number } | null = null;
+  /** 손님 예측: 내 자리 · 보낸 입력들 · 왕복 시간(ms) · 확인된 입력 번호 */
+  private me = -1;
+  private log: { n: number; at: number; inp: PlayerInput }[] = [];
+  private rtt: number | null = null;
+  private acked = 0;
+  private round = 0;
+  private shown: { at: number; seq: number; p: PlayerState; balls: Ball[]; t: number } | null = null;
+  private off = new Map<number, { x: number; z: number }>();
   private ballCache: { at: number; seq: number; list: Ball[] } = { at: -1, seq: -1, list: [] };
 
   /** 새 스냅샷 넣기 → 처음 보는 이벤트들 */
@@ -105,6 +122,15 @@ export class SnapBuffer {
     else if (o - this.offset > 600) this.offset = o;
     else this.offset += (o - this.offset) * 0.03;
     this.lastAt = now;
+    const ack = this.me >= 0 ? snap.ack?.[this.me] : 0;
+    if (ack && ack[0] !== this.acked) {
+      const e = this.log.find((x) => x.n === ack[0]);
+      if (e) {
+        const d = Math.max(0, now - e.at - ack[1]);
+        this.rtt = this.rtt === null ? d : this.rtt + (d - this.rtt) * 0.15;
+        this.acked = ack[0];
+      }
+    }
     this.hist.push(snap);
     if (this.hist.length > HIST) this.hist.shift();
     const fresh = snap.events.filter((e) => !this.seen.has(e.id));
@@ -128,10 +154,106 @@ export class SnapBuffer {
     return Math.max(cur.t, Math.min(cur.t + 300, now - this.offset));
   }
 
+  /** 손님이 방장에게 입력을 보낼 때마다 부른다. n은 늘어나는 번호 */
+  sent(seat: number, n: number, inp: PlayerInput, now: number) {
+    if (seat !== this.me) {
+      this.me = seat;
+      this.log = [];
+      this.rtt = null;
+      this.acked = 0;
+    }
+    this.log.push({ n, at: now, inp });
+    // 확인된 것 하나는 기준으로 남긴다
+    while (this.log.length > 1 && this.log[1].n <= this.acked && now - this.log[1].at > 500) this.log.shift();
+    if (this.log.length > 400) this.log.splice(0, 200);
+  }
+
+  /** 내 몸과 공을 그리는 시각 (방장 시계). 손님은 왕복 시간만큼 앞선다 */
+  viewNow(now: number): number {
+    return this.hostNow(now) + (this.canPredict() ? Math.min(LEAD_MAX, this.rtt ?? 0) : 0);
+  }
+
+  private canPredict(): boolean {
+    const cur = this.latest();
+    return !!cur && this.rtt !== null && cur.phase === "fight" && !!cur.ack?.[this.me] && !cur.players[this.me]?.bot;
+  }
+
+  /** 최신 스냅샷에서 내 입력을 다시 굴린 화면 (한 프레임에 여러 번 불려도 한 번만 계산) */
+  private view(now: number) {
+    const cur = this.latest();
+    if (!cur || this.offset === null || !this.canPredict()) {
+      this.shown = null;
+      return null;
+    }
+    const was = this.shown;
+    if (was && was.at === now && was.seq === cur.seq) return was;
+    const ackN = (cur.ack![this.me] as [number, number])[0];
+    let i = this.log.length - 1;
+    while (i > 0 && this.log[i].n > ackN) i--;
+    const rt = createHost({
+      ...cur,
+      balls: cur.balls.map((b) => ({ ...b })),
+      players: cur.players.map((p) => ({ ...p, owned: { ...p.owned }, stats: { ...p.stats } })),
+      events: [],
+    });
+    const s = rt.state;
+    // 확인된 입력은 이미 스냅샷에 들어 있다 → 기준값으로만
+    if (this.log[i]) applyInput(rt, this.me, this.log[i].inp);
+    const end = this.viewNow(now);
+    const toLocal = this.offset - Math.min(LEAD_MAX, this.rtt ?? 0);
+    while (s.t + STEP_MS <= end) {
+      while (this.log[i + 1] && this.log[i + 1].at <= s.t + STEP_MS + toLocal) applyInput(rt, this.me, this.log[++i].inp);
+      predictStep(rt, this.me);
+    }
+    const rest = (end - s.t) / 1000;
+    const p = s.players[this.me];
+    if (rest > 0) {
+      for (const b of s.balls) moveBall(b, rest, s.t, s.arena);
+      if (p.alive) {
+        p.x += p.vx * rest;
+        p.z += p.vz * rest;
+        keepInside(p, 0.32, s.arena);
+      }
+    }
+    // 새 스냅샷에서 어긋난 만큼은 튀지 않게 녹인다 (키 -1 = 내 몸)
+    const dt = was ? now - was.at : 0;
+    const settle = (key: number, o: { x: number; z: number }, old: { x: number; z: number; vx: number; vz: number } | undefined, max: number) => {
+      let e = this.off.get(key);
+      if (was && was.seq !== cur.seq) {
+        e = undefined;
+        if (old && this.round === cur.round) {
+          const x = old.x + (old.vx * dt) / 1000 - o.x;
+          const z = old.z + (old.vz * dt) / 1000 - o.z;
+          if (Math.hypot(x, z) < max) e = { x, z };
+        }
+      }
+      if (!e) return void this.off.delete(key);
+      const k = Math.exp(-dt / FIX_MS);
+      e = { x: e.x * k, z: e.z * k };
+      if (Math.hypot(e.x, e.z) < 0.005) return void this.off.delete(key);
+      this.off.set(key, e);
+      o.x += e.x;
+      o.z += e.z;
+    };
+    settle(-1, p, was?.p, 1.6);
+    const olds = new Map(was?.balls.map((b) => [b.id, b]));
+    for (const b of s.balls) settle(b.id, b, olds.get(b.id), 1.2);
+    if (this.off.size > 200) this.off.clear();
+    this.round = cur.round;
+    return (this.shown = { at: now, seq: cur.seq, p, balls: s.balls, t: end });
+  }
+
+  /** 지금 화면의 나 (예측 중일 때만) — 구르기·점프 같은 동작도 누르자마자 보인다 */
+  myself(now: number): PlayerState | null {
+    return this.view(now)?.p ?? null;
+  }
+
   /** 지금 화면에 그릴 공들 (한 프레임에 여러 번 불려도 같은 배열) */
   balls(now: number): Ball[] {
     const cur = this.latest();
     if (!cur) return [];
+    const v = this.view(now);
+    if (v) return v.balls;
     const c = this.ballCache;
     if (c.at === now && c.seq === cur.seq) return c.list;
     const moving = cur.phase === "fight" || cur.phase === "roundEnd";
@@ -178,6 +300,8 @@ export class SnapBuffer {
     const cur = this.latest();
     const c = cur?.players[seat];
     if (!cur || !c) return null;
+    const v = c.alive ? this.view(now) : null;
+    if (v) return poseOf(v.p);
     if (cur.phase !== "fight" || !c.alive) {
       this.mine = null;
       return this.body(seat, now);

@@ -56,7 +56,7 @@ export default function Stage2D({ shared }: { shared: MutableRefObject<SceneShar
         g.fill();
       }
       const now = performance.now();
-      const t = sh.buf.hostNow(now);
+      const t = sh.buf.viewNow(now);
       // 대포 조준선
       for (const a of snap.aims) {
         const sp = Math.hypot(a.vx, a.vz) || 1;
