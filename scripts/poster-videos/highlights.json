@@ -998,6 +998,13 @@
     "crop": [180, 165, 760, 950],
     "speed": 1
   },
+  "windup-pretend": {
+    "from": 11,
+    "to": 22.5,
+    "crop": [130, 150, 700, 875],
+    "speed": 1.35,
+    "stillAt": 14.5
+  },
   "shadow-sculptor": {
     "from": 0.7,
     "to": 8.3,

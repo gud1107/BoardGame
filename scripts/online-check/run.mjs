@@ -14,6 +14,9 @@
  * guest left, page errors, and what came out of the host's speakers (peak, level). It presses buttons at random, so it finds
  * plumbing faults, not rule faults or bad feel.
  *
+ * LEAVE=host closes the host instead of the guest (`hostLeave`: did the guest's
+ * screen keep changing afterwards).
+ *
  * Analytics calls are blocked so a run never moves play counts. Rooms are
  * private. One game at a time, below-normal priority.
  */
@@ -29,9 +32,12 @@ const base = process.env.BASE || "https://board-game-tau-navy.vercel.app";
 const out = path.resolve(process.env.ONLINE_OUT || path.join(os.tmpdir(), "boardgame-online"));
 mkdirSync(out, { recursive: true });
 const PLAY_S = +(process.env.PLAY_S || 40);
+/** LEAVE=host: after the guest's reload the HOST closes instead, and the guest's game must keep moving */
+const HOST_LEAVES = process.env.LEAVE === "host";
 
 const registry = readFileSync(path.join(root, "src/games/registry.ts"), "utf8");
 const all = [...registry.matchAll(/^ {4}id: "([^"]+)"/gm)].map((m) => m[1]);
+const soloIds = new Set(all.filter((id) => /players: \{ min: 1,/.test(registry.slice(registry.indexOf(`    id: "${id}"`)).slice(0, 4000).split("\n    id: ")[0])));
 const ids = process.argv.includes("--all") ? all : process.argv.slice(2);
 
 function findChromium() {
@@ -47,7 +53,7 @@ function findChromium() {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const HOST = "방장하나";
 const GUEST = "손님둘";
-const UNSAFE = /나가|떠나|설정|채팅|룰북|규칙|메뉴|공유|복사|초대|소리|음악|BGM|테마|2D|3D|화질|신고|로비|홈|기권|항복|포기|무르기|무승부|돌리기|숨기기|전체화면|도움|투표|보내기|버그|리포트|저장|스킨|영상|다시 시작|새로|천사|🔊|🔇|⚙|📖|😇/.source;
+const UNSAFE = /나가|떠나|설정|채팅|룰북|규칙|메뉴|공유|복사|초대|소리|음악|BGM|테마|2D|3D|화질|신고|로비|홈|기권|항복|포기|무르기|무승부|돌리기|숨기기|전체화면|도움|투표|보내기|버그|리포트|저장|스킨|영상|다시 시작|내기 정산|새로|천사|🔊|🔇|⚙|📖|😇/.source;
 
 async function device(browser, opts) {
   const ctx = await browser.newContext({ colorScheme: "dark", ...opts });
@@ -155,6 +161,8 @@ async function run(browser, id) {
     const url = `${base}/games/${id}`;
     await host.page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
     await host.page.locator("main button:visible", { hasText: /방 만들기/ }).first().waitFor({ timeout: 45000 }).catch(() => {});
+    // 시대의 진격: the menu button is worded differently and opens the create form
+    if (!(await host.page.locator("main button:visible", { hasText: /방 만들기/ }).count()) && (await clickFirst(host.page, /친구와 온라인 대전/))) await sleep(1200);
     if (!(await clickFirst(host.page, /방 만들기/))) { r.note = "no online room"; return r; }
     await sleep(700);
     await nickname(host.page, HOST);
@@ -163,6 +171,8 @@ async function run(browser, id) {
       if (!(await minus.count()) || !(await minus.isEnabled().catch(() => false))) break;
       await minus.click({ timeout: 1000 }).catch(() => {});
     }
+    // solo-capable games go down to 1 seat: this test needs two
+    if (soloIds.has(id)) await host.page.locator('button[aria-label*="늘리기"]:visible, button:text-is("+"):visible, button:text-is("＋"):visible').first().click({ timeout: 1000 }).catch(() => {});
     // games with number buttons instead of a stepper: take the smallest
     await clickFirst(host.page, /^2명$|^2인$/);
     await clickFirst(host.page, /^🔒\s*비공개/);
@@ -229,16 +239,28 @@ async function run(browser, id) {
       await join();
       for (let i = 0; i < 10 && !r.reload; i++) {
         const g = await text(guest.page);
-        r.reload = inGame(g, code) && !/이미 .*시작|가득|다음 판을 기다/.test(g) && g.length > Math.min(40, len / 4);
+        r.reload = inGame(g, code) && !/이미 .*(시작됐|꽉)|꽉 찬 방|방이 가득|다음 판을 기다/.test(g) && g.length > Math.min(40, len / 4);
         if (!r.reload) await sleep(1500);
       }
       r.over = over;
       if (!r.reload) await guest.page.screenshot({ path: path.join(out, `${id}-r.jpg`), type: "jpeg", quality: 55 }).catch(() => {});
+      if (HOST_LEAVES) {
+        guest.stage = "host left";
+        await host.ctx.close();
+        const seen = [];
+        for (const wait of [15000, 4000, 4000]) {
+          await sleep(wait);
+          seen.push(await text(guest.page));
+        }
+        r.hostLeave = inGame(seen[2], code) && new Set(seen).size > 1;
+        await guest.page.screenshot({ path: path.join(out, `${id}-hl.jpg`), type: "jpeg", quality: 55 }).catch(() => {});
+        return r;
+      }
       r.errors.push(...guest.errors.map((e) => "guest: " + e));
       r.desync += guest.desync;
       await guest.ctx.close();
       guest = null;
-      const re = /AI \d|나갔|끊|연결이|봇이 대신|AI ?(봇)?[이가] 대신|찬성|자리를 비|돌아올|기다리는 중|대타/;
+      const re = /AI \d|나갔|끊|연결이|봇이 대신|AI ?(봇)?[이가] 대신|찬성|자리를 비|돌아올|기다리는 중|대타|이어서 해요|이어받/;
       const had = re.test(ht);
       for (let i = 0; i < 18 && !r.leaveNotice; i++) {
         await sleep(1500);
@@ -269,6 +291,6 @@ for (const id of ids) {
   await browser.close().catch(() => {});
   r.sec = Math.round((Date.now() - t0) / 1000);
   appendFileSync(path.join(out, "results.jsonl"), JSON.stringify(r) + "\n");
-  const ok = r.room && r.joined && r.started && r.reload && r.leaveNotice && !r.desync && !r.errors?.length && r.hostMsgs + r.guestMsgs > 0;
+  const ok = r.room && r.joined && r.started && r.reload && (HOST_LEAVES ? r.hostLeave : r.leaveNotice) && !r.desync && !r.errors?.length && r.hostMsgs + r.guestMsgs > 0;
   console.log(ok ? "✓" : "!", JSON.stringify(r));
 }

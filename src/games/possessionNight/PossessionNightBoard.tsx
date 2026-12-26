@@ -368,6 +368,16 @@ export default function PossessionNightBoard({ snap, buf, fresh, mySeat, names, 
     setToasts((t) => [...t.slice(-3), { id, text, tone }]);
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200);
   }, []);
+  // 사람이 나가 AI가 이어받거나, 그 사람이 돌아오면 알린다 (이름표 🤖만으로는 놓친다)
+  const awayKey = snap.players.filter((p) => p.away).map((p) => p.seat).join(",");
+  const awayRef = useRef(awayKey);
+  useEffect(() => {
+    const before = awayRef.current.split(",").filter(Boolean).map(Number);
+    const now = awayKey.split(",").filter(Boolean).map(Number);
+    awayRef.current = awayKey;
+    for (const s of now) if (!before.includes(s) && s !== mySeat) toast(`🤖 ${s + 1}번 자리를 AI가 이어서 해요`);
+    for (const s of before) if (!now.includes(s) && s !== mySeat) toast(`👋 ${s + 1}번 자리에 사람이 돌아왔어요`, "good");
+  }, [awayKey, mySeat, toast]);
   const showBanner = useCallback((text: string, tone: "warn" | "danger" | "good", sub?: string, ms = 3200) => {
     setBanner({ text, sub, tone, until: performance.now() + ms });
     window.setTimeout(() => setBanner((b) => (b && b.until <= performance.now() + 30 ? null : b)), ms + 40);

@@ -107,6 +107,18 @@ export const PATCH_NOTES: PatchNoteEntry[] = [
     ],
   },
   {
+    version: "v1.325.0",
+    releaseDate: "2026-12-27",
+    title: "🌐 온라인 총점검 — 방장이 나가도 멈추지 않아요",
+    changes: [
+      { game: "common", type: "FIX", desc: "🌐 실시간 게임에서 새로고침한 직후 방장이 나가면 남은 사람 화면이 대기실에 멈추던 문제를 고쳤어요 (빙의의 밤·태엽 인형인 척 등 21개 게임)" },
+      { game: "windup-pretend", type: "IMPROVE", desc: "🤖 상대가 나가 AI가 이어받거나 다시 돌아오면 알려 줘요" },
+      { game: "morph-hide", type: "IMPROVE", desc: "🤖 상대가 나가 AI가 이어받거나 다시 돌아오면 알려 줘요" },
+      { game: "possession-night", type: "IMPROVE", desc: "🤖 상대가 나가 AI가 이어받거나 다시 돌아오면 알려 줘요" },
+      { game: "windup-pretend", type: "IMPROVE", desc: "🎬 로비 포스터와 미리보기 영상을 넣었어요" },
+    ],
+  },
+  {
     version: "v1.324.0",
     releaseDate: "2026-12-26",
     title: "🔊 게임 소리 총점검 · 🎬 모든 게임에 미리보기 영상",

@@ -17,6 +17,7 @@ import { AddBotButton, BotSeatBadge, FillEmptySeatsButton, RemoveBotButton } fro
 import RulebookGate from "@/components/lobby/RulebookGate";
 import { BOT_LEVELS, DEFAULT_BOT_LEVEL, type BotLevel } from "@/games/shared/bot/botDifficulty";
 import { selfResult } from "@/games/shared/selfResult";
+import { hostHeir } from "@/games/shared/room/hostHeir";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { botThink } from "./bot";
 import { DEFAULT_OPTIONS, GAME_ID, MATCH_MINUTES, MAX_PLAYERS, MIN_PLAYERS, PICK_INFO, TAGGER_PICKS, sanitizeOptions, sealsFor, type GameOptions } from "./data";
@@ -418,7 +419,7 @@ export default function TaggerAmongUsGame({ onComplete }: PlayableGameProps) {
       }
       const left = HOST_GRACE_MS - (Date.now() - goneAt);
       const heirs = occupantsRef.current.filter((o) => !o.isHost && o.seat < last.seatCount).map((o) => o.seat);
-      const heir = heirs.length ? Math.min(...heirs) : -1;
+      const heir = hostHeir(heirs, -left);
       if (left > 0) {
         setNotice("📡 방장 연결이 끊겼어요 — 잠깐만요…");
         return;

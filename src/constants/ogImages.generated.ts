@@ -137,6 +137,7 @@ export const OG_IMAGE_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "trick-shot",
   "tug-race",
   "veil-of-ignorance",
+  "windup-pretend",
   "wobble-tower",
   "word-tower",
   "worm",

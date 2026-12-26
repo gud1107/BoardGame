@@ -17,6 +17,7 @@ import { AddBotButton, BotSeatBadge, FillEmptySeatsButton, RemoveBotButton } fro
 import RulebookGate from "@/components/lobby/RulebookGate";
 import { BOT_LEVELS, DEFAULT_BOT_LEVEL, type BotLevel } from "@/games/shared/bot/botDifficulty";
 import { selfResult } from "@/games/shared/selfResult";
+import { hostHeir } from "@/games/shared/room/hostHeir";
 import { withUniqueNames } from "@/games/shared/room/uniqueNames";
 import { botThink } from "./bot";
 import { DEFAULT_OPTIONS, DIFFICULTIES, DIFFICULTY_INFO, GAME_ID, MAX_PLAYERS, MIN_PLAYERS, cursesFor, sanitizeOptions, soulsFor, type GameOptions } from "./data";
@@ -496,7 +497,7 @@ export default function PossessionNightGame({ onComplete }: PlayableGameProps) {
       }
       const left = HOST_GRACE_MS - (Date.now() - goneAt);
       const seats = occupantsRef.current.filter((o) => !o.isHost && o.seat < last.seatCount).map((o) => o.seat);
-      const heir = seats.includes(last.ghostSeat) ? last.ghostSeat : seats.length ? Math.min(...seats) : -1;
+      const heir = hostHeir(seats, -left, last.ghostSeat);
       if (left > 0) {
         setNotice("📡 판정하던 기기 연결이 끊겼어요 — 잠깐만요…");
         return;

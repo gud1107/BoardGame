@@ -419,6 +419,18 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
     }
   }, [fresh, mySeat, sound, toast, showBanner]);
 
+  // 사람이 나가 AI가 이어받거나, 그 사람이 돌아오면 알린다 (둘이 할 땐 상대가 바뀐 줄 모르고 계속 두게 된다)
+  const awayKey = snap.players.filter((p) => p.away).map((p) => p.seat).join(",");
+  const awayRef = useRef(awayKey);
+  useEffect(() => {
+    const before = new Set(awayRef.current.split(",").filter(Boolean).map(Number));
+    const now = new Set(awayKey.split(",").filter(Boolean).map(Number));
+    awayRef.current = awayKey;
+    const who = (seat: number) => `${seat + 1}번${snapRef.current.keeper.seat === seat ? " 시계공" : ""}`;
+    for (const s of now) if (!before.has(s) && s !== mySeat) toast(`🤖 ${who(s)} 자리를 AI가 이어서 해요`);
+    for (const s of before) if (!now.has(s) && s !== mySeat) toast(`👋 ${who(s)} 자리에 사람이 돌아왔어요`, "good");
+  }, [awayKey, mySeat, toast]);
+
   const myRank = snap.ranks?.[mySeat];
   useEffect(() => {
     if (over && myRank !== undefined) sound().play(myRank === 1 ? "victory" : "defeat");

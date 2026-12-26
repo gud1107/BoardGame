@@ -33,9 +33,9 @@
 | 항목 | 값 |
 |---|---|
 | `GAME_REGISTRY` 게임 | 140종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 338개 |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 339개 |
 | 최신 패치노트 | v1.328.0 |
-| 세션 기록 (`docs/sessions/`) | 136개 |
+| 세션 기록 (`docs/sessions/`) | 137개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -61,6 +61,7 @@
 <!-- handoff:recent -->
 - 2026-12-27 [⛈️ 공벼락 (새 게임)](./docs/sessions/2026-12/2026-12-27-ball-storm.md)
 - 2026-12-27 [🏮 그림자 조각가 (새 게임)](./docs/sessions/2026-12/2026-12-27-shadow-sculptor.md)
+- 2026-12-27 [🔊🌐🎬 전 게임 점검: 소리·온라인 두 사람 판·포스터/영상](./docs/sessions/2026-12/2026-12-27-quality-sweep-sound-online-clips.md)
 - 2026-12-26 [🗝️ 태엽 인형인 척 (새 게임)](./docs/sessions/2026-12/2026-12-26-windup-pretend.md)
 - 2026-12-26 [🎭 무지의 장막 (새 게임)](./docs/sessions/2026-12/2026-12-26-veil-of-ignorance.md)
 - 2026-12-25 [🧊 3D 화질: 가볍게 열고, 여유 있는 기기만 다음 판부터 고화질](./docs/sessions/2026-12/2026-12-25-adaptive-3d-detail.md)

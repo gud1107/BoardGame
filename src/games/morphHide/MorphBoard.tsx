@@ -659,19 +659,22 @@ export default function MorphBoard({ snap, buf, mySeat, names, fx, onPos, onAct,
         {/* 내가 헛손질로 체력을 잃은 순간 — 화면 가장자리 빨갛게 */}
         {hurt && <div key={hurt.ev.id} className="pointer-events-none absolute inset-0 z-[4]" style={{ animation: "mhHurt .7s ease-out both", boxShadow: "inset 0 0 90px 24px rgba(244,63,94,.55)" }} />}
         {hurt && <style>{`@keyframes mhHurt{0%{opacity:1}100%{opacity:0}}`}</style>}
-        {snap.phase === "hunt" && (
-          <div className="pointer-events-none absolute left-1/2 top-[7.5rem] flex w-[min(92%,28rem)] -translate-x-1/2 flex-col items-center gap-1 sm:top-36">
-            <EventAlerts fx={fx} snap={snap} names={names} mySeat={mySeat} now={nowPerf} />
-            {intels.map((f) =>
-              f.ev.type === "intel" ? (
-                <div key={f.ev.id} className={`break-keep rounded-2xl px-3.5 py-1.5 text-center text-xs font-semibold text-fuchsia-50 sm:text-sm ${GLASS} ring-1 ring-fuchsia-300/45`}>
-                  {f.ev.icon} {f.ev.text}
-                </div>
-              ) : null,
-            )}
-            {spotted && <div className={`rounded-2xl px-3.5 py-1.5 text-xs font-bold text-rose-100 sm:text-sm ${GLASS} ring-1 ring-rose-400/60`}>🐾 술래 증강에 근처가 드러났어요 — 자리를 옮겨요!</div>}
-          </div>
-        )}
+        <div className="pointer-events-none absolute left-1/2 top-[7.5rem] flex w-[min(92%,28rem)] -translate-x-1/2 flex-col items-center gap-1 sm:top-36">
+          <SeatNotice snap={snap} names={names} mySeat={mySeat} now={nowPerf} />
+          {snap.phase === "hunt" && (
+            <>
+              <EventAlerts fx={fx} snap={snap} names={names} mySeat={mySeat} now={nowPerf} />
+              {intels.map((f) =>
+                f.ev.type === "intel" ? (
+                  <div key={f.ev.id} className={`break-keep rounded-2xl px-3.5 py-1.5 text-center text-xs font-semibold text-fuchsia-50 sm:text-sm ${GLASS} ring-1 ring-fuchsia-300/45`}>
+                    {f.ev.icon} {f.ev.text}
+                  </div>
+                ) : null,
+              )}
+              {spotted && <div className={`rounded-2xl px-3.5 py-1.5 text-xs font-bold text-rose-100 sm:text-sm ${GLASS} ring-1 ring-rose-400/60`}>🐾 술래 증강에 근처가 드러났어요 — 자리를 옮겨요!</div>}
+            </>
+          )}
+        </div>
 
         {/* 아래 가운데 (PC): 무기·체력 / 변신 */}
         {playing && me && (
@@ -1856,6 +1859,27 @@ function EventAlerts({ fx, snap, names, mySeat, now }: { fx: FxItem[]; snap: Sna
         </div>
       ))}
     </>
+  );
+}
+
+/** 사람이 나가 AI가 이어받거나, 그 사람이 돌아왔을 때 — 단둘이 할 땐 상대가 바뀐 줄 모르고 계속 두게 된다 */
+function SeatNotice({ snap, names, mySeat, now }: { snap: Snap; names: Record<number, string>; mySeat: number; now: number }) {
+  const bots = snap.players.filter((p) => p.bot).map((p) => p.s).join(",");
+  const [seen, setSeen] = useState({ bots, round: snap.round, at: -Infinity, text: "" });
+  if (bots !== seen.bots || snap.round !== seen.round) {
+    const list = (key: string) => key.split(",").filter(Boolean).map(Number);
+    const [before, after] = [list(seen.bots), list(bots)];
+    const nm = (s: number) => names[s] ?? `${s + 1}번`;
+    const left = after.filter((s) => !before.includes(s) && s !== mySeat);
+    const back = before.filter((s) => !after.includes(s) && s !== mySeat);
+    const text = left.length > 0 ? `🤖 ${left.map((s) => `${s + 1}번`).join(", ")} 자리를 AI가 이어서 해요` : back.length > 0 ? `👋 ${back.map(nm).join(", ")} 자리에 사람이 돌아왔어요` : "";
+    setSeen({ bots, round: snap.round, at: text ? now : seen.at, text: text || seen.text });
+  }
+  if (!seen.text || now - seen.at >= ALERT_MS) return null;
+  return (
+    <div role="status" className={`break-keep rounded-2xl px-3.5 py-1.5 text-center text-xs font-bold text-amber-50 ring-1 ring-amber-300/60 sm:text-sm ${GLASS}`}>
+      {seen.text}
+    </div>
   );
 }
 
