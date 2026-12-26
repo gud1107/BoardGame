@@ -7,7 +7,7 @@ import { shadowSecure } from "./secure";
 import { playOut } from "./selfPlay";
 import { area2, normalized, SILHOUETTES } from "./shapes";
 import { shadowSoundCuesFor, SHADOW_SCULPTOR_SUITE } from "./shadowSound";
-import { approach, newSim, shakeAt } from "./sim";
+import { approach, dueShakes, newSim, noteShake, shakeAt } from "./sim";
 import { shadowSculptorStats } from "./stats";
 
 const answerOf = (s: GameState) => buildPuzzle(s.spec!).answer;
@@ -212,6 +212,20 @@ describe("bot", () => {
 });
 
 describe("screen helpers, stats, sound", () => {
+  it("keeps a lamp swing that arrives before the news that its sender solved it", () => {
+    const s = startGame(3, 5, { rounds: 3, seconds: 90, guide: true, shake: true });
+    const swing = { stage: s.stage, from: 0, to: 1 };
+    const kept = noteShake([], swing, s); // seat 1 has not heard that seat 0 is done
+    expect(kept).toEqual([swing]);
+    expect(dueShakes(kept, s, 1)).toEqual([]); // no solve, no swing
+    const solved = applyAction(s, { type: "SUBMIT", seat: 0, stage: s.stage, quats: buildPuzzle(s.spec!).answer, ms: 5000 });
+    expect(dueShakes(kept, solved, 1)).toEqual([swing]);
+    expect(dueShakes(kept, solved, 2)).toEqual([]);
+    expect(noteShake(kept, { ...swing, to: 2 }, solved)).toBe(kept); // one a round
+    for (const bad of [null, { ...swing, to: 0 }, { ...swing, to: 9 }, { ...swing, from: "0" }, { ...swing, stage: s.stage - 1 }]) expect(noteShake([], bad, s)).toEqual([]);
+    expect(noteShake([], swing, { ...s, options: { ...s.options, shake: false } })).toEqual([]);
+  });
+
   it("eases the short way round and swings only inside the window", () => {
     const a: Quat = [0, 0, 0, 1];
     const b = qAxis([0, 1, 0], 40);

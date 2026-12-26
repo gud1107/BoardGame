@@ -25,7 +25,7 @@ import {
 import { matchOf, qAxis, qMul, qNorm, refine, type Built, type V3 } from "./geometry";
 import { normalized, silhouetteById } from "./shapes";
 import { botGauge, botShakeTarget } from "./bot";
-import { newSim, SHAKE_MS, type Sim } from "./sim";
+import { dueShakes, newSim, SHAKE_MS, type LampShake, type Sim } from "./sim";
 import { getShadowSound, shadowIntensity, shadowSoundCuesFor } from "./shadowSound";
 
 const SculptScene = dynamic(() => import("./three/SculptScene"), { ssr: false, loading: () => null });
@@ -34,13 +34,6 @@ export interface LiveProgress {
   stage: number;
   /** 0..1 */
   fit: number;
-}
-
-/** A solver swung one rival's lamp (a screen effect only — never part of the score). */
-export interface LampShake {
-  stage: number;
-  from: Seat;
-  to: Seat;
 }
 
 export interface ShadowSculptorBoardProps {
@@ -387,8 +380,8 @@ function SolveStage({ v, me, nameOf, botSeats, roundStartMs, deadlineMs, nowMs, 
   );
   useEffect(() => {
     if (!canTurn) return;
-    for (const s of shakes) if (s.to === me && s.stage === v.stage) swingLamp(s.from);
-  }, [shakes, canTurn, me, v.stage, swingLamp]);
+    for (const s of dueShakes(shakes, v, me)) swingLamp(s.from);
+  }, [shakes, canTurn, me, v, swingLamp]);
   useEffect(() => {
     if (!canTurn || !v.options.shake) return;
     const shown = (seat: Seat) => {

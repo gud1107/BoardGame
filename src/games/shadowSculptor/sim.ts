@@ -1,3 +1,4 @@
+import type { GameState, Seat } from "./engine";
 import type { Quat } from "./geometry";
 import { IDENTITY, qNorm } from "./geometry";
 
@@ -49,6 +50,32 @@ export function approach(a: Quat, b: Quat, k: number): Quat {
   const s = dot < 0 ? -1 : 1;
   const t = Math.max(0, Math.min(1, k));
   return qNorm([a[0] + (b[0] * s - a[0]) * t, a[1] + (b[1] * s - a[1]) * t, a[2] + (b[2] * s - a[2]) * t, a[3] + (b[3] * s - a[3]) * t]);
+}
+
+/** A solver swung one rival's lamp (a screen effect only — never part of the score). */
+export interface LampShake {
+  stage: number;
+  from: Seat;
+  to: Seat;
+}
+
+/**
+ * Keep a swing that came in over the room channel: one per solver and round.
+ * It can arrive before this device has fetched the server view that says the
+ * sender solved it, so that is checked when the lamp swings (`dueShakes`),
+ * never here — a swing dropped on arrival would be lost for good.
+ */
+export function noteShake(prev: readonly LampShake[], raw: unknown, s: Pick<GameState, "stage" | "seatCount" | "options"> | null): LampShake[] {
+  const { stage, from, to } = (raw ?? {}) as Partial<LampShake>;
+  const seat = (x: unknown): x is Seat => typeof x === "number" && Number.isInteger(x) && x >= 0 && x < (s?.seatCount ?? 8);
+  if (typeof stage !== "number" || !seat(from) || !seat(to) || from === to || stage < (s?.stage ?? 0) || s?.options.shake === false) return prev as LampShake[];
+  if (prev.some((x) => x.stage === stage && x.from === from)) return prev as LampShake[];
+  return [...prev.filter((x) => x.stage >= (s?.stage ?? 0)), { stage, from, to }];
+}
+
+/** Swings aimed at my lamp whose sender is known to have solved this round. */
+export function dueShakes(shakes: readonly LampShake[], v: Pick<GameState, "stage" | "subs">, me: Seat): LampShake[] {
+  return shakes.filter((x) => x.to === me && x.stage === v.stage && !!v.subs[x.from]?.solved);
 }
 
 /** 0..1 strength of the lamp swing at `now`. */

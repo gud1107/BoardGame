@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.327.1",
+    releaseDate: "2026-12-27",
+    title: "🏮 그림자 조각가 — 등불 흔들기 고침 · 미리보기 영상",
+    changes: [
+      { game: "shadow-sculptor", type: "FIX", desc: "🏮 먼저 찾자마자 등불을 흔들면 상대 화면에 전해지지 않던 문제를 고쳤어요" },
+      { game: "shadow-sculptor", type: "IMPROVE", desc: "🎬 로비 포스터와 미리보기 영상, 초대 링크 그림을 넣었어요" },
+    ],
+  },
+  {
     version: "v1.327.0",
     releaseDate: "2026-12-27",
     title: "⛈️ 새 게임 공벼락 — 사방에서 쏟아지는 공을 피해라",

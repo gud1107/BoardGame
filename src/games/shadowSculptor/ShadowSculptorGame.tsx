@@ -32,7 +32,8 @@ import {
 } from "./engine";
 import { botHasWork, chooseBotAction } from "./bot";
 import { shadowSculptorStats } from "./stats";
-import ShadowSculptorBoard, { SEAT_COLORS, type LampShake, type LiveProgress } from "./ShadowSculptorBoard";
+import ShadowSculptorBoard, { SEAT_COLORS, type LiveProgress } from "./ShadowSculptorBoard";
+import { noteShake, type LampShake } from "./sim";
 import ShadowSculptorRulebookModal from "./RulebookModal";
 import { getShadowSound } from "./shadowSound";
 import { useBotAutoplay } from "@/games/shared/bot/useBotAutoplay";
@@ -336,12 +337,9 @@ export default function ShadowSculptorGame({ onComplete }: PlayableGameProps) {
     });
 
     channel.on("broadcast", { event: "lamp-shake" }, ({ payload }) => {
-      const { stage, from, to } = (payload ?? {}) as Partial<LampShake>;
+      // 보낸 사람이 찾았다는 서버 소식보다 먼저 올 수 있다 — 여기서 버리지 않고 화면이 흔들 때 확인한다
       const s = gameStateRef.current;
-      if (!s || s.phase !== "solve" || stage !== s.stage || typeof from !== "number" || typeof to !== "number" || from === to) return;
-      if (!s.options.shake || !s.subs[from]?.solved || s.subs[to] || to < 0 || to >= s.seatCount) return;
-      // 한 판에 한 번씩만 — 같은 사람이 또 보낸 건 버린다
-      setShakes((prev) => (prev.some((x) => x.stage === stage && x.from === from) ? prev : [...prev.filter((x) => x.stage === stage), { stage, from, to }]));
+      setShakes((prev) => noteShake(prev, payload, s));
     });
 
     channel.on("broadcast", { event: "bot-roster" }, ({ payload }) => {

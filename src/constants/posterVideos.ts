@@ -130,6 +130,7 @@ const POSTER_VIDEO_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "rope-untangle",
   "santorini",
   "seal-breakers",
+  "shadow-sculptor",
   "show-me-the-coin",
   "snowball-fort",
   "splendor",
