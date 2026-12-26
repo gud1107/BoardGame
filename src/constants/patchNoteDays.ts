@@ -27,6 +27,9 @@ export const DAY_PREVIEW_ROWS = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2026-12-27": {
+    "shadow-sculptor": "🏮 새 게임 그림자 조각가 — 조각을 돌려 한지 그림자를 맞추는 1~8인 3D 퍼즐",
+  },
   "2026-12-26": {
     common: "🔊 게임 소리 총점검(작은 배경음·묻히던 효과음) · 🎬 모든 게임에 미리보기 영상",
     "windup-pretend": "🗝️ 새 게임 태엽 인형인 척 — 태엽 인형 틈에 숨어 장난치고 탈출하는 2~6인 실시간 3D 숨바꼭질",

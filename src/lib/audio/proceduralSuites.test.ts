@@ -128,7 +128,8 @@ describe("game sound suites", () => {
     // + one card (원카드).
     // + veil of ignorance (무지의 장막).
     // + windup pretend (태엽 인형인 척).
-    expect(suites.length).toBe(123);
+    // + shadow sculptor (그림자 조각가).
+    expect(suites.length).toBe(124);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

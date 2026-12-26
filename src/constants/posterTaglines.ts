@@ -31,6 +31,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "finders-keepers": "만지면 내 꺼, 뒤를 조심해!",
   "thin-ice-party": "오래 서 있으면 쩍— 첨벙!",
   "pin-panic": "이번엔 내가 핀이다, 피해라!",
+  "shadow-sculptor": "딱 한 각도에서, 그것은 토끼가 된다",
   "rope-untangle": "위에 덮인 줄부터 — 옮긴 줄은 맨 위로 올라간다",
   "robo-vacuum": "다섯 장을 몰래 꽂아라 — 먼지는 충전기에 비워야 내 것",
   "seal-breakers": "내 숫자는 나만 안다 — 팀원의 룬을 읽고 함께 봉인을 풀어라",

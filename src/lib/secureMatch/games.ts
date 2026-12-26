@@ -14,6 +14,7 @@ import { gardenSecure } from "@/games/fireflyGarden/secure";
 import { alleySecure } from "@/games/alleyMap/secure";
 import { cipherSecure } from "@/games/cipherWords/secure";
 import { ropeSecure } from "@/games/ropeUntangle/secure";
+import { shadowSecure } from "@/games/shadowSculptor/secure";
 import { roboSecure } from "@/games/roboVacuum/secure";
 import { sealSecure } from "@/games/sealBreakers/secure";
 import { clapSecure } from "@/games/zodiacClap/secure";
@@ -42,6 +43,7 @@ export const SECURE_GAMES: Record<string, SecureGameDef<unknown, unknown>> = {
   "alley-map": alleySecure as unknown as SecureGameDef<unknown, unknown>,
   "cipher-words": cipherSecure as unknown as SecureGameDef<unknown, unknown>,
   "rope-untangle": ropeSecure as unknown as SecureGameDef<unknown, unknown>,
+  "shadow-sculptor": shadowSecure as unknown as SecureGameDef<unknown, unknown>,
   "robo-vacuum": roboSecure as unknown as SecureGameDef<unknown, unknown>,
   "seal-breakers": sealSecure as unknown as SecureGameDef<unknown, unknown>,
   "one-card": oneSecure as unknown as SecureGameDef<unknown, unknown>,

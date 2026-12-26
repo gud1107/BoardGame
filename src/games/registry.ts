@@ -2074,6 +2074,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "shadow-sculptor",
+    name: "그림자 조각가",
+    nameEn: "Shadow Sculptor",
+    description:
+      "등불 앞에 떠 있는 뜻 모를 조각을 이리저리 돌려 보세요. 딱 한 각도에서 한지에 비친 그림자가 토끼가 되고, 주전자가 되고, 성이 돼요! 모두 똑같은 조각을 동시에 돌려서 빨리 찾은 순서대로 5·4·3·2점, ⚡ 시간 안에 찾으면 +1. 조각 하나로 시작해 그림자 두 개를 한꺼번에 만드는 두 개의 등불, 조각 두 개를 합치는 쪼개진 조각, 장인의 시험까지 다섯 판. 먼저 찾으면 🏮 남의 등불을 흔들 수도 있어요. 끌어서 돌리기·두 손가락 비틀기·키보드, 그림자 34가지. 혼자 연습(⭐ 별 기록)부터 8명까지 · 🔒 서버 판정 · AI 봇 Lv.1~10.",
+    players: { min: 1, max: 8 },
+    playTime: { minMinutes: 3, maxMinutes: 8 },
+    category: "party",
+    thumbnail: { emoji: "🏮", gradient: ["#e8a04c", "#241319"] },
+    tags: ["퍼즐", "그림자", "공간지각", "3D", "동시진행", "스피드", "혼자연습", "초보환영", "대인원", "AI봇", "색각배려"],
+    genres: ["brain"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "rope-untangle",
     name: "엉킨 줄 풀기",
     nameEn: "Rope Untangle",

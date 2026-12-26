@@ -68,6 +68,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "finders-keepers": dynamic(() => import("./findersKeepers/FindersKeepersGame"), { ssr: false, loading: GameLoading }),
   "thin-ice-party": dynamic(() => import("./thinIce/ThinIceGame"), { ssr: false, loading: GameLoading }),
   "pin-panic": dynamic(() => import("./pinPanic/PinPanicGame"), { ssr: false, loading: GameLoading }),
+  "shadow-sculptor": dynamic(() => import("./shadowSculptor/ShadowSculptorGame"), { ssr: false, loading: GameLoading }),
   "rope-untangle": dynamic(() => import("./ropeUntangle/RopeUntangleGame"), { ssr: false, loading: GameLoading }),
   "robo-vacuum": dynamic(() => import("./roboVacuum/RoboVacuumGame"), { ssr: false, loading: GameLoading }),
   "seal-breakers": dynamic(() => import("./sealBreakers/SealBreakersGame"), { ssr: false, loading: GameLoading }),

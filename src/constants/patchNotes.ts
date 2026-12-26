@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.326.0",
+    releaseDate: "2026-12-27",
+    title: "🏮 새 게임 그림자 조각가 — 딱 한 각도에서 토끼가 돼요",
+    changes: [
+      { game: "shadow-sculptor", type: "FEAT", desc: "🏮 새 게임 그림자 조각가 — 뜻 모를 조각을 돌려 한지 그림자를 밑그림에 맞추는 1~8인 동시 진행 3D 퍼즐" },
+      { game: "shadow-sculptor", type: "FEAT", desc: "🕯️ 그림자 34가지 · 조각 하나가 그림자 두 개를 만드는 두 개의 등불 · 두 조각을 합치는 쪼개진 조각" },
+      { game: "shadow-sculptor", type: "FEAT", desc: "👆 끌어서 돌리기 · 두 손가락 비틀기 · 키보드 — 정답 가까이서는 천천히 돌고, 다 맞으면 그림이 살아나요" },
+      { game: "shadow-sculptor", type: "FEAT", desc: "🏮 먼저 찾으면 남의 등불 흔들기 · 💡 힌트 · 혼자 연습 ⭐ 기록 · AI 봇 Lv.1~10 · 업적 8개" },
+    ],
+  },
+  {
     version: "v1.324.0",
     releaseDate: "2026-12-26",
     title: "🔊 게임 소리 총점검 · 🎬 모든 게임에 미리보기 영상",

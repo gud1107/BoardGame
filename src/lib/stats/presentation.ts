@@ -451,6 +451,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "밀치기", key: "pushes", unit: "번" },
     { label: "추락", key: "falls", unit: "번" },
   ],
+  "shadow-sculptor": [
+    { label: "찾은 그림자", key: "solved", unit: "개" },
+    { label: "⚡ 시간 안에", key: "quicks", unit: "번" },
+    { label: "가장 먼저", key: "firsts", unit: "번" },
+    { label: "최고 별", key: "maxStars", unit: "개" },
+  ],
   "rope-untangle": [
     { label: "푼 판", key: "solved", unit: "판" },
     { label: "기준 수 이하", key: "cleanSolves", unit: "판" },
@@ -972,6 +978,10 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "robo-vacuum": [
     { id: "rv-banked", label: "⚡ 비운 먼지", num: "bankedDust", format: "count", unit: "개" },
     { id: "rv-best", label: "🏆 한 판 최고 점수", num: "maxScore", format: "count", unit: "점" },
+  ],
+  "shadow-sculptor": [
+    { id: "ss-solved", label: "🏮 찾은 그림자", num: "solved", format: "count", unit: "개" },
+    { id: "ss-quick", label: "⚡ 시간 안에", num: "quicks", format: "count", unit: "번" },
   ],
   "rope-untangle": [
     { id: "ru-solved", label: "🪢 푼 판", num: "solved", format: "count", unit: "판" },
