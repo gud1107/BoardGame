@@ -234,6 +234,7 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🏆 1등 (서바이벌 · 목숨 · 점수전) · 🏁 결승", value: (d) => `${n(d.wins)} (${n(d.survivalWins)} · ${n(d.livesWins)} · ${n(d.scoreWins)}) · ${n(d.finals)}` },
     { label: "🔒 잠금 · 🚌 막차 · ⏱️ 아슬아슬 · 💯 무실수", value: (d) => `${n(d.locks)} · ${n(d.lastIn)} · ${n(d.clutch)} · ${n(d.perfect)}` },
     { label: "🤚 밀치기 (맞힘) · 밀어냄 · 💫 밀쳐짐", value: (d) => `${n(d.pushes)} (${n(d.pushHits)}) · ${n(d.kickOuts)} · ${n(d.shoved)}` },
+    { label: "👊 공격 (맞힘) · 눕힘 · 🤕 넘어짐 · 🩹 붕대", value: (d) => `${n(d.punches)} (${n(d.punchHits)}) · ${n(d.downs)} · ${n(d.knocked)} · ${n(d.heals)}` },
     { label: "⭐ 흥 · 🕳️ 구멍 보트 · 🐦 예측 (적중)", value: (d) => `${n(d.danceSec)}초 · ${n(d.leaks)} · ${n(d.bets)} (${n(d.betWins)})` },
   ],
   "bomb-range": [

@@ -143,6 +143,15 @@ function GameOptionsForm({ options, setOptions }: { options: GameOptions; setOpt
         ]}
         onChange={(v) => set("push", v)}
       />
+      <OptionRow
+        label="👊 공격 · 🤕 부상 · 🩹 붕대"
+        value={options.fight}
+        options={[
+          { value: true, label: "켜기" },
+          { value: false, label: "끄기 (때리기 없음)" },
+        ]}
+        onChange={(v) => set("fight", v)}
+      />
     </>
   );
 }
@@ -616,7 +625,7 @@ export default function LifeboatRushGame({ onComplete }: PlayableGameProps) {
         title="딱 맞춰 타!"
         description={
           <p className="break-keep text-sm text-white/50 light:text-slate-500">
-            폭풍 치는 유람선 갑판, 음악이 멈추고 “3명!” 소리가 나면 구명보트로 뛰어요. 열린 보트에 딱 그 인원이 타야 문이 잠겨 살아남고, 한 명이라도 많거나 모자라면 바다로 풍덩! 🤚 밀치기로 넘친 보트에서 밀어내고, 🔁 정정·🕳️ 구멍·🌊 파도·🎩 모자 돌발 상황까지. 탈락하면 🐦 유령 갈매기로 살아남을 보트를 맞혀요. 3~12명 실시간 3D 파티 서바이벌, 빈자리는 AI 봇(Lv.1~10).
+            폭풍 치는 유람선 갑판, 음악이 멈추고 “3명!” 소리가 나면 구명보트로 뛰어요. 열린 보트에 딱 그 인원이 타야 문이 잠겨 살아남고, 한 명이라도 많거나 모자라면 바다로 풍덩! 👁️ 1인칭으로 뛰며 🤚 밀치고 👊 때리고, 세 대 맞으면 🤕 부상 — 🩹 붕대로 회복해요. 🔁 정정·🕳️ 구멍·🌊 파도·🎩 모자 돌발 상황까지. 탈락하면 🐦 유령 갈매기로 살아남을 보트를 맞혀요. 3~12명 실시간 3D 파티 서바이벌, 빈자리는 AI 봇(Lv.1~10).
           </p>
         }
         actions={
@@ -754,7 +763,7 @@ export default function LifeboatRushGame({ onComplete }: PlayableGameProps) {
               🔗 초대 링크 복사
             </button>
             <p className="text-xs text-white/55 light:text-slate-400">
-              {MODE_INFO[hostOpts.mode].emoji} {MODE_INFO[hostOpts.mode].name} · {CALL_STYLE_INFO[hostOpts.callStyle].emoji} {CALL_STYLE_INFO[hostOpts.callStyle].name} · 돌발 {hostOpts.incidents ? "켜짐" : "꺼짐"} · 밀치기 {hostOpts.push ? "켜짐" : "꺼짐"} · {deckLabel(knownTarget)}
+              {MODE_INFO[hostOpts.mode].emoji} {MODE_INFO[hostOpts.mode].name} · {CALL_STYLE_INFO[hostOpts.callStyle].emoji} {CALL_STYLE_INFO[hostOpts.callStyle].name} · 돌발 {hostOpts.incidents ? "켜짐" : "꺼짐"} · 밀치기 {hostOpts.push ? "켜짐" : "꺼짐"} · 공격 {hostOpts.fight ? "켜짐" : "꺼짐"} · {deckLabel(knownTarget)}
             </p>
             <p className="text-xs text-white/50 light:text-slate-500">
               {filled} / {knownTarget}명 참여 중

@@ -40,6 +40,16 @@ import {
   type GameOptions,
   type IncidentKind,
   DOOR_GRACE_MS,
+  DOWN_GUARD_MS,
+  DOWN_MS,
+  HEAL_MS,
+  HP_MAX,
+  HURT_SPEED,
+  PUNCH_CD_MS,
+  PUNCH_CONE,
+  PUNCH_RANGE,
+  PUNCH_SPEED,
+  PUNCH_STAGGER_MS,
 } from "./data";
 
 /**
@@ -52,11 +62,11 @@ import {
  * 한 라운드 (룰북 §3):
  *   🎵 wander(산책, 문 닫힘, 댄스 원 흥 점수) → 📢 call(숫자 발표, 움직여도 됨, 밀치기 가능)
  *   → 🏃 run(열린 보트 문이 열림, 딱 N명이면 1.2초 뒤 잠김) → ⚖️ judge(정원이 맞는 보트 안만 생존)
- * 한 스텝(1/60초) 순서: 봇 생각 → 밀치기 → 몸 이동(벽·문) → 몸끼리 부딪힘 → 보트 인원·잠금 → 단계 진행.
+ * 한 스텝(1/60초) 순서: 봇 생각 → 밀치기·공격·붕대 → 몸 이동(벽·문) → 몸끼리 부딪힘 → 보트 인원·잠금 → 단계 진행.
  */
 
 export type Phase = "countdown" | "wander" | "call" | "run" | "judge" | "gameOver";
-export type MoveKind = "none" | "stagger";
+export type MoveKind = "none" | "stagger" | "down";
 
 export interface PlayerStats {
   /** 참가한 라운드 */
@@ -80,6 +90,12 @@ export interface PlayerStats {
   kickOuts: number;
   /** 밀쳐진 횟수 */
   shoved: number;
+  /** 👊 공격 / 맞힘 / 눕힘 / 내가 넘어짐 / 🩹 붕대 */
+  punches: number;
+  punchHits: number;
+  downs: number;
+  knocked: number;
+  heals: number;
   /** 흥 ⭐ (산책 중 댄스 원에 있던 ms) */
   danceMs: number;
   /** 🕳️ 구멍 난 보트에 타 있다가 들킴 */
@@ -101,6 +117,11 @@ const zeroStats = (): PlayerStats => ({
   pushHits: 0,
   kickOuts: 0,
   shoved: 0,
+  punches: 0,
+  punchHits: 0,
+  downs: 0,
+  knocked: 0,
+  heals: 0,
   danceMs: 0,
   leaks: 0,
   bets: 0,
@@ -122,6 +143,15 @@ export interface PlayerState {
   move: MoveKind;
   moveUntil: number;
   pushCdAt: number;
+  punchCdAt: number;
+  /** 체력 0~HP_MAX (라운드마다 가득) */
+  hp: number;
+  /** 🤕 부상 — 느리고 주먹을 못 쓴다 */
+  hurt: boolean;
+  /** 이 시각까지 맞지 않는다 (넘어졌다 일어난 직후) */
+  guardUntil: number;
+  /** 🩹 붕대를 감기 시작한 시각 (-1 = 아님) */
+  healAt: number;
   /** 아직 게임에 남아 있나 (서바이벌·목숨: 탈락하면 false → 🐦 유령 갈매기) */
   alive: boolean;
   lives: number;
@@ -200,6 +230,10 @@ export type GameEvent = { id: number; at: number } & (
   | { k: "wave"; dir: number }
   | { k: "push"; s: number; hit: number }
   | { k: "shove"; a: number; b: number; x: number; z: number }
+  | { k: "punch"; s: number; hit: number }
+  | { k: "hit"; a: number; b: number; x: number; z: number; hp: number }
+  | { k: "down"; a: number; b: number }
+  | { k: "heal"; s: number }
   | { k: "kick"; a: number; b: number; boat: number }
   | { k: "bump"; a: number; b: number; x: number; z: number; p: number }
   | { k: "judge"; saved: number[]; failed: number[]; out: number[]; void: boolean; boats: number[] }
@@ -341,6 +375,11 @@ function newPlayer(seat: number, spec: SeatSpec): PlayerState {
     move: "none",
     moveUntil: 0,
     pushCdAt: 0,
+    punchCdAt: 0,
+    hp: HP_MAX,
+    hurt: false,
+    guardUntil: 0,
+    healAt: -1,
     alive: true,
     lives: LIVES,
     outRound: 0,
@@ -396,7 +435,7 @@ function spreadOnDeck(s: MatchState) {
   const r = Math.min(geo.radius * 0.42, 3.4);
   ps.forEach((p, k) => {
     const a = rot + (k / Math.max(1, ps.length)) * Math.PI * 2;
-    Object.assign(p, { x: Math.cos(a) * r, z: Math.sin(a) * r, vx: 0, vz: 0, move: "none", moveUntil: 0, pod: -1, podSince: s.t, hat: -1 } satisfies Partial<PlayerState>);
+    Object.assign(p, { x: Math.cos(a) * r, z: Math.sin(a) * r, vx: 0, vz: 0, move: "none", moveUntil: 0, pod: -1, podSince: s.t, hat: -1, hp: HP_MAX, hurt: false, guardUntil: 0, healAt: -1 } satisfies Partial<PlayerState>);
     // 몸이 겹치지 않게 (사람이 많으면 바깥 고리로 한 칸)
     if (ps.length > 9 && k % 2 === 1) {
       p.x *= 1.35;
@@ -416,6 +455,11 @@ export interface PlayerInput {
   push: number;
   /** 🐦 유령 갈매기 예측 (보트 번호, -1 없음) */
   bet: number;
+  /** 👊 · 🩹 누른 횟수 카운터 (밀치기와 같은 방식) */
+  punch?: number;
+  heal?: number;
+  /** 1인칭: 바라보는 방향 (시뮬 방향각). null = 움직이는 쪽을 본다 */
+  aim?: number | null;
 }
 
 export interface BotMemory {
@@ -434,6 +478,10 @@ export interface HostRuntime {
   inputs: PlayerInput[];
   seenPush: number[];
   pushReq: number[];
+  seenPunch: number[];
+  punchReq: number[];
+  seenHeal: number[];
+  healReq: number[];
   acc: number;
   bots: BotMemory[];
   /** 봇 생각 함수 (bot.ts가 꽂는다 — 순환 import 방지) */
@@ -442,7 +490,7 @@ export interface HostRuntime {
   botRng: { rng: number };
 }
 
-const idleInput = (): PlayerInput => ({ mx: 0, mz: 0, push: 0, bet: -1 });
+const idleInput = (): PlayerInput => ({ mx: 0, mz: 0, push: 0, bet: -1, punch: 0, heal: 0, aim: null });
 
 export function createHost(state: MatchState, think: HostRuntime["think"] = null): HostRuntime {
   const n = state.seatCount;
@@ -451,6 +499,10 @@ export function createHost(state: MatchState, think: HostRuntime["think"] = null
     inputs: Array.from({ length: n }, idleInput),
     seenPush: Array(n).fill(0),
     pushReq: Array(n).fill(-1),
+    seenPunch: Array(n).fill(0),
+    punchReq: Array(n).fill(-1),
+    seenHeal: Array(n).fill(0),
+    healReq: Array(n).fill(-1),
     acc: 0,
     bots: Array.from({ length: n }, () => ({ nextThinkAt: 0, target: -1, reactAt: 0, wander: null, betRound: 0 })),
     think,
@@ -484,6 +536,17 @@ export function setInput(rt: HostRuntime, seat: number, inp: Partial<PlayerInput
     rt.pushReq[seat] = rt.state.t;
   }
   cur.push = k;
+  const kp = Number(inp.punch) || 0;
+  if (kp > rt.seenPunch[seat]) {
+    rt.seenPunch[seat] = kp;
+    rt.punchReq[seat] = rt.state.t;
+  }
+  const kh = Number(inp.heal) || 0;
+  if (kh > rt.seenHeal[seat]) {
+    rt.seenHeal[seat] = kh;
+    rt.healReq[seat] = rt.state.t;
+  }
+  cur.aim = typeof inp.aim === "number" && Number.isFinite(inp.aim) ? inp.aim : null;
   const b = Number(inp.bet);
   if (Number.isInteger(b) && b !== cur.bet) {
     cur.bet = b;
@@ -494,6 +557,14 @@ export function setInput(rt: HostRuntime, seat: number, inp: Partial<PlayerInput
 /** 봇용: 밀치기 한 번 누르기 */
 export function pressPush(rt: HostRuntime, seat: number) {
   rt.pushReq[seat] = rt.state.t;
+}
+
+/** 봇용: 👊 · 🩹 한 번 누르기 */
+export function pressPunch(rt: HostRuntime, seat: number) {
+  rt.punchReq[seat] = rt.state.t;
+}
+export function pressHeal(rt: HostRuntime, seat: number) {
+  rt.healReq[seat] = rt.state.t;
 }
 
 /** 🐦 유령 갈매기 예측: 호출~문 열린 뒤 3초 안, 열린 보트에만 */
@@ -525,6 +596,8 @@ export function setAway(rt: HostRuntime, seat: number, away: boolean) {
     p.away = false;
     rt.inputs[seat] = idleInput();
     rt.seenPush[seat] = 0;
+    rt.seenPunch[seat] = 0;
+    rt.seenHeal[seat] = 0;
   }
 }
 
@@ -556,6 +629,7 @@ export function step(rt: HostRuntime) {
       if (rt.think) for (const p of s.players) if (p.bot) rt.think(rt, p.seat);
       for (const p of participants(s)) {
         control(rt, p);
+        controlFight(rt, p);
         moveBody(rt, p, dt);
       }
       collideBodies(s);
@@ -940,13 +1014,119 @@ function turnTo(a: number, b: number, k: number): number {
 }
 
 function stagger(s: MatchState, p: PlayerState, ms: number) {
-  p.move = "stagger";
+  // 넘어진 사람은 밀려도 누운 채 미끄러진다
+  if (p.move !== "down") p.move = "stagger";
+  p.healAt = -1;
   p.moveUntil = Math.max(p.moveUntil, s.t + ms);
 }
 
 /** 🤚 밀치기 쓸 수 있는 단계인가 */
 export function pushPhase(s: MatchState): boolean {
   return s.options.push && (s.phase === "call" || s.phase === "run");
+}
+
+/** 👊 공격할 수 있는 단계인가 (밀치기와 같은 때) */
+export function fightPhase(s: MatchState): boolean {
+  return s.options.fight && (s.phase === "call" || s.phase === "run");
+}
+
+/** 앞쪽 부채꼴 안에서 가장 가까운, 건드릴 수 있는 사람 (잠긴 보트 안은 제외) */
+function frontTarget(s: MatchState, p: PlayerState, face: number, range: number, cone: number, ok: (o: PlayerState) => boolean = () => true): { o: PlayerState; d: number } | null {
+  let best: { o: PlayerState; d: number } | null = null;
+  for (const o of participants(s)) {
+    if (o === p || !ok(o)) continue;
+    if (o.pod >= 0 && s.boats[o.pod].state === "locked") continue;
+    const dx = o.x - p.x;
+    const dz = o.z - p.z;
+    const d = Math.hypot(dx, dz);
+    if (d > range || d < 1e-4) continue;
+    let da = (Math.atan2(dz, dx) - face) % (Math.PI * 2);
+    if (da > Math.PI) da -= Math.PI * 2;
+    if (da < -Math.PI) da += Math.PI * 2;
+    if (Math.abs(da) > cone) continue;
+    if (!best || d < best.d) best = { o, d };
+  }
+  return best;
+}
+
+/** 때리거나 미는 방향: 1인칭 시선 → 움직이는 쪽 → 몸 방향 */
+function aimOf(rt: HostRuntime, p: PlayerState): number {
+  const inp = rt.inputs[p.seat];
+  if (typeof inp.aim === "number") return inp.aim;
+  return Math.hypot(inp.mx, inp.mz) > 0.2 ? Math.atan2(inp.mz, inp.mx) : p.face;
+}
+
+/**
+ * 👊 공격과 🩹 붕대 (룰북 §6-2).
+ * 세 대 맞으면 넘어졌다가 🤕 부상으로 일어난다. 부상이면 느리고 주먹을 못 쓰지만 밀치기는 된다.
+ * 붕대는 가만히 HEAL_MS 동안 — 움직이거나 맞거나 밀리면 취소된다.
+ */
+function controlFight(rt: HostRuntime, p: PlayerState) {
+  const s = rt.state;
+  const inp = rt.inputs[p.seat];
+  // 🩹
+  const h = rt.healReq[p.seat];
+  if (h >= 0) {
+    rt.healReq[p.seat] = -1;
+    if (fightPhase(s) && p.move === "none" && p.hp < HP_MAX && p.healAt < 0) p.healAt = s.t;
+  }
+  if (p.healAt >= 0) {
+    // 막 누른 순간 손을 떼는 시간 0.15초는 봐준다
+    if (p.move !== "none" || (Math.hypot(inp.mx, inp.mz) > 0.2 && s.t - p.healAt > 150)) p.healAt = -1;
+    else if (s.t - p.healAt >= HEAL_MS) {
+      p.healAt = -1;
+      p.hp = HP_MAX;
+      p.hurt = false;
+      p.stats.heals += 1;
+      emit(s, { k: "heal", s: p.seat });
+    }
+  }
+  // 👊
+  const q = rt.punchReq[p.seat];
+  if (q < 0) return;
+  if (s.t - q > 200) {
+    rt.punchReq[p.seat] = -1;
+    return;
+  }
+  if (!fightPhase(s) || p.move !== "none" || p.hurt || s.t < p.punchCdAt) return;
+  rt.punchReq[p.seat] = -1;
+  if (p.pod >= 0 && s.boats[p.pod].state === "locked") return;
+  p.healAt = -1;
+  p.punchCdAt = s.t + PUNCH_CD_MS;
+  p.stats.punches += 1;
+  const face = aimOf(rt, p);
+  p.face = face;
+  const hit = frontTarget(s, p, face, PUNCH_RANGE, PUNCH_CONE, (o) => o.move !== "down" && s.t >= o.guardUntil);
+  if (!hit) {
+    emit(s, { k: "punch", s: p.seat, hit: -1 });
+    return;
+  }
+  const { o, d } = hit;
+  const nx = (o.x - p.x) / d;
+  const nz = (o.z - p.z) / d;
+  o.vx = nx * PUNCH_SPEED;
+  o.vz = nz * PUNCH_SPEED;
+  o.hp = Math.max(0, o.hp - 1);
+  o.shovedBy = p.seat;
+  o.shovedAt = s.t;
+  o.shovedPod = o.pod;
+  p.stats.punchHits += 1;
+  emit(s, { k: "punch", s: p.seat, hit: o.seat });
+  emit(s, { k: "hit", a: p.seat, b: o.seat, x: (p.x + o.x) / 2, z: (p.z + o.z) / 2, hp: o.hp });
+  if (o.hp > 0) {
+    stagger(s, o, PUNCH_STAGGER_MS);
+    return;
+  }
+  // 넘어짐 → 🤕 부상. 체력 2로 일어나 한 대에 또 눕지는 않는다
+  o.move = "down";
+  o.moveUntil = s.t + DOWN_MS;
+  o.guardUntil = s.t + DOWN_MS + DOWN_GUARD_MS;
+  o.healAt = -1;
+  o.hurt = true;
+  o.hp = 2;
+  o.stats.knocked += 1;
+  p.stats.downs += 1;
+  emit(s, { k: "down", a: p.seat, b: o.seat });
 }
 
 /** 입력 → 🤚 밀치기 (누른 뒤 0.2초 안에 쓸 수 있으면 쓴다) */
@@ -962,34 +1142,17 @@ function control(rt: HostRuntime, p: PlayerState) {
   rt.pushReq[p.seat] = -1;
   // 잠긴 보트 안에서는 못 민다
   if (p.pod >= 0 && s.boats[p.pod].state === "locked") return;
+  p.healAt = -1;
   p.pushCdAt = s.t + PUSH_CD_MS;
   p.stats.pushes += 1;
-  const inp = rt.inputs[p.seat];
-  const l = Math.hypot(inp.mx, inp.mz);
-  const face = l > 0.2 ? Math.atan2(inp.mz, inp.mx) : p.face;
+  const face = aimOf(rt, p);
   p.face = face;
-  let best: PlayerState | null = null;
-  let bestD = Infinity;
-  for (const o of participants(s)) {
-    if (o === p) continue;
-    if (o.pod >= 0 && s.boats[o.pod].state === "locked") continue;
-    const dx = o.x - p.x;
-    const dz = o.z - p.z;
-    const d = Math.hypot(dx, dz);
-    if (d > PUSH_RANGE || d < 1e-4) continue;
-    let da = Math.atan2(dz, dx) - face;
-    while (da > Math.PI) da -= Math.PI * 2;
-    while (da < -Math.PI) da += Math.PI * 2;
-    if (Math.abs(da) > PUSH_CONE) continue;
-    if (d < bestD) {
-      best = o;
-      bestD = d;
-    }
-  }
-  if (!best) {
+  const hit = frontTarget(s, p, face, PUSH_RANGE, PUSH_CONE);
+  if (!hit) {
     emit(s, { k: "push", s: p.seat, hit: -1 });
     return;
   }
+  const { o: best, d: bestD } = hit;
   const nx = (best.x - p.x) / bestD;
   const nz = (best.z - p.z) / bestD;
   best.vx = nx * PUSH_SPEED;
@@ -1012,14 +1175,16 @@ function moveBody(rt: HostRuntime, p: PlayerState, dt: number) {
   const fromX = p.x;
   const fromZ = p.z;
   const inp = rt.inputs[p.seat];
-  if (p.move === "stagger") {
+  if (p.move !== "none") {
     p.vx -= p.vx * STAGGER_DRAG * dt;
     p.vz -= p.vz * STAGGER_DRAG * dt;
     if (s.t >= p.moveUntil) p.move = "none";
   } else {
-    p.vx += (inp.mx * ACCEL - p.vx * DRAG) * dt;
-    p.vz += (inp.mz * ACCEL - p.vz * DRAG) * dt;
-    if (Math.hypot(inp.mx, inp.mz) > 0.2) p.face = turnTo(p.face, Math.atan2(inp.mz, inp.mx), dt * 14);
+    const acc = ACCEL * (p.hurt ? HURT_SPEED : 1);
+    p.vx += (inp.mx * acc - p.vx * DRAG) * dt;
+    p.vz += (inp.mz * acc - p.vz * DRAG) * dt;
+    if (typeof inp.aim === "number") p.face = turnTo(p.face, inp.aim, dt * 24);
+    else if (Math.hypot(inp.mx, inp.mz) > 0.2) p.face = turnTo(p.face, Math.atan2(inp.mz, inp.mx), dt * 14);
   }
   // 🌊 큰 파도: 갑판 위 사람만 한쪽으로 미끄러진다
   if (p.pod < 0 && waveActive(s) && s.call) {

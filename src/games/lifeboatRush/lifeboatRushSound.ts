@@ -93,6 +93,15 @@ const SFX = {
   push: [fx.whoosh(500, 1800, 0.16, 0.1)],
   /** 🤚 밀치기 맞음 — arg 1 = 내가 밀었거나 밀림 */
   shove: (mine: number) => [fx.thud(160, 0.16, mine ? 0.55 : 0.35), { wave: "triangle", freq: 380, to: 180, glide: 0.12, dur: 0.14, peak: mine ? 0.14 : 0.08, attack: 0.002 }, { wave: "noise", dur: 0.05, peak: 0.06, filter: { type: "bandpass", freq: 1500, q: 1 } }],
+  /** 👊 헛주먹 */
+  punch: [fx.whoosh(900, 2600, 0.1, 0.09)],
+  /** 👊 맞음 — arg 1 = 내가 때렸거나 맞음 */
+  hit: (mine: number) => [fx.thud(210, 0.1, mine ? 0.6 : 0.35), { wave: "noise", dur: 0.045, peak: mine ? 0.16 : 0.08, attack: 0.001, filter: { type: "bandpass", freq: 2100, q: 0.9 } }],
+  /** 넘어짐 (털썩 + 어질어질) */
+  down: (mine: number) => [fx.thud(95, 0.3, mine ? 0.7 : 0.4), { wave: "triangle", freq: 520, to: 160, glide: 0.35, dur: 0.38, peak: mine ? 0.13 : 0.07, attack: 0.003 }, { wave: "sine", freq: 1500, at: 0.3, dur: 0.6, peak: mine ? 0.05 : 0.02, attack: 0.02, vibrato: { rate: 7, depth: 0.05 } }],
+  /** 🩹 붕대 감기 시작 (찌익) / 다 나음 */
+  bandage: [{ wave: "noise", dur: 0.28, peak: 0.09, attack: 0.01, filter: { type: "bandpass", freq: 1400, to: 3200, q: 1.6 } }],
+  heal: [...fx.arp("marimba", ["D5", "F#5", "A5"], 0.07, 0.3, 0.5), { inst: "glock", note: "D6", at: 0.22, dur: 0.3, gain: 0.3 }],
   /** 보트 밖으로 밀려남 (으악) */
   kick: [{ wave: "triangle", freq: 600, to: 200, glide: 0.3, dur: 0.32, peak: 0.12, attack: 0.003 }, fx.thud(120, 0.2, 0.35, 0.12)],
   /** 몸끼리 부딪힘. arg = 속도 */

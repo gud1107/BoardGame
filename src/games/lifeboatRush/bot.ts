@@ -1,11 +1,14 @@
 import { boatInside, inDance } from "./deck";
-import { DANCE_IN, DANCE_OUT, PUSH_RANGE } from "./data";
+import { DANCE_IN, DANCE_OUT, HP_MAX, PUNCH_RANGE, PUSH_RANGE } from "./data";
 import {
   canBet,
   doorFront,
+  fightPhase,
   geoOf,
   inGame,
   participants,
+  pressHeal,
+  pressPunch,
   pressPush,
   pushPhase,
   rnd,
@@ -25,7 +28,7 @@ import {
  *   고르는 점수 = 남은 자리(안 인원 + 그쪽으로 오는 사람 예측) · 거리 · 마지막 한 자리 보너스 · 하던 선택 유지.
  * - 🏃 질주: 문 앞에 서면 안으로. 안에서는 깊숙이 기다린다.
  *   정원이 넘치면 늦게 탄 쪽이 나가고(레벨이 높을수록 빨리 판단), 먼저 탄 쪽은 🤚 밀어 내보내기도 한다.
- *   문 앞을 막는 사람도 민다. 🎩 모자가 다르면 나가서 같은 모자 보트를 찾는다.
+ *   문 앞을 막는 사람도 민다. 밀치기를 기다리는 동안엔 👊 때리고, 🤕 다치면 여유 있을 때 🩹 붕대를 감는다. 🎩 모자가 다르면 나가서 같은 모자 보트를 찾는다.
  * - 🐦 탈락하면 유령 갈매기: 호출 때 사람이 가장 많이 몰리는 보트를 예측한다.
  * 가장 높은 레벨도 반응은 0.22초보다 빠르지 않다(사람이 못 이기는 반응 방지).
  */
@@ -202,9 +205,45 @@ function blocker(s: MatchState, me: PlayerState, tx: number, tz: number): Player
   return best;
 }
 
+/** 밀치기를 쓸 수 없으면 👊 (밀치기보다 덜 자주) */
+function tryPunch(rt: HostRuntime, me: PlayerState, target: PlayerState, P: BotParams, chance = P.push * 0.7): boolean {
+  const s = rt.state;
+  if (!fightPhase(s) || me.hurt || s.t < me.punchCdAt || s.t < target.guardUntil || target.move === "down" || me.move !== "none") return false;
+  if (d2(me, target) > PUNCH_RANGE * 0.95 || rnd(rt.botRng) > chance) return false;
+  const a = Math.atan2(target.z - me.z, target.x - me.x);
+  steer(rt, me.seat, Math.cos(a) * 0.4, Math.sin(a) * 0.4);
+  me.face = a;
+  pressPunch(rt, me.seat);
+  return true;
+}
+
+/** 방금 나를 때리거나 민 사람이 아직 곁에 있으면 되갚기 · 자리 난 데 없이 곁에 붙은 사람과 다투기 */
+function tryBrawl(rt: HostRuntime, me: PlayerState, P: BotParams, waiting: boolean): boolean {
+  const s = rt.state;
+  const foe = me.shovedBy >= 0 && s.t - me.shovedAt < 2500 ? s.players[me.shovedBy] : null;
+  if (foe && inGame(s, foe) && tryPunch(rt, me, foe, P, 0.25 + P.push * 0.6)) return true;
+  if (!waiting) return false;
+  const near = participants(s).filter((o) => o !== me && d2(o, me) < PUNCH_RANGE);
+  return near.length > 0 && tryPunch(rt, me, near[Math.floor(rnd(rt.botRng) * near.length)], P);
+}
+
+/** 🩹 다쳤고 급하지 않으면 붕대 (감는 중이면 가만히). true = 이번 생각은 여기까지 */
+function tryHeal(rt: HostRuntime, me: PlayerState, P: BotParams, calm: boolean): boolean {
+  const s = rt.state;
+  if (me.healAt < 0) {
+    if (!calm || !fightPhase(s) || me.move !== "none" || me.hp >= HP_MAX || rnd(rt.botRng) > 0.2 + P.push) return false;
+    pressHeal(rt, me.seat);
+  } else if (!calm) return false;
+  steer(rt, me.seat, 0, 0);
+  return true;
+}
+
 function tryPush(rt: HostRuntime, me: PlayerState, target: PlayerState, P: BotParams) {
   const s = rt.state;
-  if (!pushPhase(s) || s.t < me.pushCdAt || me.move !== "none") return;
+  if (!pushPhase(s) || s.t < me.pushCdAt || me.move !== "none") {
+    tryPunch(rt, me, target, P);
+    return;
+  }
   if (rnd(rt.botRng) > P.push) return;
   // 밀 사람 쪽을 보고 민다
   const a = Math.atan2(target.z - me.z, target.x - me.x);
@@ -262,6 +301,9 @@ export function botThink(rt: HostRuntime, seat: number) {
     return;
   }
 
+  // 맞으면 되갚는다 (잠금 게이지가 차는 보트 안에서는 참는다)
+  if ((me.pod < 0 || s.boats[me.pod].lockStart < 0) && tryBrawl(rt, me, P, false)) return;
+
   // 보트 안
   if (me.pod >= 0) {
     const b = me.pod;
@@ -299,9 +341,14 @@ export function botThink(rt: HostRuntime, seat: number) {
       }
     }
     mem.target = b;
+    // 자리를 잡았으면 기다리는 동안 붕대
+    if (!over && d2(me, boatInside(geoOf(s).boats[b])) < 0.9 && tryHeal(rt, me, P, true)) return;
     steerTo(rt, me, boatInside(geoOf(s).boats[b]), P, 0.6);
     return;
   }
+
+  // 갑판에서 절뚝이면: 시간이 넉넉하고 가까이 아무도 없을 때만 붕대
+  if (me.hurt && tryHeal(rt, me, P, runLeft(s) > 4500 && !participants(s).some((o) => o !== me && d2(o, me) < 2))) return;
 
   // 갑판: 보트 고르기 (지금 노리는 보트가 꽉 찼거나 잠겼으면 다시)
   const cur = mem.target;
@@ -319,6 +366,7 @@ export function botThink(rt: HostRuntime, seat: number) {
   // 이미 딱 찼거나 넘친 보트에는 들어가지 않고 문 앞에서 자리가 나길 기다린다
   const filled = participants(s).filter((o) => o.pod === mem.target).length;
   if (filled >= c.n) {
+    if (tryBrawl(rt, me, P, true)) return;
     const geo = geoOf(s);
     const wait = { x: geo.boats[mem.target].dx * (geo.boats[mem.target].doorD - 1.3), z: geo.boats[mem.target].dz * (geo.boats[mem.target].doorD - 1.3) };
     steerTo(rt, me, wait, P, 0.4);

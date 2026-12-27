@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.330.0",
+    releaseDate: "2026-12-28",
+    title: "🛟 딱 맞춰 타! — 1인칭 시점과 공격·부상",
+    changes: [
+      { game: "lifeboat-rush", type: "FEAT", desc: "👁️ 내 눈으로 보는 1인칭이 기본이 됐어요 — 마우스·Q/E·터치로 둘러보고, V나 버튼으로 위에서 보기로 바꿔요" },
+      { game: "lifeboat-rush", type: "FEAT", desc: "🧭 내가 보는 쪽이 위인 방향 지도 · 안 보이는 열린 보트는 화면 끝 화살표와 거리로 알려 줘요" },
+      { game: "lifeboat-rush", type: "FEAT", desc: "👊 공격 추가 — 세 대 맞으면 넘어지고 🤕 부상으로 느려져요. 가만히 서서 🩹 붕대를 감으면 회복 (방 옵션으로 끄기)" },
+    ],
+  },
+  {
     version: "v1.329.0",
     releaseDate: "2026-12-28",
     title: "👊 새 게임 한판 붙자! — 여섯 무술인의 실시간 3D 격투",

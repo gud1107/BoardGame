@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOOR_GRACE_MS, LOCK_MS, LEAK_REVEAL_FRAC, PUSH_CD_MS, sanitizeOptions, type GameOptions } from "./data";
+import { ACCEL, DOOR_GRACE_MS, DOWN_GUARD_MS, DOWN_MS, DRAG, HEAL_MS, HP_MAX, HURT_SPEED, LOCK_MS, LEAK_REVEAL_FRAC, PUNCH_CD_MS, PUSH_CD_MS, sanitizeOptions, type GameOptions } from "./data";
 import { POD_R, boatInside, deckFor, podAt } from "./deck";
 import { SnapBuffer, isSnap, makeSnap, stateFromSnap } from "./net";
 import {
@@ -11,6 +11,8 @@ import {
   createMatch,
   lockFrac,
   pickCall,
+  pressHeal,
+  pressPunch,
   pressPush,
   setInput,
   step,
@@ -351,6 +353,111 @@ describe("🤚 밀치기", () => {
   });
 });
 
+describe("👊 공격 · 🤕 부상 · 🩹 붕대", () => {
+  /** 0번이 1번을 마주 보고, 나머지는 멀리 */
+  const face = (s: MatchState) => {
+    const [a, b, c, d] = s.players;
+    Object.assign(a, { x: 0, z: 3, vx: 0, vz: 0, face: 0 });
+    Object.assign(b, { x: 1, z: 3, vx: 0, vz: 0, face: Math.PI });
+    Object.assign(c, { x: -3, z: -3, vx: 0, vz: 0 });
+    Object.assign(d, { x: 3, z: -3, vx: 0, vz: 0 });
+  };
+  const punch = (rt: HostRuntime) => {
+    face(rt.state);
+    pressPunch(rt, 0);
+    step(rt);
+  };
+
+  it("세 대 맞으면 넘어졌다가 부상으로 느려지고, 잠깐 무적", () => {
+    const { s, rt } = humans(4);
+    toRun(rt, 2, [0, 1]);
+    const [a, b] = s.players;
+    for (let k = 0; k < HP_MAX; k++) {
+      expect(b.hurt).toBe(false);
+      punch(rt);
+      expect(a.stats.punchHits).toBe(k + 1);
+      if (k < HP_MAX - 1) stepMs(rt, PUNCH_CD_MS + 20);
+    }
+    expect(b.move).toBe("down");
+    expect(b.hurt).toBe(true);
+    expect([a.stats.downs, b.stats.knocked]).toEqual([1, 1]);
+    stepMs(rt, DOWN_MS + 40);
+    expect(b.move).toBe("none");
+    // 일어난 직후엔 맞지 않는다
+    punch(rt);
+    expect(a.stats.punchHits).toBe(HP_MAX);
+    stepMs(rt, DOWN_GUARD_MS);
+    // 부상: 최고 속도가 느리다
+    Object.assign(b, { x: -3, z: 3, vx: 0, vz: 0 });
+    setInput(rt, 1, { mx: 1, mz: 0, push: 0, bet: -1 });
+    stepMs(rt, 700);
+    expect(Math.hypot(b.vx, b.vz)).toBeLessThan((ACCEL / DRAG) * HURT_SPEED + 0.05);
+    // 부상이면 주먹을 못 쓴다
+    pressPunch(rt, 1);
+    step(rt);
+    expect(b.stats.punches).toBe(0);
+  });
+
+  it("붕대: 가만히 있으면 낫고, 움직이면 취소, 멀쩡하면 안 감는다", () => {
+    const { s, rt } = humans(4);
+    toRun(rt, 2, [0, 1]);
+    face(s);
+    const b = s.players[1];
+    pressHeal(rt, 1);
+    step(rt);
+    expect(b.healAt).toBe(-1);
+    b.hp = 1;
+    b.hurt = true;
+    pressHeal(rt, 1);
+    stepMs(rt, 300);
+    expect(b.healAt).toBeGreaterThan(0);
+    setInput(rt, 1, { mx: 1, mz: 0, push: 0, bet: -1 });
+    step(rt);
+    expect(b.healAt).toBe(-1);
+    setInput(rt, 1, { mx: 0, mz: 0, push: 0, bet: -1 });
+    pressHeal(rt, 1);
+    stepMs(rt, HEAL_MS + 40);
+    expect([b.hp, b.hurt, b.stats.heals]).toEqual([HP_MAX, false, 1]);
+  });
+
+  it("1인칭 시선(aim)으로 때리고, 등 뒤는 안 맞는다", () => {
+    const { s, rt } = humans(4);
+    toRun(rt, 2, [0, 1]);
+    face(s);
+    setInput(rt, 0, { mx: 0, mz: 0, push: 0, bet: -1, punch: 1, aim: Math.PI });
+    step(rt);
+    expect([s.players[0].stats.punches, s.players[0].stats.punchHits]).toEqual([1, 0]);
+    stepMs(rt, PUNCH_CD_MS + 20);
+    face(s);
+    setInput(rt, 0, { mx: 0, mz: 0, push: 0, bet: -1, punch: 2, aim: 0 });
+    step(rt);
+    expect(s.players[0].stats.punchHits).toBe(1);
+  });
+
+  it("다음 라운드엔 모두 낫고, 공격을 끈 방에선 아무 일도 없다", () => {
+    const { s, rt } = humans(4, { mode: "score" });
+    toRun(rt, 2, [0, 1]);
+    Object.assign(s.players[1], { hp: 1, hurt: true });
+    let guard = 0;
+    while (s.round < 2 && guard++ < 60 * 60) step(rt);
+    expect([s.players[1].hp, s.players[1].hurt]).toEqual([HP_MAX, false]);
+    const off = humans(4, { fight: false });
+    toRun(off.rt, 2, [0, 1]);
+    punch(off.rt);
+    expect(off.s.players[0].stats.punches).toBe(0);
+  });
+
+  it("공격이 없던 예전 스냅샷을 이어받아도 체력이 채워진다", () => {
+    const { s } = humans(4);
+    const snap = JSON.parse(JSON.stringify(makeSnap(s, 1)));
+    for (const p of snap.players) for (const k of ["hp", "hurt", "guardUntil", "healAt", "punchCdAt"]) delete p[k];
+    delete snap.options.fight;
+    const back = stateFromSnap(snap);
+    expect(back.players[0].hp).toBe(HP_MAX);
+    expect(back.options.fight).toBe(false);
+  });
+});
+
 describe("🐦 유령 갈매기", () => {
   it("탈락한 사람만, 호출~문 열린 뒤 3초 안에 예측하고 맞히면 +1", () => {
     const { s, rt } = humans(6);
@@ -400,8 +507,8 @@ describe("순위·기록·네트워크", () => {
   });
 
   it("옵션 정리 + 상세 기록 키", () => {
-    expect(sanitizeOptions(null)).toEqual({ mode: "survival", callStyle: "number", incidents: true, push: true });
-    expect(sanitizeOptions({ mode: "x" as never, callStyle: "math", incidents: false, push: false })).toEqual({ mode: "survival", callStyle: "math", incidents: false, push: false });
+    expect(sanitizeOptions(null)).toEqual({ mode: "survival", callStyle: "number", incidents: true, push: true, fight: true });
+    expect(sanitizeOptions({ mode: "x" as never, callStyle: "math", incidents: false, push: false })).toEqual({ mode: "survival", callStyle: "math", incidents: false, push: false, fight: true });
     const { s } = humans(3);
     const d = lifeboatRushStatDetails(s, 0);
     for (const k of ["survived", "maxSurvived", "fails", "wins", "lastIn", "kickOuts", "danceSec", "betWins", "perfect"]) expect(d).toHaveProperty(k);

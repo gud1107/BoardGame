@@ -8,7 +8,12 @@ import {
   CALL_STYLE_INFO,
   CORRECTION_AT_MS,
   DOOR_GRACE_MS,
+  DOWN_GUARD_MS,
+  DOWN_MS,
   HAT_INFO,
+  HEAL_MS,
+  HP_MAX,
+  HURT_SPEED,
   INCIDENT_CHANCE,
   INCIDENT_FROM_ROUND,
   INCIDENT_INFO,
@@ -18,6 +23,7 @@ import {
   LOCK_MS,
   MAX_VOID_STREAK,
   MODE_INFO,
+  PUNCH_CD_MS,
   PUSH_CD_MS,
   RUN_MS,
   SCORE_ROUNDS,
@@ -35,7 +41,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "basic", label: "🛟 기본" },
   { id: "controls", label: "🎮 조작" },
   { id: "boats", label: "🔒 보트 규칙" },
-  { id: "push", label: "🤚 밀치기" },
+  { id: "push", label: "👊 밀치기·공격" },
   { id: "incidents", label: "🚨 돌발 상황" },
   { id: "modes", label: "🏅 모드" },
   { id: "score", label: "🧮 순위·동점" },
@@ -118,25 +124,31 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             <div>
               <h3 className={H3}>키보드</h3>
               <ul className={LIST}>
-                <li>이동: WASD 또는 방향키</li>
-                <li>🤚 밀치기: Space (또는 K · Shift · J)</li>
+                <li>👁️ 1인칭 이동: WASD(보는 쪽이 앞). 둘러보기: 화면을 눌러 마우스, 또는 Q/E · ←→</li>
+                <li>🤚 밀치기: Space (K · Shift · 마우스 오른쪽) · 👊 공격: J/F (마우스 왼쪽) · 🩹 붕대: R/H</li>
+                <li>V: 1인칭 ↔ 위에서 보기. 위에서 볼 때는 WASD와 방향키 모두 이동이에요.</li>
               </ul>
             </div>
             <div>
               <h3 className={H3}>터치</h3>
               <ul className={LIST}>
                 <li>화면 왼쪽 아래 아무 곳이나 끌면 조이스틱이 생겨요.</li>
-                <li>오른쪽 아래 🤚 버튼이 밀치기예요. 다시 쓸 수 있을 때까지 테두리가 차올라요.</li>
+                <li>1인칭에서는 화면의 나머지 아무 곳이나 끌면 둘러봐요.</li>
+                <li>오른쪽 아래 🤚 밀치기 · 👊 공격, 다치면 🩹 붕대 버튼이 나와요. 다시 쓸 수 있을 때까지 테두리가 차올라요.</li>
                 <li>탈락하면 화면 아래에 보트 번호 버튼(🐦 예측)이 나와요.</li>
               </ul>
             </div>
             <div>
               <h3 className={H3}>화면 읽는 법</h3>
               <ul className={LIST}>
+                <li>
+                  🧭 왼쪽 위 방향 지도: <b>위쪽이 내가 보는 쪽</b>이에요. 흰 화살표가 나, 노란 원이 열린 보트, 초록이 잠긴 보트, 작은 점이 다른 사람이에요.
+                </li>
+                <li>화면 밖에 있는 열린 보트는 번호표가 왼쪽·오른쪽 끝에 ◀ ▶ 화살표와 거리(m)로 붙어요. 맞거나 밀리면 빨간 호가 어느 쪽인지 알려 줘요.</li>
                 <li>사람마다 색과 함께 모양(● ▲ ■ ◆ ★ …)이 붙어서, 색을 구분하기 어려워도 알아볼 수 있어요. 내 머리 위에는 ▼ 표시.</li>
                 <li>보트 번호표: 노랑 🚪 열림 · 초록 🔒 잠김(안전) · 파랑 🕳️ 구멍 · 회색 ✗ 가라앉음. 숫자는 “안에 있는 인원/부른 인원”, %는 잠금 게이지예요.</li>
                 <li>2D(위에서 보기)에서는 보트 상태를 테두리 모양으로도 보여 줘요: 닫힘 ✕ · 열림 점선 · 잠김 굵은 실선.</li>
-                <li>⚙️ 버튼에서 3D/2D와 화질을 바꿀 수 있어요. 휴대폰은 자동으로 가벼운 화질이에요.</li>
+                <li>⚙️ 버튼에서 1인칭·위에서 3D·2D와 화질을 바꿀 수 있어요. 휴대폰은 자동으로 가벼운 화질이에요.</li>
                 <li>잠기면 초록, 실패하면 빨강, 호출·정정은 노랑으로 화면 가장자리가 번쩍여요 — 소리를 꺼도 알 수 있어요.</li>
               </ul>
             </div>
@@ -178,6 +190,21 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
 
         {tab === "push" && (
           <section className="flex flex-col gap-3">
+            <div>
+              <h3 className={H3}>👊 공격 · 🤕 부상 · 🩹 붕대</h3>
+              <ul className={LIST}>
+                <li>공격도 호출·질주 중에만. 바로 앞 한 사람을 때려 체력을 1 깎아요(체력 {HP_MAX}, {sec(PUNCH_CD_MS)}마다 한 번). 밀치기보다 덜 밀려나요.</li>
+                <li>
+                  체력이 0이 되면 {sec(DOWN_MS)} 넘어졌다가 <b>🤕 부상</b>으로 일어나요: 속도가 {pct(HURT_SPEED)}로 줄고 공격을 못 해요. 밀치기는 할 수 있어요. 일어난 뒤 {sec(DOWN_GUARD_MS)} 동안은 맞지 않아요.
+                </li>
+                <li>
+                  <b>🩹 붕대</b>: 가만히 {sec(HEAL_MS)} 있으면 체력이 가득 차고 부상이 나아요. 움직이거나 맞거나 밀리면 취소돼요. 라운드가 바뀌면 모두 저절로 나아요.
+                </li>
+                <li>넘어진 사람도 보트 안에 있으면 한 명으로 세요 — 넘친 보트에서 눕히면 오히려 못 나가요. 밀어내야 해요!</li>
+                <li>잠긴 보트 안 사람은 때릴 수 없고, 방 옵션에서 공격을 끌 수 있어요.</li>
+              </ul>
+            </div>
+            <h3 className={H3}>🤚 밀치기</h3>
             <ul className={LIST}>
               <li>🤚 밀치기는 <b>호출·질주 중에만</b> 쓸 수 있어요. 산책 중에는 못 밀어요. 방 옵션에서 끌 수 있어요(그래도 몸끼리는 부딪혀요).</li>
               <li>바라보는 방향 앞쪽, 가까운 한 사람을 확 밀어요. 밀린 사람은 잠깐 💫 휘청이며 쭉 미끄러지고, 민 사람도 살짝 뒤로 밀려요.</li>

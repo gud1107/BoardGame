@@ -12,10 +12,11 @@ import { DANCE_IN, DANCE_OUT, SEAT_COLORS, WAVE_MS, WAVE_WARN_MS } from "../data
 import { DOOR_H, POD_R, deckFor, type DeckGeo } from "../deck";
 import type { Snap } from "../net";
 import { inGame, lockFrac, type PlayerState } from "../sim";
-import { SEA_Y, boatDrop, splashPath, type SceneShared } from "../stage";
+import { SEA_Y, boatDrop, firstPerson, splashPath, type SceneShared } from "../stage";
 
 export type { SceneShared };
 import { FxLayer, type FxItem } from "./Fx";
+import FpHands, { poseHands } from "./FpHands";
 import Runner, { type RunnerFrame, type RunnerMode } from "./Runner";
 
 /**
@@ -24,6 +25,8 @@ import Runner, { type RunnerFrame, type RunnerMode } from "./Runner";
  * 주황 구명보트(문 = 미닫이 철문, 램프 = 닫힘 빨강·열림 노랑 깜빡·잠김 초록·구멍 파랑, 바닥의 잠금 게이지,
  * 🕳️ 구멍 난 보트 밑의 거품), 🐦 탈락한 사람은 갈매기가 되어 하늘을 돈다. 비·번개·출렁이는 바다.
  * 🌊 큰 파도 때는 배 전체가 기울고 갑판에 방향 화살표가 뜬다.
+ * 👁️ 1인칭이면 카메라가 내 눈 높이로 가고 내 몸 대신 두 손이 보인다. 화면 밖의 열린 보트는 번호표가 좌우 끝에 붙어
+ * 어느 쪽·몇 m인지 알려 준다. 탈락하거나 판이 끝나면 위에서 보는 카메라로 돌아간다.
  * 이름표·보트 번호는 DOM(보드)이 그리고 여기서는 매 프레임 화면 좌표만 계산해 옮긴다.
  */
 
@@ -581,9 +584,14 @@ export function modeOf(snap: Snap, p: PlayerState, simNow: number, geo: DeckGeo)
   if (splashPath(snap, p, simNow, geo)) return "splash";
   if (snap.phase === "gameOver") return snap.ranks?.[p.seat] === 1 ? "cheer" : "sad";
   if (snap.phase === "judge") return p.lastResult === 1 ? "cheer" : p.lastResult === 0 ? "sad" : "idle";
+  if (p.move === "down") return "down";
   if (p.move === "stagger") return "stagger";
-  const recentPush = snap.events.some((e) => e.k === "push" && e.s === p.seat && snap.t - e.at < 350);
-  if (recentPush) return "push";
+  for (let i = snap.events.length - 1; i >= 0; i--) {
+    const e = snap.events[i];
+    if (snap.t - e.at > 350) break;
+    if ((e.k === "push" || e.k === "punch") && e.s === p.seat) return e.k;
+  }
+  if (p.healAt >= 0) return "heal";
   if (p.pod >= 0 && Math.hypot(p.vx, p.vz) < 0.8) return "brace";
   const sp = Math.hypot(p.vx, p.vz);
   if ((snap.phase === "wander" || snap.phase === "countdown") && Math.hypot(p.x, p.z) >= DANCE_IN && Math.hypot(p.x, p.z) <= DANCE_OUT && sp < 2) return "dance";
@@ -594,7 +602,7 @@ const RunnerSlot = memo(function RunnerSlot({ seat, names, shared, lowDetail, ge
   const chars = useRoomCharacters((st) => st.byName);
   const name = names[seat] ?? "";
   const look = useMemo(() => resolveLook(seat, ["none"], roomCharacterOf(chars, name)), [seat, chars, name]);
-  const frame = useRef<RunnerFrame>({ x: 0, y: 0, z: 0, face: 0, mode: "idle", speed: 0, visible: false, hat: -1, glow: false });
+  const frame = useRef<RunnerFrame>({ x: 0, y: 0, z: 0, face: 0, mode: "idle", speed: 0, visible: false, hat: -1, glow: false, hurt: false });
   const read = () => {
     const sh = shared.current;
     const snap = sh.buf.latest();
@@ -616,7 +624,8 @@ const RunnerSlot = memo(function RunnerSlot({ seat, names, shared, lowDetail, ge
       f.visible = false;
       return f;
     }
-    f.visible = !splash || splash.u < 1.15;
+    // 1인칭: 내 몸은 숨긴다 (손만 보인다)
+    f.visible = (!splash || splash.u < 1.15) && !(seat === sh.mySeat && firstPerson(sh, snap));
     f.x = splash ? splash.x : pose.x;
     f.z = splash ? splash.z : pose.z;
     f.y = splash ? splash.y : p.pod >= 0 ? boatDrop(snap, p.pod, simNow).y : 0;
@@ -624,6 +633,7 @@ const RunnerSlot = memo(function RunnerSlot({ seat, names, shared, lowDetail, ge
     f.mode = modeOf(snap, p, simNow, geo);
     f.speed = Math.min(1, Math.hypot(p.vx, p.vz) / 4.7);
     f.hat = p.hat;
+    f.hurt = p.hurt;
     f.glow = p.pod >= 0 && (snap.boats[p.pod]?.state === "locked" || snap.boats[p.pod]?.state === "saved");
     return f;
   };
@@ -680,22 +690,24 @@ const Gull = memo(function Gull({ seat, shared, geo }: { seat: number; shared: M
 
 /* ── 기울기 (🌊 큰 파도) ──────────────────────────────────────────── */
 
+/** 배의 기울기 (시각·스냅샷만의 함수 — 무대·연출·1인칭 카메라가 같이 쓴다) */
+function tiltAt(snap: Snap, now: number, t: number, out: THREE.Euler) {
+  const c = snap.call;
+  let k = 0;
+  if (c && c.waveAt > 0 && snap.phase === "run" && now >= c.waveAt && now < c.waveAt + WAVE_MS) k = Math.sin(((now - c.waveAt) / WAVE_MS) * Math.PI);
+  // 평소에도 살짝 흔들림 (폭풍)
+  const sway = 0.012;
+  const dir = c?.waveDir ?? 0;
+  out.set(Math.sin(t * 0.7) * sway + Math.sin(dir) * k * 0.09, 0, Math.cos(t * 0.55) * sway - Math.cos(dir) * k * 0.09);
+}
+
 function Tilt({ shared, children }: { shared: MutableRefObject<SceneShared>; children: ReactNode }) {
   const ref = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const g = ref.current;
     const snap = shared.current.buf.latest();
     if (!g || !snap) return;
-    const c = snap.call;
-    const now = shared.current.buf.simNow(performance.now());
-    let k = 0;
-    if (c && c.waveAt > 0 && snap.phase === "run" && now >= c.waveAt && now < c.waveAt + WAVE_MS) k = Math.sin(((now - c.waveAt) / WAVE_MS) * Math.PI);
-    // 평소에도 살짝 흔들림 (폭풍)
-    const t = clock.elapsedTime;
-    const sway = 0.012;
-    const dir = c?.waveDir ?? 0;
-    g.rotation.x = Math.sin(t * 0.7) * sway + Math.sin(dir) * k * 0.09;
-    g.rotation.z = Math.cos(t * 0.55) * sway - Math.cos(dir) * k * 0.09;
+    tiltAt(snap, shared.current.buf.simNow(performance.now()), clock.elapsedTime, g.rotation);
   });
   return <group ref={ref}>{children}</group>;
 }
@@ -703,15 +715,115 @@ function Tilt({ shared, children }: { shared: MutableRefObject<SceneShared>; chi
 /* ── 카메라 + 이름표 ─────────────────────────────────────────────── */
 
 const v3 = new THREE.Vector3();
+const eul = new THREE.Euler();
+const quat = new THREE.Quaternion();
 
-type RigState = { cx: number; cz: number; init: boolean };
+type RigState = { cx: number; cz: number; init: boolean; eye: number; roll: number; bob: number };
 
-function rigFrame(camera: THREE.Camera, size: { width: number; height: number }, dtRaw: number, sh: SceneShared, st: RigState, geo: DeckGeo) {
+const TOP_FOV = 42;
+/** 1인칭 눈높이 (m) · 넘어졌을 때 */
+const EYE_Y = 1.42;
+const EYE_DOWN = 0.45;
+
+function setFov(camera: THREE.PerspectiveCamera, fov: number) {
+  if (Math.abs(camera.fov - fov) < 0.01) return;
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+}
+
+const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** 👁️ 내 눈 카메라 + 내 손. 배가 기울면 같이 기운다(움직임 줄이기면 위치만) */
+function eyeFrame(camera: THREE.PerspectiveCamera, size: { width: number; height: number }, dt: number, t: number, sh: SceneShared, st: RigState, snap: Snap, hands: THREE.Group | null) {
+  const now = performance.now();
+  const simNow = sh.buf.simNow(now);
+  const me = snap.players[sh.mySeat];
+  const pose = sh.buf.ahead(sh.mySeat, now);
+  if (!pose) return;
+  const down = me.move === "down";
+  const speed = Math.min(1, Math.hypot(me.vx, me.vz) / 4.7);
+  const k = 1 - Math.exp(-dt * 9);
+  st.eye += ((down ? EYE_DOWN : EYE_Y) - st.eye) * k;
+  st.roll += ((down && !sh.calm ? 0.55 : 0) - st.roll) * k;
+  st.bob += dt * (me.hurt ? 7 : 11) * speed;
+  const bob = sh.calm || down ? 0 : Math.sin(st.bob) * (me.hurt ? 0.05 : 0.025) * speed;
+  const shake = sh.calm ? 0 : sh.shake;
+  sh.shake = Math.max(0, sh.shake - dt * 2.5);
+  const jx = (Math.sin(now * 0.09) + Math.sin(now * 0.23)) * 0.025 * shake;
+  const jy = Math.cos(now * 0.11) * 0.025 * shake;
+  const drop = me.pod >= 0 ? boatDrop(snap, me.pod, simNow).y : 0;
+  tiltAt(snap, simNow, t, eul);
+  camera.position.set(pose.x, drop + st.eye + bob, pose.z).applyEuler(eul);
+  quat.setFromEuler(eul);
+  // 시뮬 방향각 a(x=cos a, z=sin a)를 보는 카메라는 rotation.y = −a − π/2
+  camera.rotation.set(sh.pitch + jy, -sh.yaw - Math.PI / 2 + jx, st.roll, "YXZ");
+  if (!sh.calm) camera.quaternion.premultiply(quat);
+  setFov(camera, size.width < size.height * 0.9 ? 84 : 70);
+  applyCameraKick(camera, sh.calm ? 0 : 0.12, now);
+  camera.updateMatrixWorld();
+  if (hands) {
+    hands.visible = !down;
+    hands.position.copy(camera.position);
+    hands.quaternion.copy(camera.quaternion);
+    poseHands(hands, sh, now, speed, me.hurt, me.healAt >= 0);
+  }
+}
+
+/** 1인칭 보트 번호표: 보이면 그 자리에, 화면 밖의 열린 보트는 좌우 끝에 화살표와 거리로 */
+function eyeBoatLabels(camera: THREE.Camera, size: { width: number; height: number }, sh: SceneShared, snap: Snap, geo: DeckGeo, simNow: number) {
+  const me = snap.players[sh.mySeat];
+  const edge = { l: 0, r: 0 };
+  for (let b = 0; b < sh.boatLabels.length; b++) {
+    const el = sh.boatLabels[b];
+    const boat = geo.boats[b];
+    if (!el || !boat) continue;
+    const called = !!snap.call?.open.includes(b) && (snap.phase === "call" || snap.phase === "run");
+    if (me.pod === b) {
+      el.style.display = "none";
+      continue;
+    }
+    v3.set(boat.cx, 2.1 + boatDrop(snap, b, simNow).y, boat.cz).project(camera);
+    const seen = v3.z < 1 && Math.abs(v3.x) < 0.9 && Math.abs(v3.y) < 0.95;
+    if (!seen && !called) {
+      el.style.display = "none";
+      continue;
+    }
+    el.style.display = "";
+    const dist = Math.round(Math.hypot(boat.dx * boat.doorD - me.x, boat.dz * boat.doorD - me.z));
+    if (called) el.dataset.dist = `${dist}m`;
+    else delete el.dataset.dist;
+    if (seen) {
+      delete el.dataset.side;
+      el.style.transform = `translate(${((v3.x * 0.5 + 0.5) * size.width).toFixed(1)}px, ${((-v3.y * 0.5 + 0.5) * size.height).toFixed(1)}px) translate(-50%, -50%)`;
+      continue;
+    }
+    const side = wrapPi(Math.atan2(boat.cz - me.z, boat.cx - me.x) - sh.yaw) > 0 ? "r" : "l";
+    el.dataset.side = side;
+    const y = size.height * 0.47 + edge[side]++ * 42;
+    el.style.transform = side === "l" ? `translate(8px, ${y.toFixed(0)}px)` : `translate(${size.width - 8}px, ${y.toFixed(0)}px) translate(-100%, 0)`;
+  }
+}
+
+function rigFrame(camera: THREE.Camera, size: { width: number; height: number }, dtRaw: number, t: number, sh: SceneShared, st: RigState, geo: DeckGeo, hands: THREE.Group | null) {
   const dt = Math.min(dtRaw, 0.05);
   const snap = sh.buf.latest();
   if (!snap) return;
   const now = performance.now();
   const simNow = sh.buf.simNow(now);
+  const fp = firstPerson(sh, snap);
+  if (fp) {
+    st.init = false;
+    eyeFrame(camera as THREE.PerspectiveCamera, size, dt, t, sh, st, snap, hands);
+  } else {
+    if (hands) hands.visible = false;
+    topFrame(camera as THREE.PerspectiveCamera, size, dt, now, sh, st, snap, geo);
+  }
+  placeLabels(camera, size, sh, snap, geo, now, simNow, fp);
+}
+
+/** 위에서 내려다보는 카메라 */
+function topFrame(camera: THREE.PerspectiveCamera, size: { width: number; height: number }, dt: number, now: number, sh: SceneShared, st: RigState, snap: Snap, geo: DeckGeo) {
+  setFov(camera, TOP_FOV);
   const me = snap.players[sh.mySeat];
   let cx = 0;
   let cz = 0;
@@ -728,8 +840,7 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
   st.cz += (cz - st.cz) * k;
   const ext = geo.radius + POD_R * 2 + 0.4;
   const aspect = size.width / Math.max(1, size.height);
-  const persp = camera as THREE.PerspectiveCamera;
-  const vfov = (persp.fov * Math.PI) / 180;
+  const vfov = (camera.fov * Math.PI) / 180;
   const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
   const fitFov = Math.min(vfov, hfov);
   const dist = (ext * 1.02) / Math.tan(fitFov / 2);
@@ -741,11 +852,14 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
   camera.position.set(st.cx + jx, Math.sin(pitch) * dist + jy, st.cz + Math.cos(pitch) * dist);
   camera.lookAt(st.cx + jx * 0.5, -0.4, st.cz + 0.6);
   applyCameraKick(camera, 0.3, now);
+}
+
+function placeLabels(camera: THREE.Camera, size: { width: number; height: number }, sh: SceneShared, snap: Snap, geo: DeckGeo, now: number, simNow: number, fp: boolean) {
   for (let seat = 0; seat < sh.labels.length; seat++) {
     const el = sh.labels[seat];
     if (!el) continue;
     const p = snap.players[seat];
-    if (!p) {
+    if (!p || (fp && seat === sh.mySeat)) {
       el.style.display = "none";
       continue;
     }
@@ -784,10 +898,16 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
     el.style.display = "";
     el.style.transform = `translate(${((v3.x * 0.5 + 0.5) * size.width).toFixed(1)}px, ${((-v3.y * 0.5 + 0.5) * size.height).toFixed(1)}px) translate(-50%, -100%)`;
   }
+  if (fp) {
+    eyeBoatLabels(camera, size, sh, snap, geo, simNow);
+    return;
+  }
   for (let b = 0; b < sh.boatLabels.length; b++) {
     const el = sh.boatLabels[b];
     const boat = geo.boats[b];
     if (!el || !boat) continue;
+    delete el.dataset.side;
+    delete el.dataset.dist;
     const drop = boatDrop(snap, b, simNow);
     v3.set(boat.cx + boat.dx * 0.5, 2.55 + drop.y, boat.cz + boat.dz * 0.5).project(camera);
     if (v3.z > 1) {
@@ -799,10 +919,11 @@ function rigFrame(camera: THREE.Camera, size: { width: number; height: number },
   }
 }
 
-function CameraRig({ shared, geo }: { shared: MutableRefObject<SceneShared>; geo: DeckGeo }) {
-  const st = useRef<RigState>({ cx: 0, cz: 0, init: false });
-  useFrame(({ camera, size }, dtRaw) => rigFrame(camera, size, dtRaw, shared.current, st.current, geo));
-  return null;
+function CameraRig({ shared, geo, mySeat }: { shared: MutableRefObject<SceneShared>; geo: DeckGeo; mySeat: number }) {
+  const st = useRef<RigState>({ cx: 0, cz: 0, init: false, eye: EYE_Y, roll: 0, bob: 0 });
+  const hands = useRef<THREE.Group>(null);
+  useFrame(({ camera, size, clock }, dtRaw) => rigFrame(camera, size, dtRaw, clock.elapsedTime, shared.current, st.current, geo, hands.current));
+  return <FpHands ref={hands} color={SEAT_COLORS[mySeat % SEAT_COLORS.length]} />;
 }
 
 function FpsProbe({ onFps }: { onFps?: (fps: number) => void }) {
@@ -879,7 +1000,7 @@ const World = memo(function World({ shared, names, seatCount, quality, mySeat }:
       {Array.from({ length: seatCount }, (_, seat) => (
         <Gull key={seat} seat={seat} shared={shared} geo={geo} />
       ))}
-      <CameraRig shared={shared} geo={geo} />
+      <CameraRig shared={shared} geo={geo} mySeat={mySeat} />
     </>
   );
 });
@@ -887,7 +1008,7 @@ const World = memo(function World({ shared, names, seatCount, quality, mySeat }:
 function DeckScene({ shared, names, seatCount, quality, fx, onFps, mySeat }: DeckSceneProps) {
   const high = quality === "high";
   return (
-    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: 42, position: [0, 22, 18], near: 0.1, far: 500 }} style={{ touchAction: "none" }}>
+    <Canvas onCreated={fastShaders} shadows={high} dpr={high ? [1, 1.75] : [1, 1.5]} gl={{ antialias: high, powerPreference: "high-performance" }} camera={{ fov: TOP_FOV, position: [0, 22, 18], near: 0.1, far: 500 }} style={{ touchAction: "none" }}>
       <World shared={shared} names={names} seatCount={seatCount} quality={quality} mySeat={mySeat} />
       {/* 연출은 같은 기울기를 따로 계산하는 그룹에 (기울기는 시각·스냅샷만의 함수라 본체와 똑같이 움직인다) */}
       <Tilt shared={shared}>

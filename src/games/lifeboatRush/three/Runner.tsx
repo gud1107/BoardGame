@@ -14,7 +14,7 @@ import VrmBody, { addCrouch, addWalk, setBone, BODY, BODY_DROP } from "@/games/s
  * VRM은 +Z가 앞 — 시뮬 방향각 a(x=cos a, z=sin a)는 rotation.y = π/2 − a.
  */
 
-export type RunnerMode = "idle" | "run" | "dance" | "push" | "stagger" | "brace" | "cheer" | "sad" | "splash";
+export type RunnerMode = "idle" | "run" | "dance" | "push" | "punch" | "stagger" | "down" | "heal" | "brace" | "cheer" | "sad" | "splash";
 
 export interface RunnerFrame {
   x: number;
@@ -29,6 +29,8 @@ export interface RunnerFrame {
   hat: number;
   /** 발밑 고리 강조 (내 보트가 잠김 등) */
   glow: boolean;
+  /** 🤕 부상 (절뚝거림 + 머리 붕대) */
+  hurt: boolean;
 }
 
 export const HEAD_Y = 1.3;
@@ -38,6 +40,7 @@ const shadowGeo = new THREE.CircleGeometry(0.4, 24);
 const glowGeo = new THREE.RingGeometry(0.5, 0.6, 32);
 const hatCyl = new THREE.CylinderGeometry(0.14, 0.15, 0.16, 18);
 const hatBrim = new THREE.CylinderGeometry(0.22, 0.22, 0.025, 20);
+const bandGeo = new THREE.TorusGeometry(0.125, 0.022, 6, 24);
 const hatCone = new THREE.ConeGeometry(0.17, 0.3, 4);
 
 export default function Runner({ look, seed, color, lowDetail, read }: { look: PersonLook; seed: number; color: string; lowDetail: boolean; read: () => RunnerFrame }) {
@@ -46,7 +49,8 @@ export default function Runner({ look, seed, color, lowDetail, read }: { look: P
   const glow = useRef<THREE.Mesh>(null);
   const hat0 = useRef<THREE.Group>(null);
   const hat1 = useRef<THREE.Group>(null);
-  const anim = useRef({ phase: 0, modeAt: 0, mode: "idle" as RunnerMode });
+  const band = useRef<THREE.Mesh>(null);
+  const anim = useRef({ phase: 0, modeAt: 0, mode: "idle" as RunnerMode, lie: 0 });
 
   const pose = (o: Float32Array, t: number, dt: number) => {
     const f = read();
@@ -59,8 +63,11 @@ export default function Runner({ look, seed, color, lowDetail, read }: { look: P
     const g = foot.current;
     if (r) {
       r.visible = f.visible;
-      r.position.set(f.x, f.y, f.z);
-      r.rotation.y = Math.PI / 2 - f.face;
+      // 넘어지면 뒤로 벌렁
+      a.lie += ((f.mode === "down" ? 1 : 0) - a.lie) * Math.min(1, dt * 11);
+      if (a.lie < 0.002) a.lie = 0;
+      r.position.set(f.x, f.y + a.lie * 0.16, f.z);
+      r.rotation.set(-a.lie * 1.45, Math.PI / 2 - f.face, 0, "YXZ");
     }
     if (g) {
       g.visible = f.visible && f.mode !== "splash" && Math.abs(f.y) < 0.4;
@@ -70,6 +77,7 @@ export default function Runner({ look, seed, color, lowDetail, read }: { look: P
       glow.current.visible = f.glow;
       (glow.current.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.4 * Math.abs(Math.sin(t * 6));
     }
+    if (band.current) band.current.visible = f.hurt;
     if (hat0.current) hat0.current.visible = f.hat === 0;
     if (hat1.current) hat1.current.visible = f.hat === 1;
     setBone(o, "rightUpperArm", 0, 0, -0.18);
@@ -79,6 +87,13 @@ export default function Runner({ look, seed, color, lowDetail, read }: { look: P
         a.phase += dt * (7 + f.speed * 7);
         addWalk(o, a.phase, 0.4 + f.speed * 0.6);
         o[BODY.spine] += 0.16 * f.speed;
+        if (f.hurt) {
+          // 절뚝: 한쪽으로 기울며 옆구리를 짚는다
+          o[BODY.spine] += 0.25;
+          o[BODY.spine + 2] += 0.12 + Math.sin(a.phase) * 0.12;
+          setBone(o, "leftUpperArm", 0.1, 0, 0.5);
+          setBone(o, "leftLowerArm", -1.7);
+        }
         break;
       }
       case "dance": {
@@ -108,6 +123,35 @@ export default function Runner({ look, seed, color, lowDetail, read }: { look: P
         setBone(o, "rightUpperLeg", -0.6 * k);
         setBone(o, "leftUpperLeg", 0.3 * k);
         setBone(o, "rightLowerLeg", 0.5 * k);
+        break;
+      }
+      case "punch": {
+        const k = Math.sin(Math.min(1, (t - a.modeAt) / 0.28) * Math.PI);
+        setBone(o, "rightUpperArm", -0.7 - 0.85 * k, 0, -0.1);
+        setBone(o, "rightLowerArm", -1.8 * (1 - k));
+        setBone(o, "leftUpperArm", -0.8, 0, 0.1);
+        setBone(o, "leftLowerArm", -1.8);
+        o[BODY.spine] += 0.15 * k;
+        o[BODY.spine + 1] += 0.45 * k;
+        setBone(o, "leftUpperLeg", -0.35);
+        setBone(o, "leftLowerLeg", 0.35);
+        break;
+      }
+      case "down":
+        setBone(o, "rightUpperArm", 0, 0, -1.1);
+        setBone(o, "leftUpperArm", 0, 0, 1.1);
+        setBone(o, "rightUpperLeg", -0.5 + Math.sin(t * 7) * 0.08);
+        setBone(o, "rightLowerLeg", 0.9);
+        break;
+      case "heal": {
+        // 쪼그려 앉아 팔에 붕대 감기
+        const w = Math.sin(t * 12);
+        addCrouch(o, 0.3);
+        setBone(o, "rightUpperArm", -0.9, 0, 0.1);
+        setBone(o, "rightLowerArm", -1.1);
+        setBone(o, "leftUpperArm", -0.8 + w * 0.15, 0, -0.2);
+        setBone(o, "leftLowerArm", -1.4 + w * 0.2);
+        o[BODY.head] += 0.35;
         break;
       }
       case "stagger": {
@@ -160,10 +204,11 @@ export default function Runner({ look, seed, color, lowDetail, read }: { look: P
 
   const face = () => {
     const m = anim.current.mode;
-    if (m === "splash" || m === "stagger") return { surprised: 1 };
+    if (m === "splash" || m === "stagger" || m === "down") return { surprised: 1 };
     if (m === "cheer" || m === "dance") return { happy: 1 };
     if (m === "sad") return { sad: 0.8 };
-    if (m === "push") return { angry: 0.7 };
+    if (m === "heal") return { sad: 0.5 };
+    if (m === "push" || m === "punch") return { angry: 0.7 };
     if (m === "brace") return { surprised: 0.3 };
     return { happy: 0.3 };
   };
@@ -192,6 +237,9 @@ export default function Runner({ look, seed, color, lowDetail, read }: { look: P
           follow={18}
           head={
             <group position={[0, 0.12, -0.01]}>
+              <mesh ref={band} geometry={bandGeo} position-y={-0.02} rotation-x={Math.PI / 2 + 0.15} visible={false}>
+                <meshStandardMaterial color="#f8fafc" roughness={0.9} />
+              </mesh>
               <group ref={hat0} visible={false}>
                 <mesh geometry={hatCyl} position-y={0.08}>
                   <meshStandardMaterial color="#fb923c" roughness={0.6} />

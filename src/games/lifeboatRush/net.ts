@@ -1,3 +1,4 @@
+import { HP_MAX } from "./data";
 import type { GameEvent, MatchState, PlayerState } from "./sim";
 
 /**
@@ -41,6 +42,16 @@ export function makeSnap(s: MatchState, seq: number): Snap {
 export function stateFromSnap(snap: Snap): MatchState {
   const { seq: _seq, ...rest } = JSON.parse(JSON.stringify(snap)) as Snap;
   void _seq;
+  // 👊 공격이 없던 예전 화면의 방장에게서 이어받아도 체력이 비지 않게
+  for (const p of rest.players) {
+    p.hp ??= HP_MAX;
+    p.hurt ??= false;
+    p.guardUntil ??= 0;
+    p.healAt ??= -1;
+    p.punchCdAt ??= 0;
+    for (const k of ["punches", "punchHits", "downs", "knocked", "heals"] as const) p.stats[k] ??= 0;
+  }
+  rest.options.fight ??= false;
   return rest;
 }
 

@@ -24,14 +24,16 @@ export interface GameOptions {
   incidents: boolean;
   /** 🤚 밀치기 */
   push: boolean;
+  /** 👊 공격 · 🤕 부상 · 🩹 붕대 */
+  fight: boolean;
 }
 
-export const DEFAULT_OPTIONS: GameOptions = { mode: "survival", callStyle: "number", incidents: true, push: true };
+export const DEFAULT_OPTIONS: GameOptions = { mode: "survival", callStyle: "number", incidents: true, push: true, fight: true };
 
 export function sanitizeOptions(o: Partial<GameOptions> | null | undefined): GameOptions {
   const mode: GameMode = o?.mode === "lives" || o?.mode === "score" ? o.mode : "survival";
   const callStyle: CallStyle = o?.callStyle === "horn" || o?.callStyle === "math" ? o.callStyle : "number";
-  return { mode, callStyle, incidents: o?.incidents !== false, push: o?.push !== false };
+  return { mode, callStyle, incidents: o?.incidents !== false, push: o?.push !== false, fight: o?.fight !== false };
 }
 
 export const MODE_INFO: Record<GameMode, { emoji: string; name: string; short: string }> = {
@@ -119,6 +121,25 @@ export const PUSH_SPEED = 7.2;
 export const PUSH_STAGGER_MS = 380;
 /** 민 사람도 살짝 뒤로 */
 export const PUSH_RECOIL = 1.2;
+
+/* ── 👊 공격 · 🤕 부상 · 🩹 붕대 ──────────────────────────────────── */
+
+/** 체력 — 라운드마다 가득 찬다 */
+export const HP_MAX = 3;
+export const PUNCH_CD_MS = 700;
+/** 밀치기보다 짧고 좁다 */
+export const PUNCH_RANGE = 1.35;
+export const PUNCH_CONE = (50 * Math.PI) / 180;
+export const PUNCH_SPEED = 3;
+export const PUNCH_STAGGER_MS = 160;
+/** 체력이 0이 되면 이만큼 넘어져 있다 → 일어나면 🤕 부상 */
+export const DOWN_MS = 1100;
+/** 일어난 뒤 이만큼은 맞지 않는다 (연속으로 눕히기 방지) */
+export const DOWN_GUARD_MS = 1500;
+/** 🤕 부상: 이동 속도 배율 (붕대를 감거나 라운드가 끝날 때까지) */
+export const HURT_SPEED = 0.62;
+/** 🩹 붕대: 가만히 이만큼 있으면 체력이 가득 — 움직이거나 맞으면 취소 */
+export const HEAL_MS = 1600;
 
 /* ── 🔒 보트 ─────────────────────────────────────────────────────────── */
 

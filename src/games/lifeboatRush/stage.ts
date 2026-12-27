@@ -1,7 +1,7 @@
 import { JUDGE_MS } from "./data";
 import { POD_R, type DeckGeo } from "./deck";
 import type { SnapBuffer } from "./net";
-import type { MatchState, PlayerState } from "./sim";
+import { inGame, type MatchState, type PlayerState } from "./sim";
 
 /**
  * 무대(3D·2D)와 보드가 같이 쓰는 화면 계산 — three.js를 끌어오지 않는 가벼운 모듈.
@@ -17,6 +17,21 @@ export interface SceneShared {
   labels: (HTMLDivElement | null)[];
   /** 보트 번호표 DOM (보트 순서) */
   boatLabels: (HTMLDivElement | null)[];
+  /** 👁️ 1인칭으로 보는 중 (보기 설정) */
+  fp: boolean;
+  /** 1인칭 시선: 시뮬 방향각(x=cos, z=sin) · 위아래 */
+  yaw: number;
+  pitch: number;
+  /** 방금 누른 행동 (내 손 연출, 누른 순간 바로) */
+  act: { kind: "push" | "punch" | null; at: number; n: number };
+  /** 움직임 줄이기 설정 */
+  calm: boolean;
+}
+
+/** 지금 이 화면이 내 눈으로 보는 중인가 (탈락·끝난 뒤엔 위에서 본다) */
+export function firstPerson(sh: SceneShared, snap: MatchState): boolean {
+  const me = snap.players[sh.mySeat];
+  return sh.fp && !!me && inGame(snap, me) && snap.phase !== "gameOver";
 }
 
 /** 바다 높이 (갑판 = 0) */
