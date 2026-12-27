@@ -16,15 +16,15 @@ export function makeSnap(s: MatchState, seq: number): Snap {
     ...s,
     seq,
     t: Math.round(s.t),
-    players: s.players.map((p): PlayerState => ({ ...p, x: r1(p.x), y: r1(p.y), invulnUntil: Math.round(p.invulnUntil), bubbleAt: Math.round(p.bubbleAt), stats: { ...p.stats } })),
+    players: s.players.map((p): PlayerState => ({ ...p, x: r1(p.x), y: r1(p.y), invulnUntil: Math.round(p.invulnUntil), bubbleAt: Math.round(p.bubbleAt), dwell: Math.round(p.dwell), carry: p.carry.map((b) => ({ ...b })), stats: { ...p.stats, walked: Math.round(p.stats.walked) } })),
     volleys: s.volleys.map((v) => ({ ...v })),
-    stars: s.stars.map((st) => ({ ...st })),
+    boxes: s.boxes.map((b) => ({ ...b })),
     parcels: s.parcels.map((q) => ({ ...q, arriveAt: Math.round(q.arriveAt), sentAt: Math.round(q.sentAt) })),
     events: s.events.filter((e) => e.at >= s.t - 2500),
     options: { ...s.options },
     ranks: s.ranks ? [...s.ranks] : null,
     nextAmbientAt: Math.round(s.nextAmbientAt),
-    nextStarAt: Math.round(s.nextStarAt),
+    nextBoxAt: Math.round(s.nextBoxAt),
   };
 }
 
@@ -38,7 +38,7 @@ export function stateFromSnap(snap: Snap): MatchState {
 /** 받은 스냅샷이 쓸 만한 모양인가 (깨진 패킷 거르기) */
 export function isSnap(v: unknown): v is Snap {
   const s = v as Snap;
-  return !!s && typeof s === "object" && s.v === 1 && Array.isArray(s.players) && Array.isArray(s.volleys) && Array.isArray(s.stars) && Array.isArray(s.parcels) && typeof s.t === "number";
+  return !!s && typeof s === "object" && s.v === 2 && Array.isArray(s.players) && Array.isArray(s.volleys) && Array.isArray(s.boxes) && Array.isArray(s.parcels) && typeof s.t === "number";
 }
 
 const INTERP_MS = 100;

@@ -1,8 +1,22 @@
 import {
+  ABSENT_P,
   ARRIVE_MS,
+  BOXES,
+  BOX_EVERY_MS,
+  BOX_LIFE_MS,
   BUBBLE_INVULN_MS,
+  CLAIM_AT,
+  CLAIM_FROM,
   DEFAULT_OPTIONS,
+  DOG_FROM,
+  DOORS,
+  DOOR_R,
+  DRINK_EVERY,
+  DRINK_K,
+  DRINK_MS,
+  DROP_MS,
   EDGE,
+  FRESH_MS,
   FOCUS_SPEED,
   GRAZE_PER_STAR,
   GUST_CD_MS,
@@ -16,21 +30,26 @@ import {
   INVULN_MS,
   LASER_WARN_MS,
   LEVEL_MS,
-  MAX_FIELD_STARS,
+  LOCKER,
+  MAX_CARRY,
+  MAX_FIELD_BOXES,
   MAX_POWER,
   MAX_STARS,
+  MIN_SPEED_K,
   PACE,
   PICK_R,
   RUSH_AT_MS,
+  SOLO_BUBBLE_COST,
   SPEED,
-  STAR_EVERY_MS,
-  STAR_LIFE_MS,
+  STAIRS_MS,
   STEP_MS,
   TELEGRAPH_MS,
   W,
   GRAZE_R,
   powerOf,
   sanitizeOptions,
+  sceneOf,
+  type BoxKind,
   type GameOptions,
 } from "./data";
 import { expand, laserDist, liveBullets, liveLasers, type LiveBullet, type Volley, type VolleyKind } from "./patterns";
@@ -39,9 +58,10 @@ import { expand, laserDist, liveBullets, liveLasers, type LiveBullet, type Volle
  * 탄막 택배 시뮬레이션 (룰북 §3~§8). 방장 기기만 돌린다(60Hz 고정 스텝).
  *
  * 나눠 맡기:
- * - **내 위치·피격·스침·⭐ 줍기는 그 사람 기기가 정한다** (탄 위치가 결정적이라 손님 화면과 방장
- *   계산이 같다). 방장은 속도 한도만 확인하고, 맞은 횟수·주운 ⭐ id를 받아 체력·⭐를 바꾼다.
- * - 방장이 정하는 것: 기본 탄막 일정, ⭐ 생성, 발송·상쇄·도착, 탈락·순위, 봇 전부.
+ * - **내 위치·피격·스침·상자 들기는 그 사람 기기가 정한다** (탄 위치가 결정적이라 손님 화면과 방장
+ *   계산이 같다). 방장은 속도 한도만 확인하고, 맞은 횟수·든 상자 id를 받아 체력·짐을 바꾼다.
+ * - 방장이 정하는 것: 기본 탄막 일정, 상자 생성, **문 앞 배송 완료**(보고된 위치로), 현장 상황,
+ *   발송·상쇄·도착, 탈락·순위, 봇 전부.
  */
 
 export type Phase = "intro" | "play" | "gameOver";
@@ -58,7 +78,26 @@ export interface PlayerStats {
   kos: number;
   hits: number;
   grazes: number;
+  /** 든 상자 */
   picks: number;
+  /** 배송 완료 */
+  delivered: number;
+  /** 그중 생수 묶음 */
+  heavy: number;
+  /** 배송한 무게 합 (kg) */
+  kg: number;
+  /** 부재중이라 택배함으로 다시 간 횟수 */
+  absents: number;
+  /** 맞아서 깨진 상자 */
+  broken: number;
+  /** 미배송 (아무도 안 들어서 사라진 상자) */
+  missed: number;
+  /** 📞 클레임 탄막을 받은 횟수 */
+  claims: number;
+  /** 받은 🥤 음료수 */
+  drinks: number;
+  /** 걸은 거리 (마당 단위) */
+  walked: number;
   /** ⭐5 컨테이너 발송 */
   containers: number;
   bubbles: number;
@@ -96,11 +135,30 @@ export interface PlayerState {
   /** 표적 자리 (−1 = 자동: 체력 많은 상대) */
   target: number;
   lastHitFrom: number;
+  /** 들고 있는 상자 (아래 → 위, 맞으면 맨 위가 떨어진다) */
+  carry: Carried[];
+  /** 문 앞에 서 있은 시간 */
+  dwell: number;
+  /** 🥤 음료수 효과가 끝나는 시각 */
+  drinkUntil: number;
+  /** 쌓인 미배송 (CLAIM_AT이 되면 📞 클레임) */
+  miss: number;
   stats: PlayerStats;
 }
 
-export interface Star {
+export interface Carried {
   id: number;
+  kind: BoxKind;
+  /** 가야 할 문 (DOORS 번호) */
+  door: number;
+  /** 🧊 이 시각까지 배송해야 신선 */
+  freshUntil: number;
+  /** 문 앞에 가 보면 부재중 (가기 전엔 화면에 안 알린다) */
+  absent: boolean;
+}
+
+/** 바닥에 놓인 상자 */
+export interface Box extends Carried {
   seat: number;
   x: number;
   y: number;
@@ -123,7 +181,15 @@ export type EventBody =
   | { k: "arrive"; s: number; from: number; weight: number }
   | { k: "hit"; s: number; from: number }
   | { k: "out"; s: number; by: number; rank: number }
-  | { k: "pick"; s: number }
+  | { k: "pick"; s: number; kind: BoxKind; door: number }
+  | { k: "deliver"; s: number; door: number; kind: BoxKind; n: number }
+  | { k: "absent"; s: number; door: number }
+  | { k: "broken"; s: number; n: number }
+  | { k: "miss"; s: number; n: number }
+  | { k: "claim"; s: number }
+  | { k: "dog"; s: number }
+  | { k: "drink"; s: number }
+  | { k: "refill"; s: number }
   | { k: "grazeStar"; s: number }
   | { k: "bubble"; s: number }
   | { k: "gust"; s: number }
@@ -134,7 +200,8 @@ export type EventBody =
 export type GameEvent = { id: number; at: number } & EventBody;
 
 export interface MatchState {
-  v: 1;
+  /** 2 = 배송 업무가 들어간 판 (예전 화면과는 같은 방에서 못 한다) */
+  v: 2;
   seed: number;
   rng: number;
   t: number;
@@ -145,7 +212,9 @@ export interface MatchState {
   options: GameOptions;
   players: PlayerState[];
   volleys: Volley[];
-  stars: Star[];
+  boxes: Box[];
+  /** 🐕 개가 있는 문 (−1 = 없음) */
+  dogDoor: number;
   parcels: Parcel[];
   events: GameEvent[];
   nextId: number;
@@ -153,7 +222,7 @@ export interface MatchState {
   level: number;
   rush: boolean;
   nextAmbientAt: number;
-  nextStarAt: number;
+  nextBoxAt: number;
   ranks: number[] | null;
   winner: number;
 }
@@ -171,7 +240,7 @@ export function rnd(s: { rng: number }): number {
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export function emptyStats(): PlayerStats {
-  return { sent: 0, starsSent: 0, offsetStars: 0, offsets: 0, kos: 0, hits: 0, grazes: 0, picks: 0, containers: 0, bubbles: 0, gusts: 0, gustHits: 0, received: 0, survivedMs: 0 };
+  return { sent: 0, starsSent: 0, offsetStars: 0, offsets: 0, kos: 0, hits: 0, grazes: 0, picks: 0, delivered: 0, heavy: 0, kg: 0, absents: 0, broken: 0, missed: 0, claims: 0, drinks: 0, walked: 0, containers: 0, bubbles: 0, gusts: 0, gustHits: 0, received: 0, survivedMs: 0 };
 }
 
 export function createMatch(seed: number, seats: SeatSpec[], options: Partial<GameOptions> = {}): MatchState {
@@ -196,10 +265,14 @@ export function createMatch(seed: number, seats: SeatSpec[], options: Partial<Ga
     outAt: 0,
     target: -1,
     lastHitFrom: -1,
+    carry: [],
+    dwell: 0,
+    drinkUntil: 0,
+    miss: 0,
     stats: emptyStats(),
   }));
   return {
-    v: 1,
+    v: 2,
     seed,
     rng: seed | 0 || 1,
     t: 0,
@@ -210,7 +283,8 @@ export function createMatch(seed: number, seats: SeatSpec[], options: Partial<Ga
     options: opts,
     players,
     volleys: [],
-    stars: [],
+    boxes: [],
+    dogDoor: -1,
     parcels: [],
     events: [],
     nextId: 1,
@@ -218,7 +292,7 @@ export function createMatch(seed: number, seats: SeatSpec[], options: Partial<Ga
     level: 0,
     rush: false,
     nextAmbientAt: INTRO_MS + 1400,
-    nextStarAt: INTRO_MS + 900,
+    nextBoxAt: INTRO_MS + 300,
     ranks: null,
     winner: -1,
   };
@@ -255,6 +329,125 @@ export function targetOf(s: MatchState, seat: number): number {
   return autoTarget(s, seat);
 }
 
+/* ── 📦 배송 업무 (룰북 §5) ─────────────────────────────────────────── */
+
+/** 걸음 배율: 든 짐의 무게 × 폭염. 🥤 음료수를 마시면 둘 다 무시 (화면 쪽 예측도 같은 함수) */
+export function speedK(p: Pick<PlayerState, "carry" | "drinkUntil">, s: Pick<MatchState, "level" | "rush" | "t">, t = s.t): number {
+  if (t < p.drinkUntil) return DRINK_K;
+  let k = 1;
+  for (const b of p.carry) k -= BOXES[b.kind].slow;
+  if (sceneOf(s).id === "heat") k *= 0.86;
+  return Math.max(MIN_SPEED_K, k);
+}
+
+/** 문 앞에서 내려놓는 데 걸리는 시간 */
+export const dropMs = (s: Pick<MatchState, "level" | "rush">, door: number) => (door !== LOCKER && sceneOf(s).id === "stairs" ? STAIRS_MS : DROP_MS);
+
+/** 지금 선 자리에서 내려놓을 수 있는 짐 (carry 번호, 없으면 −1) */
+export function dropIndex(carry: Carried[], x: number, y: number): number {
+  for (let i = 0; i < carry.length; i++) {
+    const d = DOORS[carry[i].door];
+    if (Math.hypot(d.x - x, d.y - y) <= DOOR_R) return i;
+  }
+  return -1;
+}
+
+function pickKind(s: MatchState): BoxKind {
+  const r = rnd(s);
+  // 야간·특수기에는 무거운 짐이 많다
+  const water = s.rush ? 0.26 : 0.16;
+  if (r < water) return "water";
+  if (r < water + 0.14) return "fresh";
+  if (r < water + 0.27) return "fragile";
+  return r < water + 0.27 + (0.73 - water) / 2 ? "small" : "box";
+}
+
+/** 상자 한 개를 모든 구역의 같은 자리에 (같은 순간 같은 일감) */
+function spawnBoxes(s: MatchState) {
+  const scene = sceneOf(s).id;
+  const x = Math.round(68 + rnd(s) * (W - 136));
+  const y = Math.round(scene === "sort" ? 44 + rnd(s) * 60 : 56 + rnd(s) * 150);
+  const kind = pickKind(s);
+  const door = Math.floor(rnd(s) * LOCKER);
+  const absent = rnd(s) < ABSENT_P;
+  const life = BOX_LIFE_MS * (scene === "rain" ? 0.65 : 1);
+  const cap = MAX_FIELD_BOXES + (s.rush ? 1 : 0);
+  for (const p of s.players) {
+    if (!p.alive || s.boxes.filter((b) => b.seat === p.seat).length >= cap) continue;
+    s.boxes.push({ id: s.nextId++, seat: p.seat, x, y, until: Math.round(s.t + life), kind, door, absent, freshUntil: kind === "fresh" ? Math.round(s.t + FRESH_MS) : 0 });
+  }
+}
+
+/** 시간이 다 된 상자 = 미배송. CLAIM_AT개 쌓이면 📞 클레임 탄막이 내 구역에 온다 */
+function expireBoxes(s: MatchState) {
+  const gone = s.boxes.filter((b) => b.until <= s.t);
+  if (!gone.length) return;
+  s.boxes = s.boxes.filter((b) => b.until > s.t);
+  for (const b of gone) {
+    const p = s.players[b.seat];
+    if (!p.alive) continue;
+    p.miss++;
+    p.stats.missed++;
+    if (p.miss < CLAIM_AT) {
+      emit(s, { k: "miss", s: p.seat, n: p.miss });
+      continue;
+    }
+    p.miss = 0;
+    p.stats.claims++;
+    emit(s, { k: "claim", s: p.seat });
+    const sp = PACE[s.options.pace].speed;
+    const o = edgePoint(rnd(s));
+    addVolley(s, p.seat, CLAIM_FROM, "fan", s.t + TELEGRAPH_MS, o.x, o.y, aimAt(o, p), 6, 118 * sp, 3, Math.floor(rnd(s) * 1e9) + 1);
+    addVolley(s, p.seat, CLAIM_FROM, "ring", s.t + TELEGRAPH_MS + 500, W / 2, 60, rnd(s) * 6.28, 13, 96 * sp, 2, Math.floor(rnd(s) * 1e9) + 1);
+  }
+}
+
+/** 문 앞에 충분히 서 있었으면 내려놓는다 (사람·봇 똑같이 방장이 판정) */
+function workDoor(s: MatchState, p: PlayerState, dtMs: number) {
+  const i = dropIndex(p.carry, p.x, p.y);
+  if (i < 0) {
+    p.dwell = 0;
+    return;
+  }
+  p.dwell += dtMs;
+  if (p.dwell < dropMs(s, p.carry[i].door)) return;
+  p.dwell = 0;
+  dropBox(s, p, i);
+}
+
+export function dropBox(s: MatchState, p: PlayerState, i: number) {
+  const b = p.carry[i];
+  if (!b) return;
+  const door = b.door;
+  if (b.absent) {
+    // 부재중 → 같은 짐을 다시 들고 무인 택배함으로
+    b.absent = false;
+    b.door = LOCKER;
+    p.stats.absents++;
+    emit(s, { k: "absent", s: p.seat, door });
+  } else {
+    p.carry.splice(i, 1);
+    const info = BOXES[b.kind];
+    const n = b.kind === "fresh" && s.t > b.freshUntil ? 1 : info.stars;
+    p.stars = Math.min(MAX_STARS, p.stars + n);
+    p.stats.delivered++;
+    p.stats.kg += info.kg;
+    if (b.kind === "water") p.stats.heavy++;
+    emit(s, { k: "deliver", s: p.seat, door, kind: b.kind, n });
+    if (p.stats.delivered % DRINK_EVERY === 0) {
+      p.drinkUntil = Math.round(s.t + DRINK_MS);
+      p.stats.drinks++;
+      emit(s, { k: "drink", s: p.seat });
+    }
+  }
+  if (door === s.dogDoor) {
+    const d = DOORS[door];
+    const o = { x: door % 2 ? W + 6 : -6, y: d.y };
+    addVolley(s, p.seat, DOG_FROM, "fan", s.t + TELEGRAPH_MS, o.x, o.y, aimAt(o, p), 5, 112 * PACE[s.options.pace].speed, 1, Math.floor(rnd(s) * 1e9) + 1);
+    emit(s, { k: "dog", s: p.seat });
+  }
+}
+
 /* ── 사람 입력 ───────────────────────────────────────────────────────── */
 
 export interface PlayerInput {
@@ -267,7 +460,7 @@ export interface PlayerInput {
   hf: number;
   /** 스침 (누적) */
   grazes: number;
-  /** 최근 주운 ⭐ id들 */
+  /** 최근 든 상자 id들 */
   picks: number[];
   /** 발송 버튼 누른 횟수 (누적) */
   send: number;
@@ -345,6 +538,7 @@ export function applyInput(rt: HostRuntime, seat: number, inp: Partial<PlayerInp
     const tx = clamp(x, EDGE, W - EDGE);
     const ty = clamp(y, EDGE, H - EDGE);
     const d = Math.hypot(tx - p.x, ty - p.y);
+    if (s.phase === "play") p.stats.walked += Math.min(d, lim);
     if (d <= lim) {
       p.x = tx;
       p.y = ty;
@@ -381,7 +575,7 @@ export function applyInput(rt: HostRuntime, seat: number, inp: Partial<PlayerInp
     addGraze(s, p, Math.min(12, gz - seen.grazes));
     seen.grazes = gz;
   }
-  if (Array.isArray(inp.picks)) for (const id of inp.picks.slice(0, 6)) pickStar(s, p, Number(id), 70);
+  if (Array.isArray(inp.picks)) for (const id of inp.picks.slice(0, 6)) pickBox(s, p, Number(id), 70);
   const sn = Number(inp.send) || 0;
   if (sn > seen.send) {
     seen.send = sn;
@@ -420,6 +614,15 @@ export function hitPlayer(s: MatchState, p: PlayerState, from: number) {
   p.stats.hits++;
   p.stars = Math.floor(p.stars / 2);
   p.invulnUntil = s.t + INVULN_MS;
+  // 🏺 파손주의는 전부, 없으면 맨 위 상자 하나가 떨어져 깨진다
+  if (p.carry.length) {
+    const before = p.carry.length;
+    const kept = p.carry.filter((b) => b.kind !== "fragile");
+    p.carry = kept.length < before ? kept : p.carry.slice(0, -1);
+    p.dwell = 0;
+    p.stats.broken += before - p.carry.length;
+    emit(s, { k: "broken", s: p.seat, n: before - p.carry.length });
+  }
   if (from >= 0 && from < s.seatCount && from !== p.seat) p.lastHitFrom = from;
   const g = ghostSeatOf(from);
   if (g >= 0 && g < s.seatCount && g !== p.seat && !s.players[g].alive) s.players[g].stats.gustHits++;
@@ -437,6 +640,9 @@ function knockOut(s: MatchState, p: PlayerState) {
   if (by >= 0 && s.players[by]) s.players[by].stats.kos++;
   const rank = aliveCount(s) + 1;
   p.stars = 0;
+  p.carry = [];
+  p.dwell = 0;
+  s.boxes = s.boxes.filter((b) => b.seat !== p.seat);
   if (!s.ranks) s.ranks = s.players.map(() => 0);
   s.ranks[p.seat] = rank;
   // 이 사람에게 가던 택배는 사라진다
@@ -458,21 +664,21 @@ export function addGraze(s: MatchState, p: PlayerState, n: number) {
   if (p.stars >= MAX_STARS) p.graze = Math.min(p.graze, GRAZE_PER_STAR - 1);
 }
 
-export function pickStar(s: MatchState, p: PlayerState, id: number, slack = 0): boolean {
-  if (!p.alive || p.stars >= MAX_STARS) return false;
-  const i = s.stars.findIndex((st) => st.id === id && st.seat === p.seat);
+export function pickBox(s: MatchState, p: PlayerState, id: number, slack = 0): boolean {
+  if (!p.alive || p.carry.length >= MAX_CARRY) return false;
+  const i = s.boxes.findIndex((b) => b.id === id && b.seat === p.seat);
   if (i < 0) return false;
-  const st = s.stars[i];
-  if (Math.hypot(st.x - p.x, st.y - p.y) > PICK_R + slack) return false;
-  s.stars.splice(i, 1);
-  p.stars++;
+  const b = s.boxes[i];
+  if (Math.hypot(b.x - p.x, b.y - p.y) > PICK_R + slack) return false;
+  s.boxes.splice(i, 1);
+  p.carry.push({ id: b.id, kind: b.kind, door: b.door, absent: b.absent, freshUntil: b.freshUntil });
   p.stats.picks++;
-  emit(s, { k: "pick", s: p.seat });
+  emit(s, { k: "pick", s: p.seat, kind: b.kind, door: b.door });
   return true;
 }
 
 /** 발송 가능한가 (화면 쪽 예측에도 쓴다) */
-export const canSend = (p: PlayerState, phase: Phase) => phase === "play" && p.alive && p.stars >= 1;
+export const canSend = (p: PlayerState, phase: Phase, solo = false) => phase === "play" && p.alive && (solo ? p.stars >= SOLO_BUBBLE_COST && p.bubble < 1 : p.stars >= 1);
 
 /**
  * ⭐ 전부 발송 (룰북 §5). 나에게 오는 중인 택배가 있으면 먼저 그만큼 지우고(상쇄·반송),
@@ -480,7 +686,15 @@ export const canSend = (p: PlayerState, phase: Phase) => phase === "play" && p.a
  */
 export function sendParcel(s: MatchState, seat: number): boolean {
   const p = s.players[seat];
-  if (!p || !canSend(p, s.phase)) return false;
+  const solo = s.seatCount === 1;
+  if (!p || !canSend(p, s.phase, solo)) return false;
+  if (solo) {
+    // 혼자 버티기: 보낼 상대가 없으니 ⭐로 뽁뽁이를 다시 채운다
+    p.stars -= SOLO_BUBBLE_COST;
+    p.bubble = 1;
+    emit(s, { k: "refill", s: seat });
+    return true;
+  }
   const used = p.stars;
   let w = powerOf(used);
   p.stars = 0;
@@ -574,6 +788,10 @@ function ambientPulse(s: MatchState) {
   if (L >= 2) kinds.push("wall");
   if (L >= 3) kinds.push("laser");
   if (L >= 4) kinds.push("spiral");
+  // 현장 상황: 소나기엔 비, 퇴근길엔 차량 행렬이 잦다
+  const scene = sceneOf(s).id;
+  if (scene === "rain") kinds.push("rain", "rain", "rain");
+  if (scene === "traffic") kinds.push("wall", "wall", "wall");
   const kind = kinds[Math.floor(rnd(s) * kinds.length)];
   const seed = Math.floor(rnd(s) * 1e9) + 1;
   const u = rnd(s);
@@ -680,6 +898,7 @@ export function step(rt: HostRuntime) {
   const lv = Math.min(8, Math.floor(pm / LEVEL_MS));
   if (lv > s.level) {
     s.level = lv;
+    s.dogDoor = sceneOf(s).id === "dog" ? Math.floor(rnd(s) * LOCKER) : -1;
     emit(s, { k: "level", n: lv });
   }
   if (!s.rush && pm >= RUSH_AT_MS) {
@@ -692,18 +911,12 @@ export function step(rt: HostRuntime) {
     s.nextAmbientAt = s.t + ambientPeriod(s);
   }
 
-  if (s.t >= s.nextStarAt) {
-    s.nextStarAt = s.t + STAR_EVERY_MS;
-    // 모든 마당에 같은 자리 (같은 순간 같은 기회)
-    const x = 30 + rnd(s) * (W - 60);
-    const y = 40 + rnd(s) * (H - 80);
-    for (const p of s.players) {
-      if (!p.alive) continue;
-      if (s.stars.filter((st) => st.seat === p.seat).length >= MAX_FIELD_STARS) continue;
-      s.stars.push({ id: s.nextId++, seat: p.seat, x: Math.round(x), y: Math.round(y), until: Math.round(s.t + STAR_LIFE_MS) });
-    }
+  if (s.t >= s.nextBoxAt) {
+    s.nextBoxAt = s.t + BOX_EVERY_MS * (s.rush ? 0.7 : 1);
+    spawnBoxes(s);
   }
-  if (s.stars.length) s.stars = s.stars.filter((st) => st.until > s.t);
+  if (s.boxes.length) expireBoxes(s);
+  for (const p of s.players) if (p.alive && p.carry.length) workDoor(s, p, STEP_MS);
 
   // 도착
   if (s.parcels.length) {
@@ -747,10 +960,10 @@ function checkEnd(s: MatchState) {
 
 /* ── 봇 움직임·판정 ──────────────────────────────────────────────────── */
 
-export function movePoint(p: { x: number; y: number }, mx: number, my: number, focus: boolean, dt: number) {
+export function movePoint(p: { x: number; y: number }, mx: number, my: number, focus: boolean, dt: number, k = 1) {
   const l = Math.hypot(mx, my);
   if (l < 0.01) return;
-  const v = (focus ? FOCUS_SPEED : SPEED) * dt;
+  const v = (focus ? FOCUS_SPEED : SPEED * k) * dt;
   p.x = clamp(p.x + (mx / Math.max(1, l)) * v, EDGE, W - EDGE);
   p.y = clamp(p.y + (my / Math.max(1, l)) * v, EDGE, H - EDGE);
 }
@@ -760,7 +973,10 @@ function moveBots(rt: HostRuntime, dt: number) {
     if (!p.bot || !p.alive) continue;
     const m = rt.bots[p.seat];
     p.focus = m.focus;
-    movePoint(p, m.mx, m.my, m.focus, dt);
+    const x0 = p.x;
+    const y0 = p.y;
+    movePoint(p, m.mx, m.my, m.focus, dt, speedK(p, rt.state));
+    if (rt.state.phase === "play") p.stats.walked += Math.hypot(p.x - x0, p.y - y0);
   }
 }
 
@@ -796,8 +1012,8 @@ function botCollide(rt: HostRuntime, p: PlayerState) {
   if (grazes && p.alive) addGraze(s, p, grazes);
   if (m.grazed.size > 3000) m.grazed.clear();
   if (m.hidden.size > 3000) m.hidden.clear();
-  for (const st of s.stars) if (st.seat === p.seat && Math.hypot(st.x - p.x, st.y - p.y) < PICK_R) {
-    pickStar(s, p, st.id);
+  for (const b of s.boxes) if (b.seat === p.seat && Math.hypot(b.x - p.x, b.y - p.y) < PICK_R) {
+    pickBox(s, p, b.id);
     break;
   }
 }

@@ -226,7 +226,9 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🏆 1등 · ⏱ 최장 생존 · 혼자 버티기 최고", value: (d) => `${n(d.wins)} · ${n(d.maxSurviveSec)}초 · ${n(d.maxSoloSec)}초` },
     { label: "📦 발송 (보낸 공격력) · 🚛 컨테이너", value: (d) => `${n(d.sent)} (${n(d.starsSent)}) · ${n(d.containers)}` },
     { label: "↩️ 반송 (지운 공격력) · 🚚 받은 택배", value: (d) => `${n(d.offsets)} (${n(d.offsetStars)}) · ${n(d.received)}` },
-    { label: "💥 KO · 💔 맞음 · ✨ 스침 · ⭐ 주움 · 🫧", value: (d) => `${n(d.kos)} · ${n(d.hits)} · ${n(d.grazes)} · ${n(d.picks)} · ${n(d.bubbles)}` },
+    { label: "📷 배송 완료 (한 판 최다) · 💧 생수 · 나른 무게", value: (d) => `${n(d.delivered)}건 (${n(d.maxDelivered)}) · ${n(d.heavy)} · ${n(d.kg)}kg` },
+    { label: "🔕 부재중 · 💔 파손 · 📞 미배송 (클레임)", value: (d) => `${n(d.absents)} · ${n(d.broken)} · ${n(d.missed)} (${n(d.claims)})` },
+    { label: "💥 KO · 🤕 맞음 · ✨ 스침 · 🫧", value: (d) => `${n(d.kos)} · ${n(d.hits)} · ${n(d.grazes)} · ${n(d.bubbles)}` },
     { label: "👻 유령 돌풍 (맞힘)", value: (d) => `${n(d.gusts)} (${n(d.gustHits)})` },
   ],
   "lifeboat-rush": [

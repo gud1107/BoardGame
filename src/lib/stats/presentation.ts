@@ -220,8 +220,8 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "떨어뜨림", key: "kos", unit: "명" },
   ],
   "bullet-parcel": [
+    { label: "배송 완료", key: "delivered", unit: "건" },
     { label: "보낸 공격력", key: "starsSent", unit: "" },
-    { label: "반송", key: "offsetStars", unit: "" },
     { label: "KO", key: "kos", unit: "명" },
     { label: "생존", key: "maxSurviveSec", unit: "초" },
   ],
@@ -836,6 +836,7 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
     { id: "ct-crown", label: "👑 왕관 시간", num: "crownSec", format: "count", unit: "초" },
   ],
   "bullet-parcel": [
+    { id: "bp-delivered", label: "📷 배송 완료", num: "delivered", format: "count", unit: "건" },
     { id: "bp-sent", label: "📦 보낸 공격력", num: "starsSent", format: "count", unit: "" },
     { id: "bp-kos", label: "💥 KO", num: "kos", format: "count", unit: "명" },
   ],

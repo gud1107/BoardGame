@@ -1,11 +1,12 @@
-import { EDGE, FOCUS_SPEED, H, HIT_R, MAX_STARS, SPEED, W } from "./data";
+import { DOORS, EDGE, FOCUS_SPEED, H, HIT_R, MAX_CARRY, MAX_STARS, SPEED, W } from "./data";
 import { bulletAt, expand, laserDist, wiped, type Volley } from "./patterns";
-import { rnd, sendParcel, popBubble, type HostRuntime, type PlayerState, type Star } from "./sim";
+import { dropIndex, rnd, sendParcel, speedK, popBubble, type HostRuntime, type MatchState, type PlayerState } from "./sim";
 
 /**
  * 탄막 택배 봇 (룰북 §9). 탄 위치가 결정적이라 봇은 정말로 "몇백 ms 뒤"를 내다볼 수 있다.
  * 그래서 레벨 차이는 ① 얼마나 멀리 보나(내다보는 시점 수) ② 얼마나 자주 다시 생각하나
- * ③ 가끔 엉뚱한 방향(실수) ④ 탄과 얼마나 여유를 두나 ⑤ ⭐를 얼마나 모아서 보내나로 만든다.
+ * ③ 가끔 엉뚱한 방향(실수) ④ 탄과 얼마나 여유를 두나 ⑤ ⭐를 얼마나 모아서 보내나
+ * ⑥ 상자를 한 번에 몇 개까지 드나로 만든다.
  */
 
 interface Tune {
@@ -14,6 +15,8 @@ interface Tune {
   noise: number;
   margin: number;
   slow: boolean;
+  /** 일하러 가려는 마음 (멀리 볼수록 위험 점수가 커지므로 그만큼 같이 키운다) */
+  work: number;
 }
 
 function tune(level: number): Tune {
@@ -25,6 +28,7 @@ function tune(level: number): Tune {
     noise: Math.max(0, (9 - lv) * 0.035),
     margin: 0.8 + lv * 0.45,
     slow: lv >= 6,
+    work: lv <= 7 ? 0.14 : 0.42,
   };
 }
 
@@ -59,15 +63,27 @@ function danger(vs: Volley[], seat: number, bubbleAt: number, x: number, y: numb
   return d;
 }
 
-function nearestStar(stars: Star[], p: PlayerState): Star | null {
-  let best: Star | null = null;
+/** 지금 가야 할 곳: 내려놓을 문 또는 들 상자. 부재중인지는 모른다(사람과 같은 정보) */
+export function workGoal(s: MatchState, p: PlayerState): { x: number; y: number } | null {
+  if (dropIndex(p.carry, p.x, p.y) >= 0) return p;
+  const cap = p.level <= 3 ? 1 : p.level <= 7 ? 2 : MAX_CARRY;
+  let best: { x: number; y: number } | null = null;
   let bd = Infinity;
-  for (const st of stars) {
-    if (st.seat !== p.seat) continue;
-    const d = Math.hypot(st.x - p.x, st.y - p.y);
-    if (d < bd) {
-      bd = d;
-      best = st;
+  for (const c of p.carry) {
+    const d = DOORS[c.door];
+    const k = Math.hypot(d.x - p.x, d.y - p.y);
+    if (k < bd) {
+      bd = k;
+      best = d;
+    }
+  }
+  if (p.carry.length >= cap) return best;
+  for (const b of s.boxes) {
+    if (b.seat !== p.seat) continue;
+    const k = Math.hypot(b.x - p.x, b.y - p.y);
+    if (k < bd) {
+      bd = k;
+      best = b;
     }
   }
   return best;
@@ -96,13 +112,14 @@ export function botThink(rt: HostRuntime, seat: number) {
     m.my = d[1];
     m.focus = false;
   } else {
-    const star = p.stars < MAX_STARS ? nearestStar(s.stars, p) : null;
+    const goal = workGoal(s, p);
     let best = Infinity;
     let bx = 0;
     let by = 0;
     let bf = false;
     let bestDanger = 0;
-    const speeds: [number, boolean][] = T.slow ? [[SPEED, false], [FOCUS_SPEED, true]] : [[SPEED, false]];
+    const run = SPEED * speedK(p, s);
+    const speeds: [number, boolean][] = T.slow ? [[run, false], [FOCUS_SPEED, true]] : [[run, false]];
     for (const [sp, focus] of speeds) {
       for (const [dx, dy] of DIRS) {
         if (focus && dx === 0 && dy === 0) continue;
@@ -121,7 +138,7 @@ export function botThink(rt: HostRuntime, seat: number) {
         const edge = Math.min(ex, W - ex, ey, H - ey);
         if (edge < 34) score += (34 - edge) * 0.6;
         score += Math.hypot(ex - W / 2, ey - H * 0.62) * 0.02;
-        if (star) score += Math.hypot(star.x - ex, star.y - ey) * 0.08;
+        if (goal) score += Math.hypot(goal.x - ex, goal.y - ey) * T.work;
         if (focus) score += 0.4;
         if (score < best) {
           best = score;

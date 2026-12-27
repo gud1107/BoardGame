@@ -31,8 +31,22 @@ const SFX = {
   arrive: [fx.thud(120, 0.3, 0.45), { wave: "noise", dur: 0.12, peak: 0.1, attack: 0.002, filter: { type: "lowpass", freq: 1400 } }],
   /** 반송·상쇄 — 거꾸로 휙 + 반짝 */
   offset: [fx.whoosh(3000, 700, 0.3, 0.12), ...fx.arp("glock", ["B5", "E6", "G6"], 0.05, 0.25, 0.55)],
-  /** ⭐ 주움 */
-  pick: [...fx.coin(0, 2800, 0.08), { inst: "chip", note: "B6", at: 0.03, dur: 0.08, gain: 0.3 }],
+  /** 상자 듦 — 골판지 툭 + 짧은 스캔음 */
+  pick: [fx.thud(190, 0.09, 0.22), { wave: "square", freq: 2100, at: 0.05, dur: 0.05, peak: 0.035, attack: 0.001 }],
+  /** 문 앞 배송 완료 — 내려놓기 + 📷 셔터 + 실적 */
+  deliver: [fx.thud(150, 0.1, 0.26), fx.click(3200, 0.1), { wave: "noise", at: 0.09, dur: 0.05, peak: 0.07, attack: 0.001, filter: { type: "highpass", freq: 3000 } }, ...fx.coin(0.13, 2800, 0.08), { inst: "chip", note: "B6", at: 0.16, dur: 0.08, gain: 0.3 }],
+  /** 부재중 — 초인종만 울리고 대답이 없다 */
+  absent: [{ inst: "bell", note: "D5", dur: 0.3, gain: 0.35 }, { inst: "bell", note: "D5", at: 0.24, dur: 0.4, gain: 0.3 }],
+  /** 🐕 멍! 멍! */
+  dog: [0, 0.2].flatMap((at) => [{ wave: "sawtooth" as const, freq: 520, to: 210, glide: 0.09, at, dur: 0.12, peak: 0.12, attack: 0.004, filter: { type: "bandpass" as const, freq: 900, q: 1.6 } }]),
+  /** 📞 미배송 한 건 */
+  miss: [{ wave: "square", freq: 440, dur: 0.07, peak: 0.04, attack: 0.002, filter: { type: "lowpass", freq: 1600 } }, { wave: "square", freq: 350, at: 0.09, dur: 0.1, peak: 0.04, attack: 0.002, filter: { type: "lowpass", freq: 1600 } }],
+  /** 📞 클레임 — 전화벨 */
+  claim: [0, 0.07, 0.14, 0.21, 0.42, 0.49, 0.56, 0.63].map((at, i) => ({ wave: "square" as const, freq: i % 2 ? 1320 : 1050, at, dur: 0.065, peak: 0.055, attack: 0.002, filter: { type: "lowpass" as const, freq: 3000 } })),
+  /** 맞아서 상자가 깨짐 */
+  broken: [{ wave: "noise", dur: 0.2, peak: 0.12, attack: 0.002, filter: { type: "highpass", freq: 1800 } }, ...fx.arp("glock", ["F6", "C6"], 0.05, 0.1, 0.3)],
+  /** 🥤 고객이 둔 음료수 */
+  drink: [fx.pop(500, 1300, 0.12, 0), ...fx.arp("glock", ["E6", "G6", "B6", "E7"], 0.06, 0.2, 0.45)],
   /** 스침으로 ⭐ */
   grazeStar: [...fx.arp("chip", ["E6", "G6", "B6"], 0.04, 0.1, 0.45)],
   /** 스침 (겹치면 작게) */

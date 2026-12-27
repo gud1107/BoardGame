@@ -3,16 +3,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { impact } from "@/games/shared/impact";
-import { ARRIVE_MS, GRAZE_PER_STAR, GUST_CD_MS, ghostSeatOf, MAX_STARS, PACE, SEAT_COLORS, SEAT_SYMBOLS, powerOf, tierOf } from "./data";
+import { ARRIVE_MS, BOXES, CLAIM_AT, DOG_FROM, DOORS, FEE_PER_BOX, GRAZE_PER_STAR, GUST_CD_MS, ghostSeatOf, LOCKER, MAX_CARRY, MAX_STARS, NIGHT_SCENE, PACE, SCENES, SEAT_COLORS, SEAT_SYMBOLS, SOLO_BUBBLE_COST, powerOf, sceneOf, shiftClock, tierOf } from "./data";
 import type { Snap, SnapBuffer } from "./net";
-import { canBubble, canGust, canSend, targetOf, type GameEvent, type PlayerInput, type PlayerState } from "./sim";
+import { canBubble, canGust, canSend, speedK, targetOf, type GameEvent, type PlayerInput, type PlayerState } from "./sim";
 import { getBulletParcelSound } from "./bulletParcelSound";
 import Field, { type FieldReport, type LocalControls, type SelfState } from "./Field";
 import RulebookModal from "./RulebookModal";
 
 /**
- * 탄막 택배 게임 화면 (룰북 §2·§9~§11): 내 마당(크게) + 상대 마당 카드(눌러서 표적) +
- * ⭐·체력·스침 게이지 + 📦 발송·🫧 뽁뽁이 버튼 + 배너 + 결과. 방장이든 손님이든 같은 버퍼를 그린다.
+ * 탄막 택배 게임 화면 (룰북 §2·§9~§11): 내 배송 구역(크게) + 상대 구역 카드(눌러서 표적) +
+ * 근무 시계·현장 상황 + 들고 있는 짐·⭐·체력·스침·미배송 + 📦 발송·🫧 뽁뽁이 버튼 + 배너 + 결과. 방장이든 손님이든 같은 버퍼를 그린다.
  */
 
 export interface BulletParcelBoardProps {
@@ -63,6 +63,33 @@ function Stars({ n, size = "text-sm" }: { n: number; size?: string }) {
           ⭐
         </span>
       ))}
+    </span>
+  );
+}
+
+/** 들고 있는 짐 3칸 (칸 수가 고정이라 짐이 바뀌어도 화면이 안 흔들린다) */
+function CarrySlots({ p, k }: { p: PlayerState; k: number }) {
+  return (
+    <span className="flex items-center gap-1" aria-label={`들고 있는 짐 ${p.carry.length}개`}>
+      {Array.from({ length: MAX_CARRY }, (_, i) => {
+        const c = p.carry[i];
+        return (
+          <span key={i} className={`flex h-6 w-[50px] items-center sm:w-[58px] justify-center gap-0.5 rounded-md border text-[11px] font-black tabular-nums ${c ? "border-amber-300/70 bg-amber-400/20 text-amber-50" : "border-dashed border-white/20 text-white/30"}`}>
+            {c ? (
+              <>
+                <span>{BOXES[c.kind].emoji}</span>
+                {c.door === LOCKER ? "→📮" : DOORS[c.door].label}
+              </>
+            ) : (
+              "빈손"
+            )}
+          </span>
+        );
+      })}
+      <span className={`w-11 text-right text-[10px] whitespace-nowrap font-bold tabular-nums ${k > 1 ? "text-emerald-300" : k < 0.75 ? "text-rose-300" : "text-white/60"}`} title="걸음 빠르기 (짐 무게 · 폭염 · 음료수)">
+        {k > 1 ? "🥤" : "👟"}
+        {Math.round(k * 100)}%
+      </span>
     </span>
   );
 }
@@ -136,15 +163,18 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
       switch (e.k) {
         case "go":
           s.play("go");
-          showBanner("배송 시작!", "info", "⭐ 줍고 📦 발송 · 탄은 동그라미(기본)·네모(택배)", 1600);
+          showBanner("🕖 07:00 출근!", "info", "📦 상자를 들고 → 적힌 호수 문 앞으로", 2200);
           break;
         case "level":
-          s.play("level");
-          showBanner(`📦 물량 Lv.${e.n + 1}`, "info", "기본 탄막이 늘어나요", 1300);
+          // 야간(폭주)부터는 rush 배너가 대신한다
+          if (e.n < NIGHT_SCENE) {
+            s.play("level");
+            showBanner(`${SCENES[e.n].emoji} ${SCENES[e.n].name}`, "info", SCENES[e.n].desc, 2200);
+          }
           break;
         case "rush":
           s.play("rush");
-          showBanner("🚨 택배 폭주!", "warn", "기본 탄막이 빨라지고 잦아져요", 2400);
+          showBanner(`${SCENES[NIGHT_SCENE].emoji} ${SCENES[NIGHT_SCENE].name}`, "warn", SCENES[NIGHT_SCENE].desc, 2600);
           break;
         case "send":
           if (e.s === mySeat) {
@@ -166,6 +196,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
           break;
         case "hit": {
           if (e.s !== mySeat) s.play("otherHit");
+          if (e.s === mySeat && e.from === DOG_FROM) showBanner("🐕 개에게 놀랐어요", "bad", "내려놓고 바로 옆으로 비켜요", 1300);
           const g = ghostSeatOf(e.from);
           if (g >= 0 && e.s === mySeat) showBanner(`👻 ${nm(g)}의 돌풍에 맞았어요`, "bad", "보라 고리 = 유령 돌풍 탄", 1300);
           else if (g >= 0 && g === mySeat) showBanner(`👻 돌풍 적중! ${nm(e.s)}`, "good", undefined, 1100);
@@ -185,6 +216,39 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
           break;
         case "pick":
           if (e.s === mySeat) s.play("pick");
+          break;
+        case "deliver":
+          if (e.s === mySeat) s.play("deliver");
+          break;
+        case "absent":
+          if (e.s === mySeat) s.play("absent");
+          break;
+        case "broken":
+          if (e.s === mySeat) s.play("broken");
+          break;
+        case "miss":
+          if (e.s === mySeat) s.play("miss");
+          break;
+        case "claim":
+          if (e.s === mySeat) {
+            s.play("claim");
+            showBanner("📞 “제 택배 언제 와요?”", "bad", `미배송 ${CLAIM_AT}건 — 클레임 탄막이 와요`, 1700);
+          }
+          break;
+        case "dog":
+          if (e.s === mySeat) s.play("dog");
+          break;
+        case "drink":
+          if (e.s === mySeat) {
+            s.play("drink");
+            showBanner("🥤 “기사님, 드세요!”", "good", "문 앞에 음료수가 있었어요 — 6초 동안 무거워도 거뜬", 1700);
+          }
+          break;
+        case "refill":
+          if (e.s === mySeat) {
+            s.play("grazeStar");
+            showBanner("🫧 뽁뽁이 보충!", "good", undefined, 1100);
+          }
           break;
         case "grazeStar":
           if (e.s === mySeat) s.play("grazeStar");
@@ -239,11 +303,11 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
     } catch {
       /* 없음 */
     }
-    if (games < 3) showBanner("⭐ 주웠어요!", "good", touch ? "노란 📦 발송 버튼 → 상대 마당에 탄막이 가요" : "Space(📦 발송) → 상대 마당에 탄막이 가요", 2800);
+    if (games < 3 && snap.seatCount > 1) showBanner("⭐ 첫 배송 실적!", "good", touch ? "노란 📦 발송 버튼 → 내 물량을 상대 구역에 떠넘겨요" : "Space(📦 발송) → 내 물량을 상대 구역에 떠넘겨요", 2800);
     setStarPulse(true);
     const id = window.setTimeout(() => setStarPulse(false), 3500);
     return () => window.clearTimeout(id);
-  }, [myStars, snap.seed, snap.phase, showBanner, touch]);
+  }, [myStars, snap.seed, snap.phase, snap.seatCount, showBanner, touch]);
   // 끝난 판 수 (첫 판 안내를 몇 판까지 보여 줄지)
   const countedSeed = useRef(-1);
   useEffect(() => {
@@ -299,7 +363,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
       send(true);
       return;
     }
-    if (!latest || !server || !canSend(server, latest.phase)) {
+    if (!latest || !server || !canSend(server, latest.phase, latest.seatCount === 1)) {
       sound().play("denied");
       return;
     }
@@ -433,7 +497,8 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
   const sec = Math.max(0, Math.floor((t - snap.playStart) / 1000));
   const ranked = useMemo(() => [...snap.players].sort((a, b) => (snap.ranks?.[a.seat] ?? 99) - (snap.ranks?.[b.seat] ?? 99) || b.stats.starsSent - a.stats.starsSent), [snap.players, snap.ranks]);
   const myPower = me ? powerOf(me.stars) : 0;
-  const sendReady = !!me && canSend(me, snap.phase);
+  const sendReady = !!me && canSend(me, snap.phase, snap.seatCount === 1);
+  const scene = sceneOf(snap);
   const bubbleReady = !!me && canBubble(me, snap.phase);
   const incomingToMe = snap.parcels.filter((q) => q.to === mySeat).reduce((a, q) => a + q.weight, 0);
   const solo = snap.seatCount === 1;
@@ -495,17 +560,19 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
     <div className="flex flex-col gap-2" data-bullet-parcel>
       {/* 위 HUD */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-xs text-white/80 light:border-slate-200 light:bg-white light:text-slate-700">
-        <span className="font-bold text-white light:text-slate-900">
+        <span className="order-1 font-bold text-white light:text-slate-900">
           📦 탄막 택배
           {practice && <span className="ml-1.5 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-200 light:text-emerald-700">{solo ? "혼자 버티기" : "연습"}</span>}
           <span className="ml-1.5 rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-white/70 light:bg-slate-100 light:text-slate-600">{PACE[snap.options.pace].label}</span>
         </span>
-        <span className="flex items-center gap-2 tabular-nums">
+        <span className="order-3 flex w-full items-center gap-2 tabular-nums sm:order-2 sm:w-auto">
           <span>⏱ {Math.floor(sec / 60)}:{String(sec % 60).padStart(2, "0")}</span>
-          <span className={snap.rush ? "font-bold text-rose-300" : ""}>{snap.rush ? "🚨 폭주" : `물량 Lv.${snap.level + 1}`}</span>
+          <span className={`rounded-full px-2 py-0.5 font-bold ${snap.rush ? "bg-rose-500/25 text-rose-200 light:text-rose-700" : "bg-white/10 text-white light:bg-slate-100 light:text-slate-800"}`} title={scene.desc}>
+            🕒 {shiftClock(t - snap.playStart)} {scene.emoji} {scene.name}
+          </span>
           {!solo && <span>생존 {alive.length}/{snap.seatCount}</span>}
         </span>
-        <button type="button" onClick={() => setRulebook(true)} className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600">
+        <button type="button" onClick={() => setRulebook(true)} className="order-2 rounded-lg sm:order-3 border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600">
           📖 룰북
         </button>
       </div>
@@ -537,6 +604,13 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
                   </span>
                 </span>
               </span>
+              <span className="flex w-full items-center justify-between gap-1 whitespace-nowrap">
+                <CarrySlots p={me} k={speedK(me, snap, t)} />
+                <span className={`text-[11px] font-bold tabular-nums ${me.miss >= CLAIM_AT - 1 ? "text-rose-300" : "text-white/60"}`} title="미배송이 3건 쌓이면 클레임 탄막이 와요">
+                  📞 {me.miss}/{CLAIM_AT}
+                </span>
+                <span className="text-[11px] font-bold text-emerald-200 tabular-nums">배송 {me.stats.delivered}건</span>
+              </span>
             </div>
           )}
 
@@ -544,7 +618,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
           <div
             ref={stageRef}
             className="relative touch-none select-none overflow-hidden rounded-2xl border-2"
-            style={{ width: "min(100%, calc(100dvh - 330px), 560px)", minWidth: "min(100%, 260px)", aspectRatio: "1 / 1", borderColor: vp ? `${SEAT_COLORS[viewSeat]}88` : "rgba(255,255,255,.1)" }}
+            style={{ width: "min(100%, calc(100dvh - 362px), 560px)", minWidth: "min(100%, 260px)", aspectRatio: "1 / 1", borderColor: vp ? `${SEAT_COLORS[viewSeat]}88` : "rgba(255,255,255,.1)" }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
@@ -573,7 +647,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
             {snap.phase === "intro" && (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/30">
                 <span className="text-6xl font-black text-white [text-shadow:0_3px_12px_rgba(0,0,0,.6)]">{Math.max(1, Math.ceil((snap.phaseEnd - t) / 1000))}</span>
-                <span className="rounded-lg bg-black/60 px-3 py-1 text-xs text-white/85">{touch ? "마당을 끌어서 이동 · 두 손가락 = 천천히" : "WASD/방향키 이동 · Shift 천천히 · Space 발송"}</span>
+                <span className="rounded-lg bg-black/60 px-3 py-1 text-xs text-white/85">{touch ? "끌어서 이동 · 상자를 들고 적힌 호수 문 앞으로" : "WASD/방향키 이동 · 상자를 들고 적힌 호수 문 앞으로"}</span>
               </div>
             )}
 
@@ -596,28 +670,28 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
 
             {/* 결과 */}
             {snap.phase === "gameOver" && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-[#08122a]/90 p-4 text-white backdrop-blur-sm">
+              <div className="absolute inset-0 flex flex-col items-center gap-2 overflow-y-auto touch-pan-y bg-[#08122a]/95 p-3 [justify-content:safe_center] text-white backdrop-blur-sm">
                 {solo ? (
                   <>
                     <span className="font-mono text-[11px] font-bold tracking-[0.3em] text-amber-200">SOLO RUN</span>
                     <h2 className="text-3xl font-black">{Math.round((me?.stats.survivedMs ?? 0) / 1000)}초 버텼어요</h2>
                     <p className="text-xs text-white/60">
-                      맞음 {me?.stats.hits ?? 0} · 스침 {me?.stats.grazes ?? 0} · 주운 ⭐ {me?.stats.picks ?? 0}
+                      맞음 {me?.stats.hits ?? 0} · 스침 {me?.stats.grazes ?? 0}
                     </p>
                   </>
                 ) : (
                   <>
                     <span className="font-mono text-[11px] font-bold tracking-[0.3em] text-amber-200">{snap.winner === mySeat ? "DELIVERED" : "RETURNED"}</span>
-                    <h2 className="text-3xl font-black">{snap.winner === mySeat ? "🏆 끝까지 살아남았다!" : `🏆 ${names[snap.winner] ?? ""} 우승`}</h2>
-                    <div className="flex w-full max-w-xs flex-col gap-1.5">
+                    <h2 className="text-xl font-black break-keep sm:text-3xl">{snap.winner === mySeat ? "🏆 끝까지 살아남았다!" : `🏆 ${names[snap.winner] ?? ""} 우승`}</h2>
+                    <div className="flex w-full max-w-xs flex-col gap-1">
                       {ranked.map((p) => (
-                        <div key={p.seat} className={`flex items-center gap-2 rounded-xl border px-2 py-1.5 ${p.seat === mySeat ? "border-white/40 bg-white/10" : "border-white/10 bg-black/30"}`}>
+                        <div key={p.seat} className={`flex items-center gap-2 rounded-xl border px-2 py-1 ${p.seat === mySeat ? "border-white/40 bg-white/10" : "border-white/10 bg-black/30"}`}>
                           <span className="w-6 text-center text-sm font-black">{snap.ranks?.[p.seat] ?? "-"}</span>
                           <span style={{ color: SEAT_COLORS[p.seat] }}>{SEAT_SYMBOLS[p.seat]}</span>
                           <div className="flex min-w-0 flex-1 flex-col">
                             <span className="truncate text-sm font-bold">{names[p.seat] ?? ""}</span>
                             <span className="text-[10px] text-white/60">
-                              보냄 {p.stats.starsSent} · 반송 {p.stats.offsetStars} · KO {p.stats.kos} · 맞음 {p.stats.hits} · {Math.round(p.stats.survivedMs / 1000)}초
+                              배송 {p.stats.delivered}건 · 보냄 {p.stats.starsSent} · KO {p.stats.kos} · 맞음 {p.stats.hits} · {Math.round(p.stats.survivedMs / 1000)}초
                             </span>
                           </div>
                         </div>
@@ -639,6 +713,29 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
               </div>
             )}
           </div>
+
+          {/* 업무 일지 (끝난 뒤, 버튼 자리에) */}
+          {me && snap.phase === "gameOver" && (
+            <div className="w-full max-w-[560px] rounded-xl border border-amber-200/30 bg-[#1c1608] px-3 py-2 text-[11px] text-amber-50">
+              <div className="mb-1 flex items-center justify-between font-black">
+                <span>📋 오늘의 업무 일지</span>
+                <span className="tabular-nums">퇴근 {shiftClock(me.stats.survivedMs)}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-x-3 sm:grid-cols-3 gap-y-0.5 text-amber-50/85 tabular-nums">
+                <span>📷 배송 완료 {me.stats.delivered}건</span>
+                <span>🏋️ 나른 무게 {me.stats.kg}kg</span>
+                <span>👟 걸은 거리 {Math.round(me.stats.walked / 10)}m</span>
+                <span>🔕 부재중 {me.stats.absents}번</span>
+                <span>💔 파손 {me.stats.broken}개</span>
+                <span>📞 미배송 {me.stats.missed}건</span>
+              </div>
+              <div className="mt-1 flex items-center justify-between border-t border-amber-200/20 pt-1 font-black">
+                <span className="font-bold text-amber-50/70">수수료 (건당 {FEE_PER_BOX}원)</span>
+                <span className="tabular-nums">{(me.stats.delivered * FEE_PER_BOX).toLocaleString("ko-KR")}원</span>
+              </div>
+              <p className="mt-1 text-center text-amber-50/70">기사님, 오늘도 고생 많으셨어요 🙇</p>
+            </div>
+          )}
 
           {/* 버튼 */}
           {me?.alive && snap.phase !== "gameOver" && (
@@ -666,11 +763,11 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
                 aria-label="발송"
               >
                 <span>
-                  {sendReady ? `${tierOf(myPower).emoji} ${incomingToMe > 0 ? "반송" : "발송"} — ${tierOf(myPower).name}` : "📦 ⭐를 모아 발송"}
+                  {solo ? "🫧 ⭐ 5개로 뽁뽁이 보충" : sendReady ? `${tierOf(myPower).emoji} ${incomingToMe > 0 ? "반송" : "발송"} — ${tierOf(myPower).name}` : "📦 배송해서 ⭐를 모아 발송"}
                   {!touch && <span className="ml-1 text-[10px] opacity-60">Space</span>}
                 </span>
                 <span className="text-[10px] font-bold opacity-80">
-                  {sendReady ? `공격력 ${myPower}${myTarget >= 0 ? ` → ${names[myTarget] ?? ""}` : ""}${incomingToMe > 0 ? ` · 오는 택배 ${incomingToMe} 먼저 지움` : ""}` : "⭐ 1·2·3·4·5개 = 공격력 1·2·4·5·7"}
+                  {solo ? (me.bubble > 0 ? "뽁뽁이를 쓴 뒤에 다시 채울 수 있어요" : `⭐ ${me.stars}/${SOLO_BUBBLE_COST}`) : sendReady ? `공격력 ${myPower}${myTarget >= 0 ? ` → ${names[myTarget] ?? ""}` : ""}${incomingToMe > 0 ? ` · 오는 택배 ${incomingToMe} 먼저 지움` : ""}` : "⭐ 1·2·3·4·5개 = 공격력 1·2·4·5·7"}
                 </span>
               </button>
             </div>
@@ -695,7 +792,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
               <p className="text-center text-[11px] text-white/55 light:text-slate-500">탈락했어도 판에 참여해요 — 누구 편도 들 수 없어서 공평해요 · 위 마당을 누르면 관전</p>
             </div>
           )}
-          {touch && me?.alive && snap.phase === "play" && <p className="text-center text-[11px] text-white/55 light:text-slate-500">마당을 끌면 따라와요 · 두 손가락 = 천천히 · 위 마당을 누르면 표적</p>}
+          {touch && me?.alive && snap.phase === "play" && <p className="text-center text-[11px] text-white/55 light:text-slate-500">끌면 따라와요 · 두 손가락 = 천천히 · 위 상대 구역을 누르면 표적</p>}
         </div>
 
         {/* 조작 안내 (넓은 화면) */}
@@ -707,6 +804,10 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
           <span>X / K — 🫧 뽁뽁이 (한 판 1번)</span>
           <span>E / Tab — 🎯 표적 바꾸기 (상대 마당을 눌러도 돼요)</span>
           <span>탈락 후 Space — 👻 유령 돌풍 (10초마다, 살아 있는 모두에게 똑같이)</span>
+          <b className="mt-1 text-white">📦 일하는 법</b>
+          <span>상자에 닿으면 들어요(최대 3개). 노란 문 앞에 잠깐 서면 📷 배송 완료 → ⭐ 실적.</span>
+          <span>💧 생수는 무거워서 느려지지만 ⭐2 · 🧊 신선식품은 8초 안에 ⭐2 · 🏺 파손주의는 맞으면 깨져요.</span>
+          <span>상자를 두고 3건 놓치면 📞 클레임 탄막이 와요. 5건 배송마다 🥤.</span>
           <b className="mt-1 text-white">💡 팁</b>
           <span>판정점은 가운데 흰 점뿐 — 몸에 겹쳐도 점에 안 닿으면 괜찮아요. 아슬아슬하게 스치면 ✨ 게이지가 차서 ⭐가 돼요.</span>
           <span>⭐는 모아 보낼수록 세지만, 맞으면 든 ⭐ 절반을 잃어요.</span>

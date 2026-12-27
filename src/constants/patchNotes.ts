@@ -64,6 +64,18 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.331.0",
+    releaseDate: "2026-12-28",
+    title: "📦 탄막 택배 — 피하기만 하던 게임이 진짜 택배 근무로",
+    changes: [
+      { game: "bullet-parcel", type: "FEAT", desc: "🚪 배송 업무 — 상자를 들고(최대 3개) 송장에 적힌 호수 문 앞까지 나르면 📷 배송 완료, ⭐ 실적이 쌓여요" },
+      { game: "bullet-parcel", type: "FEAT", desc: "📦 짐마다 달라요 — 💧 생수는 느려지고, 🧊 신선식품은 8초 안에, 🏺 파손주의는 맞으면 깨져요 · 🔕 부재중이면 택배함으로" },
+      { game: "bullet-parcel", type: "FEAT", desc: "🕖 07:00 출근, 20초마다 바뀌는 현장 — 까대기 · 개 조심 · 엘리베이터 점검 · 폭염 · 소나기 · 퇴근길 · 야간 물량" },
+      { game: "bullet-parcel", type: "FEAT", desc: "📞 상자를 3건 놓치면 클레임 탄막 · 🥤 5건 배송마다 고객이 둔 음료수 · 혼자 버티기는 ⭐ 5개로 뽁뽁이 보충" },
+      { game: "bullet-parcel", type: "FEAT", desc: "📋 끝나면 오늘의 업무 일지 — 배송 건수·나른 무게·걸은 거리·파손·수수료 · 새 업적 4개 · 배송 랭킹" },
+    ],
+  },
+  {
     version: "v1.330.0",
     releaseDate: "2026-12-28",
     title: "🛟 딱 맞춰 타! — 1인칭 시점과 공격·부상",

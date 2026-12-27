@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { botThink } from "./bot";
-import { ARRIVE_MS, GRAZE_PER_STAR, GUST_CD_MS, GUST_FIRST_MS, ghostFrom, ghostSeatOf, INTRO_MS, INVULN_MS, MAX_STARS, STEP_MS, W } from "./data";
+import { ARRIVE_MS, BOXES, CLAIM_FROM, DOG_FROM, DOORS, DROP_MS, GRAZE_PER_STAR, GUST_CD_MS, GUST_FIRST_MS, ghostFrom, ghostSeatOf, INTRO_MS, INVULN_MS, LOCKER, MAX_CARRY, MIN_SPEED_K, SCENES, sceneOf, shiftClock, STEP_MS, W } from "./data";
 import { SnapBuffer, isSnap, makeSnap, stateFromSnap } from "./net";
 import { expand, liveBullets, type LiveBullet, type Volley } from "./patterns";
-import { applyInput, autoTarget, canGust, createHost, createMatch, ghostGust, hitPlayer, sendParcel, step, popBubble, type HostRuntime, type MatchState } from "./sim";
+import { applyInput, autoTarget, canGust, createHost, createMatch, dropBox, dropMs, ghostGust, hitPlayer, sendParcel, speedK, step, popBubble, type Carried, type HostRuntime, type MatchState, type PlayerState } from "./sim";
 import { bulletParcelStatDetails } from "./stats";
 
 function run(rt: HostRuntime, ms: number) {
@@ -19,6 +19,8 @@ function playing(n: number, opts = {}): { s: MatchState; rt: HostRuntime } {
   expect(s.phase).toBe("play");
   return { s, rt };
 }
+
+const carried = (over: Partial<Carried> = {}): Carried => ({ id: 1, kind: "box", door: 0, freshUntil: 0, absent: false, ...over });
 
 const vol = (over: Partial<Volley>): Volley => ({ id: 1, seat: 0, from: -1, kind: "ring", t0: 1000, x: 150, y: 150, a: 0, n: 12, sp: 100, w: 1, seed: 7, ...over });
 
@@ -224,6 +226,145 @@ describe("탄막 택배 — 👻 유령 돌풍", () => {
   });
 });
 
+describe("탄막 택배 — 📦 배송 업무", () => {
+  const at = (p: PlayerState, door: number) => {
+    p.x = DOORS[door].x;
+    p.y = DOORS[door].y;
+  };
+  /** 업무만 보려고 탄·새 상자는 끈다 */
+  const quiet = (n: number) => {
+    const g = playing(n);
+    g.s.nextAmbientAt = g.s.nextBoxAt = Infinity;
+    g.s.volleys = [];
+    g.s.boxes = [];
+    return g;
+  };
+
+  it("상자는 모든 구역에 같은 자리 · 같은 종류 · 같은 호수로 온다", () => {
+    const { s, rt } = playing(3);
+    run(rt, 6000);
+    const of = (seat: number) => s.boxes.filter((b) => b.seat === seat).map((b) => [b.x, b.y, b.kind, b.door, b.absent]);
+    expect(of(0).length).toBeGreaterThan(0);
+    expect(of(1)).toEqual(of(0));
+    expect(of(2)).toEqual(of(0));
+  });
+
+  it("맞는 호수 앞에 잠깐 서면 배송 완료, 다른 문은 소용없다", () => {
+    const { s, rt } = quiet(2);
+    const p = s.players[0];
+    p.carry = [carried({ door: 1, kind: "water" })];
+    at(p, 0);
+    run(rt, 1000);
+    expect(p.stats.delivered).toBe(0);
+    at(p, 1);
+    run(rt, DROP_MS - 60);
+    expect(p.stats.delivered).toBe(0);
+    run(rt, 120);
+    expect(p.stats).toMatchObject({ delivered: 1, heavy: 1, kg: BOXES.water.kg });
+    expect(p.stars).toBe(2);
+    expect(p.carry).toHaveLength(0);
+  });
+
+  it("부재중이면 같은 짐을 무인 택배함까지 다시 날라야 한다", () => {
+    const { s, rt } = quiet(2);
+    const p = s.players[0];
+    p.carry = [carried({ door: 2, absent: true })];
+    at(p, 2);
+    run(rt, DROP_MS + 60);
+    expect(p.stats).toMatchObject({ delivered: 0, absents: 1 });
+    expect(p.carry[0].door).toBe(LOCKER);
+    at(p, LOCKER);
+    run(rt, DROP_MS + 60);
+    expect(p.stats.delivered).toBe(1);
+  });
+
+  it("신선식품은 늦으면 ⭐가 하나로 준다", () => {
+    const { s } = quiet(2);
+    const p = s.players[0];
+    p.carry = [carried({ kind: "fresh", freshUntil: s.t + 1000 }), carried({ kind: "fresh", freshUntil: s.t - 1 })];
+    dropBox(s, p, 0);
+    expect(p.stars).toBe(2);
+    dropBox(s, p, 0);
+    expect(p.stars).toBe(3);
+  });
+
+  it("맞으면 파손주의는 전부, 없으면 맨 위 상자 하나가 깨진다", () => {
+    const { s, rt } = quiet(2);
+    const p = s.players[0];
+    p.carry = [carried({ kind: "fragile" }), carried(), carried({ kind: "fragile" })];
+    hitPlayer(s, p, -1);
+    expect(p.carry.map((c) => c.kind)).toEqual(["box"]);
+    expect(p.stats.broken).toBe(2);
+    run(rt, INVULN_MS + 20);
+    hitPlayer(s, p, -1);
+    expect(p.carry).toHaveLength(0);
+  });
+
+  it("무거운 짐과 폭염은 걸음을 늦추고, 음료수는 둘 다 무시한다", () => {
+    const { s } = quiet(2);
+    const p = s.players[0];
+    expect(speedK(p, s)).toBe(1);
+    p.carry = [carried({ kind: "water" })];
+    const loaded = speedK(p, s);
+    expect(loaded).toBeLessThan(0.8);
+    s.level = SCENES.findIndex((x) => x.id === "heat");
+    expect(speedK(p, s)).toBeLessThan(loaded);
+    p.carry = [carried({ kind: "water" }), carried({ kind: "water" }), carried({ kind: "water" })];
+    expect(speedK(p, s)).toBe(MIN_SPEED_K);
+    p.drinkUntil = s.t + 1000;
+    expect(speedK(p, s)).toBeGreaterThan(1);
+  });
+
+  it("미배송 3건이면 내 구역에만 클레임 탄막이 오고 KO 기록에는 안 잡힌다", () => {
+    const { s, rt } = quiet(2);
+    s.boxes = [1, 2, 3].map((i) => ({ ...carried({ id: 9000 + i }), seat: 0, x: 60, y: 60, until: s.t + i * 50 }));
+    run(rt, 120);
+    expect(s.players[0].miss).toBe(2);
+    run(rt, 80);
+    expect(s.players[0]).toMatchObject({ miss: 0 });
+    expect(s.players[0].stats).toMatchObject({ missed: 3, claims: 1 });
+    expect(s.volleys.length).toBeGreaterThan(0);
+    expect(s.volleys.every((v) => v.seat === 0 && v.from === CLAIM_FROM)).toBe(true);
+    expect(ghostSeatOf(CLAIM_FROM)).toBe(-1);
+    hitPlayer(s, s.players[0], CLAIM_FROM);
+    expect(s.players[0].lastHitFrom).toBe(-1);
+  });
+
+  it("개가 있는 집에 내려놓으면 개가 달려든다", () => {
+    const { s } = quiet(2);
+    s.dogDoor = 3;
+    const p = s.players[0];
+    at(p, 3);
+    p.carry = [carried({ door: 3 })];
+    dropBox(s, p, 0);
+    expect(s.volleys.some((v) => v.seat === 0 && v.from === DOG_FROM)).toBe(true);
+  });
+
+  it("엘리베이터 점검 중에는 호수 앞에서 오래 걸리고 택배함은 그대로", () => {
+    const level = SCENES.findIndex((x) => x.id === "stairs");
+    expect(dropMs({ level, rush: false }, 0)).toBeGreaterThan(DROP_MS);
+    expect(dropMs({ level, rush: false }, LOCKER)).toBe(DROP_MS);
+  });
+
+  it("현장 상황은 시간표대로 바뀌고 2분부터는 야간", () => {
+    expect([0, 1, 2, 3, 4, 5].map((level) => sceneOf({ level, rush: false }).id)).toEqual(["sort", "dog", "stairs", "heat", "rain", "traffic"]);
+    expect(sceneOf({ level: 6, rush: true }).id).toBe("night");
+    expect(shiftClock(0)).toBe("07:00");
+    expect(shiftClock(120000)).toBe("19:00");
+    expect(shiftClock(240000)).toBe("07:00");
+  });
+
+  it("혼자 버티기에서는 ⭐ 5개로 뽁뽁이를 다시 채운다", () => {
+    const { s } = quiet(1);
+    const p = s.players[0];
+    p.stars = 5;
+    expect(sendParcel(s, 0)).toBe(false);
+    popBubble(s, 0);
+    expect(sendParcel(s, 0)).toBe(true);
+    expect(p).toMatchObject({ stars: 0, bubble: 1 });
+  });
+});
+
 describe("탄막 택배 — 손님 입력", () => {
   it("첫 입력의 누적값은 기준으로만 잡고, 그다음 늘어난 만큼 처리한다", () => {
     const { s, rt } = playing(2);
@@ -241,22 +382,23 @@ describe("탄막 택배 — 손님 입력", () => {
     expect(s.players[1].stars).toBe(1);
   });
 
-  it("⭐ 줍기는 그 마당·가까운 자리만 인정하고, 최대 5개", () => {
+  it("상자 들기는 그 구역·가까운 자리만 인정하고, 최대 3개", () => {
     const { s, rt } = playing(2);
     run(rt, 1000);
-    const st = s.stars.find((x) => x.seat === 1)!;
-    expect(st).toBeTruthy();
-    applyInput(rt, 1, { x: st.x, y: st.y, picks: [] });
-    applyInput(rt, 0, { x: st.x, y: st.y, picks: [st.id] });
-    expect(s.players[0].stars).toBe(0);
-    applyInput(rt, 1, { x: st.x, y: st.y, picks: [st.id] });
-    expect(s.players[1].stars).toBe(1);
-    s.players[1].stars = MAX_STARS;
-    const other = s.stars.find((x) => x.seat === 1);
-    if (other) {
-      applyInput(rt, 1, { x: other.x, y: other.y, picks: [other.id] });
-      expect(s.players[1].stars).toBe(MAX_STARS);
-    }
+    const b = s.boxes.find((x) => x.seat === 1)!;
+    expect(b).toBeTruthy();
+    applyInput(rt, 1, { x: b.x, y: b.y, picks: [] });
+    s.players[1].x = b.x;
+    s.players[1].y = b.y;
+    applyInput(rt, 0, { x: b.x, y: b.y, picks: [b.id] });
+    expect(s.players[0].carry).toHaveLength(0);
+    s.players[1].carry = [carried(), carried(), carried()];
+    applyInput(rt, 1, { x: b.x, y: b.y, picks: [b.id] });
+    expect(s.players[1].carry).toHaveLength(MAX_CARRY);
+    s.players[1].carry = [];
+    applyInput(rt, 1, { x: b.x, y: b.y, picks: [b.id] });
+    expect(s.players[1].carry[0]).toMatchObject({ id: b.id, door: b.door, kind: b.kind });
+    expect(s.boxes.some((x) => x.id === b.id)).toBe(false);
   });
 
   it("너무 먼 위치 보고는 속도 한도까지만 움직인다", () => {
@@ -276,7 +418,7 @@ describe("탄막 택배 — 스냅샷", () => {
     run(rt, 3000);
     const snap = makeSnap(s, 5);
     expect(isSnap(snap)).toBe(true);
-    expect(isSnap({ v: 1 })).toBe(false);
+    expect(isSnap({ ...snap, v: 1 })).toBe(false);
     const back = stateFromSnap(snap);
     expect(back.volleys).toEqual(s.volleys);
     expect(back.players.length).toBe(3);

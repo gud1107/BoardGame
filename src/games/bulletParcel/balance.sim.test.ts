@@ -38,6 +38,15 @@ describe("탄막 택배 셀프플레이", () => {
     }
   }, 120000);
 
+  it("봇도 피하기만 하지 않고 배송으로 ⭐를 번다", () => {
+    for (const lv of [3, 5, 9]) {
+      const s = play([lv, lv, lv, lv], 77 + lv);
+      const jobs = s.players.reduce((a, p) => a + p.stats.delivered, 0);
+      const min = s.players.reduce((a, p) => a + p.stats.survivedMs, 0) / 60000;
+      expect(jobs / min).toBeGreaterThan(5);
+    }
+  }, 120000);
+
   it("혼자 버티기: 고레벨이 더 오래 버틴다", () => {
     let hi = 0;
     let lo = 0;

@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { BODY_R, EDGE, FOCUS_SPEED, GHOST_COLOR, GRAZE_R, H, HIT_R, INVULN_MS, MAX_STARS, PICK_R, SEAT_COLORS, SEAT_SYMBOLS, SPEED, W, tierOf } from "./data";
+import { BODY_R, BOXES, CLAIM_FROM, DOG_FROM, DOORS, DOOR_R, EDGE, FOCUS_SPEED, FRESH_MS, GHOST_COLOR, GRAZE_R, H, HIT_R, INVULN_MS, LOCKER, MAX_CARRY, PICK_R, SEAT_COLORS, SEAT_SYMBOLS, SPEED, W, ghostSeatOf, sceneOf, tierOf, type Scene } from "./data";
 import type { SnapBuffer } from "./net";
 import { laserDist, liveBullets, liveLasers, warnOf, type LiveBullet, type Volley } from "./patterns";
-import type { GameEvent, MatchState } from "./sim";
+import { dropIndex, dropMs, speedK, type Box, type Carried, type GameEvent, type MatchState } from "./sim";
 
 /**
  * 탄막 택배 마당 캔버스 (룰북 §3·§6·§10).
  *
  * 한 rAF 루프가 큰 마당(나, 또는 탈락 뒤 관전 중인 사람)과 상대 작은 마당들을 다 그린다.
  * 매 프레임: ① 내 캐릭터를 내 입력으로 직접 움직이고 ② 탄막 목록에서 "지금" 탄 위치를 계산해
- * ③ **내 판정점에 닿은 탄·스친 탄·주운 ⭐를 내 기기가 정해서** `onReport`로 보낸다.
+ * ③ **내 판정점에 닿은 탄·스친 탄·든 상자를 내 기기가 정해서** `onReport`로 보낸다.
+ * 문 앞 배송 완료는 방장이 정하고, 내 화면은 진행 고리만 미리 그린다.
  * 탄 위치는 결정적이라 방장이 보는 것과 같다(손님도 공정).
  */
 
@@ -30,6 +31,8 @@ export interface SelfState {
   invulnUntil: number;
   /** 뽁뽁이 예측 (누른 순간) */
   bubbleAt: number;
+  /** 문 앞에 서 있은 시간 (진행 고리 예측) */
+  dwell: number;
   seed: number;
 }
 
@@ -75,6 +78,9 @@ interface Particle {
 
 const TAU = Math.PI * 2;
 
+/** 배송 완료 때 문 앞에 뜨는 한마디 (건마다 돌아가며) */
+const DOOR_NOTES = ["📷 배송 완료!", "🤫 벨 누르지 마세요", "🚪 문 앞에 두고 갑니다", "🙇 감사합니다, 기사님!", "👶 아기가 자고 있어요", "📷 사진 찍어 문자 전송"];
+
 export default function Field({ buf, mySeat, viewSeat, selfRef, controls, minis, fresh, onReport, onLocalHit, onGraze, low, reduceMotion }: FieldProps) {
   const cvRef = useRef<HTMLCanvasElement | null>(null);
   const parts = useRef<Particle[]>([]);
@@ -109,6 +115,26 @@ export default function Field({ buf, mySeat, viewSeat, selfRef, controls, minis,
       } else if (e.k === "bubble") {
         const p = snap.players[e.s];
         if (p) for (let i = 0; i < 3; i++) P.push({ seat: e.s, k: "ring", x: p.x, y: p.y, vx: 0, vy: 0, t: -i * 0.08, life: 0.6, c: "#bfe9ff", s: 120 + i * 50 });
+      } else if (e.k === "deliver" || e.k === "absent") {
+        const d = DOORS[e.door];
+        const inX = Math.max(74, Math.min(W - 74, d.x));
+        const mine = e.s === propsRef.current.viewSeat;
+        P.push({ seat: e.s, k: "ring", x: d.x, y: d.y, vx: 0, vy: 0, t: 0, life: 0.45, c: e.k === "deliver" ? "#8ce99a" : "#ffa94d", s: 40 });
+        if (mine) {
+          P.push({ seat: e.s, k: "text", x: inX, y: d.y - 20, vx: 0, vy: -16, t: 0, life: 1.1, c: e.k === "deliver" ? "#d3f9d8" : "#ffd8a8", s: 11, txt: e.k === "deliver" ? DOOR_NOTES[e.id % DOOR_NOTES.length] : "🔕 부재중 → 택배함으로" });
+          if (e.k === "deliver") P.push({ seat: e.s, k: "text", x: inX, y: d.y - 5, vx: 0, vy: -16, t: 0, life: 1, c: "#ffe066", s: 14, txt: `+⭐${e.n > 1 ? e.n : ""}` });
+        }
+      } else if (e.k === "broken") {
+        const p = snap.players[e.s];
+        if (p) {
+          burst(P, e.s, p.x, p.y - 14, "#c98f4e", 10);
+          if (e.s === propsRef.current.viewSeat) P.push({ seat: e.s, k: "text", x: p.x, y: p.y - 24, vx: 0, vy: -18, t: 0, life: 1, c: "#ffc9c9", s: 12, txt: `💔 파손 ${e.n}` });
+        }
+      } else if (e.k === "miss") {
+        if (e.s === propsRef.current.viewSeat) P.push({ seat: e.s, k: "text", x: W / 2, y: 60, vx: 0, vy: -12, t: 0, life: 1.2, c: "#ffc9c9", s: 13, txt: `📞 미배송 ${e.n}/3` });
+      } else if (e.k === "drink") {
+        const p = snap.players[e.s];
+        if (p) P.push({ seat: e.s, k: "ring", x: p.x, y: p.y, vx: 0, vy: 0, t: 0, life: 0.6, c: "#74e0c0", s: 60 });
       } else if (e.k === "pick" || e.k === "grazeStar") {
         const p = snap.players[e.s];
         if (p && e.s !== propsRef.current.mySeat) P.push({ seat: e.s, k: "ring", x: p.x, y: p.y, vx: 0, vy: 0, t: 0, life: 0.35, c: "#ffd43b", s: 26 });
@@ -130,7 +156,8 @@ export default function Field({ buf, mySeat, viewSeat, selfRef, controls, minis,
     let pendingGraze = 0;
     let pendingHit = false;
     let pendingFrom = -1;
-    const picked = new Set<number>();
+    /** 내가 든 것으로 정한 상자 id → 든 시각 (방장이 안 받아 주면 잠시 뒤 다시 보이게) */
+    const picked = new Map<number, number>();
     const hidden = new Set<number>();
     const grazed = new Set<number>();
     const scratch: LiveBullet[] = [];
@@ -158,7 +185,7 @@ export default function Field({ buf, mySeat, viewSeat, selfRef, controls, minis,
       /* ── 내 캐릭터 ── */
       let me = selfRef.current;
       if (server && (!me || me.seed !== snap.seed || snap.phase === "gameOver" || !server.alive)) {
-        me = { x: server.x, y: server.y, invulnUntil: server.invulnUntil, bubbleAt: server.bubbleAt, seed: snap.seed };
+        me = { x: server.x, y: server.y, invulnUntil: server.invulnUntil, bubbleAt: server.bubbleAt, dwell: 0, seed: snap.seed };
         selfRef.current = me;
         if (!server.alive || snap.phase === "gameOver") {
           picked.clear();
@@ -170,7 +197,7 @@ export default function Field({ buf, mySeat, viewSeat, selfRef, controls, minis,
         if (server.bubbleAt > me.bubbleAt) me.bubbleAt = server.bubbleAt;
         const c = controls.current;
         const dl = Math.hypot(c.dragX, c.dragY);
-        const speed = c.focus ? FOCUS_SPEED : SPEED;
+        const speed = c.focus ? FOCUS_SPEED : SPEED * speedK(server, snap, t);
         if (dl > 0.5) {
           const lim = speed * 1.5 * dt;
           const k = Math.min(1, lim / dl);
@@ -229,28 +256,36 @@ export default function Field({ buf, mySeat, viewSeat, selfRef, controls, minis,
           parts.current.push({ seat: mySeat, k: "ring", x: me.x, y: me.y, vx: 0, vy: 0, t: 0, life: 0.4, c: "#ffffff", s: 46 });
           onLocalHit();
         }
-        // ⭐ 줍기
-        if (server.stars < MAX_STARS) {
-          for (const st of snap.stars) {
-            if (st.seat !== mySeat || picked.has(st.id)) continue;
-            if (Math.hypot(st.x - me.x, st.y - me.y) < PICK_R) {
-              picked.add(st.id);
-              parts.current.push({ seat: mySeat, k: "ring", x: st.x, y: st.y, vx: 0, vy: 0, t: 0, life: 0.35, c: "#ffd43b", s: 30 });
-              parts.current.push({ seat: mySeat, k: "text", x: st.x, y: st.y - 10, vx: 0, vy: -30, t: 0, life: 0.7, c: "#ffe066", s: 12, txt: "+⭐" });
-            }
+        // 📦 상자 들기 (방장이 아직 안 받은 것까지 세어 최대 3개)
+        let waiting = 0;
+        for (const b of snap.boxes) {
+          const at = picked.get(b.id);
+          if (at === undefined) continue;
+          if (now - at > 1200) picked.delete(b.id);
+          else waiting++;
+        }
+        for (const b of snap.boxes) {
+          if (server.carry.length + waiting >= MAX_CARRY) break;
+          if (b.seat !== mySeat || picked.has(b.id)) continue;
+          if (Math.hypot(b.x - me.x, b.y - me.y) < PICK_R) {
+            picked.set(b.id, now);
+            waiting++;
+            parts.current.push({ seat: mySeat, k: "ring", x: b.x, y: b.y, vx: 0, vy: 0, t: 0, life: 0.35, c: "#ffd43b", s: 30 });
           }
         }
+        // 문 앞 진행 고리 (예측)
+        me.dwell = dropIndex(server.carry, me.x, me.y) >= 0 ? me.dwell + dt * 1000 : 0;
         if (grazed.size > 3000) grazed.clear();
         if (hidden.size > 3000) hidden.clear();
       }
       if (me && server && (now - lastReport > 50 || pendingHit)) {
         lastReport = now;
-        const live = new Set(snap.stars.map((s) => s.id));
-        const picks = [...picked].filter((id) => live.has(id)).slice(-6);
+        const live = new Set(snap.boxes.map((b) => b.id));
+        const picks = [...picked.keys()].filter((id) => live.has(id)).slice(-6);
         onReport({ x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, hit: pendingHit, hf: pendingFrom, grazes: pendingGraze, picks });
         pendingHit = false;
         pendingGraze = 0;
-        for (const id of picked) if (!live.has(id) && picked.size > 40) picked.delete(id);
+        for (const id of picked.keys()) if (!live.has(id) && picked.size > 40) picked.delete(id);
       }
 
       /* ── 그리기: 큰 마당 ── */
@@ -265,7 +300,8 @@ export default function Field({ buf, mySeat, viewSeat, selfRef, controls, minis,
       const vp = snap.players[viewSeat];
       if (vp) {
         const bubbleAt = viewSeat === mySeat && me ? me.bubbleAt : vp.bubbleAt;
-        drawArena(g, snap, viewSeat, t, now, posOf(viewSeat), bubbleAt, true, viewSeat === mySeat ? hidden : null, viewSeat === mySeat ? picked : null, scratch, low);
+        const dwell = viewSeat === mySeat && me ? me.dwell : vp.dwell;
+        drawArena(g, snap, viewSeat, t, now, posOf(viewSeat), bubbleAt, true, viewSeat === mySeat ? hidden : null, viewSeat === mySeat ? picked : null, scratch, low, dwell);
         drawParticles(g, parts.current, viewSeat, dt);
         drawIncoming(g, snap, viewSeat, t);
         if (viewSeat === mySeat && now - hurtAt.current < 420) {
@@ -287,7 +323,7 @@ export default function Field({ buf, mySeat, viewSeat, selfRef, controls, minis,
         mg.clearRect(0, 0, mc.width, mc.height);
         const ms = mc.width / W;
         mg.setTransform(ms, 0, 0, ms, 0, 0);
-        drawArena(mg, snap, seat, t, now, posOf(seat), snap.players[seat].bubbleAt, false, null, null, scratch, true);
+        drawArena(mg, snap, seat, t, now, posOf(seat), snap.players[seat].bubbleAt, false, null, null, scratch, true, 0);
         drawParticles(mg, parts.current, seat, 0);
         drawIncoming(mg, snap, seat, t, true);
       }
@@ -303,7 +339,7 @@ export default function Field({ buf, mySeat, viewSeat, selfRef, controls, minis,
     return () => cancelAnimationFrame(raf);
   }, [selfRef, controls, minis]);
 
-  return <canvas ref={cvRef} className="block h-full w-full" aria-label="내 택배 마당" />;
+  return <canvas ref={cvRef} className="block h-full w-full" aria-label="내 배송 구역" />;
 }
 
 /* ── 그리기 도우미 ─────────────────────────────────────────────────── */
@@ -316,13 +352,51 @@ function burst(P: Particle[], seat: number, x: number, y: number, c: string, n: 
   }
 }
 
-function drawFloor(g: CanvasRenderingContext2D, rush: boolean, big: boolean) {
+function drawFloor(g: CanvasRenderingContext2D, scene: Scene, rush: boolean, big: boolean, now: number, pos: { x: number; y: number }) {
   const grd = g.createLinearGradient(0, 0, 0, H);
-  grd.addColorStop(0, rush ? "#2a0f1e" : "#101a33");
-  grd.addColorStop(1, rush ? "#3a1020" : "#0b1326");
+  grd.addColorStop(0, scene.floor[0]);
+  grd.addColorStop(1, scene.floor[1]);
   g.fillStyle = grd;
   g.fillRect(0, 0, W, H);
-  // 창고 바닥 타일
+  if (scene.id === "night") {
+    // 야간: 머리등 불빛만 (탄은 언제나 그대로 보인다 — 바닥만 어둡다)
+    const lamp = g.createRadialGradient(pos.x, pos.y, 10, pos.x, pos.y, 120);
+    lamp.addColorStop(0, "rgba(255,226,150,0.26)");
+    lamp.addColorStop(1, "rgba(255,226,150,0)");
+    g.fillStyle = lamp;
+    g.fillRect(0, 0, W, H);
+  }
+  if (big && scene.id === "sort") {
+    // 상차 레일 (까대기)
+    g.fillStyle = "rgba(255,255,255,0.07)";
+    g.fillRect(0, 0, W, 22);
+    g.fillStyle = "rgba(255,255,255,0.1)";
+    for (let x = ((now / 40) % 16) - 16; x < W; x += 16) g.fillRect(x, 2, 3, 18);
+  } else if (big && scene.id === "rain") {
+    // 빗줄기 (장식 — 탄보다 훨씬 가늘고 옅다)
+    g.strokeStyle = "rgba(160,200,255,0.13)";
+    g.lineWidth = 0.8;
+    g.beginPath();
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 47) % W;
+      const y = ((i * 83 + now * 0.5) % (H + 30)) - 20;
+      g.moveTo(x, y);
+      g.lineTo(x - 3, y + 14);
+    }
+    g.stroke();
+  } else if (big && scene.id === "traffic") {
+    // 주차선
+    g.strokeStyle = "rgba(255,255,255,0.1)";
+    g.lineWidth = 2;
+    g.beginPath();
+    for (let x = 60; x <= 240; x += 36) {
+      g.moveTo(x, 112);
+      g.lineTo(x, 172);
+    }
+    g.stroke();
+  }
+  // 바닥 타일
+  g.lineWidth = 1;
   g.strokeStyle = rush ? "rgba(255,120,140,0.07)" : "rgba(140,180,255,0.06)";
   g.lineWidth = 1;
   g.beginPath();
@@ -343,19 +417,159 @@ function drawFloor(g: CanvasRenderingContext2D, rush: boolean, big: boolean) {
   }
 }
 
-function drawStar(g: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string) {
-  g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const rr = i % 2 ? r * 0.45 : r;
-    g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-  }
-  g.closePath();
+/** 골판지 상자 하나 (가운데 x, y). 택배 탄(보낸 사람 색 · 흰 테 · 회전)과 달리 갈색이고 똑바로 놓인다 */
+function drawBox(g: CanvasRenderingContext2D, x: number, y: number, b: Carried, w: number, h: number) {
+  const fill = b.kind === "water" ? "#4a90c4" : b.kind === "fresh" ? "#cfeef5" : b.kind === "fragile" ? "#e8a0a0" : b.kind === "small" ? "#e3cda4" : "#c98f4e";
   g.fillStyle = fill;
-  g.fill();
-  g.strokeStyle = "#7a4d00";
+  g.fillRect(x - w / 2, y - h / 2, w, h);
+  g.strokeStyle = "#3b2208";
   g.lineWidth = 1.2;
-  g.stroke();
+  g.strokeRect(x - w / 2, y - h / 2, w, h);
+}
+
+function drawBoxLabel(g: CanvasRenderingContext2D, x: number, y: number, text: string, size: number, fill = "#ffffff") {
+  g.font = `bold ${size}px system-ui, sans-serif`;
+  g.textAlign = "center";
+  g.lineWidth = 3;
+  g.strokeStyle = "rgba(0,0,0,0.8)";
+  g.strokeText(text, x, y);
+  g.fillStyle = fill;
+  g.fillText(text, x, y);
+}
+
+/** 문 다섯 개: 들고 있는 짐의 문은 노랗게 · 개가 있는 문은 🐕 */
+function drawDoors(g: CanvasRenderingContext2D, snap: MatchState, seat: number, now: number, dwell: number, pos: { x: number; y: number }) {
+  const p = snap.players[seat];
+  const at = dropIndex(p.carry, pos.x, pos.y);
+  for (let i = 0; i < DOORS.length; i++) {
+    const d = DOORS[i];
+    const want = p.carry.some((c) => c.door === i);
+    const pulse = 0.5 + Math.sin(now / 160) * 0.3;
+    // 발판
+    g.beginPath();
+    g.arc(d.x, d.y, DOOR_R, 0, TAU);
+    g.fillStyle = want ? `rgba(255,212,59,${0.12 + pulse * 0.14})` : "rgba(255,255,255,0.04)";
+    g.fill();
+    g.strokeStyle = want ? "#ffd43b" : "rgba(255,255,255,0.2)";
+    g.lineWidth = want ? 2 : 1;
+    g.setLineDash(want ? [] : [4, 4]);
+    g.stroke();
+    g.setLineDash([]);
+    // 문짝
+    if (i === LOCKER) {
+      g.fillStyle = want ? "#8a6d1c" : "#2c3a5c";
+      g.fillRect(d.x - 24, H - 15, 48, 13);
+      g.strokeStyle = want ? "#ffd43b" : "rgba(255,255,255,0.35)";
+      g.lineWidth = 1;
+      for (let k = 0; k < 4; k++) g.strokeRect(d.x - 24 + k * 12, H - 15, 12, 13);
+    } else {
+      const x = i % 2 ? W - 9 : 0;
+      g.fillStyle = want ? "#8a6d1c" : "#37486f";
+      g.fillRect(x, d.y - 17, 9, 34);
+      g.strokeStyle = want ? "#ffd43b" : "rgba(255,255,255,0.35)";
+      g.lineWidth = 1;
+      g.strokeRect(x, d.y - 17, 9, 34);
+      g.fillStyle = "#ffe9a8";
+      g.fillRect(i % 2 ? x + 1.5 : x + 5.5, d.y, 2, 4);
+    }
+    drawBoxLabel(g, d.x, d.y + (i === LOCKER ? 2 : 4), i === LOCKER ? "📮택배함" : d.label, i === LOCKER ? 9 : 12, want ? "#ffe066" : "rgba(255,255,255,0.75)");
+    if (i === snap.dogDoor) drawBoxLabel(g, d.x, d.y - 11, "🐕 개 조심", 9, "#ffc9c9");
+    // 내려놓는 중
+    if (at >= 0 && p.carry[at].door === i) {
+      const k = Math.min(1, dwell / dropMs(snap, i));
+      g.strokeStyle = "#8ce99a";
+      g.lineWidth = 4;
+      g.beginPath();
+      g.arc(d.x, d.y, DOOR_R, -Math.PI / 2, -Math.PI / 2 + TAU * k);
+      g.stroke();
+    }
+  }
+  // 가장 가까운 배달지까지 옅은 안내선
+  let best = -1;
+  let bd = Infinity;
+  for (const c of p.carry) {
+    const k = Math.hypot(DOORS[c.door].x - pos.x, DOORS[c.door].y - pos.y);
+    if (k < bd) {
+      bd = k;
+      best = c.door;
+    }
+  }
+  if (best >= 0 && bd > DOOR_R + 8) {
+    g.strokeStyle = "rgba(255,212,59,0.4)";
+    g.lineWidth = 1.5;
+    g.setLineDash([3, 7]);
+    g.lineDashOffset = -now / 40;
+    g.beginPath();
+    g.moveTo(pos.x, pos.y);
+    g.lineTo(DOORS[best].x, DOORS[best].y);
+    g.stroke();
+    g.setLineDash([]);
+  }
+}
+
+/** 바닥에 놓인 상자 + 송장(호수) */
+function drawFloorBox(g: CanvasRenderingContext2D, b: Box, t: number, now: number, big: boolean) {
+  const left = b.until - t;
+  if (left < 2500 && Math.floor(now / 130) % 2 === 0) return;
+  if (!big) {
+    drawBox(g, b.x, b.y, b, 24, 20);
+    return;
+  }
+  g.fillStyle = "rgba(255,212,59,0.16)";
+  g.beginPath();
+  g.arc(b.x, b.y, 17 + Math.sin(now / 180 + b.id) * 1.5, 0, TAU);
+  g.fill();
+  const heavy = b.kind === "water" || b.kind === "box";
+  drawBox(g, b.x, b.y, b, heavy ? 24 : 19, heavy ? 19 : 15);
+  g.font = "10px system-ui, sans-serif";
+  g.textAlign = "center";
+  g.fillText(BOXES[b.kind].emoji, b.x, b.y + 3.5);
+  drawBoxLabel(g, b.x, b.y + 20, DOORS[b.door].label, 10, "#ffe066");
+  // 신선식품은 남은 시간
+  if (b.kind === "fresh") freshBar(g, b.x, b.y - 13, b, t);
+}
+
+function freshBar(g: CanvasRenderingContext2D, x: number, y: number, b: Carried, t: number) {
+  const k = Math.max(0, Math.min(1, (b.freshUntil - t) / FRESH_MS));
+  g.fillStyle = "rgba(0,0,0,0.6)";
+  g.fillRect(x - 10, y, 20, 3);
+  g.fillStyle = k > 0.35 ? "#66d9e8" : "#ff8787";
+  g.fillRect(x - 10, y, 20 * k, 3);
+}
+
+/** 탄막이 무엇인지 (예고 때 발사 지점에 작은 글씨) */
+function hazardLabel(v: Volley, scene: Scene): string {
+  if (v.from === DOG_FROM) return "🐕 멍멍!";
+  if (v.from === CLAIM_FROM) return "📞 클레임";
+  switch (v.kind) {
+    case "rain":
+      return scene.id === "rain" ? "🌧️ 소나기" : "📦 레일 넘침";
+    case "fan":
+      return "🛵 오토바이";
+    case "ring":
+      return "💥 상자 와르르";
+    case "wall":
+      return "🚗 차량 행렬";
+    case "laser":
+      return "🚜 지게차 지나갑니다";
+    case "spiral":
+      return "🌀 레일 고장";
+  }
+}
+
+function drawHazardLabel(g: CanvasRenderingContext2D, v: Volley, scene: Scene) {
+  let x = Math.max(44, Math.min(W - 44, v.x));
+  let y = Math.max(16, Math.min(H - 10, v.y - 12));
+  if (v.kind === "rain") {
+    x = W / 2;
+    y = 16;
+  } else if (v.kind === "wall") {
+    const ca = Math.cos(v.a);
+    const sa = Math.sin(v.a);
+    x = Math.abs(ca) > 0.5 ? (ca > 0 ? 44 : W - 44) : W / 2;
+    y = Math.abs(sa) > 0.5 ? (sa > 0 ? 24 : H - 40) : H / 2;
+  }
+  drawBoxLabel(g, x, y, hazardLabel(v, scene), 10, "#d0ebff");
 }
 
 function drawTelegraph(g: CanvasRenderingContext2D, v: Volley, t: number, color: string) {
@@ -428,36 +642,29 @@ function drawArena(
   bubbleAt: number,
   big: boolean,
   hidden: Set<number> | null,
-  picked: Set<number> | null,
+  picked: Map<number, number> | null,
   scratch: LiveBullet[],
   low: boolean,
+  dwell: number,
 ) {
   const p = snap.players[seat];
-  drawFloor(g, snap.rush, big);
+  const scene = sceneOf(snap);
+  drawFloor(g, scene, snap.rush, big, now, pos);
   if (!p) return;
+  if (big && p.alive) drawDoors(g, snap, seat, now, dwell, pos);
 
-  // ⭐
-  for (const st of snap.stars) {
-    if (st.seat !== seat || picked?.has(st.id)) continue;
-    const left = st.until - t;
-    if (left < 1500 && Math.floor(now / 120) % 2 === 0) continue;
-    const pulse = 1 + Math.sin(now / 180 + st.id) * 0.12;
-    if (big) {
-      g.fillStyle = "rgba(255,212,59,0.18)";
-      g.beginPath();
-      g.arc(st.x, st.y, 15 * pulse, 0, TAU);
-      g.fill();
-    }
-    drawStar(g, st.x, st.y, 8 * pulse, "#ffd43b");
-  }
+  // 📦 배송할 상자
+  for (const b of snap.boxes) if (b.seat === seat && !picked?.has(b.id)) drawFloorBox(g, b, t, now, big);
 
   // 예고
   for (const v of snap.volleys) {
     if (v.seat !== seat || t >= v.t0 || t < v.t0 - warnOf(v)) continue;
-    drawTelegraph(g, v, t, v.from >= 0 ? SEAT_COLORS[v.from] : v.from <= -2 ? GHOST_COLOR : "#8fd3ff");
+    const ghost = ghostSeatOf(v.from) >= 0;
+    drawTelegraph(g, v, t, v.from >= 0 ? SEAT_COLORS[v.from] : ghost ? GHOST_COLOR : "#8fd3ff");
+    if (big && v.from < 0 && !ghost) drawHazardLabel(g, v, scene);
   }
 
-  // 레이저 (박스 테이프)
+  // 레이저 (상대가 보낸 것 = 박스 테이프, 기본 = 🚜 지게차가 지나가는 길)
   for (const l of liveLasers(snap.volleys, seat, t, bubbleAt)) {
     const len = 600;
     const k = Math.min(1, (t - l.ts) / 80) * Math.min(1, (l.te - t) / 120);
@@ -469,10 +676,10 @@ function drawArena(
     g.fillStyle = col;
     g.fillRect(-len, -l.hw * 2, len * 2, l.hw * 4);
     g.globalAlpha = k;
-    g.fillStyle = "#d9a35b";
+    g.fillStyle = l.from >= 0 ? "#d9a35b" : "#f5c518";
     g.fillRect(-len, -l.hw, len * 2, l.hw * 2);
     if (big) {
-      g.fillStyle = "rgba(120,70,20,0.45)";
+      g.fillStyle = l.from >= 0 ? "rgba(120,70,20,0.45)" : "rgba(20,20,20,0.75)";
       for (let i = -len; i < len; i += 14) g.fillRect(i + ((now / 8) % 14), -l.hw, 5, l.hw * 2);
     }
     g.restore();
@@ -482,7 +689,7 @@ function drawArena(
   const bs = liveBullets(snap.volleys, seat, t, bubbleAt, scratch);
   for (const b of bs) {
     if (hidden?.has(b.key)) continue;
-    if (b.from <= -2) {
+    if (ghostSeatOf(b.from) >= 0) {
       // 👻 유령 돌풍 탄 = 속 빈 보라 고리 (가운데 점은 쏜 탈락자 색) — 모양만으로도 기본 탄과 구분
       g.strokeStyle = GHOST_COLOR;
       g.lineWidth = 2;
@@ -563,11 +770,24 @@ function drawArena(
     g.arc(pos.x, pos.y + 1, p.focus ? HIT_R + 1 : HIT_R, 0, TAU);
     g.fill();
     g.stroke();
+    // 들고 있는 짐 (머리 위로 쌓인다 — 판정점은 안 가린다)
+    let top = pos.y - BODY_R - 1;
+    for (const c of p.carry) {
+      const heavy = c.kind === "water" || c.kind === "box";
+      const h = heavy ? 10 : 8;
+      drawBox(g, pos.x, top - h / 2, c, heavy ? 19 : 15, h);
+      if (big) drawBoxLabel(g, pos.x, top - h / 2 + 3, c.door === LOCKER ? "📮" : DOORS[c.door].label, 7.5);
+      top -= h;
+    }
     if (big) {
+      const last = p.carry.find((c) => c.kind === "fresh");
+      if (last) freshBar(g, pos.x, top - 5, last, t);
       g.fillStyle = "#ffffff";
       g.font = "bold 9px system-ui, sans-serif";
       g.textAlign = "center";
-      g.fillText(SEAT_SYMBOLS[seat], pos.x, pos.y - BODY_R - 4);
+      // 짐을 들면 자리 기호는 뺀다 (짐 위에 뜬 ●가 탄처럼 보인다)
+      const tag = `${t < p.drinkUntil ? "🥤" : ""}${p.carry.length ? "" : SEAT_SYMBOLS[seat]}`;
+      if (tag) g.fillText(tag, pos.x, top - (last ? 7 : 3));
     }
     // 뽁뽁이 막
     if (bubbleAt > 0 && t - bubbleAt < 1200) {

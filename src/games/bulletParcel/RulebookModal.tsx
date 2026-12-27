@@ -2,17 +2,18 @@
 
 import { useState } from "react";
 import Overlay from "@/components/Overlay";
-import { ARRIVE_MS, BUBBLE_INVULN_MS, GRAZE_PER_STAR, HARD_CAP_MS, INVULN_MS, LEVEL_MS, MAX_FIELD_STARS, MAX_STARS, POWER, RUSH_AT_MS, STAR_LIFE_MS, TIERS } from "./data";
+import { ARRIVE_MS, BOXES, BOX_LIFE_MS, BUBBLE_INVULN_MS, CLAIM_AT, DRINK_EVERY, DRINK_MS, GRAZE_PER_STAR, HARD_CAP_MS, INVULN_MS, LEVEL_MS, MAX_CARRY, MAX_STARS, POWER, RUSH_AT_MS, SCENES, SOLO_BUBBLE_COST, TIERS } from "./data";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500";
 const LIST = "list-disc space-y-1.5 pl-4 text-white/70 light:text-slate-600";
 
-type Tab = "basic" | "controls" | "parcel" | "flow" | "tips";
+type Tab = "basic" | "work" | "controls" | "parcel" | "flow" | "tips";
 const TABS: { id: Tab; label: string }[] = [
   { id: "basic", label: "📦 기본" },
+  { id: "work", label: "🚪 배송 업무" },
   { id: "controls", label: "🎮 조작" },
-  { id: "parcel", label: "🚚 택배" },
-  { id: "flow", label: "⏱ 진행" },
+  { id: "parcel", label: "🚚 떠넘기기" },
+  { id: "flow", label: "🕒 근무 시간표" },
   { id: "tips", label: "💡 팁" },
 ];
 
@@ -42,16 +43,42 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
           <section>
             <h3 className={H3}>목표</h3>
             <ul className={LIST}>
-              <li>2~6명이 각자 자기 택배 마당에서 탄을 피해요. 마지막까지 살아남는 사람이 1등이에요. 늦게 탈락할수록 순위가 높아요.</li>
-              <li>마당에 떨어진 ⭐를 주워 📦 <b>발송</b>하면, 그만큼 탄막이 상대 마당으로 배송돼요. 피하면서 공격하는 게임이에요.</li>
+              <li>2~6명이 각자 맡은 배송 구역에서 일해요. 오토바이·지게차·차량 행렬(탄)을 피하며 마지막까지 버티는 사람이 1등이에요. 늦게 탈락할수록 순위가 높아요.</li>
+              <li>📦 상자를 들고 송장에 적힌 호수 문 앞까지 나르면 ⭐ <b>실적</b>이 돼요. 모은 ⭐를 <b>발송</b>하면 그만큼 물량(탄막)이 상대 구역으로 넘어가요.</li>
               <li>
-                <b>판정점</b>은 캐릭터 가운데 작은 흰 점뿐이에요. 탄에 맞으면 체력 1칸을 잃고, 들고 있던 ⭐가 절반으로 줄어요. 그 뒤 {s(INVULN_MS)} 동안 무적이에요.
+                <b>판정점</b>은 캐릭터 가운데 작은 흰 점뿐이에요. 탄에 맞으면 체력 1칸을 잃고, ⭐가 절반으로 줄고, 들고 있던 상자가 깨져요. 그 뒤 {s(INVULN_MS)} 동안 무적이에요.
               </li>
               <li>
                 탄은 모양으로 구분해요. <b>동그라미</b>는 모두에게 똑같이 오는 기본 탄이고, <b>네모 상자</b>는 누군가 보낸 택배 탄이에요(보낸 사람 색과 기호). <b>속 빈 보라 고리</b>는 탈락한 사람의 👻 유령 돌풍 탄이에요(가운데 점이 쏜 사람 색). 색이 잘 안 보여도 모양으로 알 수 있어요.
               </li>
               <li>혼자 연습에서 AI를 0명으로 하면 <b>혼자 버티기</b>예요. 몇 초나 버티는지 기록에 도전해요.</li>
             </ul>
+          </section>
+        )}
+
+        {tab === "work" && (
+          <section className="flex flex-col gap-3">
+            <div>
+              <h3 className={H3}>배송 순서</h3>
+              <ul className={LIST}>
+                <li>상자에 닿으면 저절로 들어요. 한 번에 최대 {MAX_CARRY}개까지 쌓아 들 수 있어요.</li>
+                <li>들고 있는 짐의 문(101·102·201·202호)이 노랗게 빛나요. 발판 위에 잠깐 서면 📷 사진을 찍고 배송 완료예요.</li>
+                <li>🔕 <b>부재중</b>이면 같은 짐을 아래쪽 📮 무인 택배함까지 다시 날라야 해요.</li>
+                <li>상자는 {s(BOX_LIFE_MS)} 안에 들어야 해요. 놓친 상자(미배송)가 {CLAIM_AT}건 쌓이면 📞 <b>클레임 탄막</b>이 내 구역에 와요.</li>
+                <li>탄에 맞으면 맨 위 상자 하나가 깨져요.</li>
+                <li>{DRINK_EVERY}건 배송할 때마다 고객이 문 앞에 둔 🥤 음료수를 마셔요. {s(DRINK_MS)} 동안 무거운 짐도 폭염도 거뜬해요.</li>
+              </ul>
+            </div>
+            <div>
+              <h3 className={H3}>짐 종류</h3>
+              <ul className={LIST}>
+                {Object.values(BOXES).map((b) => (
+                  <li key={b.name}>
+                    {b.emoji} <b>{b.name}</b> ⭐{b.stars} — {b.desc} (걸음 −{Math.round(b.slow * 100)}%)
+                  </li>
+                ))}
+              </ul>
+            </div>
           </section>
         )}
 
@@ -74,7 +101,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             <div>
               <h3 className={H3}>⭐ 모으기</h3>
               <ul className={LIST}>
-                <li>⭐는 모든 마당의 같은 자리에 같은 순간 떨어져요(마당마다 최대 {MAX_FIELD_STARS}개, {s(STAR_LIFE_MS)} 뒤 사라짐, 사라지기 전 깜빡임).</li>
+                <li>배송을 끝내면 짐에 따라 ⭐ 1~2개예요. 상자는 모든 구역에 같은 순간·같은 자리·같은 호수로 와서 공평해요.</li>
                 <li>탄을 아슬아슬하게 스치면 ✨ 게이지가 차요. {GRAZE_PER_STAR}번 스치면 ⭐ 하나예요.</li>
                 <li>⭐는 최대 {MAX_STARS}개까지 들 수 있어요.</li>
               </ul>
@@ -90,6 +117,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
                   <b>반송(상쇄)</b>: 나에게 택배가 오는 중에 발송하면, 내 공격력만큼 오던 택배를 먼저 지우고 남은 만큼만 표적에게 가요.
                 </li>
                 <li>탈락한 사람에게 가던 택배는 사라져요.</li>
+                <li>혼자 버티기에서는 보낼 상대가 없어서, ⭐ {SOLO_BUBBLE_COST}개로 다 쓴 🫧 뽁뽁이를 다시 채워요.</li>
               </ul>
             </div>
             <div>
@@ -110,8 +138,13 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
             <h3 className={H3}>진행</h3>
             <ul className={LIST}>
               <li>3초 준비 뒤 시작해요. 기본 탄막(동그라미)은 모든 마당에 같은 모양·같은 시각·같은 발사 지점으로 와요. 조준 탄만 각자의 위치를 노려요.</li>
-              <li>{s(LEVEL_MS)}마다 📦 물량 단계가 올라 기본 탄막이 늘고 종류가 많아져요(비 → 부채꼴 → 고리 → 탄 벽 → 테이프 레이저 → 회오리).</li>
-              <li>{s(RUSH_AT_MS)}가 지나면 🚨 <b>택배 폭주</b>: 기본 탄막이 빨라지고 잦아져요.</li>
+              <li>07:00에 출근해요. {s(LEVEL_MS)}마다 두 시간이 흐르고 현장 상황이 바뀌면서, 기본 탄막도 늘고 종류가 많아져요.</li>
+              {SCENES.map((c) => (
+                <li key={c.id}>
+                  {c.emoji} <b>{c.name}</b> — {c.desc}
+                </li>
+              ))}
+              <li>{s(RUSH_AT_MS)}(19:00)부터는 끝까지 야간이에요. 탄막이 빨라지고 잦아지고, 무거운 짐이 늘어요.</li>
               <li>{s(HARD_CAP_MS)}가 지나도 안 끝나면 남은 체력 → 보낸 공격력 순으로 순위를 정해요.</li>
               <li>방 옵션: 체력 3칸(기본)/5칸(길게) · 기본 탄막 순한맛/보통맛/매운맛.</li>
               <li>온라인에서 끊기면 10초 뒤 AI가 대신하고, 다시 들어오면 돌려받아요. 방장이 나가면 다른 사람이 판을 이어받아요.</li>
@@ -123,6 +156,8 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
           <section>
             <h3 className={H3}>팁</h3>
             <ul className={LIST}>
+              <li>같은 방향 상자를 두세 개 쌓아 한 번에 돌면 빨라요. 대신 무거우면 느려지고, 맞으면 깨져요.</li>
+              <li>🐕 개 조심 집은 내려놓자마자 옆으로 비켜서세요. 문 쪽에서 달려들어요.</li>
               <li>⭐5개를 모아 🚛 특급 컨테이너(공격력 7)를 보내면 가장 세요. 하지만 맞으면 절반을 잃으니, 위험할 땐 먼저 보내는 것도 방법이에요.</li>
               <li>🚚 딩동 소리와 트럭이 보이면 ⭐를 아껴 뒀다가 반송하세요. 발송 버튼이 초록색으로 깜빡여요.</li>
               <li>예고(원·점선)가 보이면 그 자리에서 탄이 나와요. 레이저 점선은 0.9초 뒤에 켜져요.</li>
