@@ -1,5 +1,5 @@
 import { clampBotLevel, type BotLevel } from "@/games/shared/bot/botDifficulty";
-import { HIDDEN_SIGN, pendingSeats, SIGN_INFO, TOOL_FLASH, TOOL_MIRROR, type Decision, type EngineAction, type GameState, type Passenger, type Seat } from "./engine";
+import { autoInDecision, HIDDEN_SIGN, pendingSeats, SIGN_INFO, TOOL_FLASH, TOOL_MIRROR, type Decision, type EngineAction, type GameState, type Passenger, type Seat } from "./engine";
 
 /**
  * 공포의 엘리베이터 bot — a perception model, not a cheat sheet reader with
@@ -15,7 +15,7 @@ import { HIDDEN_SIGN, pendingSeats, SIGN_INFO, TOOL_FLASH, TOOL_MIRROR, type Dec
  *    more when there's a red herring (visitor badge, soaked on a rainy night).
  *
  * Level shapes noticing, tool habits, false alarms and thinking time
- * (Lv.1 ≈ 6 s a passenger, Lv.10 ≈ 2.2 s). Too slow = the door times out.
+ * (Lv.1 ≈ 6 s a passenger, Lv.10 ≈ 2.2 s). Too slow = the passenger walks in by itself.
  */
 
 const NOTICE = [0.62, 0.42, 0.2];
@@ -50,7 +50,7 @@ export function botDecision(s: GameState, p: Passenger, lv: number, rng: () => n
     board = rng() >= Math.max(0.01, falseAlarm);
   }
   const ms = Math.round(think * 1000);
-  if (ms > limit) return { board: null, ms: limit, tools: flash | mirror };
+  if (ms >= limit) return autoInDecision(n, flash | mirror);
   return { board, ms, tools: flash | mirror };
 }
 

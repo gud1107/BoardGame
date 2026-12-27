@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { DOOR_KEY_LABEL, type DoorControls, type LiftDir } from "./DoorPanel";
+import { DOOR_KEY_LABEL, pressHandlers, type DoorControls, type LiftDir } from "./DoorPanel";
 import { CLOTH_COUNT, HAIR_COLOR_COUNT, SKIN_COUNT, type Body, type Look, type Night, type Passenger, type Sign } from "./engine";
 
 /**
@@ -1283,7 +1283,7 @@ function WallDoorKeys({ doors }: { doors: DoorControls }) {
         const c = k === "open" ? "#6ee7b7" : "#fda4af";
         const y = 118 + i * 54;
         return (
-          <g key={k} onClick={can ? () => doors.onPress(k) : undefined} style={{ cursor: can ? "pointer" : "default" }}>
+          <g key={k} {...(can ? pressHandlers(() => doors.onPress(k)) : {})} style={{ cursor: can ? "pointer" : "default", touchAction: "manipulation" }}>
             <rect x={299} y={y - 25} width={48} height={52} fill="transparent" />
             <circle cx={323} cy={y} r={lit ? 15 : 16} fill={lit ? c : "#2b2f36"} stroke={c} strokeWidth={1.6} />
             <path

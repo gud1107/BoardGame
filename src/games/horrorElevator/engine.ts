@@ -561,7 +561,7 @@ export function reopenDoors(last: Decision | undefined, msNow: number, seconds: 
 }
 
 export interface Decision {
-  /** true = let in, false = shut the door, null = timed out (door closes) */
+  /** true = let in (or walked in by itself: `isAutoIn`), false = shut the door, null = never judged (away, or the night ran out) */
   board: boolean | null;
   /** ms from the doors opening to the decision */
   ms: number;
@@ -569,14 +569,18 @@ export interface Decision {
   tools: number;
 }
 
+/** Nobody pressed a door button in time: the passenger walks in by itself. Scored as let in, never fast. */
+export const autoInDecision = (n: Pick<Night, "seconds">, tools: number): Decision => ({ board: true, ms: n.seconds * 1000, tools });
+export const isAutoIn = (n: Pick<Night, "seconds">, d: Pick<Decision, "board" | "ms">): boolean => d.board === true && d.ms >= n.seconds * 1000;
+
 export type Outcome = "saved" | "stopped" | "turned" | "eaten" | "missed" | "left";
 export const OUTCOME_TEXT: Record<Outcome, string> = {
   saved: "사람 태움",
   stopped: "괴물 막음",
   turned: "사람 돌려보냄",
   eaten: "괴물 태움",
-  missed: "시간 초과 (괴물)",
-  left: "시간 초과 (사람)",
+  missed: "못 맞이함 (괴물)",
+  left: "못 맞이함 (사람)",
 };
 export const OUTCOME_ICON: Record<Outcome, string> = { saved: "🙂", stopped: "🛡", turned: "😢", eaten: "👹", missed: "⌛", left: "⌛" };
 export const isRight = (o: Outcome) => o === "saved" || o === "stopped";
@@ -786,12 +790,13 @@ export function isLegal(s: GameState, a: EngineAction): boolean {
   return decisionsShape(a.decisions, s.tonight.passengers.length);
 }
 
-/** Pad to one decision per passenger; clamp times; too slow = timed out. */
+/** Pad to one decision per passenger (null = never judged); clamp times; a call after the time = it walked in by itself. */
 export function normalizeDecisions(n: Night, raw: readonly Decision[]): Decision[] {
   const limit = n.seconds * 1000;
   return n.passengers.map((_, i) => {
     const d = raw[i];
-    if (!d || d.board === null || d.ms > limit) return { board: null, ms: limit, tools: d?.tools ?? 0 };
+    if (!d || d.board === null) return { board: null, ms: limit, tools: d?.tools ?? 0 };
+    if (d.ms >= limit) return autoInDecision(n, d.tools);
     return { board: d.board, ms: Math.round(Math.max(MIN_DECIDE_MS, d.ms)), tools: d.tools };
   });
 }
@@ -829,7 +834,8 @@ export function scoreNight(n: Night, decisions: Decision[], seat: Seat, auto: bo
   const turned = outcomes.filter((o) => o === "turned").length;
   const perfect = correct === n.passengers.length;
   if (perfect) points += POINTS.perfect;
-  const decided = decisions.filter((d) => d.board !== null).length;
+  // passengers who walked in by themselves are not calls: a night without one press is still idle
+  const decided = decisions.filter((d) => d.board !== null && !isAutoIn(n, d)).length;
   const saved = outcomes.filter((o) => o === "saved").length;
   const stars = decided === 0 ? 0 : (correct >= n.passengers.length * 0.6 ? 1 : 0) + (eaten === 0 && saved > 0 ? 1 : 0) + (perfect ? 1 : 0);
   const ms = decisions.reduce((t, d) => t + d.ms, 0);

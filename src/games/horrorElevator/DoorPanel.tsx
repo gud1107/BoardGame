@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEvent, PointerEvent } from "react";
 import { FLOORS } from "./engine";
 
 /**
@@ -18,6 +19,22 @@ export interface DoorControls {
   canOpen: boolean;
   canClose: boolean;
   onPress: (key: DoorKey) => void;
+}
+
+/**
+ * Fires the moment the finger or mouse button goes down, not on release: a click waits for the
+ * release and is lost when the finger slides a little. onClick stays for keyboard / assistive
+ * presses only (detail 0), so one press never counts twice.
+ */
+export function pressHandlers(press: () => void) {
+  return {
+    onPointerDown: (e: PointerEvent) => {
+      if (e.button === 0) press();
+    },
+    onClick: (e: MouseEvent) => {
+      if (e.detail === 0) press();
+    },
+  };
 }
 
 export const DOOR_KEY_LABEL: Record<DoorKey, string> = { open: "열림", close: "닫힘" };
@@ -42,10 +59,10 @@ function DoorButton({ k, lit, enabled, reopen, onPress }: { k: DoorKey; lit: boo
   const sub = reopen ? "다시 열기!" : s.sub;
   return (
     <button
-      onClick={() => onPress(k)}
+      {...pressHandlers(() => onPress(k))}
       disabled={!enabled}
       aria-label={`${DOOR_KEY_LABEL[k]} 버튼 (${sub})`}
-      className={`flex min-h-16 items-center justify-center gap-2.5 rounded-xl px-2 py-2 transition ${enabled || lit ? "" : "opacity-45"} ${enabled ? "hover:brightness-125 active:translate-y-0.5" : ""}`}
+      className={`flex min-h-16 touch-manipulation select-none items-center justify-center gap-2.5 rounded-xl px-2 py-2 transition duration-75 ${enabled || lit ? "" : "opacity-45"} ${enabled ? "hover:brightness-125 active:translate-y-0.5" : ""}`}
       style={{
         background: "linear-gradient(180deg,#5b6068,#3a3e45 55%,#2b2e34)",
         boxShadow: lit ? `inset 0 3px 8px rgba(0,0,0,.65), 0 0 18px ${s.glow}` : "inset 0 1px 0 rgba(255,255,255,.25), 0 3px 0 #15171a, 0 5px 10px rgba(0,0,0,.5)",

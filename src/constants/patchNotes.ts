@@ -64,6 +64,15 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.328.2",
+    releaseDate: "2026-12-28",
+    title: "🛗 공포의 엘리베이터 — 안 누르면 저절로 타요",
+    changes: [
+      { game: "horror-elevator", type: "IMPROVE", desc: "🚶 시간 안에 버튼을 안 누르면 손님이 저절로 타요 — 괴물도요! 괴물이면 늦기 전에 ▶◀ 닫힘" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "👆 열림 · 닫힘 버튼이 손을 떼기 전, 누르는 순간 바로 반응해요 (벽의 버튼도)" },
+    ],
+  },
+  {
     version: "v1.328.1",
     releaseDate: "2026-12-27",
     title: "📡 공벼락 — 방장이 나가거나 끊겨도 판이 바로 이어져요",

@@ -6,12 +6,14 @@ import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { flashScreen, hurtVignette, shakeElement } from "@/games/shared/impact";
 import {
+  autoInDecision,
   computeRankings,
   DOOR_CLOSE_MS,
   DOOR_MS,
   DOOR_OPEN_MS,
   FAST_FRAC,
   floorText,
+  isAutoIn,
   isRight,
   lastResult,
   NIGHT_SLACK_MS,
@@ -214,7 +216,7 @@ function NoticeCard({ v, onStart, secLeft }: { v: GameState; onStart: () => void
         </span>
       </div>
       <p className="break-keep text-[12px] text-white/75">
-        📢 <b>근무 수칙</b>: 문이 열리면 복도 끝에서 손님이 걸어와요. 사람은 ◀▶ 열림으로 태우고, 귀신·괴물은 ▶◀ 닫힘으로 문을 닫아요. 괴물은 모습을 숨기지 않지만 복도는 어둡고 멀어요 — <b>가까이 오기 전에</b> 알아볼수록 ⚡ 점수가 붙어요. 정답은 밤이 끝나야 알 수 있어요.
+        📢 <b>근무 수칙</b>: 문이 열리면 복도 끝에서 손님이 걸어와요. 사람은 ◀▶ 열림으로 태우고, 귀신·괴물은 ▶◀ 닫힘으로 문을 닫아요. <b>시간 안에 안 누르면 누구든 저절로 타요!</b> 괴물은 모습을 숨기지 않지만 복도는 어둡고 멀어요 — <b>가까이 오기 전에</b> 알아볼수록 ⚡ 점수가 붙어요. 정답은 밤이 끝나야 알 수 있어요.
         {fresh.size > 0 && fresh.size < n.signs.length && (
           <>
             {" "}
@@ -334,7 +336,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
     [me, onAction, v.stage],
   );
 
-  // the night window is closing — send what I have (the rest = doors timed out)
+  // the night window is closing — send what I have (the rest = never judged)
   useEffect(() => {
     if (sentRef.current || !deadlineMs) return;
     if (nowMs >= deadlineMs - 900) submit(decisionsRef.current);
@@ -388,14 +390,17 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
       }
       if (step !== "decide" || !p || openedAt === null) return;
       const ms = Math.round(Date.now() - openedAt);
-      const d: Decision = { board, ms: board === null ? n.seconds * 1000 : ms, tools: toolsRef.current | (flashRef.current ? TOOL_FLASH : 0) };
+      const tools = toolsRef.current | (flashRef.current ? TOOL_FLASH : 0);
+      // no press in time (null): the passenger walks in by itself
+      const auto = board === null || ms >= n.seconds * 1000;
+      const d: Decision = auto ? autoInDecision({ seconds: n.seconds }, tools) : { board, ms, tools };
       const list = [...decisionsRef.current, d];
       decisionsRef.current = list;
       setDecisions(list);
-      setLastCall(board);
-      if (board !== null) sound().play("button");
-      sound().play(board ? "board" : "shut");
-      if (board === false && sceneRef.current) shakeElement(sceneRef.current, 0.18, 220);
+      setLastCall(d.board);
+      if (!auto) sound().play("button");
+      sound().play(d.board ? "board" : "shut");
+      if (d.board === false && sceneRef.current) shakeElement(sceneRef.current, 0.18, 220);
       onProgress({ stage: v.stage, done: list.length });
       setStep("leave");
     },
@@ -416,9 +421,12 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
 
   // passenger timer
   const leftMs = (step === "decide" || step === "leave") && openedAt !== null ? Math.max(0, n.seconds * 1000 - (nowMs - openedAt)) : n.seconds * 1000;
+  // its own timer, not the 250 ms clock: the passenger steps in right when the time is up
   useEffect(() => {
-    if (step === "decide" && leftMs <= 0) decide(null);
-  }, [step, leftMs, decide]);
+    if (step !== "decide" || openedAt === null) return;
+    const t = window.setTimeout(() => decide(null), Math.max(0, openedAt + n.seconds * 1000 - Date.now()));
+    return () => window.clearTimeout(t);
+  }, [step, openedAt, n.seconds, decide]);
   const tickRef = useRef(-1);
   const secLeft = Math.ceil(leftMs / 1000);
   useEffect(() => {
@@ -484,6 +492,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   const doorOpen = (step === "decide" || (step === "leave" && lastCall === true)) && !!p;
   const shown = step === "done" || step === "arrive" || step === "notice" ? null : p;
   // 3D: the one just judged stays while the doors close on it (stepping in, or banging on them)
+  const autoIn = step === "leave" && decisions.length > 0 && isAutoIn(n, decisions[decisions.length - 1]);
   const lastBoard = decisions.length ? decisions[decisions.length - 1].board : null;
   const figIdx = step === "decide" || step === "leave" ? idx : step === "arrive" ? idx - 1 : step === "done" ? total - 1 : -1;
   const figP = figIdx >= 0 && figIdx < total && (step !== "done" || decisions.length === total) ? n.passengers[figIdx] : null;
@@ -499,7 +508,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   const floorDir: LiftDir = !riding || from === to ? null : to > from ? "up" : "down";
   const closing = step === "leave" && lastCall === false;
   const doors: DoorControls = {
-    lit: step === "leave" && lastCall !== null ? (lastCall ? "open" : "close") : null,
+    lit: step === "leave" && lastCall !== null && !autoIn ? (lastCall ? "open" : "close") : null,
     canOpen: (step === "decide" || (closing && leftMs > 0)) && !!p,
     canClose: step === "decide" && !!p,
     onPress: pressDoor,
@@ -507,13 +516,15 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   const litFloor = step === "leave" && lastCall === true && p ? p.floor : null;
   const doorStatus =
     step === "decide"
-      ? "문이 열려 있어요 — 태울까요, 닫을까요?"
+      ? secLeft <= 3
+        ? "곧 저절로 타요! — 괴물이면 지금 닫힘"
+        : "문이 열려 있어요 — 안 누르면 저절로 타요"
       : step === "leave"
-        ? lastCall
-          ? "손님이 타고 있어요…"
-          : lastCall === false
-            ? "문이 닫히는 중 — 열림을 누르면 다시 열려요"
-            : "시간 초과 — 문이 저절로 닫혀요"
+        ? autoIn
+          ? "버튼을 안 눌러 손님이 저절로 탔어요…"
+          : lastCall
+            ? "손님이 타고 있어요…"
+            : "문이 닫히는 중 — 열림을 누르면 다시 열려요"
         : step === "arrive"
           ? "다음 층으로 이동 중…"
           : step === "done"
@@ -671,7 +682,7 @@ function NightLog({ n, night, decisions }: { n: Night; night: number; decisions:
               <span className="min-w-0 flex-1 truncate">
                 {q.name} <span className="text-white/45">{floorText(q.floor)}</span>
               </span>
-              <span title={d.board === null ? "시간 초과" : d.board ? "태움" : "닫음"}>{d.board === null ? "⌛" : d.board ? "🚪" : "⛔"}</span>
+              <span title={isAutoIn(n, d) ? "저절로 탐" : d.board ? "태움" : "닫음"}>{isAutoIn(n, d) ? "⌛🚪" : d.board ? "🚪" : "⛔"}</span>
             </li>
           );
         })}
@@ -985,7 +996,7 @@ function CoachCard() {
       </div>
       <ul className="list-disc space-y-0.5 pl-4">
         <li>
-          문이 열리면 복도 끝에서 손님이 걸어와요. <b>사람이면 ◀▶ 열림, 괴물이면 ▶◀ 닫힘</b> 버튼을 눌러요(벽의 버튼도 눌려요). 문이 닫히는 중엔 열림으로 다시 열 수 있어요. 시간이 다 되면 문이 저절로 닫혀요.
+          문이 열리면 복도 끝에서 손님이 걸어와요. <b>사람이면 ◀▶ 열림, 괴물이면 ▶◀ 닫힘</b> 버튼을 눌러요(벽의 버튼도 눌려요). 문이 닫히는 중엔 열림으로 다시 열 수 있어요. <b>시간 안에 아무것도 안 누르면 손님이 저절로 타요 — 괴물도요!</b>
         </li>
         <li>복도에서 벌어지는 일은 손님과 상관없어요 — 걸어오는 손님만 보세요.</li>
         <li>귀신·괴물은 생김새부터 달라요(📕 괴물 도감). 하지만 복도 끝은 멀고 어두워요 — 가까이 오기 전에 알아볼수록 ⚡. 불이 나간 밤엔 🔦 손전등을 켜세요.</li>

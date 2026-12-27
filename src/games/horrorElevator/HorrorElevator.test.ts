@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { seededRng } from "@/lib/rng";
 import {
   applyAction,
+  autoInDecision,
   computeRankings,
   DEFAULT_OPTIONS,
   elevatorView,
   FAST_FRAC,
   FLOORS,
   HIDDEN_SIGN,
+  isAutoIn,
   maskPassenger,
   listCheck,
   makeNight,
@@ -267,7 +269,7 @@ describe("scoring", () => {
     expect(at(n.seconds * 1000 * FAST_FRAC + 1)).toBe(0);
   });
 
-  it("normalizes: pads missing, clamps too-fast, too-slow is a time-out", () => {
+  it("normalizes: pads missing, clamps too-fast, too-slow walked in by itself", () => {
     const n = makeNight(0, "normal", seededRng(3));
     const d = normalizeDecisions(n, [
       { board: true, ms: 10, tools: 0 },
@@ -275,7 +277,7 @@ describe("scoring", () => {
     ]);
     expect(d).toHaveLength(n.passengers.length);
     expect(d[0].ms).toBe(250);
-    expect(d[1].board).toBeNull();
+    expect(d[1]).toEqual({ board: true, ms: n.seconds * 1000, tools: 1 });
     expect(d[2].board).toBeNull();
   });
 });
@@ -308,7 +310,24 @@ describe("game flow", () => {
     expect(s.phase).toBe("shift");
   });
 
-  it("server timeout auto-closes for everyone still deciding", () => {
+  it("no press in time: everyone walks in by themselves — scored as let in, never fast, and still an idle night", () => {
+    const n = makeNight(0, "normal", seededRng(3));
+    const autoIn = autoInDecision(n, 0);
+    const r = scoreNight(n, normalizeDecisions(n, n.passengers.map(() => autoIn)), 0, false);
+    n.passengers.forEach((p, i) => expect(r.outcomes[i]).toBe(p.monster ? "eaten" : "saved"));
+    expect(r.fast).toBe(0);
+    expect(r.points).toBeLessThanOrEqual(0);
+    expect(r.auto).toBe(true);
+    expect(r.stars).toBe(0);
+    // shutting only the monsters out in time is a full (slow) night
+    const m = scoreNight(n, n.passengers.map((p) => (p.monster ? { board: false, ms: 6000, tools: 0 } : autoIn)), 0, false);
+    expect(m.perfect).toBe(true);
+    expect(m.auto).toBe(false);
+    expect(isAutoIn(n, { board: true, ms: n.seconds * 1000 - 1 })).toBe(false);
+    expect(isAutoIn(n, { board: false, ms: n.seconds * 1000 })).toBe(false);
+  });
+
+  it("server timeout: passengers never met count as never judged", () => {
     let s = startGame(2, 5, { nights: 3, pace: "normal" });
     s = submit(s, 0, perfect(s.tonight));
     s = applyAction(s, { type: "TIMEOUT", stage: s.stage });

@@ -5,7 +5,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { fastShaders } from "@/games/shared/three/glSetup";
 import { AdaptiveResolution, PostFx, StudioEnvironment } from "@/games/shared/three/sceneFx";
-import { DOOR_KEY_LABEL, type DoorControls, type DoorKey, type LiftDir } from "../DoorPanel";
+import { DOOR_KEY_LABEL, pressHandlers, type DoorControls, type DoorKey, type LiftDir } from "../DoorPanel";
 import { FLOORS, type Night, type Passenger } from "../engine";
 import PassengerFigure, { type FigureHead, type FigureMode } from "./PassengerFigure";
 
@@ -987,8 +987,8 @@ export default function ElevatorScene3D(props: ElevatorScene3DProps) {
             tabIndex={-1}
             data-wall-key={k}
             disabled={k === "open" ? !props.doors!.canOpen : !props.doors!.canClose}
-            onClick={() => props.doors!.onPress(k)}
-            className="absolute z-10 cursor-pointer rounded-md border-0 bg-transparent p-0 enabled:hover:bg-white/15 enabled:hover:ring-2 enabled:hover:ring-white/60 disabled:cursor-default"
+            {...pressHandlers(() => props.doors!.onPress(k))}
+            className="absolute z-10 cursor-pointer touch-manipulation select-none rounded-md border-0 bg-transparent p-0 enabled:hover:bg-white/15 enabled:hover:ring-2 enabled:hover:ring-white/60 disabled:cursor-default"
             style={box}
           />
         ))}
