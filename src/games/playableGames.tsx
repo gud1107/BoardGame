@@ -67,6 +67,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "pocha-panic": dynamic(() => import("./pochaPanic/PochaPanicGame"), { ssr: false, loading: GameLoading }),
   "finders-keepers": dynamic(() => import("./findersKeepers/FindersKeepersGame"), { ssr: false, loading: GameLoading }),
   "thin-ice-party": dynamic(() => import("./thinIce/ThinIceGame"), { ssr: false, loading: GameLoading }),
+  "hanpan-fight": dynamic(() => import("./hanpanFight/HanpanFightGame"), { ssr: false, loading: GameLoading }),
   "ball-storm": dynamic(() => import("./ballStorm/BallStormGame"), { ssr: false, loading: GameLoading }),
   "pin-panic": dynamic(() => import("./pinPanic/PinPanicGame"), { ssr: false, loading: GameLoading }),
   "shadow-sculptor": dynamic(() => import("./shadowSculptor/ShadowSculptorGame"), { ssr: false, loading: GameLoading }),

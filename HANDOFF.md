@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 140종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 338개 |
-| 최신 패치노트 | v1.328.1 |
-| 세션 기록 (`docs/sessions/`) | 137개 |
+| `GAME_REGISTRY` 게임 | 141종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 346개 |
+| 최신 패치노트 | v1.329.0 |
+| 세션 기록 (`docs/sessions/`) | 139개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-27 [👊 한판 붙자! (새 게임)](./docs/sessions/2026-12/2026-12-27-hanpan-fight.md)
 - 2026-12-27 [🛗 공포의 엘리베이터 — 안 누르면 저절로 타요](./docs/sessions/2026-12/2026-12-27-horror-elevator.md)
 - 2026-12-27 [⛈️ 공벼락 (새 게임)](./docs/sessions/2026-12/2026-12-27-ball-storm.md)
 - 2026-12-27 [🏮 그림자 조각가 (새 게임)](./docs/sessions/2026-12/2026-12-27-shadow-sculptor.md)

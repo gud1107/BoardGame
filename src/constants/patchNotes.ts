@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.329.0",
+    releaseDate: "2026-12-28",
+    title: "👊 새 게임 한판 붙자! — 여섯 무술인의 실시간 3D 격투",
+    changes: [
+      { game: "hanpan-fight", type: "FEAT", desc: "👊 새 게임 한판 붙자! — 태권도 · 씨름 · 복싱 · 부적술 · 탈춤 · 검술, 여섯 무술인의 1~6인 실시간 3D 격투" },
+      { game: "hanpan-fight", type: "FEAT", desc: "🏆 혼자 연승 도전(공개 랭킹) · 🥊 온라인 1:1 · 👑 3~6인 연승전 — 기다리는 동안엔 📣 응원과 승부 예측" },
+      { game: "hanpan-fight", type: "FEAT", desc: "🎯 조작 배우기 아홉 단계 · 한 키보드로 둘이 · 게임패드 · 휴대폰 터치 · AI 봇 Lv.1~10 · 업적 10개" },
+      { game: "hanpan-fight", type: "FEAT", desc: "🌐 상대가 멀리 있어도 내 단추는 바로 나가요 — 끊기면 AI가 이어 싸우고, 돌아오면 다시 조종해요" },
+    ],
+  },
+  {
     version: "v1.328.2",
     releaseDate: "2026-12-28",
     title: "🛗 공포의 엘리베이터 — 안 누르면 저절로 타요",

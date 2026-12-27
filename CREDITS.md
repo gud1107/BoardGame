@@ -190,6 +190,20 @@ CMU Graphics Lab Motion Capture Database의 실제 사람 모션캡처를 VRM �
 - 받은 곳: CMU 원본 http://mocap.cs.cmu.edu · BVH 변환(Bruce Hahne, cgspeed) 미러 https://github.com/una-dinosauria/cmu-mocap
 - The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
+### 한판 붙자! 무술 동작
+
+[scripts/mocap/bake-fight.mjs](scripts/mocap/bake-fight.mjs)가 같은 곳의 원본 38개에서 55개 동작을 잘라
+[public/models/motion/fight.json](public/models/motion/fight.json)으로 굽습니다(이용 조건·받은 곳은 위와 같음).
+
+| 동작 | 원본 테이크 |
+|---|---|
+| 서기 · 뒷걸음 · 달리기 · 뛰기 · 막기 | 13_17, 14_02, 77_03, 02_07, 12_04, 17_10, 09_01, 16_05, 135_09, 76_04 |
+| 넘어지기 · 일어나기 | 90_18, 90_17, 90_16, 140_08, 140_01 |
+| 주먹 | 14_02, 144_20, 13_17, 135_09, 17_10 |
+| 발차기 | 135_04, 135_07, 135_11, 75_16, 144_05, 90_05, 88_06, 87_01, 85_08 |
+| 잡기 · 돌진 | 13_17, 74_07, 82_06 |
+| 검 · 부적 · 탈춤 · 이긴 자세 | 79_01, 02_08, 02_09, 120_03, 111_33, 113_02, 79_94, 143_34, 90_30, 87_03, 90_02 |
+
 ## 이미지 (로비 게임 카드 사진)
 
 [src/constants/posterPhotos.ts](src/constants/posterPhotos.ts)가 로비 포스터 카드에 쓰는 게임별 대표 사진

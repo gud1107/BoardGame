@@ -204,12 +204,26 @@ function loadVrm(key: ModelKey): Promise<VRM> {
   return job;
 }
 
+/** The model file, downloaded once. A failed download isn't kept, so the next seat tries again. */
+function modelFile(key: ModelKey): Promise<ArrayBuffer> {
+  return (files[key] ??= fetch(`/models/vrm/${key}.vrm`)
+    .then((r) => {
+      if (!r.ok) throw new Error(`${key}.vrm: ${r.status}`);
+      return r.arrayBuffer();
+    })
+    .catch((err) => {
+      delete files[key];
+      throw err;
+    }));
+}
+
+/** Start downloading a look's files (body + borrowed wardrobe) before any seat needs them, e.g. on a character select screen. Parsing still waits for the scene. */
+export function prefetchVrm(look: PersonLook, seed = 0) {
+  for (const key of [modelFor(look, seed), look.hairFrom, look.outfitFrom, look.shoesFrom]) if (key) modelFile(key).catch(() => undefined);
+}
+
 async function parseVrm(key: ModelKey): Promise<VRM> {
-  files[key] ??= fetch(`/models/vrm/${key}.vrm`).then((r) => {
-    if (!r.ok) throw new Error(`${key}.vrm: ${r.status}`);
-    return r.arrayBuffer();
-  });
-  const buf = await files[key]!;
+  const buf = await modelFile(key);
   const loader = new GLTFLoader();
   loader.register((p) => new VRMLoaderPlugin(p));
   const gltf = await loader.parseAsync(buf.slice(0), "");

@@ -475,6 +475,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "회복", key: "healed", unit: "" },
     { label: "처치", key: "kills", unit: "마리" },
   ],
+  "hanpan-fight": [
+    { label: "최고 연승 도전", key: "maxClimb", unit: "연승" },
+    { label: "이긴 시합", key: "fightWins", unit: "번" },
+    { label: "최대 이어 치기", key: "maxCombo", unit: "대" },
+    { label: "메치기", key: "throws", unit: "번" },
+  ],
   "ball-storm": [
     { label: "최장 버티기", key: "maxSurviveSec", unit: "초" },
     { label: "아슬아슬", key: "close", unit: "번" },
@@ -1000,6 +1006,11 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
   "torch-expedition": [
     { id: "te-hit", label: "💥 최고 한 방", num: "maxHit", format: "count", unit: "" },
     { id: "te-boss", label: "🌑 보스 격파", num: "bossKills", format: "count", unit: "번" },
+  ],
+  "hanpan-fight": [
+    { id: "hf-climb", label: "🏆 연승 도전 최고", num: "maxClimb", format: "count", unit: "연승" },
+    { id: "hf-duel", label: "👊 1:1 승리", num: "duelWins", format: "count", unit: "번" },
+    { id: "hf-wins", label: "🔥 이긴 시합", num: "fightWins", format: "count", unit: "번" },
   ],
   "ball-storm": [
     { id: "bs-solo", label: "🏆 혼자 최고 기록", num: "maxSoloSec", format: "count", unit: "초" },

@@ -130,7 +130,8 @@ describe("game sound suites", () => {
     // + windup pretend (태엽 인형인 척).
     // + shadow sculptor (그림자 조각가).
     // + ball storm (공벼락).
-    expect(suites.length).toBe(125);
+    // + come at me (한판 붙자!).
+    expect(suites.length).toBe(126);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

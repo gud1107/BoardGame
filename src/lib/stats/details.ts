@@ -481,6 +481,14 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🛡️ 방어 · 💖 회복 · 🕊️ 부활 · 😵 쓰러짐", value: (d) => `${n(d.blockGained)} · ${n(d.healed)} · ${n(d.revives)} · ${n(d.downs)}` },
     { label: "💀 정예 · 🚪 수문장 · 🌑 보스 · 🔨 강화 · 🔥 보탠 횃불", value: (d) => `${n(d.elites)} · ${n(d.guardians)} · ${n(d.bossKills)} · ${n(d.upgrades)} · ${n(d.torchGiven)}` },
   ],
+  "hanpan-fight": [
+    { label: "🏆 연승 도전 최고 / 도전", value: (d) => `${n(d.maxClimb)}연승 / ${n(d.climbs)}번` },
+    { label: "👊 이긴 시합 / 싸운 시합", value: (d) => `${n(d.fightWins)} / ${n(d.fights)}` },
+    { label: "🥊 1:1 승 / 판 · 👑 연승전 우승 / 판 · 최다 연승", value: (d) => `${n(d.duelWins)} / ${n(d.duels)} · ${n(d.kingWins)} / ${n(d.kings)} · ${n(d.maxStreak)}` },
+    { label: "💥 준 피해 · 🌀 최대 연속 · 맞힌 횟수", value: (d) => `${n(d.dmg)} · ${n(d.maxCombo)}대 · ${n(d.hits)}` },
+    { label: "🤼 메치기 · 잡기 풀기 · 🛡️ 정확히 막기 · 🎯 카운터", value: (d) => `${n(d.throws)} · ${n(d.techs)} · ${n(d.justs)} · ${n(d.counters)}` },
+    { label: "⚡ 초필살 · 탈출 · ✨ 완승 라운드 · 🔮 예측 적중", value: (d) => `${n(d.supers)} · ${n(d.bursts)} · ${n(d.perfects)} · ${n(d.guess)}` },
+  ],
   "ball-storm": [
     { label: "🏆 혼자 기록 도전 최고 / 판", value: (d) => `${n(d.maxSoloSec)}초 / ${n(d.soloRuns)}판` },
     { label: "🎉 파티 라운드 1등 / 3등 안 / 판", value: (d) => `${n(d.roundWins)} / ${n(d.podiums)} / ${n(d.partyGames)}판` },

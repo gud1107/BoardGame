@@ -30,6 +30,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "pocha-panic": "타기 전에 담아라, 불나기 전에 꺼라!",
   "finders-keepers": "만지면 내 꺼, 뒤를 조심해!",
   "thin-ice-party": "오래 서 있으면 쩍— 첨벙!",
+  "hanpan-fight": "말은 필요 없다, 링으로 올라와!",
   "ball-storm": "사방이 대포, 끝까지 살아남아라!",
   "pin-panic": "이번엔 내가 핀이다, 피해라!",
   "shadow-sculptor": "딱 한 각도에서, 그것은 토끼가 된다",

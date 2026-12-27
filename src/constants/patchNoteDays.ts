@@ -27,6 +27,9 @@ export const DAY_PREVIEW_ROWS = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2026-12-28": {
+    "hanpan-fight": "👊 새 게임 한판 붙자! — 여섯 무술인이 링에서 맞붙는 1~6인 실시간 3D 격투",
+  },
   "2026-12-27": {
     "ball-storm": "⛈️ 새 게임 공벼락 — 사방에서 쏟아지는 공을 피해 끝까지 버티는 1~8인 3D 서바이벌",
     "shadow-sculptor": "🏮 새 게임 그림자 조각가 — 조각을 돌려 한지 그림자를 맞추는 1~8인 3D 퍼즐",

@@ -2057,6 +2057,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     onlineMultiplayer: true,
   },
   {
+    id: "hanpan-fight",
+    name: "한판 붙자!",
+    nameEn: "Come At Me!",
+    description:
+      "여섯 무술인이 링에서 맞붙는 실시간 3D 격투 게임! 약·강·필살을 이어 치고, 뒤로 버텨 막고, 막는 상대는 잡아 메쳐요. 맞히고 막으며 모은 기력으로 초필살 한 방, 맞는 중엔 절반을 써서 탈출! 🥋 태권도 한결 · 🐂 씨름 마루 · 🥊 복싱 번개 · 🧿 부적술 아라 · 🎭 탈춤 덩실 · 🗡️ 검술 서린 — 실제 사람의 격투 동작으로 싸워요. 🏆 혼자 연승 도전은 공개 랭킹으로, 온라인은 둘이면 1:1, 셋~여섯이면 이긴 사람이 링에 남는 👑 연승전. 기다리는 동안엔 📣 응원과 승부 예측! 조작 배우기, 한 키보드로 둘이, 게임패드, AI 봇 Lv.1~10.",
+    players: { min: 1, max: 6 },
+    playTime: { minMinutes: 2, maxMinutes: 12 },
+    category: "party",
+    thumbnail: { emoji: "👊", gradient: ["#f59e0b", "#7f1d1d"] },
+    tags: ["격투", "대전", "무술", "연승", "기록도전", "실시간", "액션", "혼자", "2인", "3D", "AI봇"],
+    genres: ["action", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "ball-storm",
     name: "공벼락",
     nameEn: "Ball Storm",
