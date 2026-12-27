@@ -117,7 +117,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "veil-of-ignorance": "2d",
   "mind-frequency": "2d",
   "horror-elevator": "2d",
-  "torch-expedition": "2d",
+  "torch-expedition": "both",
   "hanyang-walls": "2d",
   "cipher-words": "2d",
   "peddler-road": "2d",

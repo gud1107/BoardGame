@@ -204,6 +204,16 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
         </section>
 
         <section>
+          <h3 className={H3}>화면과 도움말</h3>
+          <ul className="list-disc space-y-1 pl-5">
+            <li><b>3D 던전</b>: 문·영웅·적을 직접 눌러도 되고, 아래 칸을 눌러도 돼요. 오른쪽 위 단추로 2D와 바꿔요.</li>
+            <li><b>적 머리 위</b> = 다음 행동과 노리는 사람. 빨간 바탕이면 나도 맞아요. 바닥의 붉은 화살이 노리는 사람을 가리켜요.</li>
+            <li><b>미리보기</b>: 공격 카드를 고르면 적마다 줄어들 체력이 나와요. 카드를 고르지 않고 적이나 동료를 누르면 지금 상태를 풀어서 알려 줘요.</li>
+            <li><b>💡 도움말</b>: 지금 할 일과 추천을 알려 줘요. 추천은 도움일 뿐이라 따르지 않아도 돼요. ✕로 끄고, ?로 이 단계 설명을 다시 봐요.</li>
+          </ul>
+        </section>
+
+        <section>
           <h3 className={H3}>단축키 (전투)</h3>
           <p className="text-xs">1~9 카드 고르기 · E 턴 종료 · Esc 대상 고르기 취소</p>
         </section>

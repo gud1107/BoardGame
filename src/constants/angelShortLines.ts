@@ -444,7 +444,7 @@ export const ANGEL_SHORT_TURN_FLOW: Record<string, Record<number, string>> = {
   },
   "torch-expedition": {
     0: "층마다 방 5개 — 문 중 하나를 모두 투표로 골라요",
-    1: "모두 동시에 카드를 내고 턴 종료 → 적이 예고대로 행동",
+    1: "적 머리 위가 다음 행동 — 카드를 내고 턴 종료",
     2: "이기면 골드와 새 카드 1장 · 정예·수문장은 유물",
   },
   "hanpan-fight": {

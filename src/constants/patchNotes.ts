@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.332.0",
+    releaseDate: "2026-12-28",
+    title: "🔥 횃불 원정대 — 3D 던전과 처음 하는 사람을 위한 안내",
+    changes: [
+      { game: "torch-expedition", type: "FEAT", desc: "🧊 던전이 3D가 됐어요 — 내 캐릭터가 영웅 장비를 들고 서고, 적 23종과 문·모닥불·상인·보물방이 눈앞에 (2D로 바꾸기 가능)" },
+      { game: "torch-expedition", type: "FEAT", desc: "💡 지금 할 일을 한 줄로 알려 줘요 — 낼 만한 카드와 고를 만한 문에는 추천 표시, 끄고 켤 수 있어요" },
+      { game: "torch-expedition", type: "FEAT", desc: "📘 새로운 방에 처음 들어가면 그 방에서 할 일을 짧게 설명해요 · ? 단추로 다시 보기" },
+      { game: "torch-expedition", type: "IMPROVE", desc: "👀 적 머리 위에 다음 행동과 노리는 사람 · 카드를 고르면 줄어들 체력 미리보기 · 적이나 동료를 누르면 자세히" },
+    ],
+  },
+  {
     version: "v1.331.0",
     releaseDate: "2026-12-28",
     title: "📦 탄막 택배 — 피하기만 하던 게임이 진짜 택배 근무로",

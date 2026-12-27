@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -24,8 +24,13 @@ import {
   type GameState,
   type Seat,
 } from "./engine";
+import { useBoardView, useLowDetail, ViewToggle } from "@/games/shared/three/viewPref";
 import { tallyOf } from "@/games/shared/statTally";
 import { cueForFx, getTorchExpeditionSound, torchIntensity } from "./torchExpeditionSound";
+import DungeonStage from "./DungeonStage";
+import GuideBar, { useGuidePrefs } from "./GuideBar";
+import { guideOf, threatOf, type Guide } from "./guide";
+import { AnchorHub, StageFx } from "./three/stageFx";
 
 export const SEAT_COLORS = ["#fbbf24", "#38bdf8", "#f472b6", "#a3e635"];
 
@@ -96,7 +101,7 @@ function PopLayer({ pops, refKey }: { pops: Pop[]; refKey: string }) {
 
 // ── 카드 ───────────────────────────────────────────────────
 
-function CardView({ card, onClick, disabled, selected, small, hint }: { card: CardInst; onClick?: () => void; disabled?: boolean; selected?: boolean; small?: boolean; hint?: string }) {
+function CardView({ card, onClick, disabled, selected, small, hint, tip }: { card: CardInst; onClick?: () => void; disabled?: boolean; selected?: boolean; small?: boolean; hint?: string; /** 도움말 추천 */ tip?: boolean }) {
   const d = CARDS[card.id];
   const cost = cardCost(card);
   return (
@@ -107,13 +112,14 @@ function CardView({ card, onClick, disabled, selected, small, hint }: { card: Ca
       title={`${cardName(card)} — ${cardText(card)}`}
       className={`relative flex shrink-0 snap-start flex-col rounded-xl border-2 bg-gradient-to-b text-left shadow-lg transition ${TYPE_STYLE[d.type]} ${
         small ? "h-[118px] w-[88px] p-1.5" : "h-[146px] w-[104px] p-2 sm:h-[156px] sm:w-[112px]"
-      } ${selected ? "-translate-y-3 ring-4 ring-amber-300" : onClick && !disabled ? "hover:-translate-y-1.5 hover:brightness-125" : ""} ${disabled && !selected ? "opacity-45 grayscale-[40%]" : ""}`}
+      } ${tip && !selected ? "ring-2 ring-amber-300 shadow-[0_0_16px_rgba(252,211,77,0.65)]" : ""} ${selected ? "-translate-y-3 ring-4 ring-amber-300" : onClick && !disabled ? "hover:-translate-y-1.5 hover:brightness-125" : ""} ${disabled && !selected ? "opacity-45 grayscale-[40%]" : ""}`}
     >
       <span className={`absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-amber-200 text-xs font-black ${cost < 0 ? "bg-zinc-700" : "bg-amber-500 text-black"}`}>{cost < 0 ? "✕" : cost}</span>
       <span className={`self-center ${small ? "text-2xl" : "text-3xl"} leading-none`}>{d.emoji}</span>
       <span className={`mt-1 text-center font-black leading-tight ${small ? "text-[11px]" : "text-xs"} ${card.up ? "text-lime-300" : "text-white"}`}>{cardName(card)}</span>
       <span className="text-center text-[9px] font-semibold text-white/50">{TYPE_WORD[d.type]}</span>
       <span className={`mt-0.5 break-keep text-center leading-snug text-white/85 ${small ? "text-[9px]" : "text-[10px]"}`}>{cardText(card)}</span>
+      {tip && <span className="absolute -right-1.5 -top-2 rounded-full bg-amber-300 px-1.5 text-[10px] font-black leading-4 text-black">추천</span>}
       {hint && <span className="absolute inset-x-1 bottom-1 rounded bg-black/60 text-center text-[9px] font-bold text-amber-200">{hint}</span>}
     </button>
   );
@@ -268,30 +274,6 @@ function HeroCard({ v, seat, me, names, pops, shake, targetable, onTarget, threa
   );
 }
 
-/** 이번 적 차례에 각 영웅이 받을(방어 뒤) 예상 피해 — 화면 경고용. */
-function threatOf(v: GameState): number[] {
-  const c = v.combat;
-  if (!c) return [];
-  const raw = c.heroes.map(() => 0);
-  for (const e of c.enemies) {
-    if (e.hp <= 0 || e.stun || e.burn >= e.hp) continue;
-    const mv = moveOf(e);
-    if (!mv.atk) continue;
-    const per = (seat: Seat) => {
-      let n = Math.round(mv.atk! * (mv.all ? e.allMul : e.atkMul)) + e.str;
-      if (e.weak > 0) n = Math.floor(n * 0.75);
-      if (c.heroes[seat].vuln > 0) n = Math.floor(n * 1.5);
-      return Math.max(0, n) * (mv.hits ?? 1);
-    };
-    if (mv.all) c.heroes.forEach((h, s) => !h.down && (raw[s] += per(s)));
-    else {
-      const t = attackTarget(c, e);
-      if (t !== null) raw[t] += per(t);
-    }
-  }
-  return c.heroes.map((h, s) => (h.down ? 0 : Math.max(0, raw[s] - h.block)));
-}
-
 // ── 덱 보기/고르기 ─────────────────────────────────────────
 
 function DeckModal({ title, cards, onPick, onClose, filter, upPreview }: { title: string; cards: CardInst[]; onPick?: (c: CardInst) => void; onClose: () => void; filter?: (c: CardInst) => boolean; upPreview?: boolean }) {
@@ -333,7 +315,7 @@ function VotePips({ v, choice, names }: { v: GameState; choice: number; names: R
   );
 }
 
-function PickPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: Record<Seat, string>; onAction: (a: EngineAction) => void }) {
+function PickPanel({ v, me, names, picks, onAction }: { v: GameState; me: Seat; names: Record<Seat, string>; picks: Guide["picks"]; onAction: (a: EngineAction) => void }) {
   const mine = v.heroes[me].cls;
   return (
     <div className={PANEL}>
@@ -356,7 +338,10 @@ function PickPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: 
               style={!taken ? { borderColor: `${c.color}88` } : undefined}
             >
               <span className="text-4xl">{c.emoji}</span>
-              <b className="text-base text-white">{c.name}</b>
+              <b className="text-base text-white">
+                {c.name}
+                {!taken && picks.includes(id) && <span className="ml-1.5 rounded-full bg-amber-300 px-1.5 text-[10px] font-black text-black">추천</span>}
+              </b>
               <span className="text-[11px] text-white/70">❤️ HP {c.hp}</span>
               <span className="break-keep text-[11px] leading-snug text-white/80">{c.role}</span>
               <span className="mt-1 text-[10px] text-white/55">
@@ -371,7 +356,7 @@ function PickPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: 
   );
 }
 
-function MapPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: Record<Seat, string>; onAction: (a: EngineAction) => void }) {
+function MapPanel({ v, me, names, picks, compact, onAction }: { v: GameState; me: Seat; names: Record<Seat, string>; picks: Guide["picks"]; /** 3D 문이 위에 있을 때: 설명만 담은 작은 칸 */ compact: boolean; onAction: (a: EngineAction) => void }) {
   const b = biomeOf(v);
   const tb = torchbearer(v);
   const myVote = v.votes[me];
@@ -399,19 +384,27 @@ function MapPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: R
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className={compact ? "grid gap-1.5" : "grid grid-cols-1 gap-2 sm:grid-cols-3"} style={compact ? { gridTemplateColumns: `repeat(${doors.length}, minmax(0, 1fr))` } : undefined}>
         {doors.map((k, i) => (
           <button
             key={i}
             type="button"
             disabled={myVote !== null}
             onClick={() => onAction({ type: "VOTE", seat: me, stage: v.stage, choice: i })}
-            className={`group relative flex flex-col items-center gap-1 overflow-hidden rounded-2xl border-2 p-3 transition ${myVote === i ? "border-amber-300 bg-amber-300/15" : leading === i ? "border-amber-200/50 bg-black/40" : "border-white/15 bg-black/40 hover:-translate-y-0.5 hover:border-white/40"}`}
+            className={`group relative flex flex-col items-center gap-1 overflow-hidden rounded-2xl border-2 ${compact ? "p-2" : "p-3"} transition ${myVote === i ? "border-amber-300 bg-amber-300/15" : leading === i ? "border-amber-200/50 bg-black/40" : "border-white/15 bg-black/40 hover:-translate-y-0.5 hover:border-white/40"}`}
           >
             <span className="absolute inset-x-0 top-0 h-1 rounded-t-2xl bg-gradient-to-r from-transparent via-amber-300/50 to-transparent" />
-            <span className="text-5xl transition group-hover:scale-110">🚪</span>
-            <span className="-mt-9 mb-3 text-2xl">{ROOMS[k].emoji}</span>
-            <b className="text-sm text-white">{ROOMS[k].name}</b>
+            {!compact && (
+              <>
+                <span className="text-5xl transition group-hover:scale-110">🚪</span>
+                <span className="-mt-9 mb-3 text-2xl">{ROOMS[k].emoji}</span>
+              </>
+            )}
+            <b className="text-sm text-white">
+              {compact && `${ROOMS[k].emoji} `}
+              {ROOMS[k].name}
+              {myVote === null && picks.includes(i) && <span className="ml-1 rounded-full bg-amber-300 px-1.5 text-[10px] font-black text-black">추천</span>}
+            </b>
             <span className="break-keep text-center text-[11px] text-white/65">{ROOMS[k].hint}</span>
             <VotePips v={v} choice={i} names={names} />
           </button>
@@ -424,14 +417,14 @@ function MapPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: R
   );
 }
 
-function RelicPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: Record<Seat, string>; onAction: (a: EngineAction) => void }) {
+function RelicPanel({ v, me, names, compact, onAction }: { v: GameState; me: Seat; names: Record<Seat, string>; compact: boolean; onAction: (a: EngineAction) => void }) {
   return (
     <div className={`${PANEL} border-amber-300/40`}>
       <div className={H}>
         <span>✨ 유물 하나를 골라요 — 원정대 모두에게 효과가 있어요</span>
         <span className="font-normal text-white/55">투표 · 동점이면 횃불잡이</span>
       </div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className={`grid gap-2 ${compact ? "grid-cols-3" : "grid-cols-1 sm:grid-cols-3"}`}>
         {v.relicOffer.map((r, i) => (
           <button key={r} type="button" disabled={v.votes[me] !== null} onClick={() => onAction({ type: "VOTE", seat: me, stage: v.stage, choice: i })} className={`flex flex-col items-center gap-1 rounded-2xl border-2 p-3 transition ${v.votes[me] === i ? "border-amber-300 bg-amber-300/15" : "border-white/15 bg-black/40 hover:border-white/40"}`}>
             <span className="animate-[te-idle_2.4s_ease-in-out_infinite] text-4xl">{RELICS[r].emoji}</span>
@@ -473,7 +466,7 @@ function EventPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names:
   );
 }
 
-function RewardPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: Record<Seat, string>; onAction: (a: EngineAction) => void }) {
+function RewardPanel({ v, me, names, tips, onAction }: { v: GameState; me: Seat; names: Record<Seat, string>; tips: number[]; onAction: (a: EngineAction) => void }) {
   const offer = v.offers[me];
   const waiting = v.offers.map((o, s) => (o ? s : -1)).filter((s) => s >= 0 && s !== me);
   return (
@@ -486,7 +479,7 @@ function RewardPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names
         <div className="flex flex-col items-center gap-2">
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             {offer.map((c, i) => (
-              <CardView key={c.uid} card={c} onClick={() => onAction({ type: "REWARD", seat: me, stage: v.stage, pick: i })} />
+              <CardView key={c.uid} card={c} tip={tips.includes(c.uid)} onClick={() => onAction({ type: "REWARD", seat: me, stage: v.stage, pick: i })} />
             ))}
           </div>
           <button onClick={() => onAction({ type: "REWARD", seat: me, stage: v.stage, pick: -1 })} className={`${BTN} border border-white/20 text-white/70 hover:border-white/40`}>
@@ -500,7 +493,7 @@ function RewardPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names
   );
 }
 
-function CampPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: Record<Seat, string>; onAction: (a: EngineAction) => void }) {
+function CampPanel({ v, me, names, picks, compact, onAction }: { v: GameState; me: Seat; names: Record<Seat, string>; picks: Guide["picks"]; compact: boolean; onAction: (a: EngineAction) => void }) {
   const [smith, setSmith] = useState(false);
   const mine = v.camp[me];
   const h = v.heroes[me];
@@ -518,7 +511,7 @@ function CampPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: 
           {v.camp.map((c, s) => (c ? `${names[s]}:${c === "rest" ? "😴" : c === "smith" ? "🔨" : "🪵"}` : null)).filter(Boolean).join(" · ")}
         </span>
       </div>
-      <div className="relative mx-auto mb-2 flex h-14 w-14 items-end justify-center text-4xl">
+      <div className={`relative mx-auto mb-2 h-14 w-14 items-end justify-center text-4xl ${compact ? "hidden" : "flex"}`}>
         <span className="animate-[te-flicker_0.9s_ease-in-out_infinite]">🔥</span>
       </div>
       {mine ? (
@@ -526,9 +519,10 @@ function CampPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: 
       ) : (
         <div className="grid grid-cols-3 gap-2">
           {opts.map((o) => (
-            <button key={o.id} onClick={() => (o.id === "smith" ? setSmith(true) : onAction({ type: "CAMP", seat: me, stage: v.stage, choice: o.id }))} className="flex flex-col items-center gap-1 rounded-xl border-2 border-white/15 bg-black/40 p-2.5 transition hover:border-white/40">
+            <button key={o.id} onClick={() => (o.id === "smith" ? setSmith(true) : onAction({ type: "CAMP", seat: me, stage: v.stage, choice: o.id }))} className={`flex flex-col items-center gap-1 rounded-xl border-2 bg-black/40 p-2.5 transition hover:border-white/40 ${picks.includes(o.id) ? "border-amber-300" : "border-white/15"}`}>
               <span className="text-3xl">{o.emoji}</span>
               <b className="text-sm text-white">{o.name}</b>
+              {picks.includes(o.id) && <span className="rounded-full bg-amber-300 px-1.5 text-[10px] font-black text-black">추천</span>}
               <span className="break-keep text-center text-[10px] text-white/65">{o.desc}</span>
             </button>
           ))}
@@ -606,29 +600,28 @@ function ShopPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: 
   );
 }
 
-function CombatPanel({ v, me, names, pops, shakes, onAction, secLeft }: { v: GameState; me: Seat; names: Record<Seat, string>; pops: Pop[]; shakes: Record<string, number>; onAction: (a: EngineAction) => void; secLeft: number | null }) {
-  const c = v.combat!;
-  const h = c.heroes[me];
-  const [selected, setSelected] = useState<number | null>(null);
-  const card = selected !== null ? h.hand.find((x) => x.uid === selected) : undefined;
-  const sel = card && !h.ended && !h.down ? card : undefined;
-  const target = sel ? CARDS[sel.id].target : null;
-  const alive = c.enemies.filter((e) => e.hp > 0);
-  const threat = threatOf(v);
+/** 카드 고르기 → 대상 고르기. 3D 무대와 아래 손패가 함께 쓴다. */
+function useCardPlay(v: GameState, me: Seat, onAction: (a: EngineAction) => void) {
+  const [picked, setPicked] = useState<{ uid: number; round: string } | null>(null);
+  const c = v.phase === "combat" ? v.combat : null;
+  const h = c?.heroes[me];
+  const round = `${v.roomsEntered}-${c?.round ?? 0}`;
+  const sel = picked && picked.round === round && h && !h.ended && !h.down ? (h.hand.find((x) => x.uid === picked.uid) ?? null) : null;
+  const target = sel ? (CARDS[sel.id].target as "enemy" | "ally" | "downed") : null;
+  const clear = () => setPicked(null);
 
   function clickCard(x: CardInst) {
-    if (h.ended || h.down) return;
-    if (selected === x.uid) {
-      setSelected(null);
-      return;
-    }
+    if (!c || !h || h.ended || h.down) return;
+    if (sel?.uid === x.uid) return clear();
     const d = CARDS[x.id];
+    const alive = c.enemies.filter((e) => e.hp > 0);
     if (cardCost(x) < 0 || cardCost(x) > h.energy) {
       getTorchExpeditionSound().play("invalid");
       return;
     }
     if (d.target === "enemy" && alive.length === 1) {
       if (canPlay(v, me, x.uid, alive[0].uid)) onAction({ type: "PLAY", seat: me, uid: x.uid, target: alive[0].uid });
+      clear();
       return;
     }
     if (d.target === "enemy" || d.target === "ally" || d.target === "downed") {
@@ -636,24 +629,93 @@ function CombatPanel({ v, me, names, pops, shakes, onAction, secLeft }: { v: Gam
         getTorchExpeditionSound().play("invalid");
         return;
       }
-      setSelected(x.uid);
+      setPicked({ uid: x.uid, round });
       getTorchExpeditionSound().play("select");
       return;
     }
     if (canPlay(v, me, x.uid)) onAction({ type: "PLAY", seat: me, uid: x.uid });
+    clear();
   }
   function playOn(t: number) {
     if (!sel) return;
     if (canPlay(v, me, sel.uid, t)) onAction({ type: "PLAY", seat: me, uid: sel.uid, target: t });
-    setSelected(null);
+    clear();
   }
+  return { sel, target, clear, clickCard, playOn };
+}
+
+/** 3D 화면 아래의 원정대 상태 줄 — 인원수만큼 나란히, 3D의 자리 순서와 같다. */
+function HeroPlates({ v, me, names, threat, target, onTarget }: { v: GameState; me: Seat; names: Record<Seat, string>; threat: number[]; target: string | null; onTarget: (seat: Seat) => void }) {
+  return (
+    <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${v.seatCount}, minmax(0, 1fr))` }}>
+      {v.heroes.map((h, seat) => {
+        const ch = v.combat?.heroes[seat];
+        const down = !!ch?.down;
+        const can = !!ch && ((target === "ally" && !down) || (target === "downed" && down));
+        const hit = threat[seat] ?? 0;
+        return (
+          <button
+            key={seat}
+            type="button"
+            disabled={!can}
+            onClick={() => onTarget(seat)}
+            aria-label={`${names[seat]} HP ${h.hp}/${h.maxHp}${hit ? `, 예상 피해 ${hit}` : ""}`}
+            className={`min-w-0 rounded-lg border-2 px-1.5 py-1 text-left ${can ? "border-lime-300 bg-lime-300/15" : "bg-black/40"} ${down ? "opacity-60" : ""}`}
+            style={can ? undefined : { borderColor: `${SEAT_COLORS[seat]}${seat === me ? "" : "66"}` }}
+          >
+            <span className="flex items-center justify-between gap-1 text-[11px] font-black text-white">
+              <span className="truncate">
+                {h.cls ? CLASSES[h.cls].emoji : "❔"} {seat === me ? "나" : names[seat]}
+              </span>
+              {v.phase !== "ended" && !down && <span className={seatPending(v, seat) ? "text-amber-200" : "text-lime-300"}>{seatPending(v, seat) ? "💭" : "✔"}</span>}
+            </span>
+            <Bar value={h.hp} max={h.maxHp} color={down ? "#52525b" : h.hp <= h.maxHp * 0.3 ? "linear-gradient(90deg,#dc2626,#fb923c)" : "linear-gradient(90deg,#16a34a,#4ade80)"} label={`${names[seat]} HP`} />
+            <span className="mt-0.5 flex min-h-[16px] flex-wrap gap-0.5">
+              {ch ? (
+                <>
+                  {!down && <Chip tone="bg-amber-600/70" title="에너지">⚡{ch.energy}</Chip>}
+                  {ch.block > 0 && <Chip tone="bg-sky-600/70" title="방어">🛡️{ch.block}</Chip>}
+                  {ch.taunt && <Chip tone="bg-red-600/80" title="도발">📣</Chip>}
+                  {ch.str > 0 && <Chip tone="bg-red-800/70" title="힘">💪{ch.str}</Chip>}
+                  {ch.weak > 0 && <Chip tone="bg-teal-700/70" title="약화">🌀{ch.weak}</Chip>}
+                  {ch.vuln > 0 && <Chip tone="bg-fuchsia-700/70" title="취약">🎯{ch.vuln}</Chip>}
+                  {Object.entries(ch.powers).map(([k, n]) => (
+                    <Chip key={k} tone="bg-violet-700/70" title={`${POWERS[k as keyof typeof POWERS].name}: ${POWERS[k as keyof typeof POWERS].text(n ?? 0)}`}>
+                      {POWERS[k as keyof typeof POWERS].emoji}
+                      {n}
+                    </Chip>
+                  ))}
+                  {hit > 0 && !down && (
+                    <Chip tone={hit >= h.hp ? "animate-pulse bg-rose-600" : "bg-rose-800"} title="이번 적 차례에 받을 예상 피해(방어 뒤)">
+                      ⚠️−{hit}
+                    </Chip>
+                  )}
+                </>
+              ) : (
+                <span className="truncate text-[10px] text-white/60">
+                  🪙{h.gold} 🃏{h.deck.length}
+                </span>
+              )}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function CombatPanel({ v, me, names, pops, shakes, onAction, secLeft, play, guide, stage }: { v: GameState; me: Seat; names: Record<Seat, string>; pops: Pop[]; shakes: Record<string, number>; onAction: (a: EngineAction) => void; secLeft: number | null; play: ReturnType<typeof useCardPlay>; guide: Guide | null; /** 3D 무대가 적·영웅을 그리고 있음 */ stage: boolean }) {
+  const c = v.combat!;
+  const h = c.heroes[me];
+  const { sel, target, clear, clickCard, playOn } = play;
+  const threat = threatOf(v);
 
   // 키보드: 1~9 카드, E/Enter 턴 종료, Esc 취소
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     keyRef.current = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === "Escape") setSelected(null);
+      if (e.key === "Escape") clear();
       else if ((e.key === "e" || e.key === "E") && !h.ended && !h.down) onAction({ type: "END_TURN", seat: me, round: c.round });
       else if (/^[1-9]$/.test(e.key)) {
         const x = h.hand[Number(e.key) - 1];
@@ -671,6 +733,7 @@ function CombatPanel({ v, me, names, pops, shakes, onAction, secLeft }: { v: Gam
   const notReady = v.combat!.heroes.map((x, s) => (!x.down && !x.ended ? s : -1)).filter((s) => s >= 0);
   return (
     <div className="flex flex-col gap-2">
+      {!stage && (
       <div className={`${PANEL} ${c.dark ? "ring-1 ring-violet-500/40" : ""}`}>
         <div className={H}>
           <span>
@@ -685,7 +748,11 @@ function CombatPanel({ v, me, names, pops, shakes, onAction, secLeft }: { v: Gam
           ))}
         </div>
       </div>
+      )}
 
+      {stage ? (
+        <HeroPlates v={v} me={me} names={names} threat={threat} target={target} onTarget={playOn} />
+      ) : (
       <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
         {v.heroes.map((_, seat) => (
           <HeroCard
@@ -702,6 +769,7 @@ function CombatPanel({ v, me, names, pops, shakes, onAction, secLeft }: { v: Gam
           />
         ))}
       </div>
+      )}
 
       <div className={`${PANEL} relative`}>
         {h.down ? (
@@ -722,7 +790,7 @@ function CombatPanel({ v, me, names, pops, shakes, onAction, secLeft }: { v: Gam
                 {sel && (
                   <span className="rounded-full bg-amber-400/20 px-2 py-1 text-[11px] font-bold text-amber-100">
                     🎯 {target === "enemy" ? "적을" : target === "downed" ? "쓰러진 동료를" : "동료를"} 고르세요
-                    <button onClick={() => setSelected(null)} className="ml-1 underline">
+                    <button onClick={clear} className="ml-1 underline">
                       취소
                     </button>
                   </span>
@@ -730,10 +798,10 @@ function CombatPanel({ v, me, names, pops, shakes, onAction, secLeft }: { v: Gam
                 <button
                   disabled={h.ended}
                   onClick={() => {
-                    setSelected(null);
+                    clear();
                     onAction({ type: "END_TURN", seat: me, round: c.round });
                   }}
-                  className={`${BTN} ${h.ended ? "bg-white/10 text-white/60" : secLeft !== null && secLeft <= 10 ? "animate-pulse bg-rose-500 text-white" : "bg-amber-500 text-black hover:bg-amber-400"}`}
+                  className={`${BTN} ${h.ended ? "bg-white/10 text-white/60" : secLeft !== null && secLeft <= 10 ? "animate-pulse bg-rose-500 text-white" : "bg-amber-500 text-black hover:bg-amber-400"} ${guide?.endTurn && !h.ended ? "ring-4 ring-amber-200/80" : ""}`}
                 >
                   {h.ended ? `✔ 턴 종료 — ${notReady.length ? `${notReady.map((s) => names[s]).join(", ")} 기다리는 중` : "적 차례"}` : "⏭ 턴 종료 (E)"}
                 </button>
@@ -743,7 +811,7 @@ function CombatPanel({ v, me, names, pops, shakes, onAction, secLeft }: { v: Gam
               {h.hand.length === 0 && <p className="w-full py-6 text-center text-sm text-white/50">손에 카드가 없어요</p>}
               {h.hand.map((x, i) => (
                 <div key={x.uid} className="relative">
-                  <CardView card={x} selected={selected === x.uid} disabled={h.ended || cardCost(x) < 0 || cardCost(x) > h.energy} onClick={() => clickCard(x)} />
+                  <CardView card={x} selected={sel?.uid === x.uid} tip={!sel && !!guide?.cards.includes(x.uid)} disabled={h.ended || cardCost(x) < 0 || cardCost(x) > h.energy} onClick={() => clickCard(x)} />
                   <span className="absolute -bottom-1 right-1 hidden text-[9px] text-white/40 sm:block">{i + 1}</span>
                 </div>
               ))}
@@ -797,30 +865,14 @@ function FinalPanel({ v, me, names, onGameEnd }: { v: GameState; me: Seat; names
 function TorchMeter({ v, pulse }: { v: GameState; pulse: number }) {
   return (
     <div key={pulse} className={`flex items-center gap-1 rounded-full bg-black/40 px-2 py-1 ${pulse ? "animate-[te-glow_0.8s_ease-out]" : ""}`} title={`횃불 ${v.torch}/${v.torchMax} — 방에 들어갈 때마다 1씩 타요. 0이면 어둠!`} aria-label={`횃불 ${v.torch}/${v.torchMax}`}>
-      <span className="text-[11px] font-bold text-amber-100">🔥 {v.torch}</span>
-      <span className="flex gap-px">
+      <span className="text-[11px] font-bold text-amber-100">🔥 {v.torch}<span className="text-white/50 sm:hidden">/{v.torchMax}</span></span>
+      <span className="hidden gap-px sm:flex">
         {Array.from({ length: v.torchMax }, (_, i) => (
           <span key={i} className={`h-3 w-1.5 rounded-sm ${i < v.torch ? (v.torch <= 2 ? "bg-rose-400" : "bg-amber-400") : "bg-white/10"}`} />
         ))}
       </span>
     </div>
   );
-}
-
-function CoachCard({ v }: { v: GameState }) {
-  if (v.phase === "combat" && v.combat && v.floorIdx === 0 && v.roomsEntered <= 1 && v.combat.round <= 2)
-    return (
-      <div className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-[11px] leading-relaxed text-amber-50">
-        💡 모두 <b>동시에</b> 카드를 내요. 카드 왼쪽 위 숫자만큼 ⚡에너지(라운드마다 3)를 써요. 적 머리 위 말풍선이 <b>다음 행동</b> — ⚔️ 공격이 누구를 노리는지 보고 🛡️방어를 쌓거나 동료를 엄호하세요. 다 냈으면 <b>턴 종료</b>, 모두 끝내면 적이 움직여요.
-      </div>
-    );
-  if (v.phase === "map" && v.roomsEntered === 0)
-    return (
-      <div className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-[11px] leading-relaxed text-amber-50">
-        💡 문을 하나 골라 투표해요. 방에 들어갈 때마다 🔥 횃불이 1 줄어요 — 다 떨어지면 🌑 어둠 속에서 모두 다치고 적이 강해져요. 🏕️모닥불·💰보물·🛒상인에서 횃불을 채울 수 있어요.
-      </div>
-    );
-  return null;
 }
 
 // ── 본체 ───────────────────────────────────────────────────
@@ -830,6 +882,25 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
   useSuiteBgm(sound, v.phase !== "ended", torchIntensity(v));
   const secLeft = deadlineMs ? Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000)) : null;
   const myPending = seatPending(v, me);
+
+  // ── 3D 무대 · 도움말 ──
+  const board = useBoardView("torch-expedition-view");
+  const lowDetail = useLowDetail();
+  const stage = board.view === "3d";
+  const [stageFx] = useState(() => new StageFx());
+  const [hub] = useState(() => new AnchorHub());
+  const [calm] = useState(() => typeof window !== "undefined" && ((window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false) || !!document.documentElement.dataset.reduceMotion));
+  const prefs = useGuidePrefs();
+  const play = useCardPlay(v, me, onAction);
+  const guide = useMemo(() => (prefs.on ? guideOf(v, me, names, play.sel) : null), [prefs.on, v, me, names, play.sel]);
+  const picks = guide?.picks ?? [];
+  const live = useRef({ v, play, onAction });
+  useEffect(() => {
+    live.current = { v, play, onAction };
+  });
+  const playOn = useCallback((t: number) => live.current.play.playOn(t), []);
+  const vote = useCallback((choice: number) => live.current.onAction({ type: "VOTE", seat: me, stage: live.current.v.stage, choice }), [me]);
+  const pickHero = useCallback((cls: ClassId) => live.current.onAction({ type: "PICK", seat: me, cls }), [me]);
 
   // ── 연출: fx 목록을 순서대로 펼쳐 보여 주고 소리 낸다 ──
   const [pops, setPops] = useState<Pop[]>([]);
@@ -868,6 +939,7 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
       t += gap;
       const at = t;
       const id = window.setTimeout(() => {
+        stageFx.push(f);
         const cue = cueForFx(f, me);
         if (cue) sound().play(cue.name, cue.arg);
         const add = (ref: string, text: string, cls: string) => {
@@ -962,7 +1034,7 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
       }, at);
       timersRef.current.push(id);
     });
-  }, [v.fxSeq, me, names, sound]);
+  }, [v.fxSeq, me, names, sound, stageFx]);
 
   useEffect(() => {
     if (!banner) return;
@@ -998,6 +1070,7 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
         @keyframes te-shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-6px,2px)}40%{transform:translate(6px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,0)}}
         @keyframes te-recoil{0%{transform:translateX(0);filter:brightness(1)}20%{transform:translateX(9px) rotate(5deg);filter:brightness(3)}60%{transform:translateX(-4px)}100%{transform:translateX(0);filter:brightness(1)}}
         @keyframes te-hurt{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px);filter:drop-shadow(0 0 6px #f43f5e)}50%{transform:translateX(5px)}75%{transform:translateX(-2px)}}
+        @keyframes te-fadein{0%{opacity:1}100%{opacity:0}}
         @keyframes te-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
         @keyframes te-flicker{0%,100%{transform:scale(1) rotate(-2deg);filter:brightness(1)}50%{transform:scale(1.12) rotate(2deg);filter:brightness(1.3)}}
         @keyframes te-glow{0%{box-shadow:0 0 0 0 rgba(251,191,36,.9)}100%{box-shadow:0 0 0 14px rgba(251,191,36,0)}}
@@ -1014,11 +1087,11 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
         </div>
       )}
 
-      {/* header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* header — 휴대폰에선 두 줄이 한 덩어리로 이어 붙어 3D 화면 자리를 아낀다 */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:contents">
+      <div className="contents flex-wrap items-center justify-between gap-2 sm:flex">
         <div className="flex flex-wrap items-center gap-2 text-sm font-black">
-          <span className="text-xl">🔥</span>
-          횃불 원정대
+          <span className="hidden sm:inline">🔥 횃불 원정대</span>
           {v.phase !== "pick" && (
             <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-amber-100">
               {b.emoji} {v.floorIdx + 1}/{v.floorPlan.length}층 · 방 {Math.min(v.step + 1, 5)}/5
@@ -1028,16 +1101,17 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
         </div>
         <div className="flex items-center gap-1.5">
           {secLeft !== null && v.phase !== "ended" && <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myPending ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>}
+          <ViewToggle board={board} />
           <SuiteSoundHud suite={sound} icon="🔥" label="Torchlit Depths" preview="combat" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
-            📖 룰북
+          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40" aria-label="룰북">
+            📖<span className="hidden sm:inline"> 룰북</span>
           </button>
         </div>
       </div>
 
       {v.phase !== "pick" && (
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="h-1.5 min-w-[120px] flex-1 overflow-hidden rounded-full bg-white/10" title={`원정 진행도 ${Math.round(progress * 100)}%`}>
+        <div className="contents flex-wrap items-center gap-2 sm:flex">
+          <div className="hidden h-1.5 min-w-[120px] flex-1 overflow-hidden rounded-full bg-white/10 sm:block" title={`원정 진행도 ${Math.round(progress * 100)}%`}>
             <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-500 transition-[width] duration-700" style={{ width: `${progress * 100}%` }} />
           </div>
           {v.relics.length > 0 && (
@@ -1056,21 +1130,44 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
           )}
         </div>
       )}
+      </div>
 
-      <CoachCard v={v} />
+      <GuideBar v={v} me={me} guide={guide} prefs={prefs} />
 
-      {v.phase === "pick" && <PickPanel v={v} me={me} names={names} onAction={onAction} />}
-      {v.phase === "map" && <MapPanel v={v} me={me} names={names} onAction={onAction} />}
-      {v.phase === "relic" && <RelicPanel v={v} me={me} names={names} onAction={onAction} />}
+      {stage && (
+        <DungeonStage
+          v={v}
+          me={me}
+          names={names}
+          colors={SEAT_COLORS}
+          fx={stageFx}
+          hub={hub}
+          lowDetail={lowDetail}
+          calm={calm}
+          selected={play.sel}
+          target={play.target}
+          intentOf={(e) => intentInfo(v, e, names)}
+          onPlayOn={playOn}
+          onVote={vote}
+          onPick={pickHero}
+          picks={picks}
+          popsOf={(ref) => <PopLayer pops={pops} refKey={ref} />}
+        />
+      )}
+
+      {v.phase === "pick" && <PickPanel v={v} me={me} names={names} picks={picks} onAction={onAction} />}
+      {v.phase === "map" && <MapPanel v={v} me={me} names={names} picks={picks} compact={stage} onAction={onAction} />}
+      {v.phase === "relic" && <RelicPanel v={v} me={me} names={names} compact={stage} onAction={onAction} />}
       {v.phase === "event" && <EventPanel v={v} me={me} names={names} onAction={onAction} />}
-      {v.phase === "reward" && <RewardPanel v={v} me={me} names={names} onAction={onAction} />}
-      {v.phase === "campfire" && <CampPanel key={v.stage} v={v} me={me} names={names} onAction={onAction} />}
+      {v.phase === "reward" && <RewardPanel v={v} me={me} names={names} tips={guide?.cards ?? []} onAction={onAction} />}
+      {v.phase === "campfire" && <CampPanel key={v.stage} v={v} me={me} names={names} picks={picks} compact={stage} onAction={onAction} />}
       {v.phase === "shop" && v.shop && <ShopPanel key={v.stage} v={v} me={me} names={names} onAction={onAction} />}
-      {v.phase === "combat" && v.combat && <CombatPanel key={`${v.roomsEntered}-${v.combat.round}`} v={v} me={me} names={names} pops={pops} shakes={shakes} onAction={onAction} secLeft={secLeft} />}
+      {v.phase === "combat" && v.combat && <CombatPanel key={`${v.roomsEntered}-${v.combat.round}`} v={v} me={me} names={names} pops={pops} shakes={shakes} onAction={onAction} secLeft={secLeft} play={play} guide={guide} stage={stage} />}
       {v.phase === "ended" && <FinalPanel v={v} me={me} names={names} onGameEnd={onGameEnd} />}
 
       {/* 원정대 (전투 밖) */}
-      {v.phase !== "combat" && v.phase !== "pick" && (
+      {v.phase !== "combat" && v.phase !== "pick" && stage && <HeroPlates v={v} me={me} names={names} threat={[]} target={null} onTarget={() => {}} />}
+      {v.phase !== "combat" && v.phase !== "pick" && !stage && (
         <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
           {v.heroes.map((_, seat) => (
             <HeroCard key={seat} v={v} seat={seat} me={me} names={names} pops={pops} shake={shakes[`h${seat}`] ?? 0} targetable={false} onTarget={() => {}} threat={0} />
