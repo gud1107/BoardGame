@@ -829,11 +829,11 @@
     "speed": 3
   },
   "torch-expedition": {
-    "from": 40,
-    "to": 66,
-    "crop": [100, 110, 760, 950],
-    "speed": 3,
-    "stillAt": 51
+    "from": 88.5,
+    "to": 104,
+    "crop": [250, 205, 440, 550],
+    "speed": 2,
+    "stillAt": 91
   },
   "rope-untangle": {
     "from": 58,
@@ -894,10 +894,11 @@
     "speed": 4
   },
   "bullet-parcel": {
-    "from": 63,
-    "to": 71.5,
-    "crop": [200, 440, 560, 700],
-    "stillAt": 71
+    "from": 38,
+    "to": 47,
+    "crop": [190, 430, 570, 712],
+    "speed": 1.1,
+    "stillAt": 39.2
   },
   "seal-breakers": {
     "from": 21,
@@ -1011,5 +1012,13 @@
     "crop": [0, 0, 734, 918],
     "speed": 1,
     "stillAt": 5.85
+  },
+  "hanpan-fight": {
+    "from": 74.4,
+    "to": 80.6,
+    "crop": [160, 230, 640, 800],
+    "speed": 1,
+    "crfBoost": 9,
+    "stillAt": 76.5
   }
 }

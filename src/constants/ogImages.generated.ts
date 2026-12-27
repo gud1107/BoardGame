@@ -54,6 +54,7 @@ export const OG_IMAGE_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "great-legacy",
   "grid-poker",
   "hanamikoji",
+  "hanpan-fight",
   "hanyang-walls",
   "herbal-brew",
   "hide-and-seek",
