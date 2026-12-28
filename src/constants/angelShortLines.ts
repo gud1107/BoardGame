@@ -241,7 +241,9 @@ export const ANGEL_SHORT_TURN_FLOW: Record<string, Record<number, string>> = {
   "bullet-parcel": {
     0: "WASD나 끌어서 이동 · Shift 천천히 · 판정은 흰 점",
     1: "📦 상자에 닿아 들고 → 노랗게 빛나는 문 앞에 서면 ⭐",
-    2: "Space 발송: 모은 ⭐로 내 물량을 상대에게 떠넘겨요",
+    2: "📦 생수는 무겁고 신선식품은 8초 안에 · 파손주의는 맞으면 깨져요",
+    3: "Space 발송: 모은 ⭐로 내 물량을 상대에게 떠넘겨요",
+    4: "맞으면 체력 한 칸과 ⭐ 절반, 들고 있던 상자를 잃어요",
   },
   "lifeboat-rush": {
     0: "산책: 보트 문은 닫혀 있어요 · 댄스 원에 있으면 흥 ⭐",
