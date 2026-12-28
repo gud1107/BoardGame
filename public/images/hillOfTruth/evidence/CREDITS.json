@@ -133,17 +133,34 @@
     "source": "https://commons.wikimedia.org/wiki/File:Illuminated_Ferris_wheel,_bouncing_castle_and_carousel_at_night_in_a_funfair_in_Vientiane,_Laos.jpg"
   },
   {
-    "file": "escape-room.jpg",
-    "title": "File:01 Puzzle Box Boxology 5766.jpg",
-    "license": "CC BY-SA 4.0",
-    "artist": "CulmSee-Axel-acad.2161",
-    "source": "https://commons.wikimedia.org/wiki/File:01_Puzzle_Box_Boxology_5766.jpg"
-  },
-  {
     "file": "carousel.jpg",
     "title": "File:Top of Carousel at Winter Wonderland, Hyde Park, London - geograph.org.uk - 5229905.jpg",
     "license": "CC BY-SA 2.0",
     "artist": "Christine Matthews",
     "source": "https://commons.wikimedia.org/wiki/File:Top_of_Carousel_at_Winter_Wonderland,_Hyde_Park,_London_-_geograph.org.uk_-_5229905.jpg"
+  },
+  {
+    "file": "broken-crate.jpg",
+    "title": "File:BrokenPallet.jpeg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Mdornseif",
+    "source": "https://commons.wikimedia.org/wiki/File:BrokenPallet.jpeg",
+    "note": "c-02 부서진 소품 상자. 기존 escape-room.jpg(멀쩡한 퍼즐 상자)를 교체."
+  },
+  {
+    "file": "bruise-arm.jpg",
+    "title": "File:Large hematoma on an arm.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Jean van Kasteel",
+    "source": "https://commons.wikimedia.org/wiki/File:Large_hematoma_on_an_arm.jpg",
+    "note": "c-06 피해자의 멍든 팔."
+  },
+  {
+    "file": "broken-pot.jpg",
+    "title": "Colorful Broken Ceramic Pot in Outdoor Setting",
+    "license": "Pexels License",
+    "artist": "KAMTBIC",
+    "source": "https://www.pexels.com/photo/colorful-broken-ceramic-pot-in-outdoor-setting-32481791/",
+    "note": "c-18 쓰러진 화분. Commons에 맞는 사진이 없어 Pexels 사용."
   }
 ]

@@ -64,6 +64,14 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.334.0",
+    releaseDate: "2026-12-29",
+    title: "📷 진실의 고개 — 증거 설명에 맞는 사진",
+    changes: [
+      { game: "hill-of-truth", type: "IMPROVE", desc: "📷 부서진 소품 상자 · 멍든 팔 · 깨진 화분 증거에 설명과 맞는 사진이 나와요 (Lv.2 이상)" },
+    ],
+  },
+  {
     version: "v1.333.0",
     releaseDate: "2026-12-28",
     title: "🥣 새 게임 묵사발은 싫어! — 칼끝 앞의 도토리묵",

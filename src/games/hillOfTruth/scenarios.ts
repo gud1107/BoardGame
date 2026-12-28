@@ -607,9 +607,12 @@ const SCENARIO_B_LIST: Scenario[] = [
 // 그 폴더의 CREDITS.json 그대로). 각 증거 항목의 `name`/`description`은 전부
 // 시나리오별로 새로 쓴 고유 텍스트이고, 사진은 "이런 느낌의 증거"라는 분위기만
 // 담당한다 — 실존 인물 얼굴이 나오는 사진은 전부 제외했다(초상권/오해 방지).
+//
+// 예외(2026-12-29): broken-crate(c-02)/bruise-arm(c-06)/broken-pot(c-18)은 그 증거
+// 하나에만 맞춘 사진이다. Commons에 없던 화분은 Pexels에서 가져왔다(`source`).
 // ---------------------------------------------------------------------------
 
-const PHOTO_CREDITS: Record<string, { file: string; artist: string; license: string }> = {
+const PHOTO_CREDITS: Record<string, { file: string; artist: string; license: string; source?: string }> = {
   "security-camera": { file: "security-camera.jpg", artist: "Tdorante10", license: "CC BY-SA 4.0" },
   corridor: { file: "corridor.jpg", artist: "JIP", license: "CC BY-SA 4.0" },
   receipt: { file: "receipt.jpg", artist: "Peter Merholz", license: "CC BY-SA 2.0" },
@@ -629,14 +632,16 @@ const PHOTO_CREDITS: Record<string, { file: string; artist: string; license: str
   suitcase: { file: "suitcase.jpg", artist: "Sandrine Z", license: "CC BY-SA 4.0" },
   "broken-glass": { file: "broken-glass.png", artist: "OathOn", license: "CC BY-SA 4.0" },
   "ferris-wheel": { file: "ferris-wheel.jpg", artist: "Basile Morin", license: "CC BY-SA 4.0" },
-  "escape-room": { file: "escape-room.jpg", artist: "CulmSee-Axel-acad.2161", license: "CC BY-SA 4.0" },
   carousel: { file: "carousel.jpg", artist: "Christine Matthews", license: "CC BY-SA 2.0" },
+  "broken-crate": { file: "broken-crate.jpg", artist: "Mdornseif", license: "CC BY-SA 4.0" },
+  "bruise-arm": { file: "bruise-arm.jpg", artist: "Jean van Kasteel", license: "CC BY-SA 4.0" },
+  "broken-pot": { file: "broken-pot.jpg", artist: "KAMTBIC", license: "Pexels License", source: "Pexels" },
 };
 
 /** 증거 항목에 LV2+ 사진을 붙이는 헬퍼 — `category`는 위 `PHOTO_CREDITS` 키. */
 function photo(category: keyof typeof PHOTO_CREDITS, alt: string): EvidencePhoto {
   const c = PHOTO_CREDITS[category];
-  return { url: `/images/hillOfTruth/evidence/${c.file}`, alt, credit: `${c.artist} · ${c.license} (Wikimedia Commons)` };
+  return { url: `/images/hillOfTruth/evidence/${c.file}`, alt, credit: `${c.artist} · ${c.license} (${c.source ?? "Wikimedia Commons"})` };
 }
 
 // ---------------------------------------------------------------------------
@@ -747,7 +752,7 @@ const SCENARIO_C_LIST: Scenario[] = [
     ],
     evidence: [
       { id: "c02-e1", name: "직원 전용 통로 키패드", description: "마스터 비밀번호로 열린 기록이 남은 전자 키패드.", photo: photo("keypad", "직원 전용 통로 전자 키패드") },
-      { id: "c02-e2", name: "부서진 소품 상자", description: "테마룸 뒤편에서 발견된 파손된 나무 소품 상자.", photo: photo("escape-room", "부서진 테마룸 소품 상자") },
+      { id: "c02-e2", name: "부서진 소품 상자", description: "테마룸 뒤편에서 발견된 파손된 나무 소품 상자.", photo: photo("broken-crate", "쪼개진 나무 소품 상자 클로즈업") },
       { id: "c02-e3", name: "근무표 원본", description: "재윤의 퇴근 시각이 실제보다 30분 앞당겨 기재된 근무표." },
       { id: "c02-e4", name: "복도 CCTV 스틸컷", description: "22:15경 직원 통로 쪽에서 포착된 흐릿한 인영.", photo: photo("corridor", "직원 전용 통로 CCTV 스틸컷") },
       { id: "c02-e5", name: "경쟁 프랜차이즈 제안 메일 출력본", description: "재윤이 테마 아이디어를 판매하겠다고 제안한 메일." },
@@ -1013,7 +1018,7 @@ const SCENARIO_C_LIST: Scenario[] = [
       { id: "c06-e2", name: "대기실 CCTV 스틸컷", description: "몸싸움 직전 두 사람이 대기실에 함께 있는 장면.", photo: photo("corridor", "대기실 앞 CCTV 스틸컷") },
       { id: "c06-e3", name: "외부 조력자와의 문자 내역", description: "결승 문제 힌트를 주고받은 것으로 보이는 문자 기록." },
       { id: "c06-e4", name: "출연 계약서 초안", description: "우승 시 은호에게 유리한 방송 출연 계약 조건이 담긴 문서.", photo: photo("documents", "방송 출연 계약서 초안") },
-      { id: "c06-e5", name: "피해자의 멍든 손목 사진", description: "몸싸움 중 생긴 것으로 보이는 손목 멍 자국." },
+      { id: "c06-e5", name: "피해자의 멍든 팔 사진", description: "몸싸움 중 생긴 것으로 보이는 팔 멍 자국.", photo: photo("bruise-arm", "피해자 팔의 멍 자국") },
     ],
     messages: [
       { id: "c06-m1", from: "은호", to: "외부 조력자", time: "결승 D-1", content: "결승 문제 힌트, 시간 맞춰서 꼭 보내주세요." },
@@ -1761,7 +1766,7 @@ const SCENARIO_C_LIST: Scenario[] = [
       { time: "20분 후", description: "다른 직원이 작업실에서 사장을 발견." },
     ],
     evidence: [
-      { id: "c18-e1", name: "쓰러진 관엽식물 화분", description: "작업실 바닥에 쓰러진 채 발견된 큰 화분." },
+      { id: "c18-e1", name: "쓰러진 관엽식물 화분", description: "작업실 바닥에 쓰러진 채 발견된 큰 화분. 한쪽이 깨져 있다.", photo: photo("broken-pot", "한쪽이 깨진 화분") },
       { id: "c18-e2", name: "특제 보존액 배합 노트", description: "사장이 직접 개발한 보존액 배합 비율이 적힌 노트.", photo: photo("handwriting", "특제 보존액 배합 노트") },
       { id: "c18-e3", name: "경쟁 업체 이직 제안서", description: "라은에게 전달된 거액의 이직 조건 제안서.", photo: photo("documents", "이직 조건 제안서") },
       { id: "c18-e4", name: "작업실 CCTV 스틸컷", description: "사건 시각 작업실 입구를 드나드는 인영.", photo: photo("corridor", "플라워샵 작업실 CCTV 스틸컷") },
