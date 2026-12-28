@@ -492,6 +492,14 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🤼 메치기 · 잡기 풀기 · 🛡️ 정확히 막기 · 🎯 카운터", value: (d) => `${n(d.throws)} · ${n(d.techs)} · ${n(d.justs)} · ${n(d.counters)}` },
     { label: "⚡ 초필살 · 탈출 · ✨ 완승 라운드 · 🔮 예측 적중", value: (d) => `${n(d.supers)} · ${n(d.bursts)} · ${n(d.perfects)} · ${n(d.guess)}` },
   ],
+  "muk-escape": [
+    { label: "🏁 혼자 완주 최고 (🌱 / 🌶️ / 🔥)", value: (d) => `${n(d.maxPctMild)}% / ${n(d.maxPctSpicy)}% / ${n(d.maxPctFire)}%` },
+    { label: "♾️ 끝없는 도마 최고 / 판", value: (d) => `${n(d.maxEndlessSec)}초 / ${n(d.endlessRuns)}판` },
+    { label: "🏁 완주 / 🥣 묵사발 · 🧱 안 베인 완주", value: (d) => `${n(d.arrived)} / ${n(d.bowls)} · ${n(d.perfect)}` },
+    { label: "🔪 베임 · 💨 아슬 · 🌰 도토리", value: (d) => `${n(d.hits)} · ${n(d.close)} · ${n(d.acorns)}` },
+    { label: "👨‍🍳 놓은 칼 / 벤 횟수 / 묵사발로 만듦", value: (d) => `${n(d.cuts)} / ${n(d.cutHits)} / ${n(d.bowled)}` },
+    { label: "🎉 여럿이 한 판 · 1등 라운드 · 주방장 최고점", value: (d) => `${n(d.partyGames)}판 · ${n(d.roundWins)} · ${n(d.maxChef)}점` },
+  ],
   "ball-storm": [
     { label: "🏆 혼자 기록 도전 최고 / 판", value: (d) => `${n(d.maxSoloSec)}초 / ${n(d.soloRuns)}판` },
     { label: "🎉 파티 라운드 1등 / 3등 안 / 판", value: (d) => `${n(d.roundWins)} / ${n(d.podiums)} / ${n(d.partyGames)}판` },

@@ -119,6 +119,7 @@ const POSTER_VIDEO_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "pieces-of-language",
   "ball-storm",
   "hanpan-fight",
+  "muk-escape",
   "pin-panic",
   "play-dead",
   "pocha-panic",

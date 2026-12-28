@@ -481,6 +481,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최대 이어 치기", key: "maxCombo", unit: "대" },
     { label: "메치기", key: "throws", unit: "번" },
   ],
+  "muk-escape": [
+    { label: "매운맛 최고", key: "maxPctSpicy", unit: "%" },
+    { label: "끝없는 도마", key: "maxEndlessSec", unit: "초" },
+    { label: "완주", key: "arrived", unit: "번" },
+    { label: "아슬아슬", key: "close", unit: "번" },
+  ],
   "ball-storm": [
     { label: "최장 버티기", key: "maxSurviveSec", unit: "초" },
     { label: "아슬아슬", key: "close", unit: "번" },
@@ -1012,6 +1018,11 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
     { id: "hf-climb", label: "🏆 연승 도전 최고", num: "maxClimb", format: "count", unit: "연승" },
     { id: "hf-duel", label: "👊 1:1 승리", num: "duelWins", format: "count", unit: "번" },
     { id: "hf-wins", label: "🔥 이긴 시합", num: "fightWins", format: "count", unit: "번" },
+  ],
+  "muk-escape": [
+    { id: "mk-spicy", label: "🌶️ 매운맛 최고 %", num: "maxPctSpicy", format: "count", unit: "%" },
+    { id: "mk-fire", label: "🔥 불맛 최고 %", num: "maxPctFire", format: "count", unit: "%" },
+    { id: "mk-endless", label: "♾️ 끝없는 도마", num: "maxEndlessSec", format: "count", unit: "초" },
   ],
   "ball-storm": [
     { id: "bs-solo", label: "🏆 혼자 최고 기록", num: "maxSoloSec", format: "count", unit: "초" },

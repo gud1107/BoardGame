@@ -2074,6 +2074,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "muk-escape",
+    name: "묵사발은 싫어!",
+    nameEn: "Jelly on the Board",
+    description:
+      "도마 위의 도토리묵이 되어 묵집 할머니의 칼질을 피해 가는 1분! 좌우로만 움직이면 끝 — 도마에 뜬 빨간 선으로 칼이 떨어지고, 닿으면 그 선 그대로 잘려 나가요. 도착했을 때 남은 %가 점수, 10%도 안 남으면 🥣 묵사발! 썰기 · 어슷썰기 · 깍둑썰기 · 김 서림 · 헛칼 · 난도질 여섯 고비에, 🌰 도토리를 먹으면 조금씩 자라요. 🏁 혼자 완주와 ♾️ 끝없는 도마는 공개 랭킹, 여럿이서는 🥣 다 함께 도망(모두 같은 칼질 · 묵사발이 되면 복수의 칼)과 👨‍🍳 돌아가며 주방장(친구가 도마를 그어 직접 칼을 놓아요) 2~6인. AI 봇 Lv.1~10.",
+    players: { min: 1, max: 6 },
+    playTime: { minMinutes: 1, maxMinutes: 9 },
+    category: "party",
+    thumbnail: { emoji: "🥣", gradient: ["#b45309", "#2a1408"] },
+    tags: ["피하기", "한손조작", "기록도전", "실시간", "액션", "혼자", "3D", "AI봇"],
+    genres: ["action", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "ball-storm",
     name: "공벼락",
     nameEn: "Ball Storm",

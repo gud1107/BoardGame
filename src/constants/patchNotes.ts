@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.333.0",
+    releaseDate: "2026-12-28",
+    title: "🥣 새 게임 묵사발은 싫어! — 칼끝 앞의 도토리묵",
+    changes: [
+      { game: "muk-escape", type: "FEAT", desc: "🥣 새 게임! 도마 위의 도토리묵이 되어 좌우로만 움직여 칼을 피해요 — 닿으면 그 선대로 잘리고, 남은 %가 점수" },
+      { game: "muk-escape", type: "FEAT", desc: "🏁 혼자 완주 · ♾️ 끝없는 도마(공개 랭킹) — 순한맛 · 매운맛 · 불맛 세 난이도" },
+      { game: "muk-escape", type: "FEAT", desc: "👨‍🍳 돌아가며 주방장 — 친구가 도마를 그어 직접 칼을 놓아요 · 🥣 다 함께 도망 (2~6인, AI 봇 Lv.1~10)" },
+    ],
+  },
+  {
     version: "v1.332.0",
     releaseDate: "2026-12-28",
     title: "🔥 횃불 원정대 — 3D 던전과 처음 하는 사람을 위한 안내",

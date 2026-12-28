@@ -1020,5 +1020,13 @@
     "speed": 1,
     "crfBoost": 9,
     "stillAt": 76.5
+  },
+  "muk-escape": {
+    "from": 24,
+    "to": 32,
+    "crop": [247, 99, 464, 580],
+    "crfBoost": 7,
+    "stillAt": 28,
+    "moment": "비스듬한 칼 두 줄 사이로 숨은 묵과 벽칼"
   }
 }
