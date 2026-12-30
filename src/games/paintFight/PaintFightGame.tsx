@@ -22,7 +22,7 @@ import { hostHeir } from "@/games/shared/room/hostHeir";
 import { botThink } from "./bot";
 import { DEFAULT_OPTIONS, GAME_ID, MAX_PLAYERS, MIN_PLAYERS, TEAM_EMOJI, TEAM_NAMES, TEAM_SYMBOLS, WEAPONS, WEAPON_INFO, WEAPON_KEY, isWeapon, sanitizeOptions, teamOf, type GameOptions, type Weapon } from "./data";
 import { HOST_GRACE_MS, SnapBuffer, hostGoneAt, isSnap, makeSnap, newerHost, startTicker, stateFromSnap, type Snap, type Term } from "./net";
-import { applyInput, createHost, createMatch, hostStep, setAway, type GameEvent, type HostRuntime, type PlayerInput } from "./sim";
+import { applyInput, createHost, createMatch, hostStep, setAway, type GameEvent, type HostRuntime, type PlayerInput, type SeatSpec } from "./sim";
 import { paintFightStatDetails } from "./stats";
 import PaintBoard from "./PaintBoard";
 import { distinctSeatsFilled } from "@/games/shared/room/reseatBots";
@@ -419,11 +419,11 @@ export default function PaintFightGame({ onComplete }: PlayableGameProps) {
     const target = isPractice ? practiceBots + 1 : playerCountRef.current;
     // 연습은 고른 봇 수 그대로, 방은 실제로 찬 자리 수 (빈자리 유령 좌석 방지)
     const count = isPractice ? Math.min(MAX_PLAYERS, target) : Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Math.min(target, Math.max(humans.length + botSeatsRef.current.length, ...humans.map((s) => s + 1)))));
-    const seats = Array.from({ length: count }, (_, s) => {
+    const seats = Array.from({ length: count }, (_, s): SeatSpec => {
       if (isPractice) return s === 0 ? { bot: false, level: 5, weapon: weaponRef.current } : { bot: true, level: practiceLevel };
       const bi = botSeatsRef.current.indexOf(s);
       if (bi >= 0) return { bot: true, level: botLevelsRef.current[bi] ?? DEFAULT_BOT_LEVEL };
-      if (humans.includes(s)) return { bot: false, level: 5, ride: occupantsRef.current.find((o) => o.seat === s)?.weapon };
+      if (humans.includes(s)) return { bot: false, level: 5, weapon: occupantsRef.current.find((o) => o.seat === s)?.weapon };
       return { bot: true, level: DEFAULT_BOT_LEVEL };
     });
     const match = createMatch(Math.floor(Math.random() * 1e9), seats, isPractice ? options : optionsRef.current);
