@@ -393,7 +393,8 @@ export default function ClawBoard({ state, viewerSeat, names, connectedSeats, bo
 
   return (
     <div className="flex flex-col gap-3">
-      <MyTurnOverlay isMyTurn={myTurn && !busy} />
+      {/* the coin cue already says "your turn"; alone, every coin is yours */}
+      <MyTurnOverlay isMyTurn={!solo && myTurn && !busy} sound={false} />
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/80 light:bg-slate-100 light:text-slate-700">
           🪙 {solo ? `코인 ${left}개 남음` : `${state.round + 1}/${state.rounds}바퀴`}
