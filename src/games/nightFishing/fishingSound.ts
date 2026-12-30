@@ -24,8 +24,8 @@ const SFX = {
   /** One turn of the handle; arg = tension 0..1. */
   reel: (k: number) => [fx.click(1500 + k * 1300, 0.07 + k * 0.05), { wave: "square", freq: 210 + k * 190, dur: 0.03, peak: 0.02, filter: { type: "lowpass", freq: 1500 } }],
   /** Line screaming off the reel. */
-  drag: [{ wave: "sawtooth", freq: 1250, to: 1500, glide: 0.09, dur: 0.1, peak: 0.045, attack: 0.004, filter: { type: "bandpass", freq: 2100, q: 1.4 } }],
-  creak: [{ wave: "sawtooth", freq: 520, to: 690, glide: 0.12, dur: 0.16, peak: 0.08, attack: 0.01, filter: { type: "bandpass", freq: 1100, q: 3 } }],
+  drag: [{ wave: "sawtooth", freq: 1250, to: 1500, glide: 0.09, dur: 0.1, peak: 0.17, attack: 0.004, filter: { type: "bandpass", freq: 2100, q: 1.4 } }],
+  creak: [{ wave: "sawtooth", freq: 520, to: 690, glide: 0.12, dur: 0.16, peak: 0.42, attack: 0.01, filter: { type: "bandpass", freq: 1100, q: 3 } }],
   jump: [{ wave: "noise", dur: 0.42, peak: 0.24, attack: 0.004, filter: { type: "bandpass", freq: 1500, to: 600, q: 0.6 } }, { wave: "sine", freq: 420, to: 950, glide: 0.12, dur: 0.18, peak: 0.12 }],
   dash: [fx.buzz(420, 260, 0.2, 0.16), { inst: "taiko", note: 1, dur: 0.4, gain: 0.8 }, { inst: "brass", note: "E4", at: 0.05, dur: 0.3, gain: 0.7 }],
   snap: [{ wave: "triangle", freq: 2300, to: 300, glide: 0.16, dur: 0.22, peak: 0.26, attack: 0.001 }, fx.click(3000, 0.2), { inst: "pizz", note: "C4", at: 0.24, dur: 0.4, gain: 0.7 }, { inst: "pizz", note: "A3", at: 0.42, dur: 0.6, gain: 0.7 }],
