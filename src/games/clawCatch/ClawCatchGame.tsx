@@ -13,7 +13,7 @@ import { trackGameEvent } from "@/lib/analytics/gameEvents";
 import RoomNicknameField, { type RoomIdentityValue } from "@/components/identity/RoomNicknameField";
 import type { PlayableGameProps } from "@/games/types";
 import {
-  AIM_TIMEOUT_MS,
+  aimMs,
   applyAction,
   COIN_CHOICES,
   computeRankings,
@@ -32,6 +32,7 @@ import {
   type Seat,
 } from "./engine";
 import { chooseBotAction, chooseGuess } from "./bot";
+import { cleanCheer, type Cheer } from "./cheer";
 import ClawBoard from "./ClawBoard";
 import { HOME_X, HOME_Z, TROLLEY_X, TROLLEY_Z } from "./data";
 import type { LiveAim, LiveBeat } from "./replay";
@@ -184,6 +185,7 @@ export default function ClawCatchGame({ onComplete }: PlayableGameProps) {
   const aimRef = useRef<LiveAim | null>(null);
   const aimSentRef = useRef(0);
   const beatRef = useRef<LiveBeat | null>(null);
+  const cheerBus = useRef<((c: Cheer) => void) | null>(null);
   // This client's replay of the last coin is still playing (bots and the turn clock wait).
   const replayBusyRef = useRef(false);
 
@@ -276,6 +278,11 @@ export default function ClawCatchGame({ onComplete }: PlayableGameProps) {
       if (!state || state.activeSeat !== seat || state.phase !== "aim") return;
       const a = sanitizeAim(payload?.aim);
       if (a && a.turn === state.turn) aimRef.current = a;
+    });
+
+    channel.on("broadcast", { event: "cheer" }, ({ payload }) => {
+      const c = cleanCheer(payload);
+      if (c && c.seat !== mySeatRef.current) cheerBus.current?.(c);
     });
 
     channel.on("broadcast", { event: "beat" }, ({ payload }) => {
@@ -593,6 +600,13 @@ export default function ClawCatchGame({ onComplete }: PlayableGameProps) {
     channelRef.current?.send({ type: "broadcast", event: "beat", payload: { seat: mySeatRef.current, turn: b.turn, tick: b.tick } });
   }, []);
 
+  const handleCheer = useCallback((i: number) => {
+    const seat = mySeatRef.current;
+    if (seat === null) return;
+    cheerBus.current?.({ seat, i });
+    channelRef.current?.send({ type: "broadcast", event: "cheer", payload: { seat, i } });
+  }, []);
+
   const handleBusy = useCallback((busy: boolean) => {
     replayBusyRef.current = busy;
   }, []);
@@ -742,7 +756,7 @@ export default function ClawCatchGame({ onComplete }: PlayableGameProps) {
         setTurnSeen(seen);
       } else if (canDriveRef.current && state.phase !== "ended" && !allBotSeatsRef.current.has(state.activeSeat)) {
         // the player's own device drops the claw at the limit; this only catches a vanished one
-        const limit = AIM_TIMEOUT_MS + 2500 + (state.phase === "run" ? RUN_TIMEOUT_MS : 0);
+        const limit = aimMs(state.playerCount) + 2500 + (state.phase === "run" ? RUN_TIMEOUT_MS : 0);
         if (now - seen.at >= limit && timeoutSentRef.current !== state.turn) {
           timeoutSentRef.current = state.turn;
           handleAction({ type: "timeout", seat: state.activeSeat, turn: state.turn });
@@ -777,7 +791,7 @@ export default function ClawCatchGame({ onComplete }: PlayableGameProps) {
     return () => window.clearInterval(interval);
   }, [phase, roomCode, handleAction]);
 
-  const deadlineMs = gameState && turnSeen && turnSeen.turn === gameState.turn && gameState.phase === "aim" && !allBotSeatSet.has(gameState.activeSeat) ? turnSeen.at + AIM_TIMEOUT_MS : null;
+  const deadlineMs = gameState && turnSeen && turnSeen.turn === gameState.turn && gameState.phase === "aim" && !allBotSeatSet.has(gameState.activeSeat) ? turnSeen.at + aimMs(gameState.playerCount) : null;
   useEffect(() => {
     clockAnchorRef.current = deadlineMs;
   }, [deadlineMs]);
@@ -1147,6 +1161,8 @@ export default function ClawCatchGame({ onComplete }: PlayableGameProps) {
           onAction={handleAction}
           onGameEnd={handleGameEnd}
           onBusy={handleBusy}
+          cheers={cheerBus}
+          onCheer={handleCheer}
         />
         <ChatDrawer messages={chatMessages} onSend={sendChatMessage} myDeviceId={deviceId} cooldownUntil={chatCooldownUntil} title="게임 채팅" />
       </>,

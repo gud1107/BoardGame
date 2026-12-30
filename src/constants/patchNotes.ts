@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.336.0",
+    releaseDate: "2026-12-30",
+    title: "🧸 인형뽑기 한판 — 구경도 재밌게, 첫 판은 친절하게",
+    changes: [
+      { game: "claw-catch", type: "FEAT", desc: "🙏👏😱😂 남의 집게가 움직이는 동안 한마디를 띄워요 · 5~6명이면 고르는 시간이 15초로 빨라져요" },
+      { game: "claw-catch", type: "FEAT", desc: "✊ 처음 세 번은 바늘이 가운데에 올 때 느려지고 단추가 「지금!」으로 바뀌어요" },
+      { game: "claw-catch", type: "IMPROVE", desc: "🐷 둘이 할 때는 황금 돼지가 한 바퀴 일찍 · 🔊 툭 떨어지는 소리와 아깝게 놓친 소리가 휴대폰에서도 잘 들려요" },
+    ],
+  },
+  {
     version: "v1.335.0",
     releaseDate: "2026-12-30",
     title: "🧸 새 게임 인형뽑기 한판 — 출구 바로 앞에서 툭!",

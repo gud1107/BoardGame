@@ -21,8 +21,10 @@ export type CoinChoice = (typeof COIN_CHOICES)[number];
 export const PILE_SIZE = 22;
 export const WISH_BONUS = 2;
 export const TICKETS_PER_STAR = 3;
-/** The claw goes down by itself after this long. */
+/** The claw goes down by itself after this long — shorter at a full table, where the wait adds up (§6). */
 export const AIM_TIMEOUT_MS = 20_000;
+export const BUSY_TABLE = 5;
+export const aimMs = (playerCount: number) => (playerCount >= BUSY_TABLE ? 15_000 : AIM_TIMEOUT_MS);
 /** Longest a run can take on screen — the driver moves a vanished player's turn on after this. */
 export const RUN_TIMEOUT_MS = 16_000;
 
@@ -102,9 +104,9 @@ export function sanitizeOptions(o: Partial<GameOptions> | undefined): GameOption
 }
 
 export const isSolo = (s: Pick<ClawState, "playerCount">) => s.playerCount === 1;
-/** The round the golden pig drops in before (alone: three coins from the end). */
+/** The round the golden pig drops in before: the last one; two players get two rounds at it (four coins), alone three coins. */
 export function goldRound(s: Pick<ClawState, "playerCount" | "rounds">): number {
-  return isSolo(s) ? s.rounds - 3 : s.rounds - 1;
+  return isSolo(s) ? s.rounds - 3 : s.playerCount === 2 ? s.rounds - 2 : s.rounds - 1;
 }
 export function coinsLeft(s: ClawState, seat: Seat): number {
   if (s.phase === "ended") return 0;

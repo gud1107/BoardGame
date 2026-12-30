@@ -27,6 +27,9 @@ export const DAY_PREVIEW_ROWS = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2026-12-30": {
+    "claw-catch": "🧸 새 게임 인형뽑기 한판 — 출구 바로 앞에서 툭! 기계 한 대를 같이 쓰는 1~6인 3D 인형뽑기",
+  },
   "2026-12-28": {
     "torch-expedition": "🔥 횃불 원정대가 3D 던전으로 — 처음이어도 지금 할 일과 추천 카드를 바로 알려 줘요",
     "bullet-parcel": "📦 탄막 택배, 진짜 택배 근무로 — 상자를 들고 문 앞까지, 개·폭염·소나기·부재중·클레임·야간 물량",

@@ -68,7 +68,16 @@ export interface ClawView {
   swing: number;
   held: number;
   canSqueeze: boolean;
+  /** The first-time helper is slowing the needle down: press now. */
+  now: boolean;
 }
+
+/** 처음 몇 번만: my own run slows down as the needle nears the middle. Only the pace on screen changes, never the result. */
+const HELP_SPEED = 0.35;
+const HELP_NEAR = 0.5;
+/** Extra slow only while there is grip worth getting back, and never for longer than this in one run. */
+const HELP_GRIP = 0.62;
+const HELP_MS = 2600;
 
 /** The claw under the player's stick: trolley speed + a pendulum (feel only; the drop is what counts). */
 export class AimRig {
@@ -136,6 +145,9 @@ export class RunPlayer {
   private decidedSent = false;
   private beatAt = 0;
   private lead = false;
+  /** Set by the board while this player is new to 꽉 잡기. */
+  private help = false;
+  private helped = 0;
   /** Drawn claw (survives between runs so it never jumps). */
   private c = { tx: HOME_X, tz: HOME_Z, sx: 0, sz: 0, cy: CARRY_Y, prong: OPEN_R };
   private rest: Plush[] = [];
@@ -146,6 +158,10 @@ export class RunPlayer {
   /** Where the claw is drawn right now (a new aim starts from here). */
   get spot(): { x: number; z: number } {
     return { x: this.c.tx, z: this.c.tz };
+  }
+
+  setHelp(on: boolean) {
+    this.help = on;
   }
 
   private find(turn: number): Job | null {
@@ -207,6 +223,7 @@ export class RunPlayer {
     this.acc = 0;
     this.eventIdx = 0;
     this.decidedSent = false;
+    this.helped = 0;
     this.lead = job.kind === "attempt";
     if (job.kind === "refill") emit?.({ kind: "refill", count: job.refill.length, gold: job.refill.some((d) => d.kind === "goldpig") });
   }
@@ -221,6 +238,7 @@ export class RunPlayer {
     const job = this.job;
     const sim = this.sim;
     let stage: ClawView["stage"] = "idle";
+    let slow = false;
     if (job && sim) {
       if (this.lead && job.drop) {
         // travel to where it was dropped (already there for my own coin)
@@ -238,7 +256,9 @@ export class RunPlayer {
       } else {
         const limit = job.final || job.mine ? Infinity : beat && beat.turn === job.turn ? beat.tick : 0;
         const behind = job.mine || limit === Infinity ? 0 : limit - sim.tick;
-        const speed = this.queue.length > 0 ? 2.5 : behind > 24 ? 1.35 : 1;
+        slow = this.help && job.mine && !job.final && sim.canSqueeze && sim.grip < HELP_GRIP && Math.abs(sim.swing) < HELP_NEAR && this.helped < HELP_MS;
+        if (slow) this.helped += dt * 1000;
+        const speed = slow ? HELP_SPEED : this.queue.length > 0 ? 2.5 : behind > 24 ? 1.35 : 1;
         this.acc += dt * speed;
         while (this.acc >= TICK && !sim.done) {
           if (sim.tick >= limit) {
@@ -314,6 +334,7 @@ export class RunPlayer {
       swing: on ? Math.max(-1.25, Math.min(1.25, on.swing)) : 0,
       held: on?.held.length ?? 0,
       canSqueeze: !!on && on.canSqueeze,
+      now: slow && !!on && on.canSqueeze,
     };
   }
 

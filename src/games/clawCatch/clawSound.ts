@@ -18,19 +18,24 @@ const SFX = {
     fx.click(1900, 0.12),
     fx.thud(160, 0.12, 0.2),
   ],
-  touch: [fx.thud(190, 0.12, 0.28), { wave: "noise", dur: 0.08, peak: 0.06, filter: { type: "lowpass", freq: 1200 } }],
+  // thuds alone vanish on a phone speaker (nothing below ~400 Hz): each gets a mid knock and a cloth puff on top
+  touch: [fx.thud(190, 0.12, 0.2), { wave: "triangle", freq: 720, to: 430, glide: 0.05, dur: 0.09, peak: 0.12, attack: 0.002 }, { wave: "noise", dur: 0.09, peak: 0.12, filter: { type: "bandpass", freq: 1100, q: 0.8 } }],
   grab: [fx.click(2500, 0.12), fx.click(2100, 0.12, 0.05), fx.click(1800, 0.12, 0.1), { wave: "noise", at: 0.05, dur: 0.12, peak: 0.05, attack: 0.02, filter: { type: "bandpass", freq: 1800, q: 1 } }, ...fx.arp("pizz", ["G4", "C5"], 0.08, 0.3, 0.6)],
   empty: [fx.click(2300, 0.1), fx.click(1700, 0.08, 0.06), { inst: "pizz", note: "D4", at: 0.1, dur: 0.3, gain: 0.6 }, { inst: "pizz", note: "Bb3", at: 0.24, dur: 0.4, gain: 0.6 }],
   lift: [{ wave: "sawtooth", freq: 190, to: 430, glide: 1.2, dur: 1.25, peak: 0.035, attack: 0.05, filter: { type: "lowpass", freq: 1200 } }],
   perfect: [fx.pop(500, 1300, 0.24), ...fx.arp("glock", ["E6", "B6", "E7"], 0.045, 0.4, 0.7), fx.thud(150, 0.15, 0.32)],
   good: [fx.pop(420, 850, 0.2), { inst: "glock", note: "B5", at: 0.03, dur: 0.3, gain: 0.5 }],
-  fumble: [fx.buzz(260, 170, 0.18, 0.1), fx.click(900, 0.08)],
+  fumble: [fx.buzz(330, 200, 0.22, 0.22), fx.click(1100, 0.16), fx.click(800, 0.14, 0.07)],
   /** The prongs let go in mid-air. */
-  slip: [{ wave: "triangle", freq: 980, to: 210, glide: 0.42, dur: 0.46, peak: 0.13, attack: 0.005 }, fx.whoosh(1500, 400, 0.35, 0.07)],
+  slip: [{ wave: "triangle", freq: 980, to: 210, glide: 0.42, dur: 0.46, peak: 0.2, attack: 0.005 }, fx.whoosh(1500, 400, 0.35, 0.12)],
   /** arg = landing speed — soft, stuffed. */
   land: (v: number) => {
     const k = Math.min(1, Math.max(0, v) / 16);
-    return [fx.thud(120 + k * 25, 0.16, 0.08 + k * 0.24), { wave: "noise", dur: 0.09, peak: 0.015 + k * 0.045, attack: 0.004, filter: { type: "lowpass", freq: 700 } }];
+    return [
+      fx.thud(120 + k * 25, 0.16, 0.08 + k * 0.2),
+      { wave: "triangle", freq: 520 + k * 120, to: 300, glide: 0.06, dur: 0.1, peak: 0.03 + k * 0.13, attack: 0.003 },
+      { wave: "noise", dur: 0.12, peak: 0.035 + k * 0.13, attack: 0.004, filter: { type: "bandpass", freq: 850, q: 0.7 } },
+    ];
   },
   /** arg = stars. */
   catch: (n: number) => [
@@ -40,12 +45,16 @@ const SFX = {
     ...fx.coin(0.34, 2600, 0.1),
   ],
   gold: [...fx.arp("glock", ["G5", "C6", "E6", "G6", "C7"], 0.07, 0.7, 0.9), ...fx.chord("brass", ["C4", "E4", "G4", "C5"], 1.1, 0.5, 0.35), ...fx.coin(0.2), ...fx.coin(0.34, 2900), ...fx.coin(0.5, 3300)],
-  nearMiss: [{ inst: "brass", note: "E4", dur: 0.25, gain: 0.45 }, { inst: "brass", note: "Eb4", at: 0.22, dur: 0.25, gain: 0.45 }, { inst: "brass", note: "D4", at: 0.44, dur: 0.6, gain: 0.45 }],
+/** The signature moment: a falling "아—아—아…" an octave up, so a phone plays it too. */
+  nearMiss: ["E5", "Eb5", "D5"].flatMap((note, i) => [
+    { inst: "brass" as const, note, at: i * 0.22, dur: i === 2 ? 0.7 : 0.24, gain: 0.8 },
+    { inst: "pizz" as const, note, at: i * 0.22, dur: 0.4, gain: 0.55 },
+  ]),
   refill: [fx.whoosh(500, 1600, 0.4, 0.09), ...fx.arp("marimba", ["C5", "G4", "E5", "C5", "G5"], 0.09, 0.3, 0.6)],
   goldIn: [...fx.arp("musicbox", ["E5", "G5", "C6", "E6", "G6"], 0.09, 0.8, 0.9), { inst: "bell", note: "C6", at: 0.45, dur: 1.2, gain: 0.4 }],
   guess: [fx.pop(600, 1000, 0.13)],
   ticket: [fx.cardSlide(0, 0.1), { inst: "glock", note: "G5", at: 0.06, dur: 0.2, gain: 0.5 }, { inst: "glock", note: "C6", at: 0.13, dur: 0.3, gain: 0.5 }],
-  strong: [fx.whoosh(300, 1900, 0.3, 0.12), { inst: "brass", note: "G4", at: 0.12, dur: 0.3, gain: 0.5 }],
+  strong: [fx.whoosh(300, 1900, 0.3, 0.2), { inst: "brass", note: "G4", at: 0.12, dur: 0.35, gain: 1 }, { inst: "brass", note: "D5", at: 0.2, dur: 0.35, gain: 1 }, { inst: "glock", note: "G6", at: 0.24, dur: 0.4, gain: 0.5 }],
   hurry: [{ inst: "woodblock", note: 1, dur: 0.1, gain: 0.8 }],
   turn: [{ inst: "chip", note: "G5", dur: 0.12, gain: 0.6 }, { inst: "chip", note: "C6", at: 0.1, dur: 0.25, gain: 0.6 }],
   pass: [{ inst: "pizz", note: "F4", dur: 0.3, gain: 0.6 }, { inst: "pizz", note: "D4", at: 0.13, dur: 0.4, gain: 0.5 }],

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Overlay from "@/components/Overlay";
 import { KINDS } from "./data";
-import { AIM_TIMEOUT_MS, TICKETS_PER_STAR, WISH_BONUS } from "./engine";
+import { AIM_TIMEOUT_MS, aimMs, BUSY_TABLE, TICKETS_PER_STAR, WISH_BONUS } from "./engine";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase light:text-slate-500";
 const LIST = "list-disc space-y-1.5 pl-4 break-keep text-white/70 light:text-slate-600";
@@ -40,8 +40,8 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
               <h3 className={H3}>차례</h3>
               <ul className={LIST}>
                 <li>한 바퀴에 한 사람이 코인 하나씩. 다음 바퀴는 <b>별이 적은 사람부터</b> 해요.</li>
-                <li>고르는 시간은 {AIM_TIMEOUT_MS / 1000}초. 다 되면 집게가 그 자리에서 저절로 내려가요.</li>
-                <li>바퀴가 끝날 때마다 빈자리만큼 새 인형이 들어와요. 마지막 바퀴 전에는 <b>🐷 황금 돼지</b>가 떨어져요.</li>
+                <li>고르는 시간은 {AIM_TIMEOUT_MS / 1000}초({BUSY_TABLE}명부터는 {aimMs(BUSY_TABLE) / 1000}초). 다 되면 집게가 그 자리에서 저절로 내려가요.</li>
+                <li>바퀴가 끝날 때마다 빈자리만큼 새 인형이 들어와요. 마지막 바퀴 전에는 <b>🐷 황금 돼지</b>가 떨어져요(둘이 하면 한 바퀴 더 일찍).</li>
                 <li>혼자 하면 코인이 두 배(힘 코인도 2개). 마지막 코인 3개가 남으면 황금 돼지가 나와요.</li>
               </ul>
             </section>
@@ -55,7 +55,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
               <li><b>겨누기</b> — 인형의 <b>머리와 몸 사이</b>가 가장 잘 잡혀요. 👀 옆에서 보기로 앞뒤 거리를 꼭 확인하세요.</li>
               <li><b>흔들림</b> — 급하게 멈추면 집게가 흔들려요. 멎은 다음 내리면 정확해요.</li>
               <li><b>악력</b> — 잡은 인형은 무게와 흔들림 때문에 점점 미끄러져요. 막대가 바닥나면 그 자리에서 툭!</li>
-              <li><b>✊ 꽉 잡기</b> — 올라가는 동안 딱 한 번. 흔들림 바늘이 <b>금색 가운데</b>일 때 누르면 크게, 초록이면 조금 회복해요. 빨강이면 오히려 미끄러져요.</li>
+              <li><b>✊ 꽉 잡기</b> — 올라가는 동안 딱 한 번. 흔들림 바늘이 <b>금색 가운데</b>일 때 누르면 크게, 초록이면 조금 회복해요. 빨강이면 오히려 미끄러져요. 처음 세 번은 가운데에서 바늘이 느려져요.</li>
               <li><b>🔥 힘 코인</b> — 한 사람에 하나. 내리기 전에 켜면 이번 코인은 훨씬 천천히 미끄러져요. 무거운 인형용으로 아껴 두세요.</li>
               <li>출구에서 먼 인형일수록 오래 버텨야 해요. 놓쳐도 출구 쪽으로 옮겨 놓은 셈이지만, 다음 사람이 가져갈 수도 있어요.</li>
               <li>옆 인형이 밀려서 출구로 떨어져도 뽑은 걸로 쳐요.</li>

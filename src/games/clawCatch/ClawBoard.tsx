@@ -8,8 +8,10 @@ import { haptic, impact } from "@/games/shared/impact";
 import { noteActiveTier, useDetailPref, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { clawCues, getClawSound } from "./clawSound";
+import { CHEER_GAP_MS, CHEERS, type CheerBus } from "./cheer";
+import CheerLayer from "./CheerLayer";
 import { KIND, KINDS, type KindId } from "./data";
-import { AIM_TIMEOUT_MS, coinsLeft, computeRankings, goldRound, isSolo, TICKETS_PER_STAR, totalOf, WISH_BONUS, type ClawState, type EngineAction, type Guess, type Seat } from "./engine";
+import { aimMs, coinsLeft, computeRankings, goldRound, isSolo, TICKETS_PER_STAR, totalOf, WISH_BONUS, type ClawState, type EngineAction, type Guess, type Seat } from "./engine";
 import { AimRig, RunPlayer, type ClawView, type LiveAim, type LiveBeat, type ReplayEvent } from "./replay";
 import RulebookModal from "./RulebookModal";
 import { SQUEEZE_GOOD, SQUEEZE_PERFECT } from "./sim";
@@ -40,6 +42,9 @@ interface Props {
   onAction: (a: EngineAction) => void;
   onGameEnd: () => void;
   onBusy: (busy: boolean) => void;
+  /** Reactions from the others arrive here; mine go out through onCheer. */
+  cheers: CheerBus;
+  onCheer: (i: number) => void;
 }
 
 function webglOk(): boolean {
@@ -48,6 +53,24 @@ function webglOk(): boolean {
     return !!(c.getContext("webgl2") ?? c.getContext("webgl"));
   } catch {
     return false;
+  }
+}
+
+/** The needle helper stays on until 꽉 잡기 has been pressed this many times on this device. */
+const HELP_PRESSES = 3;
+const HELP_KEY = "bg.claw.presses.v1";
+function readPresses(): number {
+  try {
+    return Number(window.localStorage.getItem(HELP_KEY)) || 0;
+  } catch {
+    return HELP_PRESSES;
+  }
+}
+function savePresses(n: number) {
+  try {
+    window.localStorage.setItem(HELP_KEY, String(n));
+  } catch {
+    /* private mode: the helper just stays off */
   }
 }
 
@@ -133,7 +156,7 @@ type Mode = "aim" | "squeeze" | "used" | "watch";
 
 /* ── board ─────────────────────────────────────────────────────────── */
 
-export default function ClawBoard({ state, viewerSeat, names, connectedSeats, botSeats, deadlineMs, nowMs, aim, beat, onAim, onBeat, onAction, onGameEnd, onBusy }: Props) {
+export default function ClawBoard({ state, viewerSeat, names, connectedSeats, botSeats, deadlineMs, nowMs, aim, beat, onAim, onBeat, onAction, onGameEnd, onBusy, cheers, onCheer }: Props) {
   const [canWebgl] = useState(webglOk);
   const [player] = useState(() => new RunPlayer());
   const [rig] = useState(() => new AimRig());
@@ -143,6 +166,9 @@ export default function ClawBoard({ state, viewerSeat, names, connectedSeats, bo
   const [rules, setRules] = useState(false);
   const [sentTurn, setSentTurn] = useState<number | null>(null);
   const [mode, setMode] = useState<Mode>("watch");
+  const [now, setNow] = useState(false);
+  const [presses, setPresses] = useState(readPresses);
+  const cheeredAt = useRef(0);
   const [toast, setToast] = useState<Toast | null>(null);
   const toastSeq = useRef(0);
   const openTier = useOpeningTier();
@@ -193,8 +219,23 @@ export default function ClawBoard({ state, viewerSeat, names, connectedSeats, bo
     setStrong(false);
   }, [canAim, state.turn, onAction, viewerSeat, rig, strong, hasStrong]);
   const squeeze = useCallback(() => {
-    if (player.squeeze()) setMode("used");
-  }, [player]);
+    if (!player.squeeze()) return;
+    setMode("used");
+    if (presses < HELP_PRESSES) {
+      savePresses(presses + 1);
+      setPresses(presses + 1);
+    }
+  }, [player, presses]);
+  useEffect(() => player.setHelp(presses < HELP_PRESSES), [player, presses]);
+  const cheer = useCallback(
+    (i: number) => {
+      const at = performance.now();
+      if (at - cheeredAt.current < CHEER_GAP_MS) return;
+      cheeredAt.current = at;
+      onCheer(i);
+    },
+    [onCheer],
+  );
   const press = useCallback(() => {
     if (canAim) drop();
     else squeeze();
@@ -342,7 +383,7 @@ export default function ClawBoard({ state, viewerSeat, names, connectedSeats, bo
   const gauge = useRef<HTMLDivElement>(null);
   const needle = useRef<HTMLDivElement>(null);
   const gripBar = useRef<HTMLDivElement>(null);
-  const hud = useRef<{ mode: Mode; stage: string; x: number; z: number; motor: number }>({ mode: "watch", stage: "", x: 0, z: 0, motor: 0 });
+  const hud = useRef<{ mode: Mode; stage: string; now: boolean; x: number; z: number; motor: number }>({ mode: "watch", stage: "", now: false, x: 0, z: 0, motor: 0 });
   const handleHud = useCallback((v: ClawView) => {
     const h = hud.current;
     const now = performance.now();
@@ -365,6 +406,10 @@ export default function ClawBoard({ state, viewerSeat, names, connectedSeats, bo
     h.x = v.tx;
     h.z = v.tz;
     const next: Mode = v.mine && v.canSqueeze ? "squeeze" : v.mine ? "used" : "watch";
+    if (v.now !== h.now) {
+      h.now = v.now;
+      setNow(v.now);
+    }
     if (next !== h.mode) {
       h.mode = next;
       setMode(next);
@@ -387,6 +432,7 @@ export default function ClawBoard({ state, viewerSeat, names, connectedSeats, bo
       ? "🕹️ 조이스틱(또는 ←↑↓→)으로 인형 머리와 몸 사이를 겨누고, 흔들림이 멎으면 「내리기」(Space)"
       : `${activeIsBot ? "🤖 " : ""}${activeName}님이 고르는 중 — 뽑을까요, 놓칠까요?`;
   const mainLabel = canAim ? "⬇️ 내리기" : mode === "squeeze" ? "✊ 꽉!" : mode === "used" ? "🙏 제발…" : "👀 구경";
+  const watching = busy && !solo && viewerSeat >= 0 && onScreen !== viewerSeat;
   const mainOn = canAim || mode === "squeeze";
 
   const stageProps = { state, viewer: viewerSeat, player, rig, canAim, aim, beat, view, onEvent: handleEvent, onBusy: handleBusy, onAim, onHud: handleHud };
@@ -448,7 +494,7 @@ export default function ClawBoard({ state, viewerSeat, names, connectedSeats, bo
         </div>
 
         {/* 조작 */}
-        {viewerSeat >= 0 && state.phase !== "ended" && !(canGuess && !myTurn) && (
+        {viewerSeat >= 0 && state.phase !== "ended" && !canGuess && !watching && (
           <>
             <div className="absolute bottom-3 left-3 z-10">
               <Joystick enabled={canAim} />
@@ -470,9 +516,9 @@ export default function ClawBoard({ state, viewerSeat, names, connectedSeats, bo
                 onKeyDown={(e) => {
                   if (e.code === "Enter" && !e.repeat && mainOn) press();
                 }}
-                className={`h-24 w-24 touch-none rounded-full border-4 text-base font-black text-white shadow-xl select-none ${mode === "squeeze" ? "animate-pulse border-amber-200 bg-amber-500" : canAim ? "border-pink-200 bg-pink-600 active:scale-95" : "border-white/15 bg-black/50 text-white/60"}`}
+                className={`h-24 w-24 touch-none ${now ? "origin-bottom-right scale-125 ring-4 ring-amber-200" : mode === "squeeze" ? "animate-pulse" : ""} rounded-full border-4 text-base font-black text-white shadow-xl select-none ${mode === "squeeze" ? "border-amber-200 bg-amber-500" : canAim ? "border-pink-200 bg-pink-600 active:scale-95" : "border-white/15 bg-black/50 text-white/60"}`}
               >
-                {mainLabel}
+                {now ? "✊ 지금!" : mainLabel}
               </button>
             </div>
           </>
@@ -500,7 +546,19 @@ export default function ClawBoard({ state, viewerSeat, names, connectedSeats, bo
           </div>
         )}
         {busy && state.phase === "run" && myGuess && (
-          <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs font-bold text-white">내 예측: {myGuess === "catch" ? "🎉 뽑는다" : "💨 놓친다"}</span>
+          <span className="pointer-events-none absolute bottom-[4.5rem] left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs font-bold text-white">내 예측: {myGuess === "catch" ? "🎉 뽑는다" : "💨 놓친다"}</span>
+        )}
+
+        {/* 구경하는 사람의 한마디 */}
+        {!solo && <CheerLayer bus={cheers} nameOf={(s) => (s === viewerSeat ? "나" : (names[s] ?? `${s + 1}번`))} />}
+        {watching && (
+          <div className="absolute inset-x-3 bottom-3 z-10 mx-auto flex max-w-sm gap-2">
+            {CHEERS.map((c, i) => (
+              <button key={c.emoji} type="button" aria-label={c.label} onClick={() => cheer(i)} className="h-12 flex-1 rounded-2xl border-2 border-white/30 bg-black/60 text-2xl active:scale-90">
+                {c.emoji}
+              </button>
+            ))}
+          </div>
         )}
 
         {toast && (
@@ -512,7 +570,7 @@ export default function ClawBoard({ state, viewerSeat, names, connectedSeats, bo
 
       {remaining !== null && state.phase === "aim" && (
         <div className="-mt-1 h-1.5 overflow-hidden rounded-full bg-white/10 light:bg-slate-200">
-          <div className={`h-full rounded-full transition-[width] duration-300 ${remaining <= 5 ? "bg-rose-500" : "bg-pink-400"}`} style={{ width: `${Math.min(100, ((remaining * 1000) / AIM_TIMEOUT_MS) * 100)}%` }} />
+          <div className={`h-full rounded-full transition-[width] duration-300 ${remaining <= 5 ? "bg-rose-500" : "bg-pink-400"}`} style={{ width: `${Math.min(100, ((remaining * 1000) / aimMs(state.playerCount)) * 100)}%` }} />
         </div>
       )}
 
