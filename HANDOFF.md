@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 142종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 349개 |
-| 최신 패치노트 | v1.334.0 |
-| 세션 기록 (`docs/sessions/`) | 144개 |
+| `GAME_REGISTRY` 게임 | 143종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 351개 |
+| 최신 패치노트 | v1.335.0 |
+| 세션 기록 (`docs/sessions/`) | 145개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-30 [🧸 인형뽑기 한판 (새 게임)](./docs/sessions/2026-12/2026-12-30-claw-catch.md)
 - 2026-12-29 [📷 진실의 고개 증거 사진 3장](./docs/sessions/2026-12/2026-12-29-hill-of-truth-evidence-photos.md)
 - 2026-12-28 [🥣 묵사발은 싫어! (새 게임)](./docs/sessions/2026-12/2026-12-28-muk-escape.md)
 - 2026-12-27 [🔥 횃불 원정대 — 3D 던전과 처음 하는 사람을 위한 안내](./docs/sessions/2026-12/2026-12-27-torch-expedition-3d.md)
@@ -86,7 +87,6 @@
 - 2026-12-24 [🤖 로봇청소기 대소동 (새 게임)](./docs/sessions/2026-12/2026-12-24-robo-vacuum.md)
 - 2026-12-24 [🔥 횃불 원정대 (새 게임)](./docs/sessions/2026-12/2026-12-24-torch-expedition.md)
 - 2026-12-24 [🏮 포장마차 대소동 (새 게임)](./docs/sessions/2026-12/2026-12-24-pocha-panic.md)
-- 2026-12-22 [🛗 공포의 엘리베이터 — 열림·닫힘 버튼](./docs/sessions/2026-12/2026-12-22-horror-elevator.md)
 <!-- /handoff:recent -->
 
 ## 4. Next Action Items (우선순위 순)

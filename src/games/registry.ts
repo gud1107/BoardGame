@@ -2074,6 +2074,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "claw-catch",
+    name: "인형뽑기 한판",
+    nameEn: "Claw Catch",
+    description:
+      "출구 바로 앞에서 툭! 뽑기 기계 한 대를 모두 같이 쓰는 3D 인형뽑기. 집게를 앞뒤 좌우로 겨눠 내리고, 올라가는 동안 흔들림 한가운데서 ✊ 꽉! 단 한 번. 앞사람이 밀어 놓은 인형이 내 기회가 돼요. 남의 차례에는 뽑을지 놓칠지 🎫 예측, 나만의 💗 소원 인형, 무거운 인형을 노리는 🔥 힘 코인, 마지막 바퀴에 떨어지는 🐷 황금 돼지까지. 혼자서는 공개 기록 도전, 여럿이서는 1~6인. AI 봇 Lv.1~10.",
+    players: { min: 1, max: 6 },
+    playTime: { minMinutes: 2, maxMinutes: 10 },
+    category: "party",
+    thumbnail: { emoji: "🧸", gradient: ["#ec4899", "#2e1065"] },
+    tags: ["인형뽑기", "물리", "타이밍", "예측", "혼자", "기록도전", "3D", "AI봇"],
+    genres: ["party", "action"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "muk-escape",
     name: "묵사발은 싫어!",
     nameEn: "Jelly on the Board",

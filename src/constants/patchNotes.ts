@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.335.0",
+    releaseDate: "2026-12-30",
+    title: "🧸 새 게임 인형뽑기 한판 — 출구 바로 앞에서 툭!",
+    changes: [
+      { game: "claw-catch", type: "FEAT", desc: "🧸 새 게임! 뽑기 기계 한 대를 다 같이 쓰는 3D 인형뽑기 — 집게를 겨눠 내리고, 흔들림 한가운데서 ✊ 꽉! 딱 한 번" },
+      { game: "claw-catch", type: "FEAT", desc: "🎫 남의 차례엔 뽑을지 놓칠지 예측 · 💗 나만의 소원 인형 · 🔥 힘 코인 · 마지막 바퀴의 🐷 황금 돼지" },
+      { game: "claw-catch", type: "FEAT", desc: "🏆 혼자 기록 도전(공개 랭킹) · 여럿이 1~6인, AI 봇 Lv.1~10" },
+    ],
+  },
+  {
     version: "v1.334.0",
     releaseDate: "2026-12-29",
     title: "📷 진실의 고개 — 증거 설명에 맞는 사진",

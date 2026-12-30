@@ -492,6 +492,14 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🤼 메치기 · 잡기 풀기 · 🛡️ 정확히 막기 · 🎯 카운터", value: (d) => `${n(d.throws)} · ${n(d.techs)} · ${n(d.justs)} · ${n(d.counters)}` },
     { label: "⚡ 초필살 · 탈출 · ✨ 완승 라운드 · 🔮 예측 적중", value: (d) => `${n(d.supers)} · ${n(d.bursts)} · ${n(d.perfects)} · ${n(d.guess)}` },
   ],
+  "claw-catch": [
+    { label: "🏆 혼자 최고 (코인 6 / 8 / 10)", value: (d) => `⭐${n(d.maxSolo6)} / ⭐${n(d.maxSolo8)} / ⭐${n(d.maxSolo10)}` },
+    { label: "🪙 넣은 코인 / 뽑은 코인 · 🧸 인형", value: (d) => `${n(d.tries)} / ${n(d.wins)} · ${n(d.plushes)}개` },
+    { label: "🎎 한 번에 여럿 · 😭 출구 앞에서 놓침", value: (d) => `${n(d.doubles)} · ${n(d.nearMiss)}` },
+    { label: "💗 소원 인형 · 🐷 황금 돼지 · 🐼 무거운 인형", value: (d) => `${n(d.wishes)} · ${n(d.golds)} · ${n(d.bigs)}` },
+    { label: "✊ 금색 꽉 잡기 · 🎫 예측 적중 / 전체", value: (d) => `${n(d.perfects)} · ${n(d.guessRight)} / ${n(d.guesses)}` },
+    { label: "🎉 여럿이 한 판 · 최고점", value: (d) => `${n(d.partyGames)}판 · ⭐${n(d.maxScore)}` },
+  ],
   "muk-escape": [
     { label: "🏁 혼자 완주 최고 (🌱 / 🌶️ / 🔥)", value: (d) => `${n(d.maxPctMild)}% / ${n(d.maxPctSpicy)}% / ${n(d.maxPctFire)}%` },
     { label: "♾️ 끝없는 도마 최고 / 판", value: (d) => `${n(d.maxEndlessSec)}초 / ${n(d.endlessRuns)}판` },

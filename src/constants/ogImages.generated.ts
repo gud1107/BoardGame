@@ -26,6 +26,7 @@ export const OG_IMAGE_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "chess",
   "cipher-words",
   "city-chase",
+  "claw-catch",
   "cloud-squadron",
   "color-recall",
   "coup",

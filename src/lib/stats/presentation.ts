@@ -481,6 +481,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최대 이어 치기", key: "maxCombo", unit: "대" },
     { label: "메치기", key: "throws", unit: "번" },
   ],
+  "claw-catch": [
+    { label: "뽑은 인형", key: "plushes", unit: "개" },
+    { label: "금색 꽉 잡기", key: "perfects", unit: "번" },
+    { label: "출구 앞에서 놓침", key: "nearMiss", unit: "번" },
+    { label: "예측 적중", key: "guessRight", unit: "번" },
+  ],
   "muk-escape": [
     { label: "매운맛 최고", key: "maxPctSpicy", unit: "%" },
     { label: "끝없는 도마", key: "maxEndlessSec", unit: "초" },
@@ -1018,6 +1024,11 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
     { id: "hf-climb", label: "🏆 연승 도전 최고", num: "maxClimb", format: "count", unit: "연승" },
     { id: "hf-duel", label: "👊 1:1 승리", num: "duelWins", format: "count", unit: "번" },
     { id: "hf-wins", label: "🔥 이긴 시합", num: "fightWins", format: "count", unit: "번" },
+  ],
+  "claw-catch": [
+    { id: "cc-solo8", label: "🏆 혼자 최고 (코인 8)", num: "maxSolo8", format: "count", unit: "점" },
+    { id: "cc-plush", label: "🧸 뽑은 인형", num: "plushes", format: "count", unit: "개" },
+    { id: "cc-gold", label: "🐷 황금 돼지", num: "golds", format: "count", unit: "번" },
   ],
   "muk-escape": [
     { id: "mk-spicy", label: "🌶️ 매운맛 최고 %", num: "maxPctSpicy", format: "count", unit: "%" },
