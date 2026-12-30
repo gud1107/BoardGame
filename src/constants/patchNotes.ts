@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.339.0",
+    releaseDate: "2026-12-31",
+    title: "🎨 새 게임 물감 총싸움 — 마당을 우리 색으로!",
+    changes: [
+      { game: "paint-fight", type: "FEAT", desc: "🎨 새 게임! 땅을 더 넓게 칠한 팀이 이기는 3D 팀 대결 — 우리 색 위에선 🌊 미끄러지며 빨라지고 물감이 차요" },
+      { game: "paint-fight", type: "FEAT", desc: "🔫 물총 · 🖌️ 롤러 · 🪣 바가지 중에 골라요. 💣 풍선으로 한 방에 덮고 🌧️ 먹구름으로 막판 뒤집기" },
+      { game: "paint-fight", type: "FEAT", desc: "🙈 마지막 20초엔 점수가 가려지고 두구두구 결과 발표! 2~8인 온라인, AI 봇 Lv.1~10, 색 대신 볼 수 있는 무늬" },
+    ],
+  },
+  {
     version: "v1.338.0",
     releaseDate: "2026-12-31",
     title: "🛷 새 게임 비탈길 썰매 — 산이 무너진다, 달아나!",

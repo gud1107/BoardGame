@@ -101,6 +101,7 @@ export const OG_IMAGE_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "one-card",
   "one-letter-off",
   "one-shot",
+  "paint-fight",
   "parcel-panic",
   "peddler-road",
   "perudo",

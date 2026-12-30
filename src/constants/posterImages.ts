@@ -115,6 +115,7 @@ const POSTER_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "pieces-of-language",
   "ball-storm",
   "hanpan-fight",
+  "paint-fight",
   "slope-sled",
   "night-fishing",
   "claw-catch",

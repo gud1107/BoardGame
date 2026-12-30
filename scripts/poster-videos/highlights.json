@@ -1029,6 +1029,14 @@
     "stillAt": 28,
     "moment": "비스듬한 칼 두 줄 사이로 숨은 묵과 벽칼"
   },
+  "paint-fight": {
+    "from": 8.4,
+    "to": 15.2,
+    "crop": [97, 150, 765, 956],
+    "crfBoost": 9,
+    "stillAt": 14.0,
+    "moment": "새하얀 마당이 두 색으로 덮이며 한가운데서 맞붙는다"
+  },
   "slope-sled": {
     "from": 11.2,
     "to": 17.9,

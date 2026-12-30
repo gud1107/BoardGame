@@ -481,6 +481,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최대 이어 치기", key: "maxCombo", unit: "대" },
     { label: "메치기", key: "throws", unit: "번" },
   ],
+  "paint-fight": [
+    { label: "칠한 넓이", key: "area", unit: "㎡" },
+    { label: "흠뻑 적심", key: "kos", unit: "번" },
+    { label: "미끄러진 거리", key: "slid", unit: "m" },
+    { label: "우리 팀 최고", key: "maxTeamPct", unit: "%" },
+  ],
   "slope-sled": [
     { label: "달린 거리", key: "meters", unit: "m" },
     { label: "공중 회전", key: "tricks", unit: "바퀴" },
@@ -1036,6 +1042,11 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
     { id: "hf-climb", label: "🏆 연승 도전 최고", num: "maxClimb", format: "count", unit: "연승" },
     { id: "hf-duel", label: "👊 1:1 승리", num: "duelWins", format: "count", unit: "번" },
     { id: "hf-wins", label: "🔥 이긴 시합", num: "fightWins", format: "count", unit: "번" },
+  ],
+  "paint-fight": [
+    { id: "pf-wins", label: "🏆 이긴 시합", num: "matchWins", format: "count", unit: "번" },
+    { id: "pf-area", label: "🎨 한 시합 최고 넓이", num: "maxArea", format: "count", unit: "㎡" },
+    { id: "pf-ko", label: "💦 흠뻑 적심", num: "kos", format: "count", unit: "번" },
   ],
   "slope-sled": [
     { id: "ss-endless", label: "♾️ 끝없는 비탈 최고", num: "maxEndless", format: "count", unit: "m" },

@@ -2074,6 +2074,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "paint-fight",
+    name: "물감 총싸움",
+    nameEn: "Paint Fight",
+    description:
+      "새하얀 마당을 우리 색으로 덮어라! 🔫 물총 · 🖌️ 롤러 · 🪣 바가지로 땅을 칠하고, 우리 색 위에서는 🌊 미끄러져 쌩 달아나며 물감을 채우는 3D 팀 대결. 상대를 흠뻑 적시면 잠깐 쉬게 만들 수 있지만, 이기는 건 더 넓게 칠한 팀이에요. 💣 물감 풍선으로 한 방에 덮고, 많이 칠해 모은 🌧️ 먹구름으로 막판을 뒤집으세요. 마지막 20초엔 점수가 가려지고, 끝나면 하늘에서 내려다보며 두구두구 결과 발표! 2~8인, 빈자리는 AI 봇(Lv.1~10).",
+    players: { min: 2, max: 8 },
+    playTime: { minMinutes: 2, maxMinutes: 9 },
+    category: "party",
+    thumbnail: { emoji: "🎨", gradient: ["#ff7a1a", "#3f5bff"] },
+    tags: ["물감", "총싸움", "땅따먹기", "팀전", "롤러", "실시간", "3D", "AI봇", "색각배려"],
+    genres: ["action", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "slope-sled",
     name: "비탈길 썰매",
     nameEn: "Slope Sled",

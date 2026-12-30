@@ -492,6 +492,14 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🤼 메치기 · 잡기 풀기 · 🛡️ 정확히 막기 · 🎯 카운터", value: (d) => `${n(d.throws)} · ${n(d.techs)} · ${n(d.justs)} · ${n(d.counters)}` },
     { label: "⚡ 초필살 · 탈출 · ✨ 완승 라운드 · 🔮 예측 적중", value: (d) => `${n(d.supers)} · ${n(d.bursts)} · ${n(d.perfects)} · ${n(d.guess)}` },
   ],
+  "paint-fight": [
+    { label: "🏆 이긴 시합 · 이긴 판 / 판", value: (d) => `${n(d.matchWins)} · ${n(d.roundWins)} / ${n(d.rounds)}` },
+    { label: "🎨 칠한 넓이 · 🔁 뒤집은 넓이 · 한 시합 최고", value: (d) => `${n(d.area)}㎡ · ${n(d.stolen)}㎡ · ${n(d.maxArea)}㎡` },
+    { label: "💦 적심 · 젖음 · 한 시합 최고", value: (d) => `${n(d.kos)} · ${n(d.outs)} · ${n(d.maxKos)}` },
+    { label: "💣 풍선 (적심) · 🌧️ 먹구름 · 🖌️ 롤러로 적심", value: (d) => `${n(d.bombs)} (${n(d.bombKos)}) · ${n(d.rains)} · ${n(d.rollKos)}` },
+    { label: "🌊 미끄러진 거리 · 🥇 가장 많이 칠한 판", value: (d) => `${n(d.slid)}m · ${n(d.mvps)}` },
+    { label: "🏝️ 우리 팀 최고 점유율", value: (d) => `${n(d.maxTeamPct)}%` },
+  ],
   "slope-sled": [
     { label: "♾️ 끝없는 비탈 최고 / 판", value: (d) => `${n(d.maxEndless)}m / ${n(d.endlessRuns)}판` },
     { label: "🎉 여럿이 한 판 · 🥇 1등 · 🏠 산장 도착", value: (d) => `${n(d.partyGames)}판 · ${n(d.roundWins)} · ${n(d.arrived)}` },
