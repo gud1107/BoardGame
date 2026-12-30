@@ -1029,6 +1029,15 @@
     "stillAt": 28,
     "moment": "비스듬한 칼 두 줄 사이로 숨은 묵과 벽칼"
   },
+  "ding-dong-dash": {
+    "from": 13.1,
+    "to": 22.7,
+    "crop": [134, 110, 691, 864],
+    "speed": 1.3,
+    "crfBoost": 7,
+    "stillAt": 14,
+    "moment": "할머니가 문을 벌컥 열고, 멈춘 화면에 증강이 뜬 뒤 쓰레기통을 차며 도망친다"
+  },
   "paint-fight": {
     "from": 8.4,
     "to": 15.2,

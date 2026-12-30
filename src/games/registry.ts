@@ -2074,6 +2074,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "ding-dong-dash",
+    name: "벨튀 대작전",
+    nameEn: "Ding Dong Dash",
+    description:
+      "딩동! 누르고 튀어라! 벨을 누를 집을 고르면 그 집 주인이 진짜로 쫓아오는 3D 추격 게임. 👵 할머니네부터 🐯 태권도장까지, 무서운 집일수록 점수가 커요. 문 앞에서 오래 버틸수록 배짱 점수가 쌓이지만 문은 언제 벌컥 열릴지 몰라요. 문이 열리면 ⏸️ 화면이 멈추고 도망치는 사람과 쫓는 사람의 랜덤 증강이 공개! 그다음은 40초 추격전 — 🗑️ 쓰레기통을 걷어차고 🛝 아지트로 숨으세요. 돌아가며 집주인을 맡는 2~6인, 빈자리는 AI 봇(Lv.1~10).",
+    players: { min: 2, max: 6 },
+    playTime: { minMinutes: 3, maxMinutes: 10 },
+    category: "party",
+    thumbnail: { emoji: "🔔", gradient: ["#f59e0b", "#4c1d95"] },
+    tags: ["벨튀", "추격", "술래잡기", "증강", "눈치", "실시간", "3D", "AI봇"],
+    genres: ["action", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "paint-fight",
     name: "물감 총싸움",
     nameEn: "Paint Fight",

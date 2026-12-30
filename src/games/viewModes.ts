@@ -94,6 +94,7 @@ export const GAME_VIEW_MODES: Record<GameId, GameViewMode> = {
   "snowball-fort": "both",
   "thin-ice-party": "both",
   "hanpan-fight": "both",
+  "ding-dong-dash": "both",
   "paint-fight": "both",
   "slope-sled": "both",
   "night-fishing": "3d",

@@ -481,6 +481,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최대 이어 치기", key: "maxCombo", unit: "대" },
     { label: "메치기", key: "throws", unit: "번" },
   ],
+  "ding-dong-dash": [
+    { label: "점수", key: "score", unit: "점" },
+    { label: "도망 성공", key: "escapes", unit: "번" },
+    { label: "잡은 사람", key: "catches", unit: "명" },
+    { label: "최고 배짱", key: "maxNerve", unit: "점" },
+  ],
   "paint-fight": [
     { label: "칠한 넓이", key: "area", unit: "㎡" },
     { label: "흠뻑 적심", key: "kos", unit: "번" },
@@ -1042,6 +1048,11 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
     { id: "hf-climb", label: "🏆 연승 도전 최고", num: "maxClimb", format: "count", unit: "연승" },
     { id: "hf-duel", label: "👊 1:1 승리", num: "duelWins", format: "count", unit: "번" },
     { id: "hf-wins", label: "🔥 이긴 시합", num: "fightWins", format: "count", unit: "번" },
+  ],
+  "ding-dong-dash": [
+    { id: "dd-wins", label: "🏆 이긴 경기", num: "wins", format: "count", unit: "번" },
+    { id: "dd-score", label: "🔔 한 경기 최고 점수", num: "maxScore", format: "count", unit: "점" },
+    { id: "dd-catch", label: "🖐️ 잡은 사람", num: "catches", format: "count", unit: "명" },
   ],
   "paint-fight": [
     { id: "pf-wins", label: "🏆 이긴 시합", num: "matchWins", format: "count", unit: "번" },

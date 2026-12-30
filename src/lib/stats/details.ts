@@ -492,6 +492,13 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🤼 메치기 · 잡기 풀기 · 🛡️ 정확히 막기 · 🎯 카운터", value: (d) => `${n(d.throws)} · ${n(d.techs)} · ${n(d.justs)} · ${n(d.counters)}` },
     { label: "⚡ 초필살 · 탈출 · ✨ 완승 라운드 · 🔮 예측 적중", value: (d) => `${n(d.supers)} · ${n(d.bursts)} · ${n(d.perfects)} · ${n(d.guess)}` },
   ],
+  "ding-dong-dash": [
+    { label: "🏆 이긴 경기 · 최고 점수", value: (d) => `${n(d.wins)} · ${n(d.maxScore)}점` },
+    { label: "🫣 숨음 · ⏱️ 끝까지 버팀 · 🙌 잡힘 / 도망친 판", value: (d) => `${n(d.escapes)} · ${n(d.survives)} · ${n(d.outs)} / ${n(d.runs)}` },
+    { label: "🖐️ 잡은 사람 / 집주인 판 · 🧹 싹쓸이", value: (d) => `${n(d.catches)} / ${n(d.hosts)} · ${n(d.sweeps)}` },
+    { label: "🔔 누른 벨 · 😤 최고 배짱 · 한 판 최고", value: (d) => `${n(d.bells)} · ${n(d.maxNerve)}점 · ${n(d.maxRound)}점` },
+    { label: "🗑️ 쓰레기통 · 🍌 미끄러뜨림 · 🐯 태권도장 탈출", value: (d) => `${n(d.bins)} · ${n(d.trips)} · ${n(d.tiger)}` },
+  ],
   "paint-fight": [
     { label: "🏆 이긴 시합 · 이긴 판 / 판", value: (d) => `${n(d.matchWins)} · ${n(d.roundWins)} / ${n(d.rounds)}` },
     { label: "🎨 칠한 넓이 · 🔁 뒤집은 넓이 · 한 시합 최고", value: (d) => `${n(d.area)}㎡ · ${n(d.stolen)}㎡ · ${n(d.maxArea)}㎡` },

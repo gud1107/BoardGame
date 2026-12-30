@@ -39,6 +39,7 @@ export const OG_IMAGE_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "destiny-war-39",
   "diamond-duel",
   "dice-city",
+  "ding-dong-dash",
   "dokkaebi-cave",
   "domino-chain",
   "doodle-phone",

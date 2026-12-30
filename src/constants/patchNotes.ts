@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.340.0",
+    releaseDate: "2026-12-31",
+    title: "🔔 새 게임 벨튀 대작전 — 누르고 튀어라!",
+    changes: [
+      { game: "ding-dong-dash", type: "FEAT", desc: "🔔 새 게임! 벨을 누를 집을 고르면 그 집 주인이 진짜로 쫓아와요. 문 앞에서 오래 버틸수록 점수가 커지는 3D 추격전" },
+      { game: "ding-dong-dash", type: "FEAT", desc: "⏸️ 문이 열리면 화면이 멈추고 도망치는 사람과 쫓는 사람의 랜덤 증강 19가지가 저절로 붙어요. 모두 확인하면 바로 추격 시작" },
+      { game: "ding-dong-dash", type: "FEAT", desc: "🏃 쓰레기통을 차고 아지트로 숨으세요! 돌아가며 집주인을 맡는 2~6인 온라인, AI 봇 Lv.1~10" },
+    ],
+  },
+  {
     version: "v1.339.0",
     releaseDate: "2026-12-31",
     title: "🎨 새 게임 물감 총싸움 — 마당을 우리 색으로!",
