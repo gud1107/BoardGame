@@ -481,6 +481,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최대 이어 치기", key: "maxCombo", unit: "대" },
     { label: "메치기", key: "throws", unit: "번" },
   ],
+  "night-fishing": [
+    { label: "낚은 고기", key: "fish", unit: "마리" },
+    { label: "가장 긴 고기", key: "maxCm", unit: "cm" },
+    { label: "정확한 챔질", key: "perfects", unit: "번" },
+    { label: "월척 붕어", key: "wolcheok", unit: "마리" },
+  ],
   "claw-catch": [
     { label: "뽑은 인형", key: "plushes", unit: "개" },
     { label: "금색 꽉 잡기", key: "perfects", unit: "번" },
@@ -1024,6 +1030,11 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
     { id: "hf-climb", label: "🏆 연승 도전 최고", num: "maxClimb", format: "count", unit: "연승" },
     { id: "hf-duel", label: "👊 1:1 승리", num: "duelWins", format: "count", unit: "번" },
     { id: "hf-wins", label: "🔥 이긴 시합", num: "fightWins", format: "count", unit: "번" },
+  ],
+  "night-fishing": [
+    { id: "nf-solo4", label: "🏆 혼자 최고 (4분)", num: "maxSolo4", format: "count", unit: "점" },
+    { id: "nf-long", label: "📏 가장 긴 고기", num: "maxCm", format: "count", unit: "cm" },
+    { id: "nf-lord", label: "🐉 저수지의 주인", num: "lords", format: "count", unit: "번" },
   ],
   "claw-catch": [
     { id: "cc-solo8", label: "🏆 혼자 최고 (코인 8)", num: "maxSolo8", format: "count", unit: "점" },

@@ -31,6 +31,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "finders-keepers": "만지면 내 꺼, 뒤를 조심해!",
   "thin-ice-party": "오래 서 있으면 쩍— 첨벙!",
   "hanpan-fight": "말은 필요 없다, 링으로 올라와!",
+  "night-fishing": "찌가 솟는다… 지금! — 대물은 내 것",
   "claw-catch": "출구 바로 앞에서… 툭! — 한 번만 더 뽑자",
   "muk-escape": "몇 % 남겨서 도착할래? — 칼끝 앞의 도토리묵",
   "ball-storm": "사방이 대포, 끝까지 살아남아라!",

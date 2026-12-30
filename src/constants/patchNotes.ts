@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.337.0",
+    releaseDate: "2026-12-31",
+    title: "🎣 새 게임 밤낚시 대물 대회 — 찌가 솟는다… 지금!",
+    changes: [
+      { game: "night-fishing", type: "FEAT", desc: "🎣 새 게임! 저수지에 둘러앉아 차례 없이 동시에 낚시하는 3D 대회 — 찌를 읽고 ❗챔질, 줄이 터지지 않게 끌어와요" },
+      { game: "night-fishing", type: "FEAT", desc: "🫧 먼저 낚는 사람이 임자인 고기떼 · 🐉 남이 지치게 한 저수지의 주인 가로채기 · 🔦 남의 찌에 손전등 한 번" },
+      { game: "night-fishing", type: "FEAT", desc: "🌫️ 새벽 안개에 점수가 가려졌다가 어탁으로 공개 · 🏆 혼자 기록 도전, 여럿이 1~6인, AI 봇 Lv.1~10" },
+    ],
+  },
+  {
     version: "v1.336.0",
     releaseDate: "2026-12-30",
     title: "🧸 인형뽑기 한판 — 구경도 재밌게, 첫 판은 친절하게",

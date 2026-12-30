@@ -1029,6 +1029,15 @@
     "stillAt": 28,
     "moment": "비스듬한 칼 두 줄 사이로 숨은 묵과 벽칼"
   },
+  "night-fishing": {
+    "from": 21.5,
+    "to": 33.2,
+    "speed": 1.45,
+    "crop": [60, 40, 900, 1125],
+    "crfBoost": 11,
+    "moment": "🐉 저수지의 주인을 끌어내는 순간",
+    "stillAt": 27.4
+  },
   "claw-catch": {
     "from": 20.8,
     "to": 28.2,

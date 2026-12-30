@@ -492,6 +492,14 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🤼 메치기 · 잡기 풀기 · 🛡️ 정확히 막기 · 🎯 카운터", value: (d) => `${n(d.throws)} · ${n(d.techs)} · ${n(d.justs)} · ${n(d.counters)}` },
     { label: "⚡ 초필살 · 탈출 · ✨ 완승 라운드 · 🔮 예측 적중", value: (d) => `${n(d.supers)} · ${n(d.bursts)} · ${n(d.perfects)} · ${n(d.guess)}` },
   ],
+  "night-fishing": [
+    { label: "🏆 혼자 최고 (3 / 4 / 6분)", value: (d) => `${n(d.maxSolo3)}점 / ${n(d.maxSolo4)}점 / ${n(d.maxSolo6)}점` },
+    { label: "📏 가장 긴 고기 · 🎣 낚은 수", value: (d) => `${n(d.maxCm)}cm · ${n(d.fish)}마리` },
+    { label: "🐠 월척 붕어 · 🐉 저수지의 주인 · 🥾 장화", value: (d) => `${n(d.wolcheok)} · ${n(d.lords)} · ${n(d.boots)}` },
+    { label: "⚡ 정확한 챔질 / 걸었다 · 😣 너무 빨랐다", value: (d) => `${n(d.perfects)} / ${n(d.hooks)} · ${n(d.early)}` },
+    { label: "💥 줄 끊김 · 🪝 바늘 빠짐 · 🔦 손전등", value: (d) => `${n(d.snaps)} · ${n(d.slips)} · ${n(d.flashes)}` },
+    { label: "🎉 여럿이 한 판 · 최고점", value: (d) => `${n(d.partyGames)}판 · ${n(d.maxScore)}점` },
+  ],
   "claw-catch": [
     { label: "🏆 혼자 최고 (코인 6 / 8 / 10)", value: (d) => `⭐${n(d.maxSolo6)} / ⭐${n(d.maxSolo8)} / ⭐${n(d.maxSolo10)}` },
     { label: "🪙 넣은 코인 / 뽑은 코인 · 🧸 인형", value: (d) => `${n(d.tries)} / ${n(d.wins)} · ${n(d.plushes)}개` },

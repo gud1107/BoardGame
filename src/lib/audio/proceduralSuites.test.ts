@@ -131,9 +131,10 @@ describe("game sound suites", () => {
     // + shadow sculptor (그림자 조각가).
     // + ball storm (공벼락).
     // + claw catch (인형뽑기 한판).
+    // + night fishing (밤낚시 대물 대회).
     // + muk escape (묵사발은 싫어!).
     // + come at me (한판 붙자!).
-    expect(suites.length).toBe(128);
+    expect(suites.length).toBe(129);
   });
 
   it.each(suites)("%s: score compiles with known voices", (_name, cfg) => {

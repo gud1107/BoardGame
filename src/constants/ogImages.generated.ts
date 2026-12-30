@@ -94,6 +94,7 @@ export const OG_IMAGE_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "morph-hide",
   "muk-escape",
   "myosu-dojo",
+  "night-fishing",
   "no-thanks",
   "noon-draw",
   "omok",

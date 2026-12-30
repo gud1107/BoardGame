@@ -2074,6 +2074,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "night-fishing",
+    name: "밤낚시 대물 대회",
+    nameEn: "Night Fishing Derby",
+    description:
+      "찌가 천천히 솟는다… 지금! 달빛 저수지에 둘러앉아 차례 없이 모두 동시에 낚시하는 3D 대회. 찌가 움직이는 모양만 보고 붕어인지 메기인지 읽어 챔질하고, 줄이 터지지 않게 밀고 당겨 끌어와요. 먼저 낚는 사람이 임자인 🫧 고기떼, 남이 지치게 한 🐉 저수지의 주인 가로채기, 남의 찌를 놀라게 하는 🔦 손전등, 새벽 안개 뒤에 어탁으로 공개되는 점수까지. 혼자서는 공개 기록 도전, 여럿이서는 1~6인. AI 봇 Lv.1~10.",
+    players: { min: 1, max: 6 },
+    playTime: { minMinutes: 3, maxMinutes: 7 },
+    category: "party",
+    thumbnail: { emoji: "🎣", gradient: ["#0d9488", "#0b1a33"] },
+    tags: ["낚시", "동시진행", "타이밍", "손맛", "혼자", "기록도전", "3D", "AI봇"],
+    genres: ["party", "action"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "claw-catch",
     name: "인형뽑기 한판",
     nameEn: "Claw Catch",
