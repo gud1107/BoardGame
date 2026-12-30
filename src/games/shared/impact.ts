@@ -206,7 +206,7 @@ export function haptic(pattern: number | number[]) {
 /* ── 화면 효과 (DOM) ───────────────────────────────────────────────────── */
 
 let reducedCache: boolean | null = null;
-function reducedMotion(): boolean {
+export function reducedMotion(): boolean {
   if (reducedCache === null && typeof window !== "undefined") {
     const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     reducedCache = !!mq?.matches;

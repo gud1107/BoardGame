@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 144종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 354개 |
-| 최신 패치노트 | v1.337.0 |
-| 세션 기록 (`docs/sessions/`) | 146개 |
+| `GAME_REGISTRY` 게임 | 145종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 356개 |
+| 최신 패치노트 | v1.338.0 |
+| 세션 기록 (`docs/sessions/`) | 147개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2026-12-31 [🛷 비탈길 썰매 (새 게임)](./docs/sessions/2026-12/2026-12-31-slope-sled.md)
 - 2026-12-31 [🎣 밤낚시 대물 대회 (새 게임)](./docs/sessions/2026-12/2026-12-31-night-fishing.md)
 - 2026-12-30 [🧸 인형뽑기 한판 (새 게임)](./docs/sessions/2026-12/2026-12-30-claw-catch.md)
 - 2026-12-29 [📷 진실의 고개 증거 사진 3장](./docs/sessions/2026-12/2026-12-29-hill-of-truth-evidence-photos.md)

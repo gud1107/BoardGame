@@ -492,6 +492,14 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🤼 메치기 · 잡기 풀기 · 🛡️ 정확히 막기 · 🎯 카운터", value: (d) => `${n(d.throws)} · ${n(d.techs)} · ${n(d.justs)} · ${n(d.counters)}` },
     { label: "⚡ 초필살 · 탈출 · ✨ 완승 라운드 · 🔮 예측 적중", value: (d) => `${n(d.supers)} · ${n(d.bursts)} · ${n(d.perfects)} · ${n(d.guess)}` },
   ],
+  "slope-sled": [
+    { label: "♾️ 끝없는 비탈 최고 / 판", value: (d) => `${n(d.maxEndless)}m / ${n(d.endlessRuns)}판` },
+    { label: "🎉 여럿이 한 판 · 🥇 1등 · 🏠 산장 도착", value: (d) => `${n(d.partyGames)}판 · ${n(d.roundWins)} · ${n(d.arrived)}` },
+    { label: "👊 밀치기 (공중) · 넘어뜨림 · ⛄ 눈덩이 명중", value: (d) => `${n(d.shoves)} (${n(d.airShoves)}) · ${n(d.kos)} · ${n(d.ballHits)}` },
+    { label: "🌀 회전 · 💨 아슬 · 🐟 붕어빵 · ⛄ 눈사람", value: (d) => `${n(d.tricks)} · ${n(d.near)} · ${n(d.snacks)} · ${n(d.smash)}` },
+    { label: "💥 부딪힘 · 🧊 틈에 빠짐", value: (d) => `${n(d.crashes)} · ${n(d.falls)}` },
+    { label: "🛷 달린 거리 · ⚡ 최고 속도", value: (d) => `${n(d.meters)}m · ${n(d.maxKmh)}km/h` },
+  ],
   "night-fishing": [
     { label: "🏆 혼자 최고 (3 / 4 / 6분)", value: (d) => `${n(d.maxSolo3)}점 / ${n(d.maxSolo4)}점 / ${n(d.maxSolo6)}점` },
     { label: "📏 가장 긴 고기 · 🎣 낚은 수", value: (d) => `${n(d.maxCm)}cm · ${n(d.fish)}마리` },

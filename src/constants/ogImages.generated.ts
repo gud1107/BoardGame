@@ -121,6 +121,7 @@ export const OG_IMAGE_IDS: ReadonlySet<GameId> = new Set<GameId>([
   "seal-breakers",
   "shadow-sculptor",
   "show-me-the-coin",
+  "slope-sled",
   "snowball-fort",
   "splendor",
   "splendor-duel",

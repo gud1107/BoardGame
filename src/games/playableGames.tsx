@@ -68,6 +68,7 @@ export const PLAYABLE_GAME_COMPONENTS: Record<GameId, ComponentType<PlayableGame
   "finders-keepers": dynamic(() => import("./findersKeepers/FindersKeepersGame"), { ssr: false, loading: GameLoading }),
   "thin-ice-party": dynamic(() => import("./thinIce/ThinIceGame"), { ssr: false, loading: GameLoading }),
   "hanpan-fight": dynamic(() => import("./hanpanFight/HanpanFightGame"), { ssr: false, loading: GameLoading }),
+  "slope-sled": dynamic(() => import("./slopeSled/SlopeSledGame"), { ssr: false, loading: GameLoading }),
   "night-fishing": dynamic(() => import("./nightFishing/NightFishingGame"), { ssr: false, loading: GameLoading }),
   "claw-catch": dynamic(() => import("./clawCatch/ClawCatchGame"), { ssr: false, loading: GameLoading }),
   "muk-escape": dynamic(() => import("./mukEscape/MukEscapeGame"), { ssr: false, loading: GameLoading }),

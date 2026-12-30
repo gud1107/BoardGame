@@ -2074,6 +2074,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "slope-sled",
+    name: "비탈길 썰매",
+    nameEn: "Slope Sled",
+    description:
+      "뒤에서 산이 무너져요! 나무와 바위를 피해 눈사태보다 빨리 내려가는 3D 썰매. 🧊 빙하 틈은 좁은 점프대로만 건널 수 있는데, 바로 그 앞에서 친구가 👊 밀쳐요. 뜨면 🌀 한 바퀴 돌아 더 빨라지고, 묻히면 ⛄ 눈덩이를 굴려 복수! 🛷 나무 썰매 · 🛍️ 비료 포대 · 🔴 빨간 대야 중에 골라 타세요. ♾️ 혼자 끝없는 비탈(공개 기록) · 🏠 산장까지 경주 · 🌨️ 마지막 썰매 2~8인. 빈자리는 AI 봇(Lv.1~10).",
+    players: { min: 1, max: 8 },
+    playTime: { minMinutes: 1, maxMinutes: 6 },
+    category: "party",
+    thumbnail: { emoji: "🛷", gradient: ["#38bdf8", "#1e3a8a"] },
+    tags: ["썰매", "눈사태", "경주", "밀치기", "혼자", "기록도전", "실시간", "3D", "AI봇"],
+    genres: ["action", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "night-fishing",
     name: "밤낚시 대물 대회",
     nameEn: "Night Fishing Derby",

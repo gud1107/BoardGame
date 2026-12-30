@@ -1029,6 +1029,14 @@
     "stillAt": 28,
     "moment": "비스듬한 칼 두 줄 사이로 숨은 묵과 벽칼"
   },
+  "slope-sled": {
+    "from": 11.2,
+    "to": 17.9,
+    "crop": [80, 150, 800, 1000],
+    "crfBoost": 9,
+    "stillAt": 16.05,
+    "moment": "빙하 틈 앞에서 밀쳐지고 점프대로 함께 날아오른다"
+  },
   "night-fishing": {
     "from": 21.5,
     "to": 33.2,

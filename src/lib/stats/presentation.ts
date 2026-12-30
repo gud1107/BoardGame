@@ -481,6 +481,12 @@ export const MATCH_SUMMARY_ROWS: Record<string, MatchRow[]> = {
     { label: "최대 이어 치기", key: "maxCombo", unit: "대" },
     { label: "메치기", key: "throws", unit: "번" },
   ],
+  "slope-sled": [
+    { label: "달린 거리", key: "meters", unit: "m" },
+    { label: "공중 회전", key: "tricks", unit: "바퀴" },
+    { label: "밀쳐서 넘어뜨림", key: "kos", unit: "번" },
+    { label: "최고 속도", key: "maxKmh", unit: "km/h" },
+  ],
   "night-fishing": [
     { label: "낚은 고기", key: "fish", unit: "마리" },
     { label: "가장 긴 고기", key: "maxCm", unit: "cm" },
@@ -1030,6 +1036,11 @@ export const STAT_RANK_METRICS: Record<string, RankMetric[]> = {
     { id: "hf-climb", label: "🏆 연승 도전 최고", num: "maxClimb", format: "count", unit: "연승" },
     { id: "hf-duel", label: "👊 1:1 승리", num: "duelWins", format: "count", unit: "번" },
     { id: "hf-wins", label: "🔥 이긴 시합", num: "fightWins", format: "count", unit: "번" },
+  ],
+  "slope-sled": [
+    { id: "ss-endless", label: "♾️ 끝없는 비탈 최고", num: "maxEndless", format: "count", unit: "m" },
+    { id: "ss-wins", label: "🥇 판 1등", num: "roundWins", format: "count", unit: "번" },
+    { id: "ss-ko", label: "👊 밀쳐서 넘어뜨림", num: "kos", format: "count", unit: "번" },
   ],
   "night-fishing": [
     { id: "nf-solo4", label: "🏆 혼자 최고 (4분)", num: "maxSolo4", format: "count", unit: "점" },

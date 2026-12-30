@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.338.0",
+    releaseDate: "2026-12-31",
+    title: "🛷 새 게임 비탈길 썰매 — 산이 무너진다, 달아나!",
+    changes: [
+      { game: "slope-sled", type: "FEAT", desc: "🛷 새 게임! 눈사태에 쫓기며 내려가는 3D 썰매 — 빙하 틈 앞 점프대에서 👊 밀치고, 뜨면 🌀 돌아서 더 빨리" },
+      { game: "slope-sled", type: "FEAT", desc: "🤳 뒤가 보이는 화면 · 묻히면 ⛄ 눈덩이로 복수 · 나무 썰매 · 비료 포대 · 빨간 대야 중에 골라 타요" },
+      { game: "slope-sled", type: "FEAT", desc: "♾️ 혼자 끝없는 비탈(공개 랭킹) · 🏠 산장까지 경주와 🌨️ 마지막 썰매는 2~8인, AI 봇 Lv.1~10" },
+    ],
+  },
+  {
     version: "v1.337.0",
     releaseDate: "2026-12-31",
     title: "🎣 새 게임 밤낚시 대물 대회 — 찌가 솟는다… 지금!",
