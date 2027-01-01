@@ -13,17 +13,17 @@ import { formFor, hairStrands, paintBody, paintHead, type FormSpec, type Hair, t
 /**
  * One passenger walking up the hall toward the open elevator — a Rocketbox body dressed by
  * forms.ts. The walk is timed off `t0` (when the doors opened) so it reaches the doors at
- * {@link ARRIVE_FRAC} of the passenger's time on every device: the earlier you call it, the
- * farther away (and darker) it still is.
+ * {@link ARRIVE_FRAC} of the passenger's time on every device and steps straight in — nobody stands
+ * waiting. People keep an even pace; monsters hang back, then rush the doors.
  *
  * World: the doors are at z = 0, the hall runs toward −z, the camera stands inside at +z.
  */
 
-export const ARRIVE_FRAC = 0.62;
+export const ARRIVE_FRAC = 0.95;
 /** where it stops in front of the doors */
 export const DOOR_STOP_Z = -0.95;
 /** where it first appears (farther on slower nights) */
-export const startZ = (seconds: number) => -6 - Math.min(12, seconds * 0.78);
+export const startZ = (seconds: number) => -6 - Math.min(12, seconds * 1.26);
 
 export type FigureMode = "walk" | "in" | "shut";
 
@@ -456,8 +456,18 @@ function Drips({ height }: { height: number }) {
 const ease = (u: number) => (u < 0.88 ? u / 0.94 : 0.88 / 0.94 + (1 - 0.88 / 0.94) * Math.sin(((u - 0.88) / 0.12) * (Math.PI / 2)));
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const STRIDE: Record<FormSpec["motion"], number> = { walk: 1.35, glide: 1, shamble: 0.85, backward: 1.15, crawl: 0.75, stutter: 1, glitch: 1.3, limp: 1.05, stalk: 1.9 };
-/** a let-in passenger is through the doors (and out of the picture) after this long */
-const IN_GONE_S = 1.1;
+/** how far along the hall a monster is at each moment: lagging, then a dash over the last stretch */
+const RUSH_AT = 0.72;
+const RUSH_FROM = 0.52;
+const rush = (u: number) => (u < RUSH_AT ? (u / RUSH_AT) * RUSH_FROM : RUSH_FROM + (1 - RUSH_FROM) * ((u - RUSH_AT) / (1 - RUSH_AT)));
+/** a let-in passenger: the lights blink this long, then it dashes in at this speed (m/s) … */
+const IN_BLINK_S = 0.12;
+const IN_SPEED = 2.6;
+/** … and is through the doors (out of the picture) after this long — past the flip window (DOOR_CLOSE_MS) */
+const IN_GONE_S = 0.9;
+/** how far a passenger shut out comes up to the doors / is shoved back from them (m/s) */
+const SHUT_Z = -0.42;
+const SHOVE_SPEED = 7;
 
 export interface PassengerFigureProps {
   p: Drawable;
@@ -507,7 +517,7 @@ interface Live {
 const INVERT_Y = 2.5;
 
 /** One frame of movement: where along the hall, how fast the legs go. Mutates `m` and the group. */
-function stepFigure(g: THREE.Group, m: Move, L: Live, spec: FormSpec, z0: number, id: number, t: number, dtRaw: number, blinkRef: MutableRefObject<number>, headRef: MutableRefObject<FigureHead> | undefined, tmp: THREE.Vector3) {
+function stepFigure(g: THREE.Group, m: Move, L: Live, spec: FormSpec, monster: boolean, z0: number, id: number, t: number, dtRaw: number, blinkRef: MutableRefObject<number>, headRef: MutableRefObject<FigureHead> | undefined, tmp: THREE.Vector3) {
   const dt = Math.min(dtRaw, 0.05);
   const now = performance.now() / 1000;
   if (L.hidden) {
@@ -521,12 +531,12 @@ function stepFigure(g: THREE.Group, m: Move, L: Live, spec: FormSpec, z0: number
     m.modeAt = now;
     m.inZ = Math.max(m.z, DOOR_STOP_Z);
     m.inX = m.x;
-    if (L.mode === "in") blinkRef.current = now + 0.22;
+    if (L.mode === "in") blinkRef.current = now + IN_BLINK_S;
   }
   const walkDur = Math.max(2.5, L.seconds * ARRIVE_FRAC);
   const e = L.place ? 1e4 : now - m.t0;
   const u = clamp01(e / walkDur);
-  let zWant = z0 + (DOOR_STOP_Z - z0) * ease(u);
+  let zWant = z0 + (DOOR_STOP_Z - z0) * (monster ? rush(u) : ease(u));
   let x = 0;
   if (spec.motion === "stutter") {
     // only moves while the lights are out
@@ -550,14 +560,15 @@ function stepFigure(g: THREE.Group, m: Move, L: Live, spec: FormSpec, z0: number
   const k = now - m.modeAt;
   if (m.mode === "in") {
     // the lights blink, and it's at the doors — then it steps in past you
-    zWant = k < 0.22 ? m.z : Math.min(1.1, DOOR_STOP_Z + (k - 0.22) * 2.2);
-    x = k < 0.22 ? m.x : Math.min(0.5, (k - 0.22) * 0.9);
+    zWant = k < IN_BLINK_S ? m.z : Math.min(1.3, Math.max(m.inZ, DOOR_STOP_Z) + (k - IN_BLINK_S) * IN_SPEED);
+    x = k < IN_BLINK_S ? m.x : Math.min(0.5, (k - IN_BLINK_S) * 0.9);
   } else if (m.mode === "shut") {
-    zWant = Math.min(-0.42, m.z + dt * 2.6);
-    x = m.x;
+    // caught halfway through the doors: shoved back out; a monster outside throws itself at them
+    zWant = m.z > SHUT_Z ? Math.max(SHUT_Z, m.z - dt * SHOVE_SPEED) : Math.min(SHUT_Z, m.z + dt * (monster ? 7 : 2.6));
+    x = m.x * Math.max(0, 1 - dt * 8);
   }
   const prevZ = m.z;
-  m.z = m.mode === "in" && k >= 0.22 && k < 0.26 ? DOOR_STOP_Z : zWant;
+  m.z = zWant;
   m.x = x;
   if (L.place) {
     m.x = L.place[0];
@@ -576,7 +587,7 @@ function stepFigure(g: THREE.Group, m: Move, L: Live, spec: FormSpec, z0: number
     tmp.set(0, spec.headY + 0.12 + spec.hover, 0);
     g.localToWorld(tmp);
     headRef.current.pos.copy(tmp);
-    headRef.current.pose = (m.mode === "walk" && e > walkDur + 0.3) || (m.mode !== "walk" && k > 0.3 && k < 0.5);
+    headRef.current.pose = (m.mode === "walk" && e > walkDur) || (m.mode === "in" && k > 0.2 && k < 0.4) || (m.mode === "shut" && k < 0.1);
   }
 }
 
@@ -692,7 +703,7 @@ export default function PassengerFigure({ p, seconds, mode, blinkRef, headRef, o
   const monster = !!p.body.form;
 
   useFrame(({ clock }, dt) => {
-    if (root.current) stepFigure(root.current, mv.current, live.current, spec, z0, p.id, clock.elapsedTime, dt, blinkRef, headRef, tmp);
+    if (root.current) stepFigure(root.current, mv.current, live.current, spec, monster, z0, p.id, clock.elapsedTime, dt, blinkRef, headRef, tmp);
   });
   const pose = (o: Float32Array, t: number) => poseFigure(o, t, mv.current, live.current, spec, p.id, monster);
   const ik = (vrm: VRM) => {

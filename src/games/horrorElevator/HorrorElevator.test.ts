@@ -34,7 +34,7 @@ import {
   type GameState,
   type Night,
 } from "./engine";
-import { reopenDoors } from "./engine";
+import { flipDoors } from "./engine";
 import { botHasWork, chooseBotAction } from "./bot";
 import { playOut } from "./selfPlay";
 import { elevatorSecure } from "./secure";
@@ -508,13 +508,28 @@ describe("the hidden one (🕳 5층의 여자)", () => {
 
 describe("door buttons", () => {
   const shut = { board: false, ms: 3000, tools: 1 };
-  it("◀▶ while closing turns a shut call into a let-in, timed at the second press", () => {
-    expect(reopenDoors(shut, 3600.4, 13)).toEqual({ board: true, ms: 3600, tools: 1 });
+  const open = { board: true, ms: 3000, tools: 1 };
+  it("the other button turns the call around, both ways, timed at the last press", () => {
+    expect(flipDoors(shut, true, 3600.4, 8)).toEqual({ board: true, ms: 3600, tools: 1 });
+    expect(flipDoors(open, false, 3600.4, 8)).toEqual({ board: false, ms: 3600, tools: 1 });
+    // and back again
+    expect(flipDoors(flipDoors(open, false, 3400, 8)!, true, 3900, 8)).toEqual({ board: true, ms: 3900, tools: 1 });
   });
-  it("never undoes a let-in or a timeout, and never past the passenger's time", () => {
-    expect(reopenDoors({ ...shut, board: true }, 3600, 13)).toBeNull();
-    expect(reopenDoors({ ...shut, board: null }, 3600, 13)).toBeNull();
-    expect(reopenDoors(undefined, 3600, 13)).toBeNull();
-    expect(reopenDoors(shut, 13000, 13)).toBeNull();
+  it("same button again, a walk-in, or past the passenger's time: nothing", () => {
+    expect(flipDoors(open, true, 3600, 8)).toBeNull();
+    expect(flipDoors(shut, false, 3600, 8)).toBeNull();
+    expect(flipDoors({ ...shut, board: null }, true, 3600, 8)).toBeNull();
+    expect(flipDoors(undefined, true, 3600, 8)).toBeNull();
+    expect(flipDoors(shut, true, 8000, 8)).toBeNull();
+    expect(flipDoors(autoInDecision({ seconds: 8 }, 0), false, 7990, 8)).toBeNull();
+  });
+  it("a late flip can cost the ⚡ but still saves the points", () => {
+    const n = makeNight(0, "normal", seededRng(3));
+    const calls = perfect(n);
+    const k = n.passengers.findIndex((p) => p.monster);
+    calls[k] = flipDoors({ board: true, ms: 1000, tools: 0 }, false, n.seconds * 1000 * FAST_FRAC + 200, n.seconds)!;
+    const r = scoreNight(n, calls, 0, false);
+    expect(r.outcomes[k]).toBe("stopped");
+    expect(r.fast).toBe(n.passengers.length - 1);
   });
 });

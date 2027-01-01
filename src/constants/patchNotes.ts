@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.341.1",
+    releaseDate: "2027-01-02",
+    title: "🛗 공포의 엘리베이터 — 번개처럼 여닫고, 코앞에서 막아라!",
+    changes: [
+      { game: "horror-elevator", type: "IMPROVE", desc: "⚡ 문이 누르자마자 0.3초 만에 여닫혀요 · 손님 사이 기다림도 짧아졌어요" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "↔️ 0.7초 안에 반대 버튼을 누르면 뒤집혀요 — 들어오던 괴물을 코앞에서 막고, 닫히던 문을 다시 열어요" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "👹 괴물은 멀리서 머뭇거리다 막판에 달려들어요 · 문 앞에서 기다리지 않고 바로 들어와요 (손님당 8~6초)" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "⏱ 누를 때마다 내 반응 시간이 화면에 떠요 · ⚡ 보너스 구간은 제한 시간의 앞 절반" },
+    ],
+  },
+  {
     version: "v1.340.0",
     releaseDate: "2026-12-31",
     title: "🔔 새 게임 벨튀 대작전 — 누르고 튀어라!",

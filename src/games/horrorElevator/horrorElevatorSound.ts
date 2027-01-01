@@ -80,10 +80,10 @@ const SFX = {
   button: [fx.click(1900, 0.26), fx.thud(210, 0.05, 0.16), { wave: "sine", freq: 988, at: 0.04, dur: 0.12, peak: 0.07, attack: 0.003 }, fx.click(1300, 0.1, 0.12)],
   /** steel doors sliding (a rattle on the rail), then the stop */
   door: [
-    fx.whoosh(420, 1100, 0.6, 0.11),
-    { wave: "noise", dur: 0.55, peak: 0.06, attack: 0.08, tremolo: 34, filter: { type: "bandpass", freq: 1500, q: 2 } },
-    fx.thud(95, 0.14, 0.3, 0.55),
-    fx.click(700, 0.08, 0.56),
+    fx.whoosh(420, 1100, 0.3, 0.12),
+    { wave: "noise", dur: 0.28, peak: 0.06, attack: 0.03, tremolo: 34, filter: { type: "bandpass", freq: 1500, q: 2 } },
+    fx.thud(95, 0.14, 0.3, 0.28),
+    fx.click(700, 0.08, 0.29),
   ],
   /** floor chime — slightly sour (the second bell is detuned) */
   ding: [
@@ -94,14 +94,14 @@ const SFX = {
   ],
   /** the car moving between passengers */
   move: [
-    { wave: "sawtooth", freq: 55, dur: 1.4, peak: 0.07, attack: 0.3, filter: { type: "lowpass", freq: 180 } },
-    { wave: "sine", freq: 110, to: 104, glide: 1.2, dur: 1.4, peak: 0.06, attack: 0.3 },
-    { wave: "sawtooth", freq: 140, to: 96, glide: 0.8, at: 0.4, dur: 0.8, peak: 0.035, attack: 0.2, tremolo: 25, filter: { type: "bandpass", freq: 780, q: 7 } },
+    { wave: "sawtooth", freq: 55, dur: 0.9, peak: 0.07, attack: 0.3, filter: { type: "lowpass", freq: 180 } },
+    { wave: "sine", freq: 110, to: 104, glide: 0.8, dur: 0.9, peak: 0.06, attack: 0.2 },
+    { wave: "sawtooth", freq: 140, to: 96, glide: 0.5, at: 0.2, dur: 0.5, peak: 0.035, attack: 0.2, tremolo: 25, filter: { type: "bandpass", freq: 780, q: 7 } },
   ],
-  /** someone steps in */
-  board: [fx.thud(120, 0.1, 0.3), fx.thud(105, 0.1, 0.28, 0.32), fx.whoosh(1400, 500, 0.6, 0.06, 0.45), fx.thud(80, 0.16, 0.34, 1.0)],
+  /** someone dashes in */
+  board: [fx.thud(120, 0.1, 0.3, 0.12), fx.thud(105, 0.1, 0.28, 0.3), fx.thud(112, 0.1, 0.28, 0.46), fx.whoosh(1400, 500, 0.3, 0.06, 0.5), fx.thud(80, 0.16, 0.34, 0.72)],
   /** door slammed shut on them */
-  shut: [fx.whoosh(1600, 400, 0.3, 0.11), fx.thud(68, 0.32, 0.6, 0.28), fx.click(900, 0.12, 0.3), { wave: "noise", at: 0.3, dur: 0.25, peak: 0.05, tremolo: 40, filter: { type: "bandpass", freq: 1100, q: 2 } }],
+  shut: [fx.whoosh(1600, 400, 0.24, 0.11), fx.thud(68, 0.32, 0.6, 0.24), fx.click(900, 0.12, 0.26), { wave: "noise", at: 0.26, dur: 0.25, peak: 0.05, tremolo: 40, filter: { type: "bandpass", freq: 1100, q: 2 } }],
   /** flashlight click on */
   flash: [fx.click(2600, 0.24), fx.click(1700, 0.16, 0.03), { wave: "sine", freq: 3400, at: 0.04, dur: 0.25, peak: 0.02, attack: 0.05 }],
   /** convex mirror catching the light */

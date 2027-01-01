@@ -1,7 +1,7 @@
 "use client";
 
 import Overlay from "@/components/Overlay";
-import { DEFAULT_OPTIONS, FAST_FRAC, HIDDEN_SIGN, MAX_PLAYERS, MIN_PLAYERS, NIGHT_PLAN, NIGHTS, PACE_NAMES, PACE_SCALE, PACES, POINTS, REVEAL_MS, SIGN_INFO, SIGNS } from "./engine";
+import { DEFAULT_OPTIONS, DOOR_CLOSE_MS, FAST_FRAC, HIDDEN_SIGN, MAX_PLAYERS, MIN_PLAYERS, NIGHT_PLAN, NIGHTS, PACE_NAMES, PACE_SCALE, PACES, POINTS, REVEAL_MS, SIGN_INFO, SIGNS } from "./engine";
 import { LockedThumb, MonsterThumb, useHiddenSeen } from "./MonsterArt";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 light:text-slate-500 uppercase";
@@ -20,15 +20,15 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
         <section>
           <h3 className={H3}>1. 손님 한 명</h3>
           <ol className="list-decimal space-y-1 pl-5">
-            <li>띵— 문이 열리면 복도 끝에서 손님이 걸어오며 이름과 가는 층을 말해요 (말풍선). 제한 시간의 3분의 2쯤 지나면 문 앞에 도착해요.</li>
+            <li>띵— 문이 열리면 복도 끝에서 손님이 걸어오며 이름과 가는 층을 말해요 (말풍선). 사람은 고른 걸음으로 오고, 괴물은 멀리서 머뭇거리다 막판에 달려들어요. 문 앞에서 기다려 주지 않고 시간이 다 되면 바로 들어와요.</li>
             <li>
               살펴봐요: 👀 생김새와 걸음걸이, 🔦 <b>손전등</b>(정전된 밤엔 켜야 멀리까지 보여요 · 한 번 켜면 계속 켜져 있어요), 📋 <b>입주민 명부</b>(이름·층), 🗒 <b>오늘 밤 기록</b>(이미 온 사람).
             </li>
             <li>
-              엘리베이터 조작반의 <b>◀▶ 열림</b>(사람 — 태우기) 또는 <b>▶◀ 닫힘</b>(괴물 — 안 태우기) 버튼을 눌러요. 화면 속 벽에 붙은 버튼도 눌려요. 손님마다 제한 시간이 있고, 다 지날 때까지 아무것도 안 누르면 <b>손님이 저절로 타요 — 괴물도요!</b>
+              엘리베이터 조작반의 <b>◀▶ 열림</b>(사람 — 태우기) 또는 <b>▶◀ 닫힘</b>(괴물 — 안 태우기) 버튼을 눌러요. 화면 속 벽에 붙은 버튼도 눌려요. 손님마다 제한 시간이 있고, 다 지날 때까지 아무것도 안 누르면 <b>손님이 그대로 들어와요 — 괴물도요!</b>
             </li>
             <li>
-              잘못 닫았다면 <b>문이 닫히는 약 1초 동안 ◀▶ 열림</b>을 눌러 다시 열 수 있어요(제한 시간 안에서만, 판단 시간은 다시 누른 때로 계산). 이미 태운 손님은 되돌릴 수 없어요.
+              잘못 눌렀다면 <b>{DOOR_CLOSE_MS / 1000}초 안에 반대 버튼</b>으로 뒤집어요: 들어오던 괴물은 ▶◀ 닫힘으로 코앞에서 막고, 닫히던 문은 ◀▶ 열림으로 다시 열어요. 몇 번이든 되지만 제한 시간 안에서만이고, 판단 시간은 마지막에 누른 때로 계산해요. 저절로 들어온 손님은 되돌릴 수 없어요.
             </li>
             <li>키보드: 1/Z ◀▶ 열림 · 2/X ▶◀ 닫힘 · F 손전등 · L 명부(모바일).</li>
           </ol>

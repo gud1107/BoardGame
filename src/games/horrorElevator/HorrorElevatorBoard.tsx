@@ -12,6 +12,7 @@ import {
   DOOR_MS,
   DOOR_OPEN_MS,
   FAST_FRAC,
+  flipDoors,
   floorText,
   isAutoIn,
   isRight,
@@ -25,7 +26,6 @@ import {
   passengerSlotMs,
   pendingSeats,
   POINTS,
-  reopenDoors,
   HIDDEN_SIGN,
   SIGN_INFO,
   TOOL_FLASH,
@@ -216,7 +216,7 @@ function NoticeCard({ v, onStart, secLeft }: { v: GameState; onStart: () => void
         </span>
       </div>
       <p className="break-keep text-[12px] text-white/75">
-        📢 <b>근무 수칙</b>: 문이 열리면 복도 끝에서 손님이 걸어와요. 사람은 ◀▶ 열림으로 태우고, 귀신·괴물은 ▶◀ 닫힘으로 문을 닫아요. <b>시간 안에 안 누르면 누구든 저절로 타요!</b> 괴물은 모습을 숨기지 않지만 복도는 어둡고 멀어요 — <b>가까이 오기 전에</b> 알아볼수록 ⚡ 점수가 붙어요. 정답은 밤이 끝나야 알 수 있어요.
+        📢 <b>근무 수칙</b>: 문이 열리면 복도 끝에서 손님이 걸어와요. 사람은 ◀▶ 열림으로 태우고, 귀신·괴물은 ▶◀ 닫힘으로 문을 닫아요. <b>안 누르면 누구든 그대로 들어와요!</b> 괴물은 멀리서 머뭇거리다 막판에 <b>달려들어요</b> — 빨리 알아볼수록 ⚡ 점수. 잘못 눌렀어도 <b>다 타기 전(다 닫히기 전)에 반대 버튼</b>을 누르면 뒤집혀요. 정답은 밤이 끝나야 알 수 있어요.
         {fresh.size > 0 && fresh.size < n.signs.length && (
           <>
             {" "}
@@ -247,6 +247,8 @@ type Step = "notice" | "arrive" | "decide" | "leave" | "done";
 
 /** the display counts this many times between two passengers */
 const RIDE_STEPS = 6;
+/** the last seconds on a passenger: heartbeat, red edges, "it's coming in" */
+const LAST_S = 2;
 const FLOOR_LEDS = ["B1", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
 
 function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: GameState; me: Seat; deadlineMs: number | null; nowMs: number; onAction: (a: EngineAction) => void; onProgress: (p: LiveProgress) => void }) {
@@ -357,13 +359,13 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   useEffect(() => {
     if (step !== "arrive") return;
     sound().play("move");
-    const t0 = window.setTimeout(() => sound().play("ding"), 320);
-    const t1 = window.setTimeout(() => sound().play("door"), 560);
+    const t0 = window.setTimeout(() => sound().play("ding"), 120);
+    const t1 = window.setTimeout(() => sound().play("door"), DOOR_OPEN_MS - 30);
     const t2 = window.setTimeout(() => {
       setOpenedAt(Date.now());
       setStep("decide");
     }, DOOR_OPEN_MS);
-    const floors = Array.from({ length: RIDE_STEPS }, (_, i) => window.setTimeout(() => setRide(i + 1), (i + 1) * 95));
+    const floors = Array.from({ length: RIDE_STEPS }, (_, i) => window.setTimeout(() => setRide(i + 1), (i + 1) * 75));
     return () => {
       for (const f of floors) window.clearTimeout(f);
       window.clearTimeout(t0);
@@ -374,18 +376,19 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
 
   const decide = useCallback(
     (board: boolean | null) => {
-      // ◀▶ while the doors are still closing: they stop and open again
-      if (step === "leave" && board === true && openedAt !== null && !sentRef.current) {
+      // the other button while the last call plays out: slam the doors on it / catch the closing doors
+      if (step === "leave" && board !== null && openedAt !== null && !sentRef.current) {
         const prev = decisionsRef.current;
-        const again = reopenDoors(prev[prev.length - 1], Date.now() - openedAt, n.seconds);
+        const again = flipDoors(prev[prev.length - 1], board, Date.now() - openedAt, n.seconds);
         if (!again) return;
         const list = [...prev.slice(0, -1), again];
         decisionsRef.current = list;
         setDecisions(list);
-        setLastCall(true);
+        setLastCall(board);
         sound().play("button");
-        sound().play("door");
-        sound().play("board");
+        if (board) sound().play("door");
+        sound().play(board ? "board" : "shut");
+        if (!board && sceneRef.current) shakeElement(sceneRef.current, 0.3, 240);
         return;
       }
       if (step !== "decide" || !p || openedAt === null) return;
@@ -430,7 +433,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   const tickRef = useRef(-1);
   const secLeft = Math.ceil(leftMs / 1000);
   useEffect(() => {
-    if (step !== "decide" || secLeft > 3 || secLeft <= 0 || tickRef.current === idx * 100 + secLeft) return;
+    if (step !== "decide" || secLeft > LAST_S || secLeft <= 0 || tickRef.current === idx * 100 + secLeft) return;
     tickRef.current = idx * 100 + secLeft;
     sound().play("tick");
   }, [step, secLeft, idx, sound]);
@@ -457,7 +460,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
       }
     }, DOOR_CLOSE_MS);
     return () => window.clearTimeout(t);
-    // lastCall: doors opened again → the passenger gets the full time to walk in
+    // lastCall: turned around → the doors / the passenger get the full time again
   }, [step, lastCall, idx, total]);
 
   const toggleFlash = useCallback(() => {
@@ -506,25 +509,27 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
   const riding = step === "arrive" && ride < RIDE_STEPS;
   const floorLed = FLOOR_LEDS[step === "arrive" ? Math.round(from + ((to - from) * ride) / RIDE_STEPS) : to];
   const floorDir: LiftDir = !riding || from === to ? null : to > from ? "up" : "down";
-  const closing = step === "leave" && lastCall === false;
+  // the call is still playing out and can be turned around with the other button
+  const flippable = step === "leave" && lastCall !== null && !autoIn && leftMs > 0;
+  const call = step === "leave" && !autoIn ? decisions[decisions.length - 1] : undefined;
   const doors: DoorControls = {
     lit: step === "leave" && lastCall !== null && !autoIn ? (lastCall ? "open" : "close") : null,
-    canOpen: (step === "decide" || (closing && leftMs > 0)) && !!p,
-    canClose: step === "decide" && !!p,
+    canOpen: (step === "decide" || (flippable && lastCall === false)) && !!p,
+    canClose: (step === "decide" || (flippable && lastCall === true)) && !!p,
     onPress: pressDoor,
   };
   const litFloor = step === "leave" && lastCall === true && p ? p.floor : null;
   const doorStatus =
     step === "decide"
-      ? secLeft <= 3
-        ? "곧 저절로 타요! — 괴물이면 지금 닫힘"
+      ? secLeft <= LAST_S
+        ? "곧 들어와요! — 괴물이면 지금 닫힘"
         : "문이 열려 있어요 — 안 누르면 저절로 타요"
       : step === "leave"
         ? autoIn
           ? "버튼을 안 눌러 손님이 저절로 탔어요…"
           : lastCall
-            ? "손님이 타고 있어요…"
-            : "문이 닫히는 중 — 열림을 누르면 다시 열려요"
+            ? "뛰어 들어와요 — 괴물이면 지금 닫힘!"
+            : "문이 닫혀요 — 사람이면 지금 열림!"
         : step === "arrive"
           ? "다음 층으로 이동 중…"
           : step === "done"
@@ -563,16 +568,16 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
             ) : (
               <div className="w-full bg-black" style={{ aspectRatio: "6 / 5" }} />
             )}
-            {/* the dark closing in at the edges; red, pulsing, in a passenger's last 3 s (same for everyone — no hint) */}
+            {/* the dark closing in at the edges; red, pulsing, in a passenger's last LAST_S seconds (same for everyone — no hint) */}
             <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 72% 68% at 50% 46%, transparent 52%, rgba(0,0,0,.55) 82%, rgba(0,0,0,.85) 100%)" }} />
-            {step === "decide" && secLeft <= 3 && secLeft > 0 && !reduced() && (
+            {step === "decide" && secLeft <= LAST_S && secLeft > 0 && !reduced() && (
               <div key={secLeft} className="he-dread pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 70% 65% at 50% 46%, transparent 45%, rgba(120,0,0,.5) 100%)" }} />
             )}
             {glimpse && (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={glimpse.key} src={monsterImg(glimpse.sign)} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-40 mix-blend-screen" style={{ filter: "grayscale(.6) contrast(1.6)" }} />
             )}
-            <style>{`@keyframes he-dread { 0% { opacity: .9 } 100% { opacity: .15 } } .he-dread { animation: he-dread 1s ease-out forwards; }`}</style>
+            <style>{`@keyframes he-dread { 0% { opacity: .9 } 100% { opacity: .15 } } .he-dread { animation: he-dread 1s ease-out forwards; } @keyframes he-react { 0% { transform: scale(1.5); opacity: 0 } 18% { transform: scale(1); opacity: 1 } 100% { opacity: .85 } } .he-react { animation: he-react .5s ease-out forwards; }`}</style>
             {shown && step === "decide" && (
               <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-center">
                 <p className="max-w-[85%] break-keep rounded-2xl rounded-bl-sm bg-white/95 px-3 py-1.5 text-center text-[13px] font-semibold text-slate-900 shadow-lg">&ldquo;{shown.line}&rdquo;</p>
@@ -581,6 +586,14 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
             <div className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white/85">
               손님 {Math.min(idx + 1, total)}/{total}
             </div>
+            {/* my reaction time — how quick, never whether it was right */}
+            {call && (
+              <div key={call.ms} className="he-react pointer-events-none absolute inset-x-0 top-[16%] flex justify-center">
+                <b className="rounded-full bg-black/70 px-3 py-1 text-lg font-black tabular-nums" style={{ color: call.board ? "#6ee7b7" : "#fda4af" }}>
+                  {call.board ? "◀▶" : "▶◀"} {(call.ms / 1000).toFixed(2)}초{call.ms <= n.seconds * 1000 * FAST_FRAC ? " ⚡" : ""}
+                </b>
+              </div>
+            )}
             {step === "done" && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/60 text-center">
                 <span className="text-3xl">🛗</span>
@@ -591,7 +604,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
           </div>
           {/* passenger timer */}
           <div className="relative h-2.5 overflow-hidden rounded-full bg-white/10" aria-label={`남은 시간 ${secLeft}초`}>
-            <div className={`h-full rounded-full ${secLeft <= 3 ? "bg-rose-500" : fastLine ? "bg-emerald-400" : "bg-amber-400"}`} style={{ width: `${step === "decide" ? pct : step === "arrive" ? 100 : 0}%`, transition: "width 250ms linear" }} />
+            <div className={`h-full rounded-full ${secLeft <= LAST_S ? "bg-rose-500" : fastLine ? "bg-emerald-400" : "bg-amber-400"}`} style={{ width: `${step === "decide" ? pct : step === "arrive" ? 100 : 0}%`, transition: "width 250ms linear" }} />
             <div className="absolute inset-y-0 border-l border-white/60" style={{ left: `${(1 - FAST_FRAC) * 100}%` }} title="이 선 전에 맞히면 ⚡ +1" />
           </div>
           <div className="flex items-center justify-between text-[10.5px] text-white/55">
@@ -996,10 +1009,10 @@ function CoachCard() {
       </div>
       <ul className="list-disc space-y-0.5 pl-4">
         <li>
-          문이 열리면 복도 끝에서 손님이 걸어와요. <b>사람이면 ◀▶ 열림, 괴물이면 ▶◀ 닫힘</b> 버튼을 눌러요(벽의 버튼도 눌려요). 문이 닫히는 중엔 열림으로 다시 열 수 있어요. <b>시간 안에 아무것도 안 누르면 손님이 저절로 타요 — 괴물도요!</b>
+          문이 열리면 복도 끝에서 손님이 걸어와요. <b>사람이면 ◀▶ 열림, 괴물이면 ▶◀ 닫힘</b> 버튼을 눌러요(벽의 버튼도 눌려요). 잘못 눌렀다면 <b>{DOOR_CLOSE_MS / 1000}초 안에 반대 버튼</b> — 들어오던 괴물을 코앞에서 막거나, 닫히던 문을 다시 열어요. <b>아무것도 안 누르면 그대로 들어와요 — 괴물도요!</b>
         </li>
         <li>복도에서 벌어지는 일은 손님과 상관없어요 — 걸어오는 손님만 보세요.</li>
-        <li>귀신·괴물은 생김새부터 달라요(📕 괴물 도감). 하지만 복도 끝은 멀고 어두워요 — 가까이 오기 전에 알아볼수록 ⚡. 불이 나간 밤엔 🔦 손전등을 켜세요.</li>
+        <li>귀신·괴물은 생김새부터 달라요(📕 괴물 도감). 하지만 복도 끝은 멀고 어둡고, 괴물은 막판에 달려들어요 — 빨리 알아볼수록 ⚡. 불이 나간 밤엔 🔦 손전등을 켜세요.</li>
         <li>
           정답 +{POINTS.right} (⚡ 빨리 +{POINTS.fast}) · 사람 돌려보냄 {POINTS.turned} · 괴물 태움 {POINTS.eaten}. 누가 괴물이었는지는 <b>밤이 끝나야</b> 알 수 있어요.
         </li>

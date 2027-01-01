@@ -1069,7 +1069,7 @@ function HallEvent({ kind }: { kind: AmbientEvent }) {
 
 export function ElevatorScene({ night, p, doorOpen, flash, mirror, stepIn, floorLabel, floorDir, doors, event, children }: SceneProps) {
   const lit = !night.dark || flash;
-  const doorT: CSSProperties = { transition: "transform 800ms cubic-bezier(.5,.1,.3,1)" };
+  const doorT: CSSProperties = { transition: "transform 300ms cubic-bezier(.4,.1,.3,1)" };
   const castShadow = !!p && flash && p.body.shadow !== "none";
   return (
     <svg viewBox="0 0 360 300" className="block h-auto w-full select-none" role="img" aria-label="엘리베이터 문 앞 복도">
@@ -1202,7 +1202,7 @@ export function ElevatorScene({ night, p, doorOpen, flash, mirror, stepIn, floor
             style={{
               transform: stepIn ? "translate(180px, 300px) scale(1.55)" : `translate(180px, ${FEET_Y}px)`,
               opacity: stepIn ? 0 : 1,
-              transition: "transform 650ms ease-in, opacity 650ms ease-in",
+              transition: "transform 550ms ease-in, opacity 550ms ease-in",
             }}
           >
             <Figure p={p} />

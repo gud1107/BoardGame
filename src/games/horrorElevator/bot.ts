@@ -15,7 +15,7 @@ import { autoInDecision, HIDDEN_SIGN, pendingSeats, SIGN_INFO, TOOL_FLASH, TOOL_
  *    more when there's a red herring (visitor badge, soaked on a rainy night).
  *
  * Level shapes noticing, tool habits, false alarms and thinking time
- * (Lv.1 ≈ 6 s a passenger, Lv.10 ≈ 2.2 s). Too slow = the passenger walks in by itself.
+ * (Lv.1 ≈ 3.9 s a passenger, Lv.10 ≈ 1.5 s). Too slow = the passenger walks in by itself.
  */
 
 const NOTICE = [0.62, 0.42, 0.2];
@@ -30,9 +30,9 @@ export function botDecision(s: GameState, p: Passenger, lv: number, rng: () => n
   const limit = n.seconds * 1000;
   const flash = (n.dark ? rng() < 0.35 + lv * 0.07 : rng() < 0.08 + lv * 0.07) ? TOOL_FLASH : 0;
   const mirror = rng() < 0.06 + lv * 0.075 ? TOOL_MIRROR : 0;
-  let think = (6.0 - lv * 0.42) * (0.7 + rng() * 0.6);
-  if (flash) think += 0.9;
-  if (mirror) think += 0.9;
+  let think = (3.9 - lv * 0.27) * (0.7 + rng() * 0.6);
+  if (flash) think += 0.5;
+  if (mirror) think += 0.5;
   let board: boolean;
   if (p.monster && p.sign) {
     const info = SIGN_INFO[p.sign];
@@ -41,7 +41,7 @@ export function botDecision(s: GameState, p: Passenger, lv: number, rng: () => n
     if (info.tool === "flash" && !flash) chance *= 0.2;
     if (info.tool === "mirror" && !mirror) chance *= 0.2;
     if (n.dark && !flash && (p.sign === "fingers" || p.sign === "feet" || p.sign === "float" || p.sign === "noFeet")) chance *= 0.5;
-    if (info.tool === "list" || info.tool === "log") think += Math.max(0.4, 1.4 - lv * 0.1);
+    if (info.tool === "list" || info.tool === "log") think += Math.max(0.3, 0.9 - lv * 0.06);
     board = rng() >= Math.min(0.985, chance);
   } else {
     let falseAlarm = 0.2 - lv * 0.019;

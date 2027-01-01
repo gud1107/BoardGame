@@ -27,6 +27,9 @@ export const DAY_PREVIEW_ROWS = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2027-01-02": {
+    "horror-elevator": "🛗 0.3초 만에 여닫히는 문 · 반대 버튼으로 코앞에서 뒤집기 · 막판에 달려드는 괴물",
+  },
   "2026-12-30": {
     "claw-catch": "🧸 새 게임 인형뽑기 한판 — 출구 바로 앞에서 툭! 기계 한 대를 같이 쓰는 1~6인 3D 인형뽑기",
   },

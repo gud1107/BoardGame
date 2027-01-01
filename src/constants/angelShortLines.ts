@@ -441,7 +441,7 @@ export const ANGEL_SHORT_TURN_FLOW: Record<string, Record<number, string>> = {
   },
   "horror-elevator": {
     0: "문이 열리면 손님이 걸어오며 이름과 층을 말해요",
-    1: "◀▶ 열림은 태우기, ▶◀ 닫힘은 안 태우기(1·2 키)",
+    1: "◀▶ 열림은 태우기, ▶◀ 닫힘은 막기 — 바로 반대로 뒤집기 가능",
     2: "정답은 밤이 끝나야 공개 — 태운 괴물이 정체를 드러내요",
   },
   "torch-expedition": {

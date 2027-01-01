@@ -44,9 +44,12 @@ export const NOTICE_MS = 4000;
 export const NEW_SIGN_MS = 1200;
 export const NOTICE_MAX_MS = 18000;
 /** the car arriving and the doors opening on a passenger */
-export const DOOR_OPEN_MS = 900;
-/** the doors sliding shut after the call — ◀▶ pressed in this time opens them again */
-export const DOOR_CLOSE_MS = 1000;
+export const DOOR_OPEN_MS = 600;
+/**
+ * After a press: the passenger dashes in (◀▶) or the doors slam (▶◀). Until this runs out the other
+ * button still turns it around (`flipDoors`) — every press starts it again.
+ */
+export const DOOR_CLOSE_MS = 700;
 /** doors opening + closing around each passenger */
 export const DOOR_MS = DOOR_OPEN_MS + DOOR_CLOSE_MS;
 /** slack at the end of a night (network, slow devices) */
@@ -160,11 +163,11 @@ export interface NightDef {
 }
 
 export const NIGHTS: readonly NightDef[] = [
-  { title: "첫 출근", passengers: 6, seconds: 13, monsters: [2, 2], tiers: [1], rain: false, dark: false, visitors: false, twins: false },
-  { title: "두 번째 밤", passengers: 7, seconds: 12, monsters: [2, 3], tiers: [1, 2, 2], rain: false, dark: false, visitors: false, twins: false },
-  { title: "비 오는 밤", passengers: 8, seconds: 11, monsters: [3, 3], tiers: [1, 2, 2, 3], rain: true, dark: false, visitors: true, twins: false },
-  { title: "정전된 밤", passengers: 9, seconds: 10, monsters: [3, 4], tiers: [1, 2, 2, 3, 3], rain: false, dark: true, visitors: true, twins: true },
-  { title: "마지막 밤", passengers: 10, seconds: 9, monsters: [4, 4], tiers: [2, 2, 3, 3, 3], rain: true, dark: true, visitors: true, twins: true },
+  { title: "첫 출근", passengers: 6, seconds: 8, monsters: [2, 2], tiers: [1], rain: false, dark: false, visitors: false, twins: false },
+  { title: "두 번째 밤", passengers: 7, seconds: 8, monsters: [2, 3], tiers: [1, 2, 2], rain: false, dark: false, visitors: false, twins: false },
+  { title: "비 오는 밤", passengers: 8, seconds: 7, monsters: [3, 3], tiers: [1, 2, 2, 3], rain: true, dark: false, visitors: true, twins: false },
+  { title: "정전된 밤", passengers: 9, seconds: 7, monsters: [3, 4], tiers: [1, 2, 2, 3, 3], rain: false, dark: true, visitors: true, twins: true },
+  { title: "마지막 밤", passengers: 10, seconds: 6, monsters: [4, 4], tiers: [2, 2, 3, 3, 3], rain: true, dark: true, visitors: true, twins: true },
 ];
 /** which night defs a game plays */
 export const NIGHT_PLAN: Record<GameOptions["nights"], readonly number[]> = { 3: [0, 2, 4], 5: [0, 1, 2, 3, 4] };
@@ -551,13 +554,15 @@ export function listCheck(n: Pick<Night, "roster">, p: Pick<Passenger, "name" | 
 // ───────────────────────── decisions & scoring ─────────────────────────
 
 /**
- * ◀▶ while the doors are still sliding shut: a "shut" call may turn into "let in" (never the other
- * way — whoever is in is in), as long as the passenger's own time isn't up, so it never costs the
- * night window extra. Gives the replacement decision (timed at the second press), or null.
+ * The other door button while the last call is still playing out (DOOR_CLOSE_MS): ▶◀ shuts the doors
+ * in the face of whoever is dashing in, ◀▶ catches the closing doors. Any number of times, as long as
+ * the passenger's own time isn't up, so it never costs the night window extra. Gives the replacement
+ * decision (timed at this press — a change of mind can cost the ⚡), or null.
  */
-export function reopenDoors(last: Decision | undefined, msNow: number, seconds: number): Decision | null {
-  if (!last || last.board !== false || msNow >= seconds * 1000) return null;
-  return { ...last, board: true, ms: Math.round(msNow) };
+export function flipDoors(last: Decision | undefined, board: boolean, msNow: number, seconds: number): Decision | null {
+  const limit = seconds * 1000;
+  if (!last || last.board === null || last.board === board || last.ms >= limit || msNow >= limit) return null;
+  return { ...last, board, ms: Math.round(msNow) };
 }
 
 export interface Decision {
@@ -587,7 +592,7 @@ export const isRight = (o: Outcome) => o === "saved" || o === "stopped";
 
 export const POINTS = { right: 2, fast: 1, turned: -2, eaten: -4, missed: 0, left: -2, perfect: 3 } as const;
 /** decided within this share of the timer = fast */
-export const FAST_FRAC = 0.4;
+export const FAST_FRAC = 0.5;
 
 export function outcomeOf(p: Pick<Passenger, "monster">, d: Pick<Decision, "board">): Outcome {
   if (p.monster) return d.board === null ? "missed" : d.board ? "eaten" : "stopped";

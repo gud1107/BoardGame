@@ -5,16 +5,16 @@ import { FLOORS } from "./engine";
 
 /**
  * The car's operating panel under the scene: floor display, floor lamps and the two door buttons.
- * ◀▶ 열림 holds the doors for the passenger (let in), ▶◀ 닫힘 shuts them. While the doors are
- * still sliding shut, 열림 stops them and opens again — like a real elevator. The same two buttons
- * on the wall of the scene call the same handler.
+ * ◀▶ 열림 holds the doors for the passenger (let in), ▶◀ 닫힘 shuts them. Right after a press the
+ * other button still turns it around: 닫힘 slams the doors on whoever is dashing in, 열림 catches
+ * the closing doors. The same two buttons on the wall of the scene call the same handler.
  */
 
 export type DoorKey = "open" | "close";
 export type LiftDir = "up" | "down" | null;
 
 export interface DoorControls {
-  /** which button is lit (just pressed) */
+  /** which button is lit (just pressed) — while the other one is still enabled, it can be turned around */
   lit: DoorKey | null;
   canOpen: boolean;
   canClose: boolean;
@@ -49,14 +49,14 @@ export function DoorIcon({ k, className }: { k: DoorKey; className?: string }) {
   );
 }
 
-const KEY_STYLE: Record<DoorKey, { lit: string; glow: string; ring: string; sub: string; key: string }> = {
-  open: { lit: "#6ee7b7", glow: "rgba(52,211,153,.75)", ring: "#34d399", sub: "사람 — 태우기", key: "1" },
-  close: { lit: "#fda4af", glow: "rgba(251,113,133,.75)", ring: "#fb7185", sub: "괴물 — 안 태우기", key: "2" },
+const KEY_STYLE: Record<DoorKey, { lit: string; glow: string; ring: string; sub: string; flip: string; key: string }> = {
+  open: { lit: "#6ee7b7", glow: "rgba(52,211,153,.75)", ring: "#34d399", sub: "사람 — 태우기", flip: "다시 열기!", key: "1" },
+  close: { lit: "#fda4af", glow: "rgba(251,113,133,.75)", ring: "#fb7185", sub: "괴물 — 안 태우기", flip: "지금 막기!", key: "2" },
 };
 
-function DoorButton({ k, lit, enabled, reopen, onPress }: { k: DoorKey; lit: boolean; enabled: boolean; reopen?: boolean; onPress: (k: DoorKey) => void }) {
+function DoorButton({ k, lit, enabled, flip, onPress }: { k: DoorKey; lit: boolean; enabled: boolean; flip: boolean; onPress: (k: DoorKey) => void }) {
   const s = KEY_STYLE[k];
-  const sub = reopen ? "다시 열기!" : s.sub;
+  const sub = flip ? s.flip : s.sub;
   return (
     <button
       {...pressHandlers(() => onPress(k))}
@@ -79,7 +79,7 @@ function DoorButton({ k, lit, enabled, reopen, onPress }: { k: DoorKey; lit: boo
         <b className="block text-lg font-black" style={{ color: "#ffffff" }}>
           {DOOR_KEY_LABEL[k]}
         </b>
-        <span className="block whitespace-nowrap text-[11px] font-semibold" style={{ color: reopen ? s.lit : "rgba(255,255,255,.7)" }}>
+        <span className="block whitespace-nowrap text-[11px] font-semibold" style={{ color: flip ? s.lit : "rgba(255,255,255,.7)" }}>
           {sub} <span className="hidden sm:inline">· {s.key}</span>
         </span>
       </span>
@@ -117,8 +117,8 @@ export default function DoorPanel({ floorLabel, dir, litFloor, doors, status }: 
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <DoorButton k="open" lit={doors.lit === "open"} enabled={doors.canOpen} reopen={doors.lit === "close" && doors.canOpen} onPress={doors.onPress} />
-        <DoorButton k="close" lit={doors.lit === "close"} enabled={doors.canClose} onPress={doors.onPress} />
+        <DoorButton k="open" lit={doors.lit === "open"} enabled={doors.canOpen} flip={doors.lit === "close" && doors.canOpen} onPress={doors.onPress} />
+        <DoorButton k="close" lit={doors.lit === "close"} enabled={doors.canClose} flip={doors.lit === "open" && doors.canClose} onPress={doors.onPress} />
       </div>
     </div>
   );
