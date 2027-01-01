@@ -1,14 +1,15 @@
 import { BODY_R } from "./data";
 
 /**
- * 장난감 가게 "똑딱상회" 바닥 — 32×22m 한 칸짜리 넓은 방. 인형 눈높이라 물건이 모두 커다랗다.
+ * 장난감 가게 "똑딱상회" 바닥 — 44×30m 넓은 방. 인형 눈높이라 물건이 모두 커다랗고,
+ * 키 큰 진열장·로켓·선물 상자가 시선을 끊어 숨을 구석을 만든다.
  * 좌표는 방 가운데가 (0,0). 장애물은 네모/동그라미 두 가지뿐이라 충돌 계산이 가볍다.
  */
 
-export const HALF_W = 16;
-export const HALF_D = 11;
+export const HALF_W = 22;
+export const HALF_D = 15;
 
-export type PropKind = "musicbox" | "blocks" | "drum" | "train" | "house" | "ball" | "books" | "yarn";
+export type PropKind = "musicbox" | "blocks" | "drum" | "train" | "house" | "ball" | "books" | "yarn" | "shelf" | "gift" | "rocket";
 export interface Prop {
   kind: PropKind;
   x: number;
@@ -23,14 +24,23 @@ export interface Prop {
 
 export const PROPS: Prop[] = [
   { kind: "musicbox", x: 0, z: 0, r: 1.9, h: 1.5, color: "#8b5a2b" },
-  { kind: "blocks", x: -9, z: -5.5, hw: 1.5, hd: 1.1, h: 2.4, color: "#e2574c" },
-  { kind: "blocks", x: 9.5, z: 5.5, hw: 1.3, hd: 1.3, h: 2, color: "#3f8fd6" },
-  { kind: "drum", x: -8.5, z: 4.8, r: 1.35, h: 1.3, color: "#c9443a" },
-  { kind: "house", x: 8.8, z: -5.4, hw: 2, hd: 1.4, h: 3, color: "#e9b8c9" },
-  { kind: "train", x: 0, z: -7.2, hw: 2.9, hd: 0.75, h: 1.4, color: "#2f7d5b" },
-  { kind: "books", x: 0.4, z: 6.9, hw: 2.1, hd: 0.8, h: 1.2, color: "#6d4bb3" },
-  { kind: "ball", x: -4.6, z: 1.2, r: 0.9, h: 1.8, color: "#f2b134" },
-  { kind: "yarn", x: 4.9, z: -1.2, r: 0.85, h: 1.7, color: "#d86f9a" },
+  { kind: "blocks", x: -12, z: -7.5, hw: 1.5, hd: 1.1, h: 2.4, color: "#e2574c" },
+  { kind: "blocks", x: 13, z: 7.5, hw: 1.3, hd: 1.3, h: 2, color: "#3f8fd6" },
+  { kind: "drum", x: -11.5, z: 6.8, r: 1.35, h: 1.3, color: "#c9443a" },
+  { kind: "house", x: 12, z: -7.6, hw: 2, hd: 1.4, h: 3, color: "#e9b8c9" },
+  { kind: "train", x: 0, z: -9.8, hw: 2.9, hd: 0.75, h: 1.4, color: "#2f7d5b" },
+  { kind: "books", x: 0.6, z: 9.4, hw: 2.1, hd: 0.8, h: 1.2, color: "#6d4bb3" },
+  { kind: "ball", x: -6, z: 2, r: 0.9, h: 1.8, color: "#f2b134" },
+  { kind: "yarn", x: 6.6, z: -2, r: 0.85, h: 1.7, color: "#d86f9a" },
+  // 시선을 끊는 키 큰 물건들
+  { kind: "shelf", x: -6.5, z: -5.8, hw: 0.45, hd: 2, h: 2.6, color: "#8a5a34" },
+  { kind: "shelf", x: 6.8, z: 5.8, hw: 0.45, hd: 2, h: 2.6, color: "#8a5a34" },
+  { kind: "shelf", x: -16.4, z: 0.6, hw: 2, hd: 0.45, h: 2.6, color: "#8a5a34" },
+  { kind: "shelf", x: 16.4, z: -0.6, hw: 2, hd: 0.45, h: 2.6, color: "#8a5a34" },
+  { kind: "gift", x: -16.6, z: 7.8, hw: 1, hd: 1, h: 1.8, color: "#4f9d8f" },
+  { kind: "gift", x: 17.2, z: -6.8, hw: 1, hd: 1, h: 1.8, color: "#c2567a" },
+  { kind: "rocket", x: 6.6, z: -11.4, r: 0.95, h: 3.2, color: "#d9584a" },
+  { kind: "rocket", x: -6.2, z: 11.2, r: 0.95, h: 3.2, color: "#3d8fb8" },
 ];
 
 export interface Pt {
@@ -40,24 +50,28 @@ export interface Pt {
 
 /** 별사탕 단지 자리 (늘 놓여 있고, 그중 몇 개만 차 있다) */
 export const JARS: Pt[] = [
-  { x: -14, z: -8.6 },
-  { x: -5.2, z: -8.8 },
-  { x: 5.4, z: -9 },
-  { x: 14, z: -8.2 },
-  { x: 14.2, z: 0.6 },
-  { x: 13.6, z: 8.8 },
-  { x: 5, z: 8.8 },
-  { x: -4.4, z: 8.6 },
-  { x: -13.8, z: 8.4 },
-  { x: -14.2, z: 0.4 },
-  { x: -6.6, z: -1.8 },
-  { x: 6.8, z: 1.9 },
+  { x: -19.6, z: -12.4 },
+  { x: -10, z: -12.6 },
+  { x: 1.5, z: -13 },
+  { x: 12, z: -12.8 },
+  { x: 19.6, z: -11.8 },
+  { x: 19.8, z: 1.6 },
+  { x: 19.2, z: 12.4 },
+  { x: 10.5, z: 12.6 },
+  { x: 0.5, z: 12.8 },
+  { x: -11.5, z: 12.4 },
+  { x: -19.2, z: 11.9 },
+  { x: -19.8, z: 3.6 },
+  { x: -9.6, z: -2.4 },
+  { x: 9.8, z: 2.4 },
+  { x: -3.4, z: 5.6 },
+  { x: 3.4, z: -5.8 },
 ];
 
 /** 나가는 곳: 왼쪽 벽 고양이 문 · 오른쪽 벽 고양이 문 */
 export const EXITS: Pt[] = [
-  { x: -HALF_W + 0.5, z: -4.2 },
-  { x: HALF_W - 0.5, z: 4.2 },
+  { x: -HALF_W + 0.5, z: -5.7 },
+  { x: HALF_W - 0.5, z: 5.7 },
 ];
 
 export const KEEPER_START: Pt = { x: 0, z: 3.4 };
@@ -125,8 +139,8 @@ export function clearSight(a: Pt, b: Pt): boolean {
 
 export const NODES: Pt[] = (() => {
   const out: Pt[] = [];
-  for (let gx = -14; gx <= 14; gx += 3.5)
-    for (let gz = -9.2; gz <= 9.3; gz += 3.05) {
+  for (let gx = -20; gx <= 20.1; gx += 3.33)
+    for (let gz = -13; gz <= 13.1; gz += 3.25) {
       // 격자처럼 안 보이게 살짝 흐트러뜨린다 (난수가 아니라 자리로 정해지는 값)
       const x = gx + Math.sin(gx * 1.7 + gz * 2.3) * 0.7;
       const z = gz + Math.cos(gx * 2.1 - gz * 1.3) * 0.6;

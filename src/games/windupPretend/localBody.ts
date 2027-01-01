@@ -1,8 +1,8 @@
 import { KEY_RANGE, SCATTER_MS, SPEED_KEEPER, SPEED_RUN, SPEED_WALK } from "./data";
 import { collide } from "./map";
 import type { Snap, SnapBuffer } from "./net";
-import { dollAt, isFrozen, planFor, planTime, spanAt } from "./plan";
-import { isGagging, type BodyMode, type PosReport } from "./sim";
+import { WALTZ_SPIN, dollAt, planFor } from "./plan";
+import { POSE_FIRST, POSE_LAST, isGagging, type BodyMode, type PosReport } from "./sim";
 
 /** 내 몸 — 이 기기가 직접 움직인다. 3D 화면이 매 프레임 `stepLocal`을 부르고 보드가 0.1초마다 `reportOf`를 보낸다. */
 export interface LocalBody {
@@ -18,8 +18,9 @@ export interface LocalBody {
   mx: number;
   mz: number;
   wantRun: boolean;
-  /** 곡 따라 하기 — 한 번 누르면 움직일 때까지 유지 */
-  mimic: boolean;
+  /** 인형 동작(3~6) — 한 번 누르면 움직일 때까지 유지, 0이면 안 함 */
+  pose: BodyMode;
+  lastPose: BodyMode;
   mode: BodyMode;
   modeAt: number;
   /** 시계공: 지금 열쇠가 닿는 인형 ("n12" · "p3") */
@@ -27,13 +28,21 @@ export interface LocalBody {
   spectate: number;
 }
 
-export const createLocal = (): LocalBody => ({ rs: -1, x: 0, z: 0, yaw: 0, camYaw: 0, camPitch: 0.42, mx: 0, mz: 0, wantRun: false, mimic: false, mode: 0, modeAt: 0, target: null, spectate: -1 });
+export const createLocal = (): LocalBody => ({ rs: -1, x: 0, z: 0, yaw: 0, camYaw: 0, camPitch: 0.42, mx: 0, mz: 0, wantRun: false, pose: 0, lastPose: POSE_LAST, mode: 0, modeAt: 0, target: null, spectate: -1 });
+
+/** 다음 인형 동작으로 (누를 때마다 바뀐다) */
+export function nextPose(b: LocalBody) {
+  b.pose = b.lastPose = (b.lastPose >= POSE_LAST ? POSE_FIRST : b.lastPose + 1) as BodyMode;
+}
+
+/** 플레이어 인형이 왈츠를 도는 쪽 */
+export const spinOf = (seat: number): 1 | -1 => (seat % 2 ? 1 : -1);
 
 /** 새 라운드면 시작 자리로 */
 export function syncLocal(b: LocalBody, s: Snap, seat: number) {
   const p = s.players[seat];
   if (!p || b.rs === s.rs) return;
-  Object.assign(b, { rs: s.rs, x: p.x, z: p.z, yaw: p.yaw, camYaw: p.yaw, camPitch: 0.42, mimic: false, mode: 0, modeAt: 0, target: null, spectate: -1 } satisfies Partial<LocalBody>);
+  Object.assign(b, { rs: s.rs, x: p.x, z: p.z, yaw: p.yaw, camYaw: p.yaw, camPitch: 0.42, pose: 0, mode: 0, modeAt: 0, target: null, spectate: -1 } satisfies Partial<LocalBody>);
 }
 
 export function stepLocal(b: LocalBody, s: Snap, buf: SnapBuffer, seat: number, dt: number, now: number) {
@@ -48,9 +57,9 @@ export function stepLocal(b: LocalBody, s: Snap, buf: SnapBuffer, seat: number, 
   const held = keeper ? s.t < SCATTER_MS || s.t < s.keeper.dizzyUntil : isGagging(s, p) && (p.burst || p.gag !== "chicken");
   const l = Math.min(1, Math.hypot(b.mx, b.mz));
   let mode: BodyMode = 0;
-  if (held) b.mimic = false;
+  if (held) b.pose = 0;
   else if (l > 0.12) {
-    b.mimic = false;
+    b.pose = 0;
     const run = !keeper && b.wantRun;
     mode = run ? 2 : 1;
     // 인형은 늘 같은 빠르기로 걷는다 (조이스틱을 살짝 밀어도 티 나게 느려지지 않는다)
@@ -68,8 +77,10 @@ export function stepLocal(b: LocalBody, s: Snap, buf: SnapBuffer, seat: number, 
     while (turn > Math.PI) turn -= Math.PI * 2;
     while (turn < -Math.PI) turn += Math.PI * 2;
     b.yaw += turn * Math.min(1, dt * 9);
-  } else if (b.mimic) mode = 3;
+  } else mode = b.pose;
   if (mode !== b.mode) {
+    // 돌던 쪽을 그대로 보고 멈춘다 (몸이 휙 돌아가면 태엽 인형과 달라 보인다)
+    if (b.mode === POSE_FIRST) b.yaw += (spinOf(seat) * WALTZ_SPIN * Math.max(0, t - b.modeAt)) / 1000;
     b.mode = mode;
     b.modeAt = t;
   }
@@ -84,7 +95,7 @@ export function stepLocal(b: LocalBody, s: Snap, buf: SnapBuffer, seat: number, 
 /** 카메라가 보는 쪽에서 가장 가까운 인형 — 태엽 인형과 사람을 구별하지 않는다 */
 function pickTarget(b: LocalBody, s: Snap, buf: SnapBuffer, now: number): string | null {
   const plan = planFor(s.rs, s.options.crowd);
-  const pt = planTime(buf.time(now), s.bells);
+  const t = buf.time(now);
   let best: string | null = null;
   let bs = Infinity;
   const see = (id: string, x: number, z: number) => {
@@ -101,7 +112,7 @@ function pickTarget(b: LocalBody, s: Snap, buf: SnapBuffer, now: number): string
     }
   };
   for (let i = 0; i < plan.dolls.length; i++) {
-    const at = dollAt(plan, i, pt, s.extras);
+    const at = dollAt(plan, i, t, s.extras);
     see(`n${i}`, at.x, at.z);
   }
   for (const q of s.players) {
@@ -115,12 +126,4 @@ function pickTarget(b: LocalBody, s: Snap, buf: SnapBuffer, now: number): string
 export function reportOf(b: LocalBody): PosReport {
   const r = (v: number) => Math.round(v * 100) / 100;
   return { x: r(b.x), z: r(b.z), yaw: r(b.yaw), m: b.mode };
-}
-
-/** 화면에 쓸 곡 정보 */
-export function tuneNow(s: Snap, t: number) {
-  const plan = planFor(s.rs, s.options.crowd);
-  const pt = planTime(t, s.bells);
-  const { span, next } = spanAt(plan, pt);
-  return { tune: span.tune, next: next.tune, leftMs: Math.max(0, span.to - pt), frozen: isFrozen(t, s.bells), pt };
 }

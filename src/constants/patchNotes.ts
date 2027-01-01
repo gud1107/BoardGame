@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.343.0",
+    releaseDate: "2027-01-02",
+    title: "🗝️ 태엽 인형인 척 — 더 넓은 가게, 더 티 나는 장난",
+    changes: [
+      { game: "windup-pretend", type: "FEAT", desc: "🤹 다 같이 춤추는 규칙을 없앴어요. 태엽 인형은 제멋대로 움직이고, 살아 있는 인형은 크고 요란한 장난으로 티가 나요" },
+      { game: "windup-pretend", type: "FEAT", desc: "🫨 장난을 참으면 몸이 움찔움찔, 친 뒤엔 킥킥! 🔔 시계공의 종은 가까운 인형의 장난기를 채우는 간지럼 종이 됐어요" },
+      { game: "windup-pretend", type: "IMPROVE", desc: "🗺️ 가게가 약 두 배로 넓어졌어요 — 진열장 · 로켓 · 선물 상자 뒤에 숨고, 작은 지도로 길을 찾아요. 태엽 인형은 최대 72개" },
+    ],
+  },
+  {
     version: "v1.342.1",
     releaseDate: "2027-01-02",
     title: "🃏 원카드 — 누구 차례인지 한눈에, 카드는 손끝에서 휙!",

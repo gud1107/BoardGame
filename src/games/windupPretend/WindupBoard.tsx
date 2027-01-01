@@ -5,13 +5,13 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject, type R
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
 import {
-  GAGS, GAG_INFO, GAUGE_MIN, JAR_RANGE, KEY_MAX, PRANK_COOL_MS, SCATTER_MS, SEAT_COLORS, SEAT_SYMBOLS, TUNES, TUNE_INFO, timeLimitMs, timeText, type Tune,
+  BELL_RANGE, GAGS, GAG_INFO, GAUGE_MIN, JAR_RANGE, KEY_MAX, PRANK_COOL_MS, ROUTINES, ROUTINE_INFO, SCATTER_MS, SEAT_COLORS, SEAT_SYMBOLS, TWITCH_AT, timeLimitMs, timeText,
 } from "./data";
-import { createLocal, reportOf, syncLocal, tuneNow, type LocalBody } from "./localBody";
-import { JARS } from "./map";
+import { createLocal, nextPose, reportOf, syncLocal, type LocalBody } from "./localBody";
+import { EXITS, HALF_D, HALF_W, JARS, PROPS } from "./map";
 import type { Snap, SnapBuffer } from "./net";
 import RulebookModal from "./RulebookModal";
-import { isGagging, type GameEvent, type PlayerAct, type PosReport } from "./sim";
+import { POSE_FIRST, isGagging, isTwitching, type GameEvent, type PlayerAct, type PosReport } from "./sim";
 import { getWindupPretendSound } from "./windupSound";
 import type { SceneShared } from "./three/ShopScene";
 
@@ -59,18 +59,19 @@ function webglOk(): boolean {
 }
 
 interface Hud {
-  tune: Tune;
-  next: Tune;
-  left: number;
-  frozen: boolean;
   target: boolean;
-  mimic: boolean;
+  /** 하고 있는 인형 동작 (3~6, 없으면 0) */
+  pose: number;
   mode: number;
   /** 시계공이 얼마나 가까운가 0~3 */
   near: number;
   atJar: boolean;
+  twitch: boolean;
+  x: number;
+  z: number;
+  yaw: number;
 }
-const HUD0: Hud = { tune: "march", next: "waltz", left: 0, frozen: false, target: false, mimic: false, mode: 0, near: 0, atJar: false };
+const HUD0: Hud = { target: false, pose: 0, mode: 0, near: 0, atJar: false, twitch: false, x: 0, z: 0, yaw: 0 };
 interface Toast {
   id: number;
   text: string;
@@ -89,6 +90,22 @@ function ToolBtn({ label, onClick }: { label: string; onClick: () => void }) {
     >
       {label}
     </button>
+  );
+}
+
+/** 작은 지도: 내 자리 · 물건 · 단지 · 문. 다른 사람과 시계공의 자리는 그리지 않는다 */
+function MiniMap({ x, z, yaw, jars, doors }: { x: number; z: number; yaw: number; jars: number[]; doors: boolean }) {
+  return (
+    <svg viewBox={`${-HALF_W} ${-HALF_D} ${HALF_W * 2} ${HALF_D * 2}`} className="w-[84px] rounded-lg border border-white/25 bg-black/60 sm:w-[132px]" role="img" aria-label="가게 지도">
+      {PROPS.map((p, i) => (p.r !== undefined ? <circle key={i} cx={p.x} cy={p.z} r={p.r} fill="rgba(255,255,255,.28)" /> : <rect key={i} x={p.x - (p.hw ?? 0)} y={p.z - (p.hd ?? 0)} width={(p.hw ?? 0) * 2} height={(p.hd ?? 0) * 2} fill="rgba(255,255,255,.28)" />))}
+      {EXITS.map((e, i) => (
+        <rect key={i} x={e.x - 0.9} y={e.z - 1.6} width={1.8} height={3.2} fill={doors ? "#67e8f9" : "rgba(255,255,255,.35)"} />
+      ))}
+      {jars.map((j) => (
+        <path key={j} d="M0 -1.5 L1.3 0 L0 1.5 L-1.3 0 Z" transform={`translate(${JARS[j].x} ${JARS[j].z})`} fill="#ffe14d" />
+      ))}
+      <path d="M0 -1.7 L1.2 1.3 L0 0.6 L-1.2 1.3 Z" transform={`translate(${x} ${z}) rotate(${(-yaw * 180) / Math.PI})`} fill="#fff" stroke="#0f172a" strokeWidth={0.35} />
+    </svg>
   );
 }
 
@@ -217,8 +234,7 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
 
   /* ── 행동 ── */
   const mimic = useCallback(() => {
-    const b = bodyOf(shared);
-    b.mimic = !b.mimic;
+    nextPose(bodyOf(shared));
   }, []);
   /** 인형: 장난 · 시계공: 태엽 감기 · 무대 뒤: 바람잡이 */
   const primary = useCallback(() => {
@@ -316,7 +332,7 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
   useEffect(() => {
     let beatAt = 0;
     let stepAt = 0;
-    let tune = "";
+    let twitched = false;
     const id = window.setInterval(() => {
       const s = snapRef.current;
       const p = s.players[mySeat];
@@ -325,15 +341,16 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
       const now = performance.now();
       syncLocal(b, s, mySeat);
       if (s.phase === "play" && p.st === "play") reportRef.current(reportOf(b));
-      const T = tuneNow(s, shared.current.buf.time(now));
-      if (tune && tune !== T.tune && s.phase === "play") sound().play("tune");
-      tune = T.tune;
+      const t = shared.current.buf.time(now);
+      const twitch = s.keeper.seat !== mySeat && p.st === "play" && s.phase === "play" && !isGagging(s, p) && isTwitching(p, t);
+      if (twitch && !twitched) sound().play("twitch");
+      twitched = twitch;
       let near = 0;
       const k = s.keeper.seat;
       if (k !== mySeat && p.st === "play" && s.phase === "play" && s.t > SCATTER_MS) {
         const at = shared.current.buf.body(k, now) ?? s.players[k];
         const d = Math.hypot(at.x - b.x, at.z - b.z);
-        near = d < 3.2 ? 3 : d < 5.5 ? 2 : d < 8.5 ? 1 : 0;
+        near = d < 3.5 ? 3 : d < 7 ? 2 : d < 12 ? 1 : 0;
         if (near && now > beatAt) {
           beatAt = now + [0, 950, 680, 440][near];
           sound().play("heart", near / 3);
@@ -345,7 +362,7 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
           sound().play(k === mySeat ? "keeperStep" : "step");
         }
       }
-      setHud({ tune: T.tune, next: T.next, left: T.leftMs, frozen: T.frozen, target: b.target !== null, mimic: b.mimic, mode: b.mode, near, atJar: s.jars.some((j) => nearJar(j, b)) });
+      setHud({ target: b.target !== null, pose: b.pose, mode: b.mode, near, atJar: s.jars.some((j) => nearJar(j, b)), twitch, x: b.x, z: b.z, yaw: b.camYaw });
     }, 100);
     return () => window.clearInterval(id);
   }, [mySeat, sound]);
@@ -367,7 +384,7 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
       switch (e.k) {
         case "round":
           sound().play("round");
-          showBanner(mine ? "🗝️ 이번 시계공은 나!" : `🗝️ 시계공: ${nm(e.seat)}`, mine ? "info" : "good", mine ? "안경을 닦는 동안 인형들이 흩어져요" : "태엽 인형인 척 섞여서 별사탕을 모아요", 4200);
+          showBanner(mine ? "🗝️ 이번 시계공은 나!" : `🗝️ 시계공: ${nm(e.seat)}`, mine ? "info" : "good", mine ? "안경을 닦는 동안 인형들이 흩어져요" : "태엽 인형 틈에 섞여 몰래 장난치고 별사탕을 모아요", 4200);
           break;
         case "gag":
         case "prank": {
@@ -396,7 +413,9 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
           break;
         case "bell":
           sound().play("bell");
-          showBanner("🔔 멈춰!", isKeeper ? "good" : "bad", isKeeper ? "아직 움직이는 인형을 찾아라" : "손을 떼고 꼼짝 마세요", 2600);
+          if (isKeeper) showBanner("🔔 간질간질!", "good", "가까이서 움찔거리는 인형을 찾아라", 2400);
+          else if (s.players[mySeat]?.st === "play" && vol(e, BELL_RANGE) > 0) showBanner("🔔 간질간질!", "bad", "장난기가 확 찼어요 — 얼른 멀어져서 풀어요", 2600);
+          else toast("🔔 시계공이 간지럼 종을 쳤다 — 멀어서 괜찮아요");
           break;
         case "caught":
           sound().play("caught");
@@ -436,7 +455,9 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
     if (over && myRank !== undefined) sound().play(myRank === 1 ? "victory" : "defeat");
   }, [over, myRank, sound]);
 
-  useSuiteBgm(sound, playing && !hud.frozen, TUNES.indexOf(hud.tune));
+  // 음악은 분위기일 뿐 신호가 아니다: 24초마다 차례로 바뀌고, 문이 열렸거나 30초 남으면 막판 곡
+  const bgmLevel = snap.doors || timeLimitMs(snap.options) - snap.t < 30_000 ? 4 : Math.floor(snap.t / 24_000) % 4;
+  useSuiteBgm(sound, playing, bgmLevel);
 
   /* ── 전체화면 · 화질 ── */
   const [full, setFull] = useState(false);
@@ -473,10 +494,9 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
   const gag = GAG_INFO[me.gag];
   const gagging = isGagging(snap, me);
   const canGag = me.gauge >= GAUGE_MIN && !gagging;
-  const covered = gag.cover === hud.tune;
   const bellLeft = Math.max(0, snap.keeper.bellReady - snap.t);
   const prankLeft = Math.max(0, me.prankAt + PRANK_COOL_MS - snap.t);
-  const matches = hud.tune === "march" ? hud.mode === 1 : hud.mode === 3;
+  const routine = hud.pose >= POSE_FIRST ? ROUTINE_INFO[ROUTINES[hud.pose - POSE_FIRST]] : null;
   const hint = !playing
     ? null
     : keeper
@@ -488,24 +508,24 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
             ? "노란 고리의 인형을 감아 볼까?"
             : snap.doors
               ? "🚪 푸른 문으로 가는 인형을 막아라"
-              : "곡과 다르게 움직이는 인형을 찾아라"
+              : "장난치거나 움찔거리는 인형을 찾아라 · 소리가 나는 쪽을 봐요"
       : !onStage
         ? null
-        : hud.frozen
-          ? "🔔 꼼짝 마!"
+        : gagging
+          ? null
           : snap.doors
             ? "🚪 양쪽 벽의 푸른 문으로 나가요"
             : hud.atJar && canGag
-              ? covered
-                ? `지금이 기회! ${gag.name}이(가) ${TUNE_INFO[hud.tune].name} 곡에 묻혀요`
-                : `🍬 단지 곁이에요 — ${TUNE_INFO[gag.cover].icon} ${TUNE_INFO[gag.cover].name} 곡을 기다리면 안전해요`
-              : !matches && hud.mode !== 3
-                ? hud.tune === "march"
-                  ? "🚶 걸어 다녀요 — 멀뚱히 서 있으면 티가 나요"
-                  : `${TUNE_INFO[hud.tune].icon} ${touch ? "🎵 버튼" : "E"}으로 따라 해요`
+              ? hud.near === 0
+                ? `지금이 기회! 시계공이 멀어요 — ${gag.icon} ${gag.name}`
+                : "🍬 단지 곁이에요 — 시계공이 멀어지면 장난을 쳐요"
+              : me.gauge >= TWITCH_AT
+                ? "🫨 참느라 몸이 움찔거려요! 안 보이는 곳에서 장난으로 풀어요"
                 : canGag
                   ? "🍬 노랗게 빛나는 단지 곁으로 가서 장난을 쳐요"
-                  : null;
+                  : hud.mode === 0
+                    ? `${touch ? "🎵 버튼으로" : "E로"} 인형 동작을 하거나 걸어 다녀요`
+                    : null;
   const primaryLabel = keeper ? "감기" : onStage ? gag.name : "바람잡이";
   const needPointer = !touch && !locked && !overlay && playing && !over;
   const order = [...snap.players].sort((a, b) => b.score - a.score);
@@ -556,32 +576,17 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
         }}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <div className="absolute inset-0" style={{ filter: keeper && scatter > 0 && playing ? "blur(9px) brightness(0.6)" : hud.frozen && playing ? "saturate(0.45)" : undefined }}>
+        <div className="absolute inset-0" style={{ filter: keeper && scatter > 0 && playing ? "blur(9px) brightness(0.6)" : undefined }}>
           {canGl ? <ShopScene shared={shared} names={names} quality={quality} /> : <div className="flex h-full items-center justify-center p-6 text-center text-sm text-white/80">이 기기는 3D(WebGL)를 지원하지 않아 플레이할 수 없어요.</div>}
         </div>
         {hud.near > 0 && playing && <div className="pointer-events-none absolute inset-0 z-10" style={{ boxShadow: `inset 0 0 ${40 + hud.near * 35}px rgba(16,120,70,${0.15 + hud.near * 0.15})` }} />}
 
-        {/* 위 가운데: 지금 곡 → 다음 곡 */}
+        {/* 위 가운데: 지금 할 일 */}
         {playing && (
           <div className="pointer-events-none absolute inset-x-0 top-2 z-20 flex flex-col items-center gap-1.5 px-2">
-            <div className="flex items-center gap-2 rounded-2xl bg-black/70 px-3 py-1.5 text-white">
-              <span className="text-2xl leading-none">{hud.frozen ? "🔔" : TUNE_INFO[hud.tune].icon}</span>
-              <div className="leading-tight">
-                <p className="text-sm font-black">{hud.frozen ? "멈춤!" : TUNE_INFO[hud.tune].name}</p>
-                <p className="text-[10px] text-white/75">{hud.frozen ? "모두 굳었다" : TUNE_INFO[hud.tune].todo}</p>
-              </div>
-              {!keeper && !hud.frozen && (
-                <div className={`ml-1 border-l border-white/20 pl-2 text-center leading-tight ${hud.left < 3000 ? "text-amber-300" : "text-white/70"}`}>
-                  <p className="text-[10px]">다음 {Math.ceil(hud.left / 1000)}초</p>
-                  <p className="text-sm font-bold">
-                    {TUNE_INFO[hud.next].icon} {TUNE_INFO[hud.next].name}
-                  </p>
-                </div>
-              )}
-            </div>
-            {hint && !banner && <p className="max-w-[62%] rounded-2xl bg-black/60 px-3 py-1 text-center text-[11px] font-semibold break-keep text-amber-100 sm:text-xs">{hint}</p>}
+            {hint && !banner && <p className="max-w-[46%] rounded-2xl bg-black/65 px-3 py-1 text-center text-[11px] font-semibold break-keep text-amber-100 sm:text-xs">{hint}</p>}
             {banner && (
-              <div className={`rounded-2xl px-5 py-2 text-center ${banner.tone === "good" ? "bg-emerald-800/95 text-emerald-50" : banner.tone === "bad" ? "bg-rose-800/95 text-white" : "bg-slate-900/95 text-amber-100"}`}>
+              <div className={`max-w-[48%] rounded-2xl px-3 py-2 text-center break-keep sm:max-w-[60%] sm:px-5 ${banner.tone === "good" ? "bg-emerald-800/95 text-emerald-50" : banner.tone === "bad" ? "bg-rose-800/95 text-white" : "bg-slate-900/95 text-amber-100"}`}>
                 <p className="text-lg font-black sm:text-2xl">{banner.text}</p>
                 {banner.sub && <p className="text-[11px] break-keep opacity-90 sm:text-xs">{banner.sub}</p>}
               </div>
@@ -603,6 +608,13 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
             ),
           )}
         </div>
+
+        {/* 오른쪽 위: 지도 (시계공에게는 단지가 안 보인다) */}
+        {playing && (onStage || keeper) && (
+          <div className="pointer-events-none absolute top-2 right-2 z-20">
+            <MiniMap x={hud.x} z={hud.z} yaw={hud.yaw} jars={keeper ? [] : snap.jars} doors={snap.doors} />
+          </div>
+        )}
 
         {/* 오른쪽 위: 알림 */}
         <div className="pointer-events-none absolute top-[27%] right-2 z-20 flex max-w-[46%] flex-col items-end gap-1">
@@ -626,18 +638,19 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
                     </span>
                   ))}
                 </p>
-                <p>{bellLeft > 0 ? `🔔 종 ${Math.ceil(bellLeft / 1000)}초` : "🔔 종을 칠 수 있어요"}</p>
+                <p>{bellLeft > 0 ? `🔔 간지럼 종 ${Math.ceil(bellLeft / 1000)}초` : "🔔 간지럼 종을 칠 수 있어요"}</p>
               </>
             ) : onStage ? (
               <>
                 <p className="font-bold">
-                  {gag.icon} {gag.name} <span className={covered ? "text-emerald-300" : "text-white/60"}>({TUNE_INFO[gag.cover].icon}에 묻힘)</span>
+                  {gag.icon} {gag.name} <span className="text-white/60">(소리 {gag.loud}m)</span>
                 </p>
                 <div className="relative h-3 overflow-hidden rounded-full bg-white/15" role="meter" aria-label="장난기" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(me.gauge)}>
-                  <div className="h-full transition-[width] duration-150" style={{ width: `${me.gauge}%`, background: me.gauge > 80 ? "#f43f5e" : me.gauge >= GAUGE_MIN ? "#fbbf24" : "#94a3b8" }} />
+                  <div className="h-full transition-[width] duration-150" style={{ width: `${me.gauge}%`, background: me.gauge >= TWITCH_AT ? "#f43f5e" : me.gauge >= GAUGE_MIN ? "#fbbf24" : "#94a3b8" }} />
                   <div className="absolute inset-y-0 w-0.5 bg-white/80" style={{ left: `${GAUGE_MIN}%` }} />
+                  <div className="absolute inset-y-0 w-0.5 bg-rose-300" style={{ left: `${TWITCH_AT}%` }} />
                 </div>
-                <p className={me.gauge > 80 ? "font-bold text-rose-300" : "text-white/75"}>{gagging ? "장난치는 중!" : me.gauge > 80 ? "못 참겠다…!" : `장난기 ${Math.round(me.gauge)}`}</p>
+                <p className={me.gauge >= TWITCH_AT ? "font-bold text-rose-300" : "text-white/75"}>{gagging ? "장난치는 중!" : hud.twitch ? (me.gauge >= TWITCH_AT ? "🫨 움찔! 티 나요" : "🤭 킥킥… 아직 티 나요") : me.gauge > 80 ? "못 참겠다…!" : `장난기 ${Math.round(me.gauge)}`}</p>
                 <p className="text-white/75">{hud.near === 0 ? "🫀 시계공이 멀다" : hud.near === 1 ? "💓 시계공이 근처에" : hud.near === 2 ? "💓💓 가깝다!" : "💓💓💓 바로 옆!"}</p>
               </>
             ) : (
@@ -650,7 +663,7 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
         )}
         {playing && !touch && (
           <p className="pointer-events-none absolute right-2 bottom-2 z-20 rounded-lg bg-black/55 px-2 py-1 text-right text-[10px] leading-relaxed text-white/75">
-            {keeper ? "WASD 이동 · 클릭/Q 태엽 감기 · F 멈춤 종" : onStage ? "WASD 이동 · E 곡 따라 하기 · 클릭/Q 장난 · Shift 달리기" : "Q 바람잡이 · 클릭 다른 인형 보기"}
+            {keeper ? "WASD 이동 · 클릭/Q 태엽 감기 · F 간지럼 종" : onStage ? "WASD 이동 · E 인형 동작 · 클릭/Q 장난 · Shift 달리기" : "Q 바람잡이 · 클릭 다른 인형 보기"}
           </p>
         )}
 
@@ -669,7 +682,7 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
               />
             )}
             <div className="absolute right-2 bottom-3 z-20 flex items-end gap-2">
-              {keeper ? <TouchBtn label="🔔" sub={bellLeft > 0 ? `${Math.ceil(bellLeft / 1000)}초` : "종"} active={bellLeft <= 0} onDown={bell} aria="멈춤 종 치기" /> : onStage ? <TouchBtn label="🎵" sub="따라 하기" active={hud.mimic} onDown={mimic} aria="곡 따라 하기" /> : <TouchBtn label="👀" sub="다음" onDown={cycle} aria="다른 인형 보기" />}
+              {keeper ? <TouchBtn label="🔔" sub={bellLeft > 0 ? `${Math.ceil(bellLeft / 1000)}초` : "종"} active={bellLeft <= 0} onDown={bell} aria="간지럼 종 치기" /> : onStage ? <TouchBtn label={routine?.icon ?? "🎵"} sub="인형 동작" active={!!routine} onDown={mimic} aria="인형 동작 하기" /> : <TouchBtn label="👀" sub="다음" onDown={cycle} aria="다른 인형 보기" />}
               <TouchBtn big label={keeper ? "🗝️" : onStage ? gag.icon : "🎭"} sub={primaryLabel} active={keeper ? hud.target && !dizzy : onStage ? canGag : prankLeft <= 0} onDown={primary} aria={primaryLabel} />
             </div>
           </>

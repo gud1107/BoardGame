@@ -17,7 +17,6 @@ export function makeSnap(s: MatchState, seq: number): Snap {
     seq,
     players: s.players.map((p): PlayerState => ({ ...p, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), gauge: Math.round(p.gauge * 10) / 10, stats: { ...p.stats } })),
     keeper: { ...s.keeper },
-    bells: [...s.bells],
     jars: [...s.jars],
     opened: s.opened.slice(-6),
     extras: s.extras.map((e) => ({ ...e, at: Math.round(e.at) })),
@@ -36,7 +35,7 @@ export function stateFromSnap(snap: Snap): MatchState {
 
 export function isSnap(v: unknown): v is Snap {
   const s = v as Snap;
-  return !!s && typeof s === "object" && s.v === 1 && Array.isArray(s.players) && Array.isArray(s.jars) && Array.isArray(s.extras) && !!s.keeper && typeof s.t === "number" && typeof s.seq === "number";
+  return !!s && typeof s === "object" && s.v === 2 && Array.isArray(s.players) && Array.isArray(s.jars) && Array.isArray(s.extras) && !!s.keeper && typeof s.t === "number" && typeof s.seq === "number";
 }
 
 const INTERP_MS = 110;

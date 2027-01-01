@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { botThink, oddness } from "./bot";
-import { BELL_LEAD_MS, BELL_MS, BURST_MS, DIZZY_MS, GAG_INFO, GAUGE_MIN, KEY_MAX, KEY_REGEN_MS, PRANK_COOL_MS, SCATTER_MS, TUNES, candyNeed, catchPoints, sanitizeOptions } from "./data";
+import { BELL_COOL_MS, BELL_GAUGE, BELL_RANGE, BURST_MS, DIZZY_MS, GAG_INFO, GAUGE_MIN, GIGGLE_MS, JARS_LIT, KEY_MAX, KEY_REGEN_MS, PRANK_COOL_MS, ROUTINES, SCATTER_MS, TWITCH_AT, candyNeed, catchPoints, sanitizeOptions } from "./data";
 import { EXITS, EXIT_NODE, JARS, JAR_NODE, LINKS, NODES, clearWalk, isFree, nextNode } from "./map";
 import { SnapBuffer, isSnap, makeSnap, stateFromSnap } from "./net";
-import { buildPlan, dollAt, planFor, planTime, spanAt } from "./plan";
-import { TICK_MS, applyAct, applyReport, createHost, createMatch, hostStep, liveOnes, setAway, type HostRuntime } from "./sim";
+import { createLocal, nextPose } from "./localBody";
+import { buildPlan, dollAt, planFor } from "./plan";
+import { TICK_MS, applyAct, applyReport, createHost, createMatch, hostStep, isTwitching, liveOnes, setAway, type HostRuntime } from "./sim";
 import { windupPretendStatDetails } from "./stats";
 
 /** 사람만 있는 판 (0번이 시계공) */
@@ -52,19 +53,34 @@ describe("crowd plan", () => {
       }
     }
   });
-  it("alternates marches with every other tune", () => {
-    const { spans } = buildPlan(9, 1);
-    expect(new Set(spans.map((s) => s.tune)).size).toBe(TUNES.length);
-    spans.forEach((s, i) => expect(s.tune === "march").toBe(i % 2 === 0));
+  it("every doll keeps its own beat: the crowd never does one thing together", () => {
+    const plan = buildPlan(9, 54);
+    const seen = new Set<string>();
+    for (let t = 3000; t < 180_000; t += 1000) {
+      const acts = plan.dolls.map((_, i) => dollAt(plan, i, t).act);
+      const walking = acts.filter((a) => a === "march").length;
+      expect(walking).toBeGreaterThan(54 * 0.35);
+      for (const r of ROUTINES) {
+        const n = acts.filter((a) => a === r).length;
+        expect(n).toBeLessThan(54 * 0.4);
+        if (n) seen.add(r);
+      }
+    }
+    expect(seen.size).toBe(ROUTINES.length);
   });
-  it("wind-up dolls break down too, so a gag alone proves nothing", () => {
-    expect(buildPlan(5, 36).dolls.flatMap((d) => d.pauses).filter((p) => p.g).length).toBeGreaterThan(20);
-  });
-  it("the stop bell freezes plan time for its whole length", () => {
-    const at = 20_000;
-    const start = at + BELL_LEAD_MS;
-    expect(planTime(start + 1000, [at])).toBe(start);
-    expect(planTime(start + BELL_MS + 500, [at])).toBe(start + 500);
+  it("wind-up dolls never play gags on their own; a pranked one does, giggles, then walks on without a jump", () => {
+    const plan = buildPlan(5, 36);
+    const own = new Set<string>(["march", "idle", ...ROUTINES]);
+    plan.dolls.forEach((_, i) => {
+      for (let t = 0; t < 120_000; t += 500) expect(own.has(dollAt(plan, i, t).act)).toBe(true);
+    });
+    const extras = [{ i: 4, at: 20_000, ms: 2400, g: "whirl" as const }];
+    expect(dollAt(plan, 4, 21_000, extras).act).toBe("whirl");
+    expect(dollAt(plan, 4, 22_400 + GIGGLE_MS / 2, extras).twitch).toBe(true);
+    const before = dollAt(plan, 4, 20_000, extras);
+    const after = dollAt(plan, 4, 22_400, extras);
+    expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeLessThan(0.1);
+    expect(dollAt(plan, 4, 60_000, extras)).toMatchObject({ x: dollAt(plan, 4, 57_600).x, twitch: false });
   });
 });
 
@@ -82,12 +98,12 @@ describe("rounds", () => {
     const rt = humans();
     run(rt, SCATTER_MS + 200);
     const s = rt.state;
-    const at = dollAt(planFor(s.rs, s.options.crowd), 3, planTime(s.t, s.bells));
+    const at = dollAt(planFor(s.rs, s.options.crowd), 3, s.t);
     Object.assign(s.players[0], { x: at.x, z: at.z });
     applyAct(rt, 0, { k: "wind", t: "n3" });
     expect(s.keeper.keys).toBe(KEY_MAX - 1);
     expect(s.keeper.dizzyUntil).toBe(s.t + DIZZY_MS);
-    expect(dollAt(planFor(s.rs, s.options.crowd), 3, planTime(s.t, s.bells) + 100, s.extras).act).toBe("wound");
+    expect(dollAt(planFor(s.rs, s.options.crowd), 3, s.t + 100, s.extras).act).toBe("wound");
     run(rt, KEY_REGEN_MS + 100);
     expect(s.keeper.keys).toBe(KEY_MAX);
   });
@@ -95,7 +111,7 @@ describe("rounds", () => {
     const rt = humans();
     run(rt, SCATTER_MS + 200);
     const s = rt.state;
-    Object.assign(s.players[1], { x: 12, z: 9 });
+    Object.assign(s.players[1], { x: 17, z: 12 });
     applyAct(rt, 0, { k: "wind", t: "p1" });
     expect(s.players[1].st).toBe("play");
     s.t += 1000;
@@ -108,10 +124,46 @@ describe("rounds", () => {
     const rt = humans();
     run(rt, SCATTER_MS + 7000);
     applyAct(rt, 1, { k: "bell" });
-    expect(rt.state.bells).toHaveLength(0);
+    const ready = rt.state.keeper.bellReady;
+    expect(ready).toBeLessThanOrEqual(rt.state.t);
+    applyAct(rt, 0, { k: "bell" });
+    expect(rt.state.keeper.bellReady).toBe(rt.state.t + BELL_COOL_MS);
+  });
+  it("the tickle bell fills only the live dolls in earshot, once per cooldown", () => {
+    const rt = humans();
+    run(rt, SCATTER_MS + 7000);
+    const s = rt.state;
+    const k = s.players[0];
+    Object.assign(s.players[1], { x: k.x + 3, z: k.z, gauge: 45 });
+    Object.assign(s.players[2], { x: k.x + BELL_RANGE + 2, z: k.z, gauge: 45 });
     applyAct(rt, 0, { k: "bell" });
     applyAct(rt, 0, { k: "bell" });
-    expect(rt.state.bells).toHaveLength(1);
+    expect(s.players[1].gauge).toBe(45 + BELL_GAUGE);
+    expect(s.players[2].gauge).toBe(45);
+  });
+  it("holding it in shows: a full-ish gauge twitches, a low one never does", () => {
+    const p = { ...humans().state.players[1], gauge: TWITCH_AT - 1 };
+    const beats = (g: number) => Array.from({ length: 100 }, (_, i) => isTwitching({ ...p, gauge: g }, i * 100)).filter(Boolean).length;
+    expect(beats(TWITCH_AT - 1)).toBe(0);
+    expect(beats(TWITCH_AT)).toBeGreaterThan(10);
+    expect(beats(90)).toBeGreaterThan(beats(TWITCH_AT));
+  });
+  it("after a gag the doll giggles for a moment and gets a different gag", () => {
+    const rt = humans();
+    const p = rt.state.players[1];
+    p.gauge = 60;
+    const g = p.gag;
+    applyAct(rt, 1, { k: "gag" });
+    run(rt, GAG_INFO[g].ms + 100);
+    expect(p.gag).not.toBe(g);
+    expect(isTwitching(p, rt.state.t)).toBe(true);
+    run(rt, GIGGLE_MS + 100);
+    expect(isTwitching(p, rt.state.t)).toBe(false);
+  });
+  it("the doll-move button cycles through all four moves", () => {
+    const b = createLocal();
+    const got = Array.from({ length: 5 }, () => (nextPose(b), b.pose));
+    expect(got).toEqual([3, 4, 5, 6, 3]);
   });
   it("a gag beside a lit jar earns a candy and moves the jar", () => {
     const rt = humans();
@@ -123,11 +175,11 @@ describe("rounds", () => {
     expect(p.gagAt).toBe(-1);
     p.gauge = 60;
     applyAct(rt, 1, { k: "gag" });
-    run(rt, GAG_INFO[p.gag].ms + 100);
+    run(rt, 3000);
     expect(s.candies).toBe(1);
-    expect(p.gauge).toBeLessThan(25);
+    expect(p.gauge).toBeLessThan(27);
     expect(s.jars).not.toContain(j);
-    expect(s.jars).toHaveLength(3);
+    expect(s.jars).toHaveLength(JARS_LIT);
   });
   it("a full gauge bursts: rooted, no candy", () => {
     const rt = humans();
@@ -150,7 +202,7 @@ describe("rounds", () => {
     const p = s.players[1];
     Object.assign(p, { x: JARS[s.jars[0]].x, z: JARS[s.jars[0]].z, gauge: 50 });
     applyAct(rt, 1, { k: "gag" });
-    run(rt, 2300);
+    run(rt, 3000);
     expect(s.doors).toBe(true);
     Object.assign(p, { x: EXITS[0].x, z: EXITS[0].z });
     run(rt, 50);
@@ -204,9 +256,10 @@ describe("rounds", () => {
 
 describe("bots", () => {
   it("judge what they see, the same for dolls and people", () => {
-    expect(oddness("sit", "sit", true, false, false)).toBeLessThan(0);
-    expect(oddness("nut", "sit", true, false, false)).toBeLessThan(oddness("nut", "march", true, false, false));
-    expect(oddness("march", "march", true, true, true)).toBeGreaterThan(1);
+    expect(oddness("sit", false)).toBeLessThan(0);
+    expect(oddness("idle", false)).toBe(oddness("march", false));
+    expect(oddness("march", true)).toBeGreaterThan(0);
+    expect(oddness("nut", false)).toBeGreaterThan(oddness("march", true));
   });
 });
 
@@ -242,6 +295,7 @@ describe("network", () => {
 });
 
 it("options are sanitized", () => {
-  expect(sanitizeOptions({ minutes: 99 as never, crowd: 24 })).toMatchObject({ minutes: 3, crowd: 24 });
-  expect(spanAt(buildPlan(1, 1), 0).span.tune).toBe("march");
+  expect(sanitizeOptions({ minutes: 99 as never, crowd: 72 })).toMatchObject({ minutes: 3, crowd: 72 });
+  // 옛 방 설정(24·48개)은 기본값으로
+  expect(sanitizeOptions({ crowd: 24 as never })).toMatchObject({ crowd: 54 });
 });

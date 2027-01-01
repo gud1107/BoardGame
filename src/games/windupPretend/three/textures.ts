@@ -34,7 +34,7 @@ export const floorTexture = () =>
         }
       }
     }
-  }, [5, 3.5]);
+  }, [7, 4.8]);
 
 export const wallTexture = () =>
   canvas(256, 256, (g) => {
@@ -61,7 +61,7 @@ export const wallTexture = () =>
       g.fill();
       g.fillStyle = "#d9b45f";
     }
-  }, [9, 2]);
+  }, [12, 2]);
 
 /** 인형 얼굴: 단추 눈 하나와 별 눈 하나, 바느질 입 */
 export const faceTexture = () =>
