@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.344.0",
+    releaseDate: "2027-01-02",
+    title: "🔥 횃불 원정대 — 이제 영웅들이 스스로 싸워요",
+    changes: [
+      { game: "torch-expedition", type: "FEAT", desc: "⚔️ 전투에서 카드를 직접 내지 않아요 — 영웅들이 번갈아 공격하고, 막고, 서로 지켜 줘요" },
+      { game: "torch-expedition", type: "IMPROVE", desc: "🎁 내가 할 일은 준비! 문 · 카드 보상 · 유물 · 모닥불 · 상인에서 고른 것이 싸움 실력이 돼요" },
+      { game: "torch-expedition", type: "IMPROVE", desc: "⏱ 기다림이 줄어 한 판이 약 8~25분으로 짧아졌어요" },
+    ],
+  },
+  {
     version: "v1.343.0",
     releaseDate: "2027-01-02",
     title: "🗝️ 태엽 인형인 척 — 더 넓은 가게, 더 티 나는 장난",

@@ -2,7 +2,7 @@
 
 import Overlay from "@/components/Overlay";
 import { BIOMES, CARDS, CLASSES, CLASS_IDS, ENEMIES, EVENTS, POWERS, RELICS, RELIC_IDS, ROOMS, TUNING, type EnemyMove, type RoomKind } from "./content";
-import { DEFAULT_OPTIONS, MAX_PLAYERS, MIN_PLAYERS, TURN_SECONDS, cardText } from "./engine";
+import { MAX_PLAYERS, MIN_PLAYERS, cardText } from "./engine";
 
 const H3 = "mb-2 text-xs font-semibold tracking-wide text-white/50 light:text-slate-500 uppercase";
 const EM = "text-amber-300 light:text-amber-700";
@@ -78,7 +78,10 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
         </section>
 
         <section>
-          <h3 className={H3}>3. 전투 — 모두 동시에</h3>
+          <h3 className={H3}>3. 전투 — 영웅들이 스스로</h3>
+          <p className="mb-1">
+            싸움은 영웅들이 <span className={EM}>알아서</span> 해요. 손에 든 카드 중 지금 가장 좋은 것을 골라 번갈아 공격하고, 막고, 서로 지켜 줘요. 플레이어가 할 일은 <b>준비</b> — 문 · 카드 보상 · 유물 · 모닥불 · 상인에서 고른 것이 그대로 싸움 실력이 돼요.
+          </p>
           <ol className="list-decimal space-y-1 pl-5">
             <li>
               라운드가 시작되면 모두 방어가 0이 되고, ⚡에너지 {TUNING.energy}를 받고, 카드 {TUNING.handSize}장을 뽑아요(손패 최대 {TUNING.maxHand}장, 뽑을 카드가 없으면 버린 카드를 섞어요).
@@ -87,7 +90,7 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
               적 머리 위 말풍선이 <b>다음 행동 예고</b>예요. ⚔️ 공격은 노리는 영웅까지 보여 줘요. 📣<b>도발</b>한 영웅이 있으면 단일 공격은 모두 그 영웅에게 가요. 노린 영웅이 그새 쓰러졌으면 다른 영웅을 때려요.
             </li>
             <li>
-              모두 <b>동시에</b> 원하는 만큼 카드를 내요(카드 왼쪽 위 숫자 = 에너지). 내는 즉시 효과가 나고 모두에게 보여요. 다 냈으면 <b>⏭ 턴 종료</b>. 기본 {DEFAULT_OPTIONS.turnSeconds}초(방에서 {TURN_SECONDS.join("/")}초), 시간이 다 되면 자동 턴 종료.
+              에너지가 많이 남은 영웅부터 <b>번갈아</b> 카드를 한 장씩 내요(카드 왼쪽 위 숫자 = 에너지). 내는 즉시 효과가 나요. 더 낼 것이 없으면 그 영웅의 턴이 끝나요. 사람의 영웅은 실수 없이 싸우고, AI 봇의 영웅은 레벨이 낮을수록 가끔 엉뚱한 카드를 내요.
             </li>
             <li>
               모두 턴을 마치면 <b>적 차례</b>: ① 적의 🔥화상 피해(방어 무시) 후 화상 1 감소 ② 적이 왼쪽부터 예고한 행동(적의 방어는 자기 차례가 시작될 때 사라져요) ③ 남은 손패는 버리고, 약화·취약이 1씩 줄고, 적이 다음 행동을 예고해요.
@@ -208,14 +211,9 @@ export default function RulebookModal({ onClose }: { onClose: () => void }) {
           <ul className="list-disc space-y-1 pl-5">
             <li><b>3D 던전</b>: 문·영웅·적을 직접 눌러도 되고, 아래 칸을 눌러도 돼요. 오른쪽 위 단추로 2D와 바꿔요.</li>
             <li><b>적 머리 위</b> = 다음 행동과 노리는 사람. 빨간 바탕이면 나도 맞아요. 바닥의 붉은 화살이 노리는 사람을 가리켜요.</li>
-            <li><b>미리보기</b>: 공격 카드를 고르면 적마다 줄어들 체력이 나와요. 카드를 고르지 않고 적이나 동료를 누르면 지금 상태를 풀어서 알려 줘요.</li>
+            <li><b>자세히 보기</b>: 전투 중 적이나 동료를 누르면 지금 상태를 풀어서 알려 줘요.</li>
             <li><b>💡 도움말</b>: 지금 할 일과 추천을 알려 줘요. 추천은 도움일 뿐이라 따르지 않아도 돼요. ✕로 끄고, ?로 이 단계 설명을 다시 봐요.</li>
           </ul>
-        </section>
-
-        <section>
-          <h3 className={H3}>단축키 (전투)</h3>
-          <p className="text-xs">1~9 카드 고르기 · E 턴 종료 · Esc 대상 고르기 취소</p>
         </section>
       </div>
     </Overlay>

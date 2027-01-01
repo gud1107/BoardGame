@@ -185,10 +185,10 @@ describe("횃불 원정대 — 전투", () => {
     expect(s.heroes[0].deck.length).toBe(before + 1);
   });
 
-  it("시간 초과는 남은 사람의 턴을 끝내고 무응답을 센다", () => {
+  it("전투 시간 초과는 남은 영웅의 턴을 끝내지만 사람의 무응답으로 세지 않는다", () => {
     let s = intoCombat(2);
     s = act(s, { type: "TIMEOUT", stage: s.stage });
-    expect(s.idleStreak).toEqual([1, 1]);
+    expect(s.idleStreak).toEqual([0, 0]);
     expect(s.combat?.round ?? 99).not.toBe(1);
     expect(stageDurationMs(s)).toBeGreaterThan(0);
   });

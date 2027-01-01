@@ -30,7 +30,6 @@ export interface DungeonSceneProps {
   me: Seat;
   names: Record<Seat, string>;
   colors: readonly string[];
-  target: "enemy" | "ally" | "downed" | null;
   onEnemy: (uid: number) => void;
   onHero: (seat: Seat) => void;
   onVote: (choice: number) => void;
@@ -389,7 +388,7 @@ function Fog({ color, near, far }: { color: string; near: number; far: number })
 }
 
 function World(props: DungeonSceneProps) {
-  const { v, view, openDoor, me, names, colors, target, onEnemy, onHero, onVote, onPick, fx, hub, lowDetail, calm } = props;
+  const { v, view, openDoor, me, names, colors, onEnemy, onHero, onVote, onPick, fx, hub, lowDetail, calm } = props;
   const biome = v.floorPlan[v.floorIdx] ?? 0;
   const c = v.phase === "combat" ? v.combat : null;
   const row = useMemo(() => enemyRow(v), [v]);
@@ -438,7 +437,6 @@ function World(props: DungeonSceneProps) {
               dead={e.hp <= 0 || view === "win"}
               stunned={e.stun}
               burning={e.burn > 0}
-              targetable={live && target === "enemy" && e.hp > 0}
               onClick={live ? () => onEnemy(e.uid) : undefined}
             />
           ))}
@@ -472,7 +470,6 @@ function World(props: DungeonSceneProps) {
             torch={v.phase !== "pick" && v.phase !== "campfire" && s === bearer ? torch : null}
             shielded={!!ch && ch.block > 0}
             me={s === me}
-            targetable={live && !!ch && ((target === "ally" && !ch.down) || (target === "downed" && ch.down))}
             onClick={live && ch ? () => onHero(s) : undefined}
             fx={fx}
             hub={hub}

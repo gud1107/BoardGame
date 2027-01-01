@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { CARDS, CLASS_IDS } from "./content";
-import { applyAction, canPlay, seatPending, startGame, type EnemyState, type GameState } from "./engine";
+import { CLASS_IDS } from "./content";
+import { applyAction, seatPending, startGame, type EnemyState, type GameState } from "./engine";
 import { chooseBotAction } from "./bot";
-import { FIRST_TIPS, guideOf, previewDamage, threatOf } from "./guide";
+import { FIRST_TIPS, guideOf, threatOf } from "./guide";
 
 const NAMES = { 0: "가", 1: "나", 2: "다", 3: "라" };
 
@@ -34,23 +34,6 @@ describe("횃불 원정대 — 길잡이", () => {
     expect(before - after.heroes[0].hp).toBe(threat);
   });
 
-  it("미리보기 숫자가 실제로 깎이는 체력과 같다 (취약 · 방어 포함)", () => {
-    const s = fight(1, ["k_strike"], { vuln: 1, block: 2 });
-    const shown = previewDamage(s, 0, 5000, s.combat!.enemies[0]);
-    const after = applyAction(s, { type: "PLAY", seat: 0, uid: 5000, target: 900 });
-    expect(shown).toBe(7); // 6×1.5 − 2
-    expect(50 - after.combat!.enemies[0].hp).toBe(shown);
-  });
-
-  it("쓰러뜨릴 수 있으면 공격을, 맞을 차례면 방어를, 낼 카드가 없으면 턴 종료를 권한다", () => {
-    const kill = guideOf(fight(1, ["k_guard", "k_strike"], { hp: 5 }), 0, NAMES, null)!;
-    expect(kill.cards).toEqual([5001]);
-    const guard = guideOf(fight(1, ["k_strike", "k_guard"]), 0, NAMES, null)!;
-    expect(guard.cards).toEqual([5001]);
-    const empty = guideOf(fight(1, []), 0, NAMES, null)!;
-    expect(empty.endTurn).toBe(true);
-  });
-
   it("원정 내내: 내가 할 일이 남았으면 늘 안내가 있고, 추천은 실제로 고를 수 있는 것뿐이다", () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 8; seed++) {
@@ -58,19 +41,11 @@ describe("횃불 원정대 — 길잡이", () => {
       let s = startGame(n, seed);
       for (let i = 0; i < 2500 && s.phase !== "ended"; i++) {
         seen.add(s.phase);
-        const g = guideOf(s, 0, NAMES, null);
+        const g = guideOf(s, 0, NAMES);
         expect(g, s.phase).not.toBeNull();
-        if (!seatPending(s, 0)) {
+        // 전투는 영웅이 스스로 싸우니 늘 "지켜보기"다
+        if (!seatPending(s, 0) || s.phase === "combat") {
           expect(g!.tone, `${s.phase}: ${g!.title}`).toBe("wait");
-        } else if (s.phase === "combat") {
-          const c = s.combat!;
-          expect(g!.cards.length > 0 || g!.endTurn).toBe(true);
-          for (const uid of g!.cards) {
-            const card = c.heroes[0].hand.find((x) => x.uid === uid)!;
-            const target = CARDS[card.id].target;
-            const targets = target === "enemy" ? c.enemies.filter((e) => e.hp > 0).map((e) => e.uid) : target === "ally" || target === "downed" ? c.heroes.map((_, k) => k) : [undefined];
-            expect(targets.some((t) => canPlay(s, 0, uid, t)), `${s.phase} ${card.id}`).toBe(true);
-          }
         } else if (s.phase === "map") {
           for (const p of g!.picks) expect(s.doors[s.step][p as number]).toBeDefined();
         } else if (s.phase === "pick") {

@@ -1,18 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Loading3D } from "@/games/shared/three/viewPref";
 import { CLASSES, CLASS_IDS, ENEMIES, RELICS, ROOMS, type ClassId } from "./content";
-import { cardName, moveOf, type CardInst, type EnemyState, type GameState, type Seat } from "./engine";
-import { STATUS_HELP, previewDamage } from "./guide";
+import { cardName, moveOf, type EnemyState, type GameState, type Seat } from "./engine";
+import { STATUS_HELP } from "./guide";
 import type { StageView } from "./three/DungeonScene3D";
 import type { AnchorHub, StageFx } from "./three/stageFx";
 
 /**
  * 3D 던전 무대: 캔버스 + 그 위에 얹는 글자(적 예고·체력, 문·유물·영웅 이름표)와 자세히 보기 창.
  * 상태가 다음 방으로 넘어가도 마지막 일격·문 열리는 모습이 보이도록 앞 장면을 잠깐 더 붙들고 있는다
- * (아래 손패·선택 칸은 기다리지 않고 바로 다음 단계로 넘어간다).
+ * (아래 선택 칸은 기다리지 않고 바로 다음 단계로 넘어간다).
  */
 
 const DungeonScene3D = dynamic(() => import("./three/DungeonScene3D"), { ssr: false, loading: () => <Loading3D label="🔥 횃불에 불을 붙이는 중…" /> });
@@ -36,10 +36,7 @@ export interface DungeonStageProps {
   hub: AnchorHub;
   lowDetail: boolean;
   calm: boolean;
-  selected: CardInst | null;
-  target: "enemy" | "ally" | "downed" | null;
   intentOf: (e: EnemyState) => IntentView;
-  onPlayOn: (target: number) => void;
   onVote: (choice: number) => void;
   onPick: (c: ClassId) => void;
   /** 추천 표시(도움말이 켜져 있을 때) */
@@ -67,21 +64,20 @@ function StatusChips({ rows }: { rows: ReturnType<typeof statusRows> }) {
   );
 }
 
-function EnemyTag({ e, info, me, names, preview, targetable, onClick, hub, pops }: { e: EnemyState; info: IntentView; me: Seat; names: Record<Seat, string>; preview: number | null; targetable: boolean; onClick: () => void; hub: AnchorHub; pops: ReactNode }) {
+function EnemyTag({ e, info, me, names, onClick, hub, pops }: { e: EnemyState; info: IntentView; me: Seat; names: Record<Seat, string>; onClick: () => void; hub: AnchorHub; pops: ReactNode }) {
   const def = ENEMIES[e.id];
   const mv = moveOf(e);
   const atMe = info.targetSeat === me || (!!mv.atk && !!mv.all && !e.stun);
   const who = e.stun ? "쉬어요" : mv.atk && mv.all ? "모두를 공격" : info.targetSeat !== null ? (info.targetSeat === me ? "나를 노려요" : `${names[info.targetSeat] ?? `${info.targetSeat + 1}번`} 노림`) : mv.summon ? "부하 소환" : mv.eatTorch ? "횃불을 먹어요" : mv.heal ? "회복해요" : mv.str || mv.strAll ? "힘 모으기" : "방어해요";
   const n = mv.atk && !e.stun ? `${Math.round(info.danger / (mv.hits ?? 1))}${mv.hits && mv.hits > 1 ? `×${mv.hits}` : ""}` : "";
   const pct = Math.max(0, (e.hp / e.maxHp) * 100);
-  const lose = preview !== null ? Math.min(100, (preview / e.maxHp) * 100) : 0;
   return (
     <button
       ref={hub.bind(`e${e.uid}`)}
       type="button"
       onClick={onClick}
-      aria-label={`${def.name}, 체력 ${e.hp}/${e.maxHp}, 다음 행동 ${info.text}${targetable ? " — 눌러서 이 적에게 카드 쓰기" : " — 눌러서 자세히 보기"}`}
-      className={`${TAG} flex w-[82px] flex-col items-center gap-0.5 rounded-lg p-0.5 sm:w-[118px] ${targetable ? "bg-amber-300/25 ring-2 ring-amber-300" : ""}`}
+      aria-label={`${def.name}, 체력 ${e.hp}/${e.maxHp}, 다음 행동 ${info.text} — 눌러서 자세히 보기`}
+      className={`${TAG} flex w-[82px] flex-col items-center gap-0.5 rounded-lg p-0.5 sm:w-[118px]`}
     >
       {pops}
       <span className={`flex w-full flex-col items-center rounded-lg px-1 py-0.5 leading-none text-white shadow-md ${atMe ? "bg-rose-600" : n ? "bg-rose-950/90 ring-1 ring-rose-400/50" : "bg-slate-800/90"}`}>
@@ -94,14 +90,9 @@ function EnemyTag({ e, info, me, names, preview, targetable, onClick, hub, pops 
       <span className="max-w-full truncate text-[10px] font-bold text-white [text-shadow:0_1px_3px_#000,0_0_2px_#000] sm:text-[11px]">{def.name}</span>
       <span className="relative block h-3.5 w-full overflow-hidden rounded-full bg-black/80 ring-1 ring-white/25">
         <span className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-rose-600 to-rose-400 transition-[width] duration-500" style={{ width: `${pct}%` }} />
-        {lose > 0 && <span className="absolute inset-y-0 animate-pulse bg-yellow-200" style={{ left: `${pct - lose}%`, width: `${lose}%` }} />}
         <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black tabular-nums text-white [text-shadow:0_1px_2px_#000]">{e.hp}</span>
       </span>
-      {preview !== null && preview > 0 ? (
-        <span className="rounded bg-yellow-300 px-1 text-[11px] font-black leading-4 text-black">{preview >= e.hp ? "💀 쓰러뜨려요!" : `−${preview}`}</span>
-      ) : (
-        <StatusChips rows={statusRows({ block: e.block, burn: e.burn, weak: e.weak, vuln: e.vuln, str: e.str, stun: e.stun })} />
-      )}
+      <StatusChips rows={statusRows({ block: e.block, burn: e.burn, weak: e.weak, vuln: e.vuln, str: e.str, stun: e.stun })} />
     </button>
   );
 }
@@ -150,7 +141,7 @@ function Details({ v, refKey, names, intentOf, onClose }: { v: GameState; refKey
 }
 
 export default function DungeonStage(props: DungeonStageProps) {
-  const { v, me, names, colors, fx, hub, lowDetail, calm, selected, target, intentOf, onPlayOn, onVote, onPick, picks, popsOf } = props;
+  const { v, me, names, colors, fx, hub, lowDetail, calm, intentOf, onVote, onPick, picks, popsOf } = props;
 
   // ── 앞 장면 붙들기 ──
   const [prev, setPrev] = useState(v);
@@ -178,33 +169,16 @@ export default function DungeonStage(props: DungeonStageProps) {
   const onReady = useCallback(() => setReady(true), []);
   const [detail, setDetail] = useState<string | null>(null);
   const toggle = useCallback((ref: string) => setDetail((d) => (d === ref ? null : ref)), []);
-  const onEnemy = useCallback(
-    (uid: number) => {
-      if (target === "enemy") onPlayOn(uid);
-      else toggle(`e${uid}`);
-    },
-    [target, onPlayOn, toggle],
-  );
-  const onHero = useCallback(
-    (seat: Seat) => {
-      if (target === "ally" || target === "downed") onPlayOn(seat);
-      else toggle(`h${seat}`);
-    },
-    [target, onPlayOn, toggle],
-  );
+  const onEnemy = useCallback((uid: number) => toggle(`e${uid}`), [toggle]);
+  const onHero = useCallback((seat: Seat) => toggle(`h${seat}`), [toggle]);
 
   const c = shown.phase === "combat" ? shown.combat : null;
-  const previews = useMemo(() => {
-    const out = new Map<number, number>();
-    if (selected && target === "enemy" && v.combat) for (const e of v.combat.enemies) if (e.hp > 0) out.set(e.uid, previewDamage(v, me, selected.uid, e));
-    return out;
-  }, [v, me, selected, target]);
 
   const setKey = `${shown.phase}-${shown.roomsEntered}-${shown.phase === "map" ? `${shown.floorIdx}.${shown.step}` : ""}`;
   const labelBox = "rounded-lg bg-black/70 px-2 py-1 text-center text-white ring-1 ring-white/15";
   return (
     <div data-table-3d className="relative h-[clamp(280px,38svh,420px)] w-full overflow-hidden rounded-2xl border border-black/50 bg-[#0b0806] sm:h-[clamp(320px,50svh,580px)] [html[data-game-full]_&]:h-[320px]">
-      <DungeonScene3D key={lowDetail ? "low" : "high"} v={shown} view={view} openDoor={held?.door ?? null} me={me} names={names} colors={colors} target={live ? target : null} onEnemy={onEnemy} onHero={onHero} onVote={onVote} onPick={onPick} fx={fx} hub={hub} lowDetail={lowDetail} calm={calm} onReady={onReady} />
+      <DungeonScene3D key={lowDetail ? "low" : "high"} v={shown} view={view} openDoor={held?.door ?? null} me={me} names={names} colors={colors} onEnemy={onEnemy} onHero={onHero} onVote={onVote} onPick={onPick} fx={fx} hub={hub} lowDetail={lowDetail} calm={calm} onReady={onReady} />
       {!ready && (
         <div className="absolute inset-0 z-10">
           <Loading3D label="🔥 횃불에 불을 붙이는 중…" />
@@ -216,7 +190,7 @@ export default function DungeonStage(props: DungeonStageProps) {
       {live &&
         c?.enemies
           .filter((e) => e.hp > 0)
-          .map((e) => <EnemyTag key={e.uid} e={e} info={intentOf(e)} me={me} names={names} preview={previews.get(e.uid) ?? null} targetable={target === "enemy"} onClick={() => onEnemy(e.uid)} hub={hub} pops={popsOf(`e${e.uid}`)} />)}
+          .map((e) => <EnemyTag key={e.uid} e={e} info={intentOf(e)} me={me} names={names} onClick={() => onEnemy(e.uid)} hub={hub} pops={popsOf(`e${e.uid}`)} />)}
 
       {shown.heroes.map((h, s) =>
         h.cls ? (
@@ -275,8 +249,8 @@ export default function DungeonStage(props: DungeonStageProps) {
           );
         })}
 
-      {live && detail && c && !selected && <Details v={v} refKey={detail} names={names} intentOf={intentOf} onClose={() => setDetail(null)} />}
-      {live && c && !detail && !selected && c.round === 1 && (
+      {live && detail && c && <Details v={v} refKey={detail} names={names} intentOf={intentOf} onClose={() => setDetail(null)} />}
+      {live && c && !detail && c.round === 1 && (
         <span className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] text-white/75">적이나 동료를 누르면 자세히 볼 수 있어요</span>
       )}
     </div>

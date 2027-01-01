@@ -7,7 +7,8 @@ import type { GameState } from "./engine";
 /** 처음 하는 사람용 안내: 늘 보이는 "지금 할 일" 한 줄 + 단계마다 처음 한 번 나오는 설명 카드. */
 
 const KEY_ON = "torch-expedition-guide";
-const KEY_SEEN = "torch-expedition-tips";
+/** -2: 전투가 자동으로 바뀌어 설명을 한 번 더 보여 준다 */
+const KEY_SEEN = "torch-expedition-tips-2";
 
 function readSeen(): string[] {
   try {
@@ -54,22 +55,7 @@ const TONE: Record<Guide["tone"], string> = {
   wait: "border-white/15 bg-white/5",
 };
 
-function Steps({ v, me }: { v: GameState; me: number }) {
-  const h = v.combat?.heroes[me];
-  if (!h || h.down) return null;
-  const now = h.ended ? 2 : 0;
-  return (
-    <ol className="flex shrink-0 items-center gap-1 text-[10px] font-bold" aria-label="전투 순서">
-      {["카드 내기", "턴 종료", "적 차례"].map((s, i) => (
-        <li key={s} aria-current={i === now ? "step" : undefined} className={`rounded-full px-2 py-0.5 ${i === now ? "bg-amber-400 text-black" : i < now ? "bg-white/10 text-white/45" : "bg-white/10 text-white/70"}`}>
-          {i < now ? "✓" : i + 1} {s}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-export default function GuideBar({ v, me, guide, prefs }: { v: GameState; me: number; guide: Guide | null; prefs: ReturnType<typeof useGuidePrefs> }) {
+export default function GuideBar({ v, guide, prefs }: { v: GameState; guide: Guide | null; prefs: ReturnType<typeof useGuidePrefs> }) {
   const tip = FIRST_TIPS[v.phase];
   if (v.phase === "ended") return null;
   if (!prefs.on)
@@ -89,9 +75,6 @@ export default function GuideBar({ v, me, guide, prefs }: { v: GameState; me: nu
           <div className="min-w-0 flex-1">
             <b className="block break-keep text-[13px] leading-snug text-white">{guide.title}</b>
             <span className="block break-keep text-[11px] leading-snug text-white/80">{guide.body}</span>
-          </div>
-          <div className="hidden sm:block">
-            <Steps v={v} me={me} />
           </div>
           <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
             {tip && !showTip && (

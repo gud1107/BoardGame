@@ -2,13 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
-import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { CARDS, CLASSES, CLASS_IDS, ENEMIES, EVENTS, POWERS, RELICS, ROOMS, TUNING, type ClassId, type RoomKind } from "./content";
 import {
   attackTarget,
   biomeOf,
-  canPlay,
   cardCost,
   cardName,
   cardText,
@@ -30,6 +28,7 @@ import { cueForFx, getTorchExpeditionSound, torchIntensity } from "./torchExpedi
 import DungeonStage from "./DungeonStage";
 import GuideBar, { useGuidePrefs } from "./GuideBar";
 import { guideOf, threatOf, type Guide } from "./guide";
+import { fxTimes } from "./pacing";
 import { AnchorHub, StageFx } from "./three/stageFx";
 
 export const SEAT_COLORS = ["#fbbf24", "#38bdf8", "#f472b6", "#a3e635"];
@@ -101,19 +100,16 @@ function PopLayer({ pops, refKey }: { pops: Pop[]; refKey: string }) {
 
 // ── 카드 ───────────────────────────────────────────────────
 
-function CardView({ card, onClick, disabled, selected, small, hint, tip }: { card: CardInst; onClick?: () => void; disabled?: boolean; selected?: boolean; small?: boolean; hint?: string; /** 도움말 추천 */ tip?: boolean }) {
+/** onClick이 없으면 보기만 하는 카드(내 덱 보기 · 전투 중 손패). */
+function CardView({ card, onClick, disabled, small, hint, tip }: { card: CardInst; onClick?: () => void; disabled?: boolean; small?: boolean; hint?: string; /** 도움말 추천 */ tip?: boolean }) {
   const d = CARDS[card.id];
   const cost = cardCost(card);
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled && !selected}
-      title={`${cardName(card)} — ${cardText(card)}`}
-      className={`relative flex shrink-0 snap-start flex-col rounded-xl border-2 bg-gradient-to-b text-left shadow-lg transition ${TYPE_STYLE[d.type]} ${
+  const title = `${cardName(card)} — ${cardText(card)}`;
+  const look = `relative flex shrink-0 snap-start flex-col rounded-xl border-2 bg-gradient-to-b text-left shadow-lg transition ${TYPE_STYLE[d.type]} ${
         small ? "h-[118px] w-[88px] p-1.5" : "h-[146px] w-[104px] p-2 sm:h-[156px] sm:w-[112px]"
-      } ${tip && !selected ? "ring-2 ring-amber-300 shadow-[0_0_16px_rgba(252,211,77,0.65)]" : ""} ${selected ? "-translate-y-3 ring-4 ring-amber-300" : onClick && !disabled ? "hover:-translate-y-1.5 hover:brightness-125" : ""} ${disabled && !selected ? "opacity-45 grayscale-[40%]" : ""}`}
-    >
+      } ${tip ? "ring-2 ring-amber-300 shadow-[0_0_16px_rgba(252,211,77,0.65)]" : ""} ${onClick && !disabled ? "hover:-translate-y-1.5 hover:brightness-125" : ""} ${disabled ? "opacity-45 grayscale-[40%]" : ""}`;
+  const face = (
+    <>
       <span className={`absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-amber-200 text-xs font-black ${cost < 0 ? "bg-zinc-700" : "bg-amber-500 text-black"}`}>{cost < 0 ? "✕" : cost}</span>
       <span className={`self-center ${small ? "text-2xl" : "text-3xl"} leading-none`}>{d.emoji}</span>
       <span className={`mt-1 text-center font-black leading-tight ${small ? "text-[11px]" : "text-xs"} ${card.up ? "text-lime-300" : "text-white"}`}>{cardName(card)}</span>
@@ -121,7 +117,16 @@ function CardView({ card, onClick, disabled, selected, small, hint, tip }: { car
       <span className={`mt-0.5 break-keep text-center leading-snug text-white/85 ${small ? "text-[9px]" : "text-[10px]"}`}>{cardText(card)}</span>
       {tip && <span className="absolute -right-1.5 -top-2 rounded-full bg-amber-300 px-1.5 text-[10px] font-black leading-4 text-black">추천</span>}
       {hint && <span className="absolute inset-x-1 bottom-1 rounded bg-black/60 text-center text-[9px] font-bold text-amber-200">{hint}</span>}
+    </>
+  );
+  return onClick ? (
+    <button type="button" onClick={onClick} disabled={disabled} title={title} className={look}>
+      {face}
     </button>
+  ) : (
+    <div title={title} className={look}>
+      {face}
+    </div>
   );
 }
 
@@ -176,18 +181,16 @@ function intentInfo(v: GameState, e: EnemyState, names: Record<Seat, string>) {
   return { icon, text: `${mv.name}: ${parts.join(" · ")}${who}`, targetSeat, danger };
 }
 
-function EnemyCard({ v, e, names, pops, shake, targetable, onTarget }: { v: GameState; e: EnemyState; names: Record<Seat, string>; pops: Pop[]; shake: number; targetable: boolean; onTarget: () => void }) {
+function EnemyCard({ v, e, names, pops, shake }: { v: GameState; e: EnemyState; names: Record<Seat, string>; pops: Pop[]; shake: number }) {
   const def = ENEMIES[e.id];
   const dead = e.hp <= 0;
   const info = dead ? null : intentInfo(v, e, names);
   const big = def.boss;
   return (
-    <button
-      type="button"
-      onClick={targetable ? onTarget : undefined}
-      disabled={!targetable}
+    <div
+      role="group"
       aria-label={`${def.name} HP ${e.hp}/${e.maxHp}`}
-      className={`relative flex min-w-[118px] flex-1 flex-col items-center gap-1 rounded-2xl border p-2 transition ${dead ? "border-white/5 opacity-25 grayscale" : targetable ? "cursor-crosshair border-amber-300 bg-amber-300/10 ring-2 ring-amber-300/70 hover:bg-amber-300/20" : "border-white/10 bg-black/30"} ${big ? "sm:min-w-[180px]" : ""}`}
+      className={`relative flex min-w-[118px] flex-1 flex-col items-center gap-1 rounded-2xl border p-2 transition ${dead ? "border-white/5 opacity-25 grayscale" : "border-white/10 bg-black/30"} ${big ? "sm:min-w-[180px]" : ""}`}
     >
       <PopLayer pops={pops} refKey={`e${e.uid}`} />
       {info && (
@@ -206,24 +209,22 @@ function EnemyCard({ v, e, names, pops, shake, targetable, onTarget }: { v: Game
         {e.str > 0 && <Chip tone="bg-red-800/70" title="힘 — 공격 피해 증가">💪{e.str}</Chip>}
         {e.stun && <Chip tone="bg-yellow-600/70" title="기절 — 다음 행동 취소">💫</Chip>}
       </div>
-    </button>
+    </div>
   );
 }
 
 // ── 영웅 ───────────────────────────────────────────────────
 
-function HeroCard({ v, seat, me, names, pops, shake, targetable, onTarget, threat }: { v: GameState; seat: Seat; me: Seat; names: Record<Seat, string>; pops: Pop[]; shake: number; targetable: boolean; onTarget: () => void; threat: number }) {
+function HeroCard({ v, seat, me, names, pops, shake, threat }: { v: GameState; seat: Seat; me: Seat; names: Record<Seat, string>; pops: Pop[]; shake: number; threat: number }) {
   const h = v.heroes[seat];
   const ch = v.combat?.heroes[seat];
   const cls = h.cls ? CLASSES[h.cls] : null;
   const down = !!ch?.down;
   const pending = seatPending(v, seat);
   return (
-    <button
-      type="button"
-      onClick={targetable ? onTarget : undefined}
-      disabled={!targetable}
-      className={`relative flex min-w-0 flex-col gap-1 rounded-xl border p-1.5 text-left transition ${targetable ? "cursor-pointer border-lime-300 bg-lime-300/10 ring-2 ring-lime-300/70" : seat === me ? "border-amber-300/50 bg-amber-300/[0.07]" : "border-white/10 bg-black/30"} ${down ? "opacity-60" : ""}`}
+    <div
+      role="group"
+      className={`relative flex min-w-0 flex-col gap-1 rounded-xl border p-1.5 text-left transition ${seat === me ? "border-amber-300/50 bg-amber-300/[0.07]" : "border-white/10 bg-black/30"} ${down ? "opacity-60" : ""}`}
       aria-label={`${names[seat]} ${cls?.name ?? ""} HP ${h.hp}/${h.maxHp}`}
     >
       <PopLayer pops={pops} refKey={`h${seat}`} />
@@ -270,7 +271,7 @@ function HeroCard({ v, seat, me, names, pops, shake, targetable, onTarget, threa
           )}
         </div>
       )}
-    </button>
+    </div>
   );
 }
 
@@ -600,68 +601,21 @@ function ShopPanel({ v, me, names, onAction }: { v: GameState; me: Seat; names: 
   );
 }
 
-/** 카드 고르기 → 대상 고르기. 3D 무대와 아래 손패가 함께 쓴다. */
-function useCardPlay(v: GameState, me: Seat, onAction: (a: EngineAction) => void) {
-  const [picked, setPicked] = useState<{ uid: number; round: string } | null>(null);
-  const c = v.phase === "combat" ? v.combat : null;
-  const h = c?.heroes[me];
-  const round = `${v.roomsEntered}-${c?.round ?? 0}`;
-  const sel = picked && picked.round === round && h && !h.ended && !h.down ? (h.hand.find((x) => x.uid === picked.uid) ?? null) : null;
-  const target = sel ? (CARDS[sel.id].target as "enemy" | "ally" | "downed") : null;
-  const clear = () => setPicked(null);
-
-  function clickCard(x: CardInst) {
-    if (!c || !h || h.ended || h.down) return;
-    if (sel?.uid === x.uid) return clear();
-    const d = CARDS[x.id];
-    const alive = c.enemies.filter((e) => e.hp > 0);
-    if (cardCost(x) < 0 || cardCost(x) > h.energy) {
-      getTorchExpeditionSound().play("invalid");
-      return;
-    }
-    if (d.target === "enemy" && alive.length === 1) {
-      if (canPlay(v, me, x.uid, alive[0].uid)) onAction({ type: "PLAY", seat: me, uid: x.uid, target: alive[0].uid });
-      clear();
-      return;
-    }
-    if (d.target === "enemy" || d.target === "ally" || d.target === "downed") {
-      if (d.target === "downed" && !c.heroes.some((hh) => hh.down)) {
-        getTorchExpeditionSound().play("invalid");
-        return;
-      }
-      setPicked({ uid: x.uid, round });
-      getTorchExpeditionSound().play("select");
-      return;
-    }
-    if (canPlay(v, me, x.uid)) onAction({ type: "PLAY", seat: me, uid: x.uid });
-    clear();
-  }
-  function playOn(t: number) {
-    if (!sel) return;
-    if (canPlay(v, me, sel.uid, t)) onAction({ type: "PLAY", seat: me, uid: sel.uid, target: t });
-    clear();
-  }
-  return { sel, target, clear, clickCard, playOn };
-}
-
 /** 3D 화면 아래의 원정대 상태 줄 — 인원수만큼 나란히, 3D의 자리 순서와 같다. */
-function HeroPlates({ v, me, names, threat, target, onTarget }: { v: GameState; me: Seat; names: Record<Seat, string>; threat: number[]; target: string | null; onTarget: (seat: Seat) => void }) {
+function HeroPlates({ v, me, names, threat }: { v: GameState; me: Seat; names: Record<Seat, string>; threat: number[] }) {
   return (
     <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${v.seatCount}, minmax(0, 1fr))` }}>
       {v.heroes.map((h, seat) => {
         const ch = v.combat?.heroes[seat];
         const down = !!ch?.down;
-        const can = !!ch && ((target === "ally" && !down) || (target === "downed" && down));
         const hit = threat[seat] ?? 0;
         return (
-          <button
+          <div
             key={seat}
-            type="button"
-            disabled={!can}
-            onClick={() => onTarget(seat)}
+            role="group"
             aria-label={`${names[seat]} HP ${h.hp}/${h.maxHp}${hit ? `, 예상 피해 ${hit}` : ""}`}
-            className={`min-w-0 rounded-lg border-2 px-1.5 py-1 text-left ${can ? "border-lime-300 bg-lime-300/15" : "bg-black/40"} ${down ? "opacity-60" : ""}`}
-            style={can ? undefined : { borderColor: `${SEAT_COLORS[seat]}${seat === me ? "" : "66"}` }}
+            className={`min-w-0 rounded-lg border-2 px-1.5 py-1 text-left bg-black/40 ${down ? "opacity-60" : ""}`}
+            style={{ borderColor: `${SEAT_COLORS[seat]}${seat === me ? "" : "66"}` }}
           >
             <span className="flex items-center justify-between gap-1 text-[11px] font-black text-white">
               <span className="truncate">
@@ -697,123 +651,65 @@ function HeroPlates({ v, me, names, threat, target, onTarget }: { v: GameState; 
                 </span>
               )}
             </span>
-          </button>
+          </div>
         );
       })}
     </div>
   );
 }
 
-function CombatPanel({ v, me, names, pops, shakes, onAction, secLeft, play, guide, stage }: { v: GameState; me: Seat; names: Record<Seat, string>; pops: Pop[]; shakes: Record<string, number>; onAction: (a: EngineAction) => void; secLeft: number | null; play: ReturnType<typeof useCardPlay>; guide: Guide | null; /** 3D 무대가 적·영웅을 그리고 있음 */ stage: boolean }) {
+/** 전투 구경 칸: 영웅들이 스스로 싸우므로 누를 것이 없다. 내 손패에서 카드가 나가는 것을 보여 준다. */
+function CombatPanel({ v, me, names, pops, shakes, stage }: { v: GameState; me: Seat; names: Record<Seat, string>; pops: Pop[]; shakes: Record<string, number>; /** 3D 무대가 적·영웅을 그리고 있음 */ stage: boolean }) {
   const c = v.combat!;
   const h = c.heroes[me];
-  const { sel, target, clear, clickCard, playOn } = play;
   const threat = threatOf(v);
-
-  // 키보드: 1~9 카드, E/Enter 턴 종료, Esc 취소
-  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
-  useEffect(() => {
-    keyRef.current = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === "Escape") clear();
-      else if ((e.key === "e" || e.key === "E") && !h.ended && !h.down) onAction({ type: "END_TURN", seat: me, round: c.round });
-      else if (/^[1-9]$/.test(e.key)) {
-        const x = h.hand[Number(e.key) - 1];
-        if (x) clickCard(x);
-      }
-    };
-  });
-  useEffect(() => {
-    const fn = (e: KeyboardEvent) => keyRef.current(e);
-    window.addEventListener("keydown", fn);
-    return () => window.removeEventListener("keydown", fn);
-  }, []);
-
+  const last = v.fx.find((f) => f.t === "play");
   const kindLabel = c.kind === "boss" ? "🌑 최종 보스" : c.kind === "guardian" ? "🚪 층 수문장" : c.kind === "elite" ? "💀 정예" : "⚔️ 전투";
-  const notReady = v.combat!.heroes.map((x, s) => (!x.down && !x.ended ? s : -1)).filter((s) => s >= 0);
   return (
     <div className="flex flex-col gap-2">
       {!stage && (
-      <div className={`${PANEL} ${c.dark ? "ring-1 ring-violet-500/40" : ""}`}>
-        <div className={H}>
-          <span>
-            {kindLabel} · 라운드 {c.round}
-            {c.dark && <span className="ml-1 text-violet-300">🌑 어둠 (적 힘↑)</span>}
-          </span>
-          <span className="font-normal text-white/55">빨간 말풍선 = 다음 적 행동</span>
+        <div className={`${PANEL} ${c.dark ? "ring-1 ring-violet-500/40" : ""}`}>
+          <div className={H}>
+            <span>
+              {kindLabel} · 라운드 {c.round}
+              {c.dark && <span className="ml-1 text-violet-300">🌑 어둠 (적 힘↑)</span>}
+            </span>
+            <span className="font-normal text-white/55">빨간 말풍선 = 다음 적 행동</span>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            {c.enemies.map((e) => (
+              <EnemyCard key={e.uid} v={v} e={e} names={names} pops={pops} shake={shakes[`e${e.uid}`] ?? 0} />
+            ))}
+          </div>
         </div>
-        <div className="flex flex-wrap justify-center gap-2">
-          {c.enemies.map((e) => (
-            <EnemyCard key={e.uid} v={v} e={e} names={names} pops={pops} shake={shakes[`e${e.uid}`] ?? 0} targetable={target === "enemy" && e.hp > 0} onTarget={() => playOn(e.uid)} />
-          ))}
-        </div>
-      </div>
       )}
 
       {stage ? (
-        <HeroPlates v={v} me={me} names={names} threat={threat} target={target} onTarget={playOn} />
+        <HeroPlates v={v} me={me} names={names} threat={threat} />
       ) : (
-      <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
-        {v.heroes.map((_, seat) => (
-          <HeroCard
-            key={seat}
-            v={v}
-            seat={seat}
-            me={me}
-            names={names}
-            pops={pops}
-            shake={shakes[`h${seat}`] ?? 0}
-            threat={threat[seat] ?? 0}
-            targetable={(target === "ally" && !c.heroes[seat].down) || (target === "downed" && c.heroes[seat].down)}
-            onTarget={() => playOn(seat)}
-          />
-        ))}
-      </div>
+        <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
+          {v.heroes.map((_, seat) => (
+            <HeroCard key={seat} v={v} seat={seat} me={me} names={names} pops={pops} shake={shakes[`h${seat}`] ?? 0} threat={threat[seat] ?? 0} />
+          ))}
+        </div>
       )}
 
-      <div className={`${PANEL} relative`}>
+      <div className={PANEL}>
+        <div className={H}>
+          <span>⚔️ 스스로 싸우는 중 · 라운드 {c.round}</span>
+          <span className="min-w-0 truncate font-normal text-white/70">{last ? `${heroName(v, last.seat, names)} → ${CARDS[last.card].emoji} ${CARDS[last.card].name}${last.up ? "+" : ""}` : ""}</span>
+        </div>
         {h.down ? (
           <p className="py-4 text-center text-sm text-white/70">😵 쓰러졌어요 — 동료가 이기면 일어나요 (🔥 횃불 −1). 사제의 🕊️부활로 바로 일어날 수도 있어요.</p>
         ) : (
           <>
-            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-amber-200 bg-gradient-to-b from-amber-400 to-orange-600 text-lg font-black text-black shadow-[0_0_14px_rgba(251,191,36,0.6)]" title="에너지 — 카드 왼쪽 위 숫자만큼 써요">
-                  {h.energy}
-                </span>
-                <span className="text-[11px] text-white/60">
-                  🂠 뽑을 카드 {h.draw.length} · 버린 카드 {h.discard.length}
-                  {h.exhaust.length > 0 && ` · 소멸 ${h.exhaust.length}`}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {sel && (
-                  <span className="rounded-full bg-amber-400/20 px-2 py-1 text-[11px] font-bold text-amber-100">
-                    🎯 {target === "enemy" ? "적을" : target === "downed" ? "쓰러진 동료를" : "동료를"} 고르세요
-                    <button onClick={clear} className="ml-1 underline">
-                      취소
-                    </button>
-                  </span>
-                )}
-                <button
-                  disabled={h.ended}
-                  onClick={() => {
-                    clear();
-                    onAction({ type: "END_TURN", seat: me, round: c.round });
-                  }}
-                  className={`${BTN} ${h.ended ? "bg-white/10 text-white/60" : secLeft !== null && secLeft <= 10 ? "animate-pulse bg-rose-500 text-white" : "bg-amber-500 text-black hover:bg-amber-400"} ${guide?.endTurn && !h.ended ? "ring-4 ring-amber-200/80" : ""}`}
-                >
-                  {h.ended ? `✔ 턴 종료 — ${notReady.length ? `${notReady.map((s) => names[s]).join(", ")} 기다리는 중` : "적 차례"}` : "⏭ 턴 종료 (E)"}
-                </button>
-              </div>
-            </div>
-            <div className="flex snap-x gap-2 overflow-x-auto px-1 pb-1 pt-4 sm:flex-wrap sm:justify-center sm:overflow-visible">
-              {h.hand.length === 0 && <p className="w-full py-6 text-center text-sm text-white/50">손에 카드가 없어요</p>}
-              {h.hand.map((x, i) => (
-                <div key={x.uid} className="relative">
-                  <CardView card={x} selected={sel?.uid === x.uid} tip={!sel && !!guide?.cards.includes(x.uid)} disabled={h.ended || cardCost(x) < 0 || cardCost(x) > h.energy} onClick={() => clickCard(x)} />
-                  <span className="absolute -bottom-1 right-1 hidden text-[9px] text-white/40 sm:block">{i + 1}</span>
-                </div>
+            <p className="text-[11px] text-white/60">
+              내 영웅의 손패 · ⚡{h.energy} · 🂠 뽑을 카드 {h.draw.length} · 버린 카드 {h.discard.length}
+              {h.exhaust.length > 0 && ` · 소멸 ${h.exhaust.length}`}
+            </p>
+            <div className="flex min-h-[136px] gap-2 overflow-x-auto px-1 pb-1 pt-3 sm:flex-wrap sm:justify-center sm:overflow-visible">
+              {h.hand.map((x) => (
+                <CardView key={x.uid} card={x} small />
               ))}
             </div>
           </>
@@ -880,7 +776,8 @@ function TorchMeter({ v, pulse }: { v: GameState; pulse: number }) {
 export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, deadlineMs, nowMs, onAction, onGameEnd, onRulebook }: TorchExpeditionBoardProps) {
   const sound = getTorchExpeditionSound;
   useSuiteBgm(sound, v.phase !== "ended", torchIntensity(v));
-  const secLeft = deadlineMs ? Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000)) : null;
+  // 전투는 영웅들이 스스로 싸우니 남은 시간을 보여 주지 않는다
+  const secLeft = deadlineMs && v.phase !== "combat" ? Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000)) : null;
   const myPending = seatPending(v, me);
 
   // ── 3D 무대 · 도움말 ──
@@ -891,14 +788,12 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
   const [hub] = useState(() => new AnchorHub());
   const [calm] = useState(() => typeof window !== "undefined" && ((window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false) || !!document.documentElement.dataset.reduceMotion));
   const prefs = useGuidePrefs();
-  const play = useCardPlay(v, me, onAction);
-  const guide = useMemo(() => (prefs.on ? guideOf(v, me, names, play.sel) : null), [prefs.on, v, me, names, play.sel]);
+  const guide = useMemo(() => (prefs.on ? guideOf(v, me, names) : null), [prefs.on, v, me, names]);
   const picks = guide?.picks ?? [];
-  const live = useRef({ v, play, onAction });
+  const live = useRef({ v, onAction });
   useEffect(() => {
-    live.current = { v, play, onAction };
+    live.current = { v, onAction };
   });
-  const playOn = useCallback((t: number) => live.current.play.playOn(t), []);
   const vote = useCallback((choice: number) => live.current.onAction({ type: "VOTE", seat: me, stage: live.current.v.stage, choice }), [me]);
   const pickHero = useCallback((cls: ClassId) => live.current.onAction({ type: "PICK", seat: me, cls }), [me]);
 
@@ -925,19 +820,13 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
     }
     if (seq === seqRef.current) return;
     seqRef.current = seq;
-    const enemyPhaseAt = list.findIndex((f) => f.t === "enemyTurn");
-    let t = 0;
+    const times = fxTimes(list);
     const nameOfRef = (ref: string) => {
       if (ref.startsWith("h")) return names[Number(ref.slice(1))] ?? "";
       const e = (state.combat?.enemies ?? []).find((x) => `e${x.uid}` === ref);
       return e ? ENEMIES[e.id].name : "";
     };
     list.forEach((f, i) => {
-      // 적 차례는 한 박자씩 천천히, 카드 효과는 빠르게
-      const slow = enemyPhaseAt >= 0 && i >= enemyPhaseAt;
-      const gap = f.t === "act" ? 330 : slow ? 150 : f.t === "play" ? 0 : 70;
-      t += gap;
-      const at = t;
       const id = window.setTimeout(() => {
         stageFx.push(f);
         const cue = cueForFx(f, me);
@@ -1031,7 +920,7 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
           default:
             break;
         }
-      }, at);
+      }, times[i]);
       timersRef.current.push(id);
     });
   }, [v.fxSeq, me, names, sound, stageFx]);
@@ -1076,8 +965,6 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
         @keyframes te-glow{0%{box-shadow:0 0 0 0 rgba(251,191,36,.9)}100%{box-shadow:0 0 0 14px rgba(251,191,36,0)}}
         @keyframes te-banner{0%{transform:scale(.6);opacity:0}15%{transform:scale(1.08);opacity:1}25%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:scale(1.04)}}
       `}</style>
-      {v.phase === "combat" && <MyTurnOverlay isMyTurn={myPending} sound={false} />}
-
       {banner && (
         <div key={banner.id} className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
           <div className={`animate-[te-banner_1.5s_ease-out_forwards] rounded-2xl px-6 py-3 text-center shadow-2xl ${banner.tone === "gold" ? "bg-amber-500/90 text-black" : banner.tone === "red" ? "bg-rose-700/90" : banner.tone === "blue" ? "bg-sky-700/90" : "bg-violet-950/95 ring-1 ring-violet-400/50"}`}>
@@ -1132,7 +1019,7 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
       )}
       </div>
 
-      <GuideBar v={v} me={me} guide={guide} prefs={prefs} />
+      <GuideBar v={v} guide={guide} prefs={prefs} />
 
       {stage && (
         <DungeonStage
@@ -1144,10 +1031,7 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
           hub={hub}
           lowDetail={lowDetail}
           calm={calm}
-          selected={play.sel}
-          target={play.target}
           intentOf={(e) => intentInfo(v, e, names)}
-          onPlayOn={playOn}
           onVote={vote}
           onPick={pickHero}
           picks={picks}
@@ -1162,15 +1046,15 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
       {v.phase === "reward" && <RewardPanel v={v} me={me} names={names} tips={guide?.cards ?? []} onAction={onAction} />}
       {v.phase === "campfire" && <CampPanel key={v.stage} v={v} me={me} names={names} picks={picks} compact={stage} onAction={onAction} />}
       {v.phase === "shop" && v.shop && <ShopPanel key={v.stage} v={v} me={me} names={names} onAction={onAction} />}
-      {v.phase === "combat" && v.combat && <CombatPanel key={`${v.roomsEntered}-${v.combat.round}`} v={v} me={me} names={names} pops={pops} shakes={shakes} onAction={onAction} secLeft={secLeft} play={play} guide={guide} stage={stage} />}
+      {v.phase === "combat" && v.combat && <CombatPanel v={v} me={me} names={names} pops={pops} shakes={shakes} stage={stage} />}
       {v.phase === "ended" && <FinalPanel v={v} me={me} names={names} onGameEnd={onGameEnd} />}
 
       {/* 원정대 (전투 밖) */}
-      {v.phase !== "combat" && v.phase !== "pick" && stage && <HeroPlates v={v} me={me} names={names} threat={[]} target={null} onTarget={() => {}} />}
+      {v.phase !== "combat" && v.phase !== "pick" && stage && <HeroPlates v={v} me={me} names={names} threat={[]} />}
       {v.phase !== "combat" && v.phase !== "pick" && !stage && (
         <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
           {v.heroes.map((_, seat) => (
-            <HeroCard key={seat} v={v} seat={seat} me={me} names={names} pops={pops} shake={shakes[`h${seat}`] ?? 0} targetable={false} onTarget={() => {}} threat={0} />
+            <HeroCard key={seat} v={v} seat={seat} me={me} names={names} pops={pops} shake={shakes[`h${seat}`] ?? 0} threat={0} />
           ))}
         </div>
       )}

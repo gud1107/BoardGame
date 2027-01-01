@@ -16,7 +16,6 @@ import {
   DEFAULT_OPTIONS,
   MAX_PLAYERS,
   MIN_PLAYERS,
-  TURN_SECONDS,
   applyAction,
   computeRankings,
   stageDurationMs,
@@ -27,7 +26,8 @@ import {
   type GameState,
   type Seat,
 } from "./engine";
-import { botHasWork, chooseBotAction } from "./bot";
+import { HERO_AI_LEVEL, botHasWork, chooseBotAction, nextFighter } from "./bot";
+import { fighterDelayMs } from "./pacing";
 import { torchExpeditionStats } from "./stats";
 import TorchExpeditionBoard, { SEAT_COLORS } from "./TorchExpeditionBoard";
 import TorchExpeditionRulebookModal from "./RulebookModal";
@@ -68,11 +68,12 @@ import { acceptChatMessage } from "@/lib/chat/incoming";
 /**
  * 횃불 원정대 온라인 방 — 락스텝 + 방장 순서 매기기(단어 마천루 actionOrder 방식).
  *
- * 전투는 모두가 동시에 카드를 내므로 브로드캐스트 도착 순서가 기기마다 다를 수 있다. 그래서
+ * 투표·보상·상점은 모두가 동시에 고르므로 브로드캐스트 도착 순서가 기기마다 다를 수 있다. 그래서
  * 행동은 `action-request`로 진행 담당(방을 만든 기기, 나가면 좌석 번호가 가장 낮은 사람)에게만
  * 보내고, 담당이 받은 순서대로 번호(seq)를 붙여 `game-action`으로 다시 방송한다. 모두 번호
  * 순서대로만 적용하므로 같은 상태가 된다. 번호가 빠지면 상태를 다시 받는다.
  *
+ * 전투는 영웅들이 스스로 싸운다 — 사람의 영웅까지 모두 진행 담당이 한 명씩 차례로 움직인다.
  * 진행 담당이 봇 행동·시간 초과(TIMEOUT)도 맡는다 — 방장이 나가도 멈추지 않는다.
  * 이탈/무응답(연속 2번 시간 초과) → 투표 기반 AI 봇 대체.
  */
@@ -672,24 +673,27 @@ export default function TorchExpeditionGame({ onComplete }: PlayableGameProps) {
   const takeoverSeats = useMemo(() => (takeoverSeatKey ? (takeoverSeatKey.split(",").map(Number) as Seat[]) : []), [takeoverSeatKey]);
   const allBotSeatSet = useMemo(() => new Set([...botSeatSet, ...takeoverSeats]), [botSeatSet, takeoverSeats]);
 
-  // 봇: 진행 담당 기기가 돌린다. 동시 진행이라 할 일이 남은 봇 좌석 중 번호가 가장 낮은 봇부터 한 번에 하나씩.
-  const currentActor = useCallback((state: GameState): Seat | null => [...allBotSeatSet].sort((a, b) => a - b).find((s) => s < state.seatCount && botHasWork(state, s)) ?? null, [allBotSeatSet]);
+  // 전투: 모든 영웅(사람 포함)이 스스로 싸운다. 그 밖: 할 일이 남은 봇 좌석 중 번호가 가장 낮은 봇부터.
+  // 둘 다 진행 담당 기기가 한 번에 하나씩 돌린다.
+  const inCombat = gameState?.phase === "combat";
+  const autoSeats = useMemo(() => (inCombat ? new Set<Seat>(Array.from({ length: MAX_PLAYERS }, (_, s) => s)) : allBotSeatSet), [inCombat, allBotSeatSet]);
+  const currentActor = useCallback((state: GameState): Seat | null => state.phase === "combat" ? nextFighter(state) : [...allBotSeatSet].sort((a, b) => a - b).find((s) => s < state.seatCount && botHasWork(state, s)) ?? null, [allBotSeatSet]);
   const chooseAction = useCallback((state: GameState, actor: Seat): EngineAction | null => {
     const idx = botSeatsRef.current.indexOf(actor);
-    const level = idx >= 0 ? (botLevelsRef.current[idx] ?? DEFAULT_BOT_LEVEL) : DEFAULT_BOT_LEVEL;
+    const level = idx >= 0 ? (botLevelsRef.current[idx] ?? DEFAULT_BOT_LEVEL) : state.phase === "combat" ? HERO_AI_LEVEL : DEFAULT_BOT_LEVEL;
     return chooseBotAction(state, actor, level);
   }, []);
 
-  const fastBots = gameState?.phase === "combat";
+  const fighterDelay = useMemo(() => (gameState?.phase === "combat" ? fighterDelayMs(gameState) : null), [gameState]);
   useBotAutoplay<GameState, EngineAction, Seat>({
     active: iAmDriver && phase === "playing",
     state: gameState,
     currentActor,
-    botSeats: allBotSeatSet,
+    botSeats: autoSeats,
     chooseAction,
     dispatch: handleAction,
-    minDelayMs: fastBots ? 450 : 800,
-    maxDelayMs: fastBots ? 1100 : 2000,
+    minDelayMs: fighterDelay ?? 800,
+    maxDelayMs: fighterDelay !== null ? fighterDelay + 200 : 2000,
   });
 
   // 단계 타이머 — 각 기기가 stage 변화를 본 시각 기준, 진행 담당만 TIMEOUT. 같은 인터벌에서 무응답 봇 대체 투표.
@@ -883,7 +887,7 @@ export default function TorchExpeditionGame({ onComplete }: PlayableGameProps) {
         title="횃불 원정대"
         description={
           <p className="break-keep text-sm text-white/50 light:text-slate-500">
-            1~4명이 함께 던전을 내려가는 <b>협동 로그라이크 덱빌딩</b>. 기사·검객·마법사·사제 중 하나를 골라 문을 하나씩 열고, 전투는 <b>모두 동시에</b> 카드를 내요. 적이 예고한 공격을 보고 서로 엄호·치유하며 버티세요. 이길 때마다 카드를 골라 덱을 키우고, 🔥 <b>횃불</b>이 꺼지기 전에 3층 끝의 🌑 어둠을 먹는 자를 쓰러뜨리면 승리! 빈자리는 AI 봇 Lv.1~10.
+            1~4명이 함께 던전을 내려가는 <b>협동 로그라이크 덱빌딩</b>. 기사·검객·마법사·사제 중 하나를 골라 문을 하나씩 열고, 전투는 <b>영웅들이 스스로</b> 싸워요 — 서로 엄호하고 치유하며 버텨요. 내가 할 일은 준비! 이길 때마다 카드를 골라 덱을 키우고, 🔥 <b>횃불</b>이 꺼지기 전에 3층 끝의 🌑 어둠을 먹는 자를 쓰러뜨리면 승리! 빈자리는 AI 봇 Lv.1~10.
           </p>
         }
         actions={
@@ -968,18 +972,12 @@ export default function TorchExpeditionGame({ onComplete }: PlayableGameProps) {
               label="원정 길이"
               value={options.length}
               options={[
-                { value: "full", label: "🏰 3층 원정", hint: "방 15개 · 약 30~45분" },
-                { value: "short", label: "⚡ 2층 원정", hint: "방 10개 · 약 20~30분" },
+                { value: "full", label: "🏰 3층 원정", hint: "방 15개 · 약 10~25분" },
+                { value: "short", label: "⚡ 2층 원정", hint: "방 10개 · 약 7~15분" },
               ]}
               onChange={(v) => setOpt("length", v)}
             />
-            <OptionRow
-              label="전투 라운드 제한 시간"
-              value={options.turnSeconds}
-              options={TURN_SECONDS.map((sec) => ({ value: sec, label: `${sec}초`, hint: sec === 45 ? "빠르게" : sec === 90 ? "느긋하게 상의하며" : "기본" }))}
-              onChange={(v) => setOpt("turnSeconds", v)}
-            />
-            <p className="-mt-1 break-keep text-xs text-white/45 light:text-slate-500">⏱ 약 {options.length === "full" ? "30~45" : "20~30"}분 · 시간이 다 되면 그 라운드는 자동으로 턴 종료 · 인원에 맞게 적이 강해져요</p>
+            <p className="-mt-1 break-keep text-xs text-white/45 light:text-slate-500">⏱ 약 {options.length === "full" ? "10~25" : "7~15"}분 · 전투는 영웅들이 스스로 싸워요 · 인원에 맞게 적이 강해져요</p>
           </>
         )}
         {formError && <p className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-300 light:bg-rose-50 light:text-rose-700">{formError}</p>}
@@ -1011,7 +1009,7 @@ export default function TorchExpeditionGame({ onComplete }: PlayableGameProps) {
               </button>
               {isHost && (
                 <p className="break-keep text-xs text-white/55 light:text-slate-400">
-                  {options.length === "full" ? "🏰 3층 원정" : "⚡ 2층 원정"} · ⏱ 전투 라운드 {options.turnSeconds}초
+                  {options.length === "full" ? "🏰 3층 원정" : "⚡ 2층 원정"} · ⚔️ 전투는 영웅이 스스로
                 </p>
               )}
               <p className="text-xs text-white/50 light:text-slate-500">

@@ -48,7 +48,6 @@ const G = {
   // 아래가 둥글고 위로 뾰족한 불꽃 혀
   flame: new THREE.LatheGeometry([[0, 0], [0.55, 0.08], [0.92, 0.32], [1, 0.6], [0.8, 1.05], [0.45, 1.6], [0.16, 2.15], [0, 2.5]].map(([x, y]) => new THREE.Vector2(x, y)), 12),
   ring: new THREE.RingGeometry(0.4, 0.5, 40),
-  aim: new THREE.RingGeometry(0.56, 0.66, 40),
   cape: (() => {
     const g = new THREE.PlaneGeometry(0.5, 0.92, 6, 8);
     const pos = g.attributes.position as THREE.BufferAttribute;
@@ -167,7 +166,6 @@ export interface HeroProps {
   torch: number | null;
   shielded: boolean;
   me: boolean;
-  targetable: boolean;
   onClick?: () => void;
   fx: StageFx;
   hub: AnchorHub;
@@ -177,12 +175,11 @@ export interface HeroProps {
 const ease = (u: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
 
 export default function Hero(props: HeroProps) {
-  const { seat, name, cls, color, at, yaw, torch, targetable, onClick, fx, hub, lowDetail, me, shielded, down } = props;
+  const { seat, name, cls, color, at, yaw, torch, onClick, fx, hub, lowDetail, me, shielded, down } = props;
   const ref = `h${seat}`;
   const profile = useRoomCharacters((s) => roomCharacterOf(s.byName, name));
   const look = useMemo(() => resolveLook(seat, ["none"], profile), [seat, profile]);
   const root = useRef<THREE.Group>(null);
-  const aim = useRef<THREE.Mesh>(null);
   const bubble = useRef<THREE.Mesh>(null);
   const mode = useRef<"idle" | "swing" | "cast" | "hurt" | "down" | "cheer" | "rest" | "sad">("idle");
   const seed = seat * 1.9 + 0.4;
@@ -204,10 +201,6 @@ export default function Hero(props: HeroProps) {
     let d = yaw - g.rotation.y;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     g.rotation.y += d * (1 - Math.exp(-8 * dt));
-    if (aim.current) {
-      const m = aim.current.material as THREE.MeshBasicMaterial;
-      m.opacity = targetable ? 0.65 + Math.sin(t * 6) * 0.3 : 0;
-    }
     if (bubble.current) {
       const gu = fx.since(ref, "guard");
       const flash = gu < 0.5 ? 1 - gu / 0.5 : 0;
@@ -377,9 +370,6 @@ export default function Hero(props: HeroProps) {
       <mesh geometry={G.ring} rotation-x={-Math.PI / 2} position-y={0.02}>
         <meshBasicMaterial color={color} transparent opacity={me ? 0.95 : 0.55} depthWrite={false} toneMapped={false} />
       </mesh>
-      <mesh ref={aim} geometry={G.aim} rotation-x={-Math.PI / 2} position-y={0.025}>
-        <meshBasicMaterial color="#a3ff5c" transparent opacity={0} depthWrite={false} toneMapped={false} />
-      </mesh>
       <mesh ref={bubble} position-y={0.85} visible={false}>
         <sphereGeometry args={[0.72, 20, 14]} />
         <meshBasicMaterial color="#7cc8ff" transparent opacity={0} depthWrite={false} toneMapped={false} />
@@ -413,7 +403,7 @@ export default function Hero(props: HeroProps) {
         }
       />
       {onClick && (
-        <mesh geometry={G.hit} position-y={0.85} onClick={click} onPointerOver={() => (document.body.style.cursor = targetable ? "pointer" : "help")} onPointerOut={() => (document.body.style.cursor = "")}>
+        <mesh geometry={G.hit} position-y={0.85} onClick={click} onPointerOver={() => (document.body.style.cursor = "help")} onPointerOut={() => (document.body.style.cursor = "")}>
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       )}

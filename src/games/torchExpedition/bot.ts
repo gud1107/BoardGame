@@ -1,6 +1,8 @@
 /**
  * 횃불 원정대 봇 — 좌석 하나의 다음 행동을 고른다.
  *
+ * 전투는 사람의 영웅도 이 AI로 스스로 싸운다(순서 `nextFighter`, 실력 `HERO_AI_LEVEL`).
+ *
  * 전투: 낼 수 있는 카드(×대상)를 엔진으로 직접 한 번씩 내 보고, 결과 상태를 `evaluate`로
  * 점수 매겨 가장 좋은 수를 고른다(턴 종료도 후보). 평가는 "이번 적 차례에 받을 피해"와
  * 적 HP·디버프·힘·지속 효과를 본다 — 동료의 방어·도발도 같이 계산하므로 사람과 자연스럽게
@@ -22,6 +24,19 @@ import {
   type GameState,
   type Seat,
 } from "./engine";
+
+/** 사람이 맡은 영웅의 전투 실력 — 실수하지 않는다. 봇 좌석은 방에서 정한 레벨대로 싸운다. */
+export const HERO_AI_LEVEL: BotLevel = 10;
+
+/** 전투에서 다음에 움직일 영웅. 에너지가 가장 많이 남은 쪽부터라 여러 명이 번갈아 싸운다(같으면 앞자리). */
+export function nextFighter(s: GameState): Seat | null {
+  if (s.phase !== "combat" || !s.combat) return null;
+  let best: Seat | null = null;
+  s.combat.heroes.forEach((h, seat) => {
+    if (seatPending(s, seat) && (best === null || h.energy > s.combat!.heroes[best].energy)) best = seat;
+  });
+  return best;
+}
 
 export function botHasWork(s: GameState, seat: Seat): boolean {
   return s.phase !== "ended" && seatPending(s, seat);

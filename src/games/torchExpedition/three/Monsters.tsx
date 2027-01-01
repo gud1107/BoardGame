@@ -22,7 +22,6 @@ const G = {
   cap: new THREE.CapsuleGeometry(1, 1, 5, 12),
   dome: new THREE.SphereGeometry(1, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2),
   torus: new THREE.TorusGeometry(1, 0.14, 8, 32),
-  ring: new THREE.RingGeometry(0.86, 1, 40),
   hit: new THREE.CylinderGeometry(1, 1, 1, 10),
 };
 type V3 = [number, number, number];
@@ -582,8 +581,6 @@ export interface MonsterProps {
   dead?: boolean;
   stunned?: boolean;
   burning?: boolean;
-  /** 카드의 대상이 될 수 있음 → 발밑 고리 + 커서 */
-  targetable?: boolean;
   onClick?: () => void;
   /** 이름표를 붙이지 않는 장식(사건 방의 고블린 등) */
   prop?: boolean;
@@ -591,12 +588,11 @@ export interface MonsterProps {
 }
 
 /** 한 마리: 줄 맞추기 · 숨쉬기 · 돌진 · 움찔 · 번쩍 · 쓰러지기. */
-export function Monster({ refKey, id, x, z, fx, hub, dead, stunned, burning, targetable, onClick, prop, scale = 1 }: MonsterProps) {
+export function Monster({ refKey, id, x, z, fx, hub, dead, stunned, burning, onClick, prop, scale = 1 }: MonsterProps) {
   const paint = useMemo(() => new Paint(), []);
   useEffect(() => () => paint.dispose(), [paint]);
   const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
-  const ring = useRef<THREE.Mesh>(null);
   const stars = useRef<THREE.Group>(null);
   const flame = useRef<THREE.Group>(null);
   const parts = useRef<Part[]>([]);
@@ -645,12 +641,6 @@ export function Monster({ refKey, id, x, z, fx, hub, dead, stunned, burning, tar
     paint.flash(Math.max(hit, dieT > 0 && dieT < 1 ? 0.6 : 0));
 
     for (const q of parts.current) movePart(q, id, t, calm, lunge, !!stunned);
-    if (ring.current) {
-      const m = ring.current.material as THREE.MeshBasicMaterial;
-      m.opacity = damp(m.opacity, targetable ? 0.65 + Math.sin(t * 6) * 0.3 : 0, 12, dt);
-      const s = (size.w * 0.62) * (1 + Math.sin(t * 6) * 0.04);
-      ring.current.scale.set(s, s, 1);
-    }
     if (stars.current) {
       stars.current.visible = !!stunned && !dead;
       stars.current.rotation.y = t * 3;
@@ -674,9 +664,6 @@ export function Monster({ refKey, id, x, z, fx, hub, dead, stunned, burning, tar
   return (
     <group ref={root} position={[x ?? 0, 0, z]} scale={scale}>
       <BlobShadow radius={size.w * 0.55} />
-      <mesh ref={ring} geometry={G.ring} rotation-x={-Math.PI / 2} position-y={0.03}>
-        <meshBasicMaterial color="#ffd54a" transparent opacity={0} depthWrite={false} toneMapped={false} />
-      </mesh>
       <group ref={body}>
         <Body id={id} p={paint} />
       </group>
@@ -700,7 +687,7 @@ export function Monster({ refKey, id, x, z, fx, hub, dead, stunned, burning, tar
           position-y={size.h / 2}
           scale={[size.w * 0.52, size.h, size.w * 0.45]}
           onClick={click}
-          onPointerOver={() => (document.body.style.cursor = targetable ? "crosshair" : "help")}
+          onPointerOver={() => (document.body.style.cursor = "help")}
           onPointerOut={() => (document.body.style.cursor = "")}
         >
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />

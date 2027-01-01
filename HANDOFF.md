@@ -33,9 +33,9 @@
 | 항목 | 값 |
 |---|---|
 | `GAME_REGISTRY` 게임 | 147종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 360개 |
-| 최신 패치노트 | v1.343.0 |
-| 세션 기록 (`docs/sessions/`) | 152개 |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 361개 |
+| 최신 패치노트 | v1.344.0 |
+| 세션 기록 (`docs/sessions/`) | 153개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2027-01-02 [🔥 횃불 원정대 — 영웅들이 스스로 싸우는 전투](./docs/sessions/2027-01/2027-01-02-torch-expedition.md)
 - 2027-01-02 [🗝️ 태엽 인형인 척 — 넓은 맵 · 티 나는 행동으로 전환](./docs/sessions/2027-01/2027-01-02-windup-pretend-tells.md)
 - 2027-01-02 [🃏 원카드 — 차례가 보이는 테이블, 새 이펙트, 잘 내지는 카드](./docs/sessions/2027-01/2027-01-02-one-card-turn-order.md)
 - 2027-01-02 [🛗 공포의 엘리베이터 — 빠른 문과 순발력 뒤집기](./docs/sessions/2027-01/2027-01-02-horror-elevator.md)

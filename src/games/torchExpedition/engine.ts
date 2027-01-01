@@ -2,8 +2,8 @@
  * 횃불 원정대 — 순수 엔진 (락스텝: 모든 기기가 같은 시드·같은 행동 순서로 같은 상태를 재현).
  *
  * 협동 로그라이크 덱빌딩. 1~4명이 각자 영웅을 골라 3층(짧게 2층) 던전을 내려가요.
- * 층마다 문을 하나씩 골라 열고(모두 투표), 전투는 모두가 동시에 카드를 내는 라운드제.
- * 모두 "턴 종료"를 누르면 적이 예고한 행동을 한꺼번에 해요. 방에 들어갈 때마다 🔥 횃불이
+ * 층마다 문을 하나씩 골라 열고(모두 투표), 전투는 라운드제 — 영웅들이 자기 덱의
+ * 카드로 스스로 싸우고(bot.ts가 고른 PLAY/END_TURN), 모두 턴을 마치면 적이 예고한 행동을 한꺼번에 해요. 방에 들어갈 때마다 🔥 횃불이
  * 1 줄고, 횃불이 없으면 어둠(모두 HP −4 · 적 힘 +2). 마지막 층 보스를 쓰러뜨리면 승리,
  * 한 전투에서 모두 쓰러지면 패배.
  *
@@ -37,10 +37,10 @@ export const MAX_PLAYERS = 4;
 
 export interface GameOptions {
   length: "full" | "short";
-  turnSeconds: number;
 }
-export const TURN_SECONDS = [45, 60, 90] as const;
-export const DEFAULT_OPTIONS: GameOptions = { length: "full", turnSeconds: 60 };
+export const DEFAULT_OPTIONS: GameOptions = { length: "full" };
+/** 영웅들이 스스로 싸우므로 보통은 닿지 않는 안전장치 — 진행 담당 기기가 멈췄을 때만 라운드를 넘긴다. */
+export const COMBAT_GUARD_MS = 90_000;
 
 export type Phase = "pick" | "map" | "combat" | "reward" | "relic" | "event" | "campfire" | "shop" | "ended";
 
@@ -1511,7 +1511,7 @@ export function stageDurationMs(s: GameState): number {
     case "event":
       return 35_000;
     case "combat":
-      return s.options.turnSeconds * 1000;
+      return COMBAT_GUARD_MS;
     case "reward":
     case "campfire":
       return 35_000;
@@ -1548,7 +1548,8 @@ export function seatPending(s: GameState, seat: Seat): boolean {
 
 function timeout(s: GameState) {
   const pending = Array.from({ length: s.seatCount }, (_, i) => i).filter((i) => seatPending(s, i));
-  for (const seat of pending) if (!s.acted[seat]) s.idleStreak[seat] += 1;
+  // 전투는 사람이 조작하지 않으니 무응답으로 세지 않는다
+  if (s.phase !== "combat") for (const seat of pending) if (!s.acted[seat]) s.idleStreak[seat] += 1;
   switch (s.phase) {
     case "pick":
       for (const seat of pending) {
@@ -1611,16 +1612,15 @@ export function applyAction(state: GameState, action: EngineAction): GameState {
         if (s.votes.every((v) => v !== null)) resolveVote(s);
       }
       break;
+    // PLAY·END_TURN은 영웅이 스스로 한 행동이라 markActed를 부르지 않는다 — 자리를 비운 사람의 무응답 기록이 지워지면 안 된다
     case "PLAY":
       if (canPlay(s, action.seat, action.uid, action.target)) {
-        markActed(s, action.seat);
         playCard(s, action.seat, action.uid, action.target);
         changed = true;
       }
       break;
     case "END_TURN":
       if (s.phase === "combat" && s.combat && s.combat.round === action.round && seatPending(s, action.seat)) {
-        markActed(s, action.seat);
         endTurn(s, action.seat);
         changed = true;
       }
