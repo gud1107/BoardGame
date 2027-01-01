@@ -132,6 +132,16 @@ const SFX = {
 
 export type OneCardCue = keyof typeof SFX | { name: keyof typeof SFX; arg: number };
 
+/**
+ * The board flies a played card to the pile for about 0.3 s, so every sound that
+ * starts with the card slap waits until it lands.
+ */
+const LAND_S = 0.2;
+const LANDING: ReadonlySet<string> = new Set(["play", "attack", "counter", "block", "skip", "reverse", "again", "change", "jokerLaugh"]);
+const LANDED_SFX: Record<string, SfxRecipe> = Object.fromEntries(
+  Object.entries(SFX as Record<string, SfxRecipe>).map(([name, r]) => [name, !LANDING.has(name) ? r : typeof r === "function" ? (arg: number) => at(r(arg), LAND_S) : at(r, LAND_S)]),
+);
+
 export const ONE_CARD_SUITE: SuiteConfig = {
   bpm: 128,
   swing: 0.3,
@@ -154,7 +164,7 @@ export const ONE_CARD_SUITE: SuiteConfig = {
     { voice: "clap", div: 4, pattern: ". x . x", gain: 0.14, level: 1 },
     { voice: "strings", div: 16, pattern: "C3+E3+A3 A2+C#3+G3 D3+F3+A3 G2+B2+F3", gain: 0.12, level: 1 },
   ],
-  sfx: SFX,
+  sfx: LANDED_SFX,
 };
 
 export const getOneCardSound = defineSuite(ONE_CARD_SUITE);

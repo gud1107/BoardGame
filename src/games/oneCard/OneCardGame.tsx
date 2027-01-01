@@ -34,7 +34,8 @@ import {
 } from "./engine";
 import { chooseBotAction, pendingBotSeat } from "./bot";
 import { oneCardStats } from "./stats";
-import OneCardBoard, { SEAT_COLORS } from "./OneCardBoard";
+import OneCardBoard from "./OneCardBoard";
+import { SEAT_COLORS } from "./PlayingCard";
 import OneCardRulebookModal from "./RulebookModal";
 import { getOneCardSound } from "./oneCardSound";
 import { useBotAutoplay } from "@/games/shared/bot/useBotAutoplay";
@@ -764,8 +765,8 @@ export default function OneCardGame({ onComplete }: PlayableGameProps) {
     botSeats: allBotSeatSet,
     chooseAction,
     dispatch: handleAction,
-    minDelayMs: 700,
-    maxDelayMs: 1500,
+    minDelayMs: 1000,
+    maxDelayMs: 1700,
   });
 
   // 라운드 타이머 — 락스텝: 이 기기가 stage 변화를 본 시각 기준, 방장만 TIMEOUT. 서버 판정: 서버 마감.

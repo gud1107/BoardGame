@@ -110,6 +110,8 @@ export interface GameState {
   /** strength of the last attack card — a counter must be at least this */
   attackPower: number;
   turn: Seat;
+  /** who moved first (missing in matches that started before 2027-01-02) */
+  first?: Seat;
   dir: 1 | -1;
   /** actions taken so far (1-based) */
   turns: number;
@@ -306,6 +308,7 @@ export function startGame(playerCount: number, seed: number, options: Partial<Ga
   }
   s.suit = suitOf(topCard(s));
   s.turn = Math.floor(nextRandom(s) * n);
+  s.first = s.turn;
   return s;
 }
 

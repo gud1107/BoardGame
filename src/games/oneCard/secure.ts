@@ -36,5 +36,6 @@ export const oneSecure: SecureGameDef<GameState, EngineAction> = {
   timeoutAction: (s) => (s.phase === "ended" ? null : { type: "TIMEOUT", stage: s.stage }),
   pendingBot: (s, bots) => pendingBotSeat(s, bots),
   botAction: (s, seat, level, rng) => chooseBotAction(s, seat, level as BotLevel, rng),
-  botDelayMs: [650, 1400],
+  // slow enough to see each card land and the turn move on before the next one
+  botDelayMs: [1000, 1700],
 };

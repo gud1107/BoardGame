@@ -17,6 +17,7 @@ import { oneSecure } from "./secure";
 import { oneCardStats } from "./stats";
 import { playOut } from "./selfPlay";
 import { oneCardSoundCues } from "./oneCardSound";
+import { arrowBetween, jumpedSeat, seatSlot, turnOrder } from "./turnOrder";
 import { seededRng } from "@/lib/rng";
 
 const S = 0; // ♠
@@ -392,5 +393,49 @@ describe("stats and sounds", () => {
     expect(oneCardSoundCues(w, play(w, c(S, 4)))).toContain("alarm");
     const e = table([[c(S, 4)], [c(D, 5)]], c(S, 9), { viewer: 0 });
     expect(oneCardSoundCues(e, play(e, c(S, 4)))).toContain("victory");
+  });
+});
+
+describe("turn order on the table", () => {
+  const base = { ...startGame(5, 11), turn: 1, dir: 1 as 1 | -1 };
+  it("lists everyone from the current player in the direction of play", () => {
+    expect(turnOrder(base)).toEqual([1, 2, 3, 4, 0]);
+    expect(turnOrder({ ...base, dir: -1 })).toEqual([1, 0, 4, 3, 2]);
+  });
+  it("leaves out players who finished or went bankrupt", () => {
+    expect(turnOrder({ ...base, out: [2], broke: [4] })).toEqual([1, 3, 0]);
+  });
+  it("remembers who moved first", () => {
+    const s = startGame(4, 77);
+    expect(s.first).toBe(s.turn);
+  });
+  it("names the player a J jumped over", () => {
+    const rec = { id: 1, turn: 1, kind: "play" as const, seat: 1, card: 10, effect: "skip" as const };
+    expect(jumpedSeat(base, rec)).toBe(2);
+    expect(jumpedSeat({ ...base, dir: -1 }, rec)).toBe(0);
+    expect(jumpedSeat(base, { ...rec, effect: "normal" })).toBeNull();
+  });
+  it("seats every table size clockwise, with no two seats overlapping at 320 px", () => {
+    for (let n = 2; n <= 8; n++) {
+      const slots = Array.from({ length: n }, (_, seat) => seatSlot(n, 0, seat));
+      const turn = (p: { x: number; y: number }) => (Math.atan2(p.y - 50, p.x - 50) - Math.PI / 2 + Math.PI * 4) % (Math.PI * 2);
+      const angles = slots.map(turn).map((a, i) => (i === 0 ? 0 : a));
+      expect([...angles].sort((a, b) => a - b)).toEqual(angles);
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < i; j++) {
+          const dx = (Math.abs(slots[i].x - slots[j].x) / 100) * 320;
+          const dy = (Math.abs(slots[i].y - slots[j].y) / 100) * 372;
+          expect(dx >= 0.245 * 320 || dy >= 54 + 12).toBe(true);
+        }
+    }
+  });
+  it("points the arrow the way the turn travels", () => {
+    const [bottom, left] = [seatSlot(4, 0, 0), seatSlot(4, 0, 1)];
+    const cw = arrowBetween(bottom, left, 1, 340, 372);
+    expect(cw.x).toBeLessThan(50); // on the left side, heading up-left
+    expect(Math.cos((cw.deg * Math.PI) / 180)).toBeLessThan(0);
+    const back = arrowBetween(left, bottom, -1, 340, 372);
+    expect(back.x).toBeCloseTo(cw.x);
+    expect(Math.cos((back.deg * Math.PI) / 180)).toBeGreaterThan(0);
   });
 });

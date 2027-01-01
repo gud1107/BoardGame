@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.342.1",
+    releaseDate: "2027-01-02",
+    title: "🃏 원카드 — 누구 차례인지 한눈에, 카드는 손끝에서 휙!",
+    changes: [
+      { game: "one-card", type: "IMPROVE", desc: "🧭 둥근 테이블로 바뀌었어요 — 지금 › 다음 › 그다음 순서 줄, 차례를 따라가는 금색 테두리와 화살표, 🚩 선 표시" },
+      { game: "one-card", type: "IMPROVE", desc: "✨ 원카드! 외침 · 날아가는 공격 · 점프 · 방향 전환 · 무늬 바꾸기마다 새 이펙트, 카드도 부드럽게 날아가요" },
+      { game: "one-card", type: "FIX", desc: "📡 연결이 잠깐 끊기면 그 차례 내내 카드가 안 눌리던 문제를 고쳤어요 — 자동으로 다시 보내요" },
+      { game: "one-card", type: "IMPROVE", desc: "👆 카드를 누르거나 위로 밀어서 내기 · 못 내는 카드는 이유 안내 · 글씨와 카드를 더 크고 또렷하게" },
+    ],
+  },
+  {
     version: "v1.341.1",
     releaseDate: "2027-01-02",
     title: "🛗 공포의 엘리베이터 — 번개처럼 여닫고, 코앞에서 막아라!",
