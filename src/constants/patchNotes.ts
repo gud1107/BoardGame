@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.345.2",
+    releaseDate: "2027-01-03",
+    title: "🛗 공포의 엘리베이터 — 문 앞에서 안 기다려요, 바로 들어와요!",
+    changes: [
+      { game: "horror-elevator", type: "IMPROVE", desc: "🚶 손님이 문 앞에 멈춰 서지 않아요 — 걸어와서 문에 닿는 순간 그대로 들어와요 (손님당 7~5초)" },
+      { game: "horror-elevator", type: "IMPROVE", desc: "💥 닫힘을 누르면 문이 0.15초 만에 쾅! 반대 버튼으로 뒤집을 수 있는 시간도 0.5초로 짧아졌어요" },
+      { game: "horror-elevator", type: "FIX", desc: "🐢 방 만들기의 속도 안내가 예전 시간(13~9초)으로 적혀 있던 것을 고쳤어요" },
+    ],
+  },
+  {
     version: "v1.345.1",
     releaseDate: "2027-01-03",
     title: "🔎 폰에서 더 잘 보이고, 더 잘 눌리게 — 모든 게임 공통",

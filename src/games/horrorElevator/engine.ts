@@ -49,7 +49,7 @@ export const DOOR_OPEN_MS = 600;
  * After a press: the passenger dashes in (◀▶) or the doors slam (▶◀). Until this runs out the other
  * button still turns it around (`flipDoors`) — every press starts it again.
  */
-export const DOOR_CLOSE_MS = 700;
+export const DOOR_CLOSE_MS = 500;
 /** doors opening + closing around each passenger */
 export const DOOR_MS = DOOR_OPEN_MS + DOOR_CLOSE_MS;
 /** slack at the end of a night (network, slow devices) */
@@ -151,7 +151,7 @@ export const TOOL_MIRROR = 2;
 export interface NightDef {
   title: string;
   passengers: number;
-  /** seconds per passenger at normal pace */
+  /** seconds from the doors opening to the passenger walking in (normal pace) */
   seconds: number;
   monsters: readonly [number, number];
   /** weighted pool of sign tiers */
@@ -163,11 +163,11 @@ export interface NightDef {
 }
 
 export const NIGHTS: readonly NightDef[] = [
-  { title: "첫 출근", passengers: 6, seconds: 8, monsters: [2, 2], tiers: [1], rain: false, dark: false, visitors: false, twins: false },
-  { title: "두 번째 밤", passengers: 7, seconds: 8, monsters: [2, 3], tiers: [1, 2, 2], rain: false, dark: false, visitors: false, twins: false },
-  { title: "비 오는 밤", passengers: 8, seconds: 7, monsters: [3, 3], tiers: [1, 2, 2, 3], rain: true, dark: false, visitors: true, twins: false },
-  { title: "정전된 밤", passengers: 9, seconds: 7, monsters: [3, 4], tiers: [1, 2, 2, 3, 3], rain: false, dark: true, visitors: true, twins: true },
-  { title: "마지막 밤", passengers: 10, seconds: 6, monsters: [4, 4], tiers: [2, 2, 3, 3, 3], rain: true, dark: true, visitors: true, twins: true },
+  { title: "첫 출근", passengers: 6, seconds: 7, monsters: [2, 2], tiers: [1], rain: false, dark: false, visitors: false, twins: false },
+  { title: "두 번째 밤", passengers: 7, seconds: 7, monsters: [2, 3], tiers: [1, 2, 2], rain: false, dark: false, visitors: false, twins: false },
+  { title: "비 오는 밤", passengers: 8, seconds: 6, monsters: [3, 3], tiers: [1, 2, 2, 3], rain: true, dark: false, visitors: true, twins: false },
+  { title: "정전된 밤", passengers: 9, seconds: 6, monsters: [3, 4], tiers: [1, 2, 2, 3, 3], rain: false, dark: true, visitors: true, twins: true },
+  { title: "마지막 밤", passengers: 10, seconds: 5, monsters: [4, 4], tiers: [2, 2, 3, 3, 3], rain: true, dark: true, visitors: true, twins: true },
 ];
 /** which night defs a game plays */
 export const NIGHT_PLAN: Record<GameOptions["nights"], readonly number[]> = { 3: [0, 2, 4], 5: [0, 1, 2, 3, 4] };
@@ -512,7 +512,7 @@ export function makeNight(defIdx: number, pace: Pace, rnd: () => number, hidden 
   return {
     def: defIdx,
     title: d.title,
-    seconds: Math.max(5, Math.round(d.seconds * PACE_SCALE[pace])),
+    seconds: Math.max(4, Math.round(d.seconds * PACE_SCALE[pace])),
     rain: d.rain,
     dark: d.dark,
     visitors: d.visitors,

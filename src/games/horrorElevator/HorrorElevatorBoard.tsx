@@ -213,11 +213,11 @@ function NoticeCard({ v, onStart, secLeft }: { v: GameState; onStart: () => void
           🌙 {v.night}번째 밤 — {n.title}
         </b>
         <span className="text-[11px] text-white/55">
-          손님 {n.passengers.length}명 · 한 명당 {n.seconds}초
+          손님 {n.passengers.length}명 · 문까지 {n.seconds}초
         </span>
       </div>
       <p className="break-keep text-[12px] text-white/75">
-        📢 <b>근무 수칙</b>: 문이 열리면 복도 끝에서 손님이 걸어와요. 사람은 ◀▶ 열림으로 태우고, 귀신·괴물은 ▶◀ 닫힘으로 문을 닫아요. <b>안 누르면 누구든 그대로 들어와요!</b> 괴물은 멀리서 머뭇거리다 막판에 <b>달려들어요</b> — 빨리 알아볼수록 ⚡ 점수. 잘못 눌렀어도 <b>다 타기 전(다 닫히기 전)에 반대 버튼</b>을 누르면 뒤집혀요. 정답은 밤이 끝나야 알 수 있어요.
+        📢 <b>근무 수칙</b>: 문이 열리면 복도 끝에서 손님이 걸어와요. 사람은 ◀▶ 열림으로 태우고, 귀신·괴물은 ▶◀ 닫힘으로 문을 닫아요. <b>안 누르면 누구든 문에 닿는 순간 그대로 들어와요!</b> 괴물은 멀리서 머뭇거리다 막판에 <b>달려들어요</b> — 빨리 알아볼수록 ⚡ 점수. 잘못 눌렀어도 <b>다 타기 전(다 닫히기 전)에 반대 버튼</b>을 누르면 뒤집혀요. 정답은 밤이 끝나야 알 수 있어요.
         {fresh.size > 0 && fresh.size < n.signs.length && (
           <>
             {" "}
@@ -425,7 +425,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
 
   // passenger timer
   const leftMs = (step === "decide" || step === "leave") && openedAt !== null ? Math.max(0, n.seconds * 1000 - (nowMs - openedAt)) : n.seconds * 1000;
-  // its own timer, not the 250 ms clock: the passenger steps in right when the time is up
+  // its own timer, not the 250 ms clock: the time is up exactly as the passenger reaches the threshold
   useEffect(() => {
     if (step !== "decide" || openedAt === null) return;
     const t = window.setTimeout(() => decide(null), Math.max(0, openedAt + n.seconds * 1000 - Date.now()));
@@ -524,7 +524,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
     step === "decide"
       ? secLeft <= LAST_S
         ? "곧 들어와요! — 괴물이면 지금 닫힘"
-        : "문이 열려 있어요 — 안 누르면 저절로 타요"
+        : "걸어오는 중 — 문에 닿으면 그대로 들어와요"
       : step === "leave"
         ? autoIn
           ? "버튼을 안 눌러 손님이 저절로 탔어요…"
@@ -610,7 +610,7 @@ function ShiftPane({ v, me, deadlineMs, nowMs, onAction, onProgress }: { v: Game
           </div>
           <div className="flex items-center justify-between text-[10.5px] text-white/55">
             <span>⚡ 초록 구간에 맞히면 +{POINTS.fast}</span>
-            <span className="tabular-nums">{step === "decide" ? `⏱ ${secLeft}초` : ""}</span>
+            <span className="tabular-nums">{step === "decide" ? `🚶 문까지 ${secLeft}초` : ""}</span>
           </div>
           {/* tools */}
           <div className="grid grid-cols-3 gap-1.5">

@@ -1108,7 +1108,7 @@ export default function HorrorElevatorGame({ onComplete }: PlayableGameProps) {
             <OptionRow
               label="손님 한 명당 시간"
               value={options.pace}
-              options={PACES.map((p) => ({ value: p, label: PACE_NAMES[p], hint: p === "slow" ? "1.3배 — 처음이라면" : p === "fast" ? "0.75배 — 베테랑용" : "13초(첫 밤)~9초(마지막 밤)" }))}
+              options={PACES.map((p) => ({ value: p, label: PACE_NAMES[p], hint: p === "slow" ? "1.3배 — 처음이라면" : p === "fast" ? "0.75배 — 베테랑용" : "7초(첫 밤)~5초(마지막 밤)" }))}
               onChange={(v) => {
                 setOpt("pace", v);
                 setFirstTimePace(false);

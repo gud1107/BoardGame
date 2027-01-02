@@ -673,8 +673,8 @@ interface CarLive {
 
 function tickCar(c: CarLive, doorOpen: boolean, t: number, dt: number, blink: number) {
   const want = doorOpen ? 1 : 0;
-  // ~0.3 s either way: the doors answer the button at once and can be turned around halfway
-  const speed = doorOpen ? 3.2 : 3.6;
+  // open in ~0.2 s, slam in ~0.15 s: a last-moment ▶◀ really does beat whoever is at the threshold
+  const speed = doorOpen ? 5 : 6.5;
   c.open.current += Math.sign(want - c.open.current) * Math.min(Math.abs(want - c.open.current), dt * speed);
   const k = c.open.current;
   const e = k * k * (3 - 2 * k);
