@@ -492,6 +492,13 @@ export const STAT_DETAIL_ROWS: Record<string, DetailRow[]> = {
     { label: "🤼 메치기 · 잡기 풀기 · 🛡️ 정확히 막기 · 🎯 카운터", value: (d) => `${n(d.throws)} · ${n(d.techs)} · ${n(d.justs)} · ${n(d.counters)}` },
     { label: "⚡ 초필살 · 탈출 · ✨ 완승 라운드 · 🔮 예측 적중", value: (d) => `${n(d.supers)} · ${n(d.bursts)} · ${n(d.perfects)} · ${n(d.guess)}` },
   ],
+  "floor-arcade": [
+    { label: "🏆 이긴 경기 · 최고 합계", value: (d) => `${n(d.wins)} · ${n(d.maxScore)}점` },
+    { label: "🥇 1등 한 라운드 / 라운드 · 🎪 총출동 1등", value: (d) => `${n(d.firsts)} / ${n(d.rounds)} · ${n(d.mashWins)}` },
+    { label: "💎 모은 점수 · 한 라운드 최고", value: (d) => `${n(d.gems)} · ${n(d.maxRaw)}점` },
+    { label: "🫧 퐁당 · 🧱 안 떨어진 라운드", value: (d) => `${n(d.falls)} · ${n(d.clean)}` },
+    { label: "👊 밀치기 (퐁당) · 🏓 공 명중 · 🧠 길 도착", value: (d) => `${n(d.shoves)} (${n(d.drops)}) · ${n(d.ballHits)} · ${n(d.arrivals)}` },
+  ],
   "ding-dong-dash": [
     { label: "🏆 이긴 경기 · 최고 점수", value: (d) => `${n(d.wins)} · ${n(d.maxScore)}점` },
     { label: "🫣 숨음 · ⏱️ 끝까지 버팀 · 🙌 잡힘 / 도망친 판", value: (d) => `${n(d.escapes)} · ${n(d.survives)} · ${n(d.outs)} / ${n(d.runs)}` },

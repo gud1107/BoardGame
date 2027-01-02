@@ -32,10 +32,10 @@
 <!-- handoff:stats -->
 | 항목 | 값 |
 |---|---|
-| `GAME_REGISTRY` 게임 | 147종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 361개 |
-| 최신 패치노트 | v1.344.0 |
-| 세션 기록 (`docs/sessions/`) | 153개 |
+| `GAME_REGISTRY` 게임 | 148종 (준비중 0) |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 363개 |
+| 최신 패치노트 | v1.345.0 |
+| 세션 기록 (`docs/sessions/`) | 154개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2027-01-02 [🕹️ 바닥 오락실 (새 게임)](./docs/sessions/2027-01/2027-01-02-floor-arcade.md)
 - 2027-01-02 [🔥 횃불 원정대 — 영웅들이 스스로 싸우는 전투](./docs/sessions/2027-01/2027-01-02-torch-expedition.md)
 - 2027-01-02 [🗝️ 태엽 인형인 척 — 넓은 맵 · 티 나는 행동으로 전환](./docs/sessions/2027-01/2027-01-02-windup-pretend-tells.md)
 - 2027-01-02 [🃏 원카드 — 차례가 보이는 테이블, 새 이펙트, 잘 내지는 카드](./docs/sessions/2027-01/2027-01-02-one-card-turn-order.md)
@@ -80,17 +81,6 @@
 - 2026-12-27 [🔊🌐🎬 전 게임 점검: 소리·온라인 두 사람 판·포스터/영상](./docs/sessions/2026-12/2026-12-27-quality-sweep-sound-online-clips.md)
 - 2026-12-26 [🗝️ 태엽 인형인 척 (새 게임)](./docs/sessions/2026-12/2026-12-26-windup-pretend.md)
 - 2026-12-26 [🎭 무지의 장막 (새 게임)](./docs/sessions/2026-12/2026-12-26-veil-of-ignorance.md)
-- 2026-12-25 [🧊 3D 화질: 가볍게 열고, 여유 있는 기기만 다음 판부터 고화질](./docs/sessions/2026-12/2026-12-25-adaptive-3d-detail.md)
-- 2026-12-25 [🃏 원카드 (새 게임)](./docs/sessions/2026-12/2026-12-25-one-card.md)
-- 2026-12-25 [🎴 꿈결 화첩 (새 게임)](./docs/sessions/2026-12/2026-12-25-dream-sketchbook.md)
-- 2026-12-25 [👏 짝짝짝 십이지 (새 게임)](./docs/sessions/2026-12/2026-12-25-zodiac-clap.md)
-- 2026-12-25 [🐯 호랑이 고개 Lv.9·10 수읽기 + 🪲 반딧불 정원 재측정](./docs/sessions/2026-12/2026-12-25-tiger-pass-lookahead.md)
-- 2026-12-25 [🌑 그믐 마을 (새 게임)](./docs/sessions/2026-12/2026-12-25-moonless-village.md)
-- 2026-12-25 [🪲 반딧불 정원 (새 게임)](./docs/sessions/2026-12/2026-12-25-firefly-garden.md)
-- 2026-12-25 [🐯 호랑이 고개 (새 게임)](./docs/sessions/2026-12/2026-12-25-tiger-pass.md)
-- 2026-12-25 [📻 마음 주파수 (새 게임)](./docs/sessions/2026-12/2026-12-25-mind-frequency.md)
-- 2026-12-25 [📦 탄막 택배 (새 게임)](./docs/sessions/2026-12/2026-12-25-bullet-parcel.md)
-- 2026-12-25 [🔮 봉인 해제단 (새 게임)](./docs/sessions/2026-12/2026-12-25-seal-breakers.md)
 <!-- /handoff:recent -->
 
 ## 4. Next Action Items (우선순위 순)

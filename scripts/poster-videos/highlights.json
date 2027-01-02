@@ -1029,6 +1029,14 @@
     "stillAt": 28,
     "moment": "비스듬한 칼 두 줄 사이로 숨은 묵과 벽칼"
   },
+  "floor-arcade": {
+    "from": 13.4,
+    "to": 20.0,
+    "crop": [96, 130, 800, 1000],
+    "crfBoost": 9,
+    "stillAt": 18.1,
+    "moment": "3·2·1이 끝나자 초록 기둥만 남고 바닥이 통째로 볼풀로 떨어진다"
+  },
   "ding-dong-dash": {
     "from": 13.1,
     "to": 22.7,

@@ -31,6 +31,7 @@ export const POSTER_TAGLINES: Partial<Record<GameId, string>> = {
   "finders-keepers": "만지면 내 꺼, 뒤를 조심해!",
   "thin-ice-party": "오래 서 있으면 쩍— 첨벙!",
   "hanpan-fight": "말은 필요 없다, 링으로 올라와!",
+  "floor-arcade": "3, 2, 1… 바닥이 사라진다! 초록 칸으로 뛰어!",
   "ding-dong-dash": "딩동! …문 열린다, 튀어!!",
   "paint-fight": "적시지 말고 칠해라 — 땅은 거짓말을 안 해!",
   "slope-sled": "산이 무너진다, 친구부터 밀고 달아나!",

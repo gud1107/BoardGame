@@ -64,6 +64,16 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.345.0",
+    releaseDate: "2027-01-02",
+    title: "🕹️ 새 게임 바닥 오락실 — 3, 2, 1… 바닥이 사라진다!",
+    changes: [
+      { game: "floor-arcade", type: "FEAT", desc: "🕹️ 새 게임! 라운드마다 규칙이 바뀌는 3D 오락실 바닥 — 낙하 · 구멍 · 틈 · 내 색 · 두더지 · 길 외우기 · 빨간불 · 빛 공 8가지" },
+      { game: "floor-arcade", type: "FEAT", desc: "🫧 붉게 덜컹거리던 칸이 진짜로 떨어져요. 빠져도 볼풀에 퐁당, 2초면 복귀 — 탈락 없이 끝까지 함께 놀아요" },
+      { game: "floor-arcade", type: "FEAT", desc: "🎪 마지막은 10초마다 모드가 바뀌는 총출동, 점수 2배! 👊 밀치기도 있는 2~8인 온라인, AI 봇 Lv.1~10" },
+    ],
+  },
+  {
     version: "v1.344.0",
     releaseDate: "2027-01-02",
     title: "🔥 횃불 원정대 — 이제 영웅들이 스스로 싸워요",

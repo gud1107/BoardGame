@@ -2074,6 +2074,23 @@ export const GAME_REGISTRY: GameMeta[] = [
     chatEnabled: true,
   },
   {
+    id: "floor-arcade",
+    name: "바닥 오락실",
+    nameEn: "Floor Arcade",
+    description:
+      "3, 2, 1… 바닥이 사라진다! 라운드마다 바닥의 규칙이 바뀌는 3D 오락실 파티 게임. 💎를 줍다가 초록 칸으로 뛰고, 🌀 돌아다니는 구멍을 피하고, 🪢 밀려오는 틈을 뛰어넘고, 🧠 잠깐 보인 길을 외워 건너고, 🚦 빨간불엔 얼음! 🎨 내 색 밟기 · 🔨 두더지 · 🏓 빛 공 치기까지 8가지 모드가 섞여 나와요. 빠지면 볼풀에 퐁당, 2초면 돌아오니 탈락은 없어요. 구멍 앞에서 👊 밀치기, 마지막 🎪 총출동은 10초마다 모드가 바뀌고 점수 2배. 2~8인, 빈자리는 AI 봇(Lv.1~10).",
+    players: { min: 2, max: 8 },
+    playTime: { minMinutes: 3, maxMinutes: 9 },
+    category: "party",
+    thumbnail: { emoji: "🕹️", gradient: ["#22d3ee", "#86198f"] },
+    tags: ["바닥", "미니게임", "피하기", "점프", "파티", "실시간", "3D", "AI봇", "색각배려"],
+    genres: ["action", "party"],
+    playable: true,
+    supportsAutoRanking: true,
+    onlineMultiplayer: true,
+    chatEnabled: true,
+  },
+  {
     id: "ding-dong-dash",
     name: "벨튀 대작전",
     nameEn: "Ding Dong Dash",
