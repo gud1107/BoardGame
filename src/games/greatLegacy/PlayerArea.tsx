@@ -1,6 +1,7 @@
 "use client";
 
 import Avatar from "@/components/common/Avatar";
+import SeatName from "@/games/shared/bot/SeatName";
 import { ASSET_DEFS, purseValue } from "./constants";
 import { assetImageSrc, LOT_PHOTOS } from "./lotPhotos";
 import { computeCollectionBonus, computePlayerScore } from "./engine";
@@ -55,7 +56,7 @@ export default function PlayerArea({
       <div className="flex items-center gap-2">
         <Avatar size={22} />
         <span className={`truncate text-sm font-semibold ${isMe ? "text-emerald-300 light:text-emerald-700" : "text-white light:text-slate-900"}`}>
-          {name}
+          <SeatName>{name}</SeatName>
           {isMe && " (나)"}
         </span>
         {!isConnected && <span className="text-xs text-white/50 light:text-slate-400">⏳</span>}

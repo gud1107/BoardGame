@@ -156,6 +156,9 @@ async function run(browser, id) {
   const r = { id, room: false, joined: false, started: false, reload: null, leaveNotice: null, hostMsgs: 0, guestMsgs: 0, desync: 0, errors: [], note: "" };
   const host = await device(browser, { viewport: { width: 1100, height: 900 } });
   await host.page.addInitScript(listen);
+  // 🔒 before the page opens (visibility.ts reads this key): once 방 만들기 is pressed the room is
+  // already listed, so choosing it afterwards showed every check in the public lobby list.
+  await host.page.addInitScript((key) => { try { localStorage.setItem(key, "private"); } catch { /* about:blank */ } }, `room-visibility:${id}`);
   let guest = null;
   try {
     const url = `${base}/games/${id}`;
@@ -163,6 +166,7 @@ async function run(browser, id) {
     await host.page.locator("main button:visible", { hasText: /방 만들기/ }).first().waitFor({ timeout: 45000 }).catch(() => {});
     // 시대의 진격: the menu button is worded differently and opens the create form
     if (!(await host.page.locator("main button:visible", { hasText: /방 만들기/ }).count()) && (await clickFirst(host.page, /친구와 온라인 대전/))) await sleep(1200);
+    if ((await host.page.evaluate((key) => localStorage.getItem(key), `room-visibility:${id}`)) !== "private") { r.note = "could not set 🔒 — skipped"; return r; }
     if (!(await clickFirst(host.page, /방 만들기/))) { r.note = "no online room"; return r; }
     await sleep(700);
     await nickname(host.page, HOST);
@@ -175,7 +179,6 @@ async function run(browser, id) {
     if (soloIds.has(id)) await host.page.locator('button[aria-label*="늘리기"]:visible, button:text-is("+"):visible, button:text-is("＋"):visible').first().click({ timeout: 1000 }).catch(() => {});
     // games with number buttons instead of a stepper: take the smallest
     await clickFirst(host.page, /^2명$|^2인$/);
-    await clickFirst(host.page, /^🔒\s*비공개/);
     const readCode = async () => ((await text(host.page)).match(/(?<!\d)(\d[\s]?\d[\s]?\d[\s]?\d[\s]?\d[\s]?\d)(?!\d)/)?.[1] ?? "").replace(/\s/g, "");
     let code = "";
     for (let i = 0; i < 12 && !code; i++) {

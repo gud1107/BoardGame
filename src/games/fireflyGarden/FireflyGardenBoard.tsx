@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import MyTurnOverlay, { SIMULTANEOUS_LABEL } from "@/components/common/MyTurnOverlay";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -111,10 +112,10 @@ function Card({
       className={`relative flex ${w} shrink-0 flex-col items-center rounded-xl border-2 px-1 pb-1 pt-3.5 text-center shadow-md transition ${ring} ${dim ? "opacity-40" : ""} ${glow ? "ff-glow" : ""} ${fresh ? "ff-pop" : ""} ${onClick ? "active:scale-95" : ""}`}
       style={{ background: `linear-gradient(170deg, ${z.bg}, #0b1118)`, borderColor: `${z.color}99` }}
     >
-      <span className="absolute left-0.5 top-0.5 rounded-md bg-black/70 px-1 text-[10px] font-black leading-tight text-amber-200" aria-label={`비용 ${ct.cost}`}>
+      <span className="absolute left-0.5 top-0.5 rounded-md bg-black/70 px-0.5 text-[10px] tracking-tighter sm:px-1 font-black leading-tight text-amber-200" aria-label={`비용 ${ct.cost}`}>
         🌰{ct.cost}
       </span>
-      <span className="absolute right-0.5 top-0.5 rounded-md bg-black/70 px-1 text-[10px] font-black leading-tight text-yellow-200" aria-label={`점수 ${ct.vp}`}>
+      <span className="absolute right-0.5 top-0.5 rounded-md bg-black/70 px-0.5 text-[10px] tracking-tighter sm:px-1 font-black leading-tight text-yellow-200" aria-label={`점수 ${ct.vp}`}>
         🌟{ct.vp}
       </span>
       <span className={size === "sm" ? "text-xl" : "text-[1.7rem] leading-none"} aria-hidden>
@@ -126,7 +127,7 @@ function Card({
         {FAM_INFO[ct.fam].emoji}
         {ct.seed === 2 && <b className="text-amber-200">🌰×2</b>}
       </span>
-      {size !== "sm" && <span className="mt-0.5 line-clamp-3 min-h-[2.1rem] w-full text-[8.5px] leading-[1.15] text-white/80">{ct.text}</span>}
+      {size !== "sm" && <span className="mt-0.5 min-h-[2.1rem] w-full text-[8.5px] leading-[1.15] break-words sm:line-clamp-3 text-white/80">{ct.text}</span>}
       {tucked !== undefined && tucked > 0 && <span className="absolute -bottom-1.5 -right-1 rounded-full bg-lime-600 px-1 text-[9px] font-black text-white shadow">🍂{tucked}</span>}
       {badge && <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/85 px-1.5 text-[9px] font-black text-amber-200 shadow">{badge}</span>}
     </Tag>
@@ -312,7 +313,7 @@ export default function FireflyGardenBoard({ state: v, viewerSeat: me, names, de
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myPending ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>
           )}
           <SuiteSoundHud suite={sound} icon="🪲" label="Firefly Night" preview="night" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -486,7 +487,7 @@ function Players({ v, me, nameOf, fx }: { v: GameState; me: Seat; nameOf: (s: Se
               <span className="flex items-center justify-between gap-1">
                 <span className="flex min-w-0 items-center gap-1 font-bold">
                   <SeatDot seat={seat} />
-                  <span className="truncate">{nameOf(seat)}</span>
+                  <span className="truncate"><SeatName>{nameOf(seat)}</SeatName></span>
                   {isTurn && <span className="shrink-0 rounded-full bg-amber-500/30 px-1.5 text-[10px]">🤔 차례</span>}
                   {v.phase === "wish" && <span className="shrink-0 text-[10px]">{v.wish[seat] || !pendingSeats(v).includes(seat) ? "✔" : "🤔"}</span>}
                 </span>

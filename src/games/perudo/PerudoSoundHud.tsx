@@ -38,7 +38,7 @@ export default function PerudoSoundHud() {
     }`;
 
   return (
-    <span className="flex items-center gap-1">
+    <span data-bar-dup="sound" className="flex items-center gap-1">
       <button type="button" onClick={() => toggle("bgm")} aria-pressed={bgmOn} className={cls(bgmOn)} title={bgmOn ? "잉카 미스터리 BGM 끄기 (볼륨은 상단 설정)" : "잉카 미스터리 BGM 켜기"}>
         <span className={bgmOn ? "" : "opacity-60 grayscale"}>{bgmOn ? "🎲" : "🔇"}</span>
         <span className={`hidden sm:inline ${bgmOn ? "" : "line-through"}`}>Inca Dice</span>

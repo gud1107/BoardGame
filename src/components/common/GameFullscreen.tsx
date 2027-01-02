@@ -43,14 +43,22 @@ export function fullscreenZoom(vw: number, vh: number, basePx: number): number {
 const MIN_FIT_ZOOM = 0.8;
 
 /**
+ * Phones never scale a board down: at 80% an 11px label is 8.8px and a 34px
+ * button 27px. They scroll instead. (Short screen = a phone held sideways.)
+ */
+export function minFitZoom(vw: number, vh: number): number {
+  return vw < 640 || vh < 500 ? 1 : MIN_FIT_ZOOM;
+}
+
+/**
  * Zoom that makes a DOM board `naturalH` px tall (unzoomed) fit in `availH`,
  * capped by the resolution zoom. Below 1 only when the board would otherwise
- * run off the bottom of the screen.
+ * run off the bottom of the screen, and never below `minZoom`.
  */
-export function fitZoom(baseZoom: number, naturalH: number, availH: number): number {
+export function fitZoom(baseZoom: number, naturalH: number, availH: number, minZoom = MIN_FIT_ZOOM): number {
   if (naturalH <= 0 || availH <= 0) return baseZoom;
   const z = Math.floor((availH / naturalH) * 100) / 100;
-  return Math.max(MIN_FIT_ZOOM, Math.min(baseZoom, z));
+  return Math.max(minZoom, Math.min(baseZoom, z));
 }
 
 /** Horizontal padding of the immersive page wrapper (sm:px-4 on both sides). */
@@ -423,7 +431,7 @@ export function useGameFullscreen(basePx: number) {
           return;
         }
         waited = false;
-        z1 = fitZoom(baseZoom, natural, avail);
+        z1 = fitZoom(baseZoom, natural, avail, minFitZoom(window.innerWidth, window.innerHeight));
         doneH = natural;
         if (z1 >= baseZoom) {
           phase = "done";

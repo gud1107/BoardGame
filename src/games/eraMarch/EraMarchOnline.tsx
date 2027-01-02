@@ -493,7 +493,7 @@ export default function EraMarchOnline({ intent, initialCode, reduceShake, onExi
                     setTimeout(() => setCopied(false), 1500);
                   })
                 }
-                className="rounded-lg bg-white/10 px-3 py-1.5 text-sm font-bold light:bg-slate-100"
+                className="tap-44 rounded-lg bg-white/10 px-3 py-1.5 text-sm font-bold light:bg-slate-100"
               >
                 {copied ? "✅ 복사됨" : "🔗 초대 링크 복사"}
               </button>
@@ -510,7 +510,7 @@ export default function EraMarchOnline({ intent, initialCode, reduceShake, onExi
               })}
             </div>
             <p className="text-xs opacity-60">{isHost ? "친구가 들어오면 바로 전투가 시작돼요." : "방장의 게임 시작을 기다리는 중…"}</p>
-            <button onClick={leave} className="text-xs underline opacity-60">나가기</button>
+            <button onClick={leave} className="tap-44 px-2 text-xs underline opacity-70">나가기</button>
           </>
         )}
       </div>

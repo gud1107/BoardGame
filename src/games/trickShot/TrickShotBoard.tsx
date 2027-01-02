@@ -23,6 +23,7 @@ import { KIND_INFO } from "./stages";
 import StageCanvas from "./StageCanvas";
 import { getTrickShotSound, trickShotCues } from "./trickShotSound";
 import RulebookModal from "./RulebookModal";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const PANEL = "rounded-2xl border border-white/10 bg-white/[0.04] p-3 light:border-slate-200 light:bg-white light:shadow-sm";
 
@@ -142,7 +143,7 @@ export default function TrickShotBoard({ state, viewerSeat, names, connectedSeat
         </span>
         <div className="ml-auto flex items-center gap-1.5">
           <SuiteSoundHud suite={getTrickShotSound} icon="🔫" label="Showtime Shootout" preview="headshot" />
-          <button onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
         </div>
@@ -169,7 +170,7 @@ export default function TrickShotBoard({ state, viewerSeat, names, connectedSeat
               <li key={seat} className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs ${seat === viewerSeat ? "border-amber-400/60" : "border-white/10 light:border-slate-200"}`}>
                 <b className="w-6 shrink-0 text-center text-[11px] text-white/50 light:text-slate-400">{row.rank === 1 && state.playerCount > 1 && row.score > 0 ? "👑" : `${row.rank}`}</b>
                 <span className="min-w-0 flex-1 truncate font-bold text-white light:text-slate-900">
-                  {name(seat)}
+                  <SeatName>{name(seat)}</SeatName>
                   {!connectedSeats.has(seat) && !botSeats.has(seat) && " 📡"}
                 </span>
                 {state.phase === "make" && <span title={locked ? "끝냄" : "쏘는 중"}>{locked ? "🔒" : "🔫"}</span>}
@@ -189,7 +190,7 @@ export default function TrickShotBoard({ state, viewerSeat, names, connectedSeat
               return (
                 <li key={row.seat} className="flex items-center justify-center gap-2">
                   <b className="w-8 text-right">{row.rank === 1 && state.playerCount > 1 ? "👑" : `${row.rank}위`}</b>
-                  <span className="w-24 truncate text-left text-white light:text-slate-900">{name(row.seat)}</span>
+                  <span className="w-24 truncate text-left text-white light:text-slate-900"><SeatName>{name(row.seat)}</SeatName></span>
                   <span className="w-16 text-right text-xs text-white/50 light:text-slate-500">🎯 {acc === null ? "—" : `${Math.round(acc * 100)}%`}</span>
                   <b className="w-20 text-right tabular-nums">
                     {row.score}
@@ -262,7 +263,7 @@ function RoundResult({ r, state, name, viewerSeat }: { r: RoundReport; state: Sh
         {rows.map((row, i) => (
           <li key={row.seat} className="ts-rise flex items-center gap-2 text-xs" style={{ animationDelay: `${i * 90}ms` }}>
             <b className="w-5 text-center">{row.rank === 1 && rows.length > 1 ? "🥇" : row.rank === 2 ? "🥈" : row.rank === 3 ? "🥉" : (row.rank ?? "—")}</b>
-            <span className={`w-16 truncate font-bold ${row.seat === viewerSeat ? "text-amber-200 light:text-amber-700" : "text-white light:text-slate-900"}`}>{name(row.seat)}</span>
+            <span className={`w-16 truncate font-bold ${row.seat === viewerSeat ? "text-amber-200 light:text-amber-700" : "text-white light:text-slate-900"}`}><SeatName>{name(row.seat)}</SeatName></span>
             <div className="h-3 flex-1 overflow-hidden rounded-full bg-white/10 light:bg-slate-200">
               <div className={`h-full rounded-full ${row.m?.clear ? "bg-emerald-400" : "bg-amber-400"}`} style={{ width: `${row.p}%`, animation: "ts-bar .8s ease-out both" }} />
             </div>

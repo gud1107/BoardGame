@@ -46,6 +46,7 @@ import { ACTIVITY_HELP, EVENT_TIPS, situationNotes, type GuideTone } from "./gui
 import DayReplay from "./DayReplay";
 import { cellArg, getGodLifePlannerSound, godLifePlannerCues } from "./godLifePlannerSound";
 import RulebookModal from "./RulebookModal";
+import SeatName from "@/games/shared/bot/SeatName";
 
 interface Props {
   state: GameState;
@@ -544,6 +545,7 @@ export default function GodLifePlannerBoard({ state, viewerSeat, names, connecte
           )}
           <SuiteSoundHud suite={getGodLifePlannerSound} icon="🎧" label="Morning Routine" preview="habit" />
           <button
+            data-bar-dup="rules"
             onClick={() => {
               getGodLifePlannerSound().play("page");
               setRulebookOpen(true);
@@ -1119,7 +1121,7 @@ export default function GodLifePlannerBoard({ state, viewerSeat, names, connecte
                 return (
                   <tr key={r.seat} className={`border-t border-white/5 light:border-slate-100 ${r.seat === viewerSeat ? "bg-emerald-400/5" : ""}`}>
                     <td className="py-1.5 pr-2 font-bold">{r.rank === 1 ? "🥇" : r.rank === 2 ? "🥈" : r.rank === 3 ? "🥉" : r.rank}</td>
-                    <td className="max-w-[7rem] truncate py-1.5 pr-2 font-semibold">{names[r.seat]}</td>
+                    <td className="max-w-[7rem] truncate py-1.5 pr-2 font-semibold"><SeatName>{names[r.seat]}</SeatName></td>
                     <td className="py-1.5 pr-2 tabular-nums">{b.growth}</td>
                     <td className="py-1.5 pr-2 tabular-nums">{b.balance}</td>
                     <td className="py-1.5 pr-2 tabular-nums">{b.habits}</td>
@@ -1167,7 +1169,7 @@ export default function GodLifePlannerBoard({ state, viewerSeat, names, connecte
                   const recs = state.seats[r.seat].days;
                   return (
                     <tr key={r.seat} className={`border-t border-white/5 light:border-slate-100 ${r.seat === viewerSeat ? "bg-emerald-400/5" : ""}`}>
-                      <td className="max-w-[6rem] truncate py-1.5 pr-2 text-left font-semibold">{names[r.seat]}</td>
+                      <td className="max-w-[6rem] truncate py-1.5 pr-2 text-left font-semibold"><SeatName>{names[r.seat]}</SeatName></td>
                       {recs.map((rec, d) => {
                         const diff = rec.scoreAfter!.total - (rec.scoreBefore?.total ?? 0);
                         const bad = rec.exhausted || rec.burnout;

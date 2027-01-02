@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import dynamic from "next/dynamic";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
 import { callAs } from "@/lib/audio/seatVoice";
@@ -468,6 +469,7 @@ export default function PerudoBoard({
 
   const rulebookButton = (
     <button
+      data-bar-dup="rules"
       onClick={() => setRulebookOpen(true)}
       className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/60 transition hover:border-white/30 hover:text-white light:border-slate-300 light:text-slate-600 light:hover:border-slate-400 light:hover:text-slate-900"
     >
@@ -1224,7 +1226,7 @@ export default function PerudoBoard({
                   />
                   {isActive && <span title="차례">👉</span>}
                   {eliminated && <span title="탈락">💀</span>}
-                  <span className="truncate">{names[seat]}</span>
+                  <span className="truncate"><SeatName>{names[seat] ?? ""}</SeatName></span>
                   {isSelf && <span className="shrink-0 text-amber-200 light:text-amber-700">(나)</span>}
                 </span>
                 <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-1">

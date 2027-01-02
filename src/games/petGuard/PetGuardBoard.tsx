@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
@@ -88,7 +89,7 @@ export default function PetGuardBoard({ state, viewerSeat, names, connectedSeats
         </div>
         <div className="flex items-center gap-1.5">
           <SuiteSoundHud suite={sound} icon="🐶" label="Rescue Patrol" preview="survive" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 light:border-slate-300 px-3 py-1 text-xs text-white/70 light:text-slate-600">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 light:border-slate-300 px-3 py-1 text-xs text-white/70 light:text-slate-600">
             📖 룰북
           </button>
         </div>
@@ -837,7 +838,7 @@ function ReplayPanel({
               >
                 <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-black text-white ${r.survived ? "bg-emerald-500" : "bg-rose-600"}`}>{r.survived ? "CLEAR" : "FAIL"}</span>
                 <span className="text-base">{PET_EMOJI[r.seat % PET_EMOJI.length]}</span>
-                <span className="min-w-0 flex-1 truncate font-semibold text-white light:text-slate-800">{nameOf(r.seat)}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold text-white light:text-slate-800"><SeatName>{nameOf(r.seat)}</SeatName></span>
                 <span className="hidden text-white/60 sm:inline light:text-slate-500">{TWISTS[r.twistIn] ? `${TWISTS[r.twistIn].emoji} ${TWISTS[r.twistIn].name}` : "-"}</span>
                 <span className="truncate text-white/70 light:text-slate-600">{r.survived ? "🛡️ 무사!" : `${HIT_LABEL[r.cause!]} (${r.hitTick}틱)`}</span>
                 <span className="w-8 shrink-0 text-right text-white/60 light:text-slate-500">🪙{r.spent}</span>
@@ -895,7 +896,7 @@ function FinalPanel({ state, nameOf, viewerSeat, onGameEnd }: { state: PetState;
             >
               <span className="w-6 text-lg font-black text-white light:text-slate-900">{r.rank === 1 ? "👑" : r.rank}</span>
               <span className="text-xl">{PET_EMOJI[r.seat % PET_EMOJI.length]}</span>
-              <span className="flex-1 truncate text-white light:text-slate-800">{nameOf(r.seat)}</span>
+              <span className="flex-1 truncate text-white light:text-slate-800"><SeatName>{nameOf(r.seat)}</SeatName></span>
               <span className="text-xs text-white/60 light:text-slate-500">
                 🛡️ {survived}/{ROUNDS}
               </span>

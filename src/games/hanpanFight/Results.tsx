@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import { Face } from "./art";
 import { STAGES, fighterAt } from "./data";
 import { getHanpanSound } from "./hanpanSound";
@@ -219,7 +220,7 @@ export function NextCard({ s, names, seat, left, children }: { s: Series; names:
           <Face ch={s.seats[up].ch} flip className="size-14 shrink-0 rounded-lg bg-slate-900" />
           <p className="min-w-0 flex-1 text-sm">
             <span className="block text-xs text-white/75">다음 도전자{up === seat ? " — 내 차례예요!" : ""}</span>
-            <b className="block truncate text-lg font-black">{names[up]}</b>
+            <b className="block truncate text-lg font-black"><SeatName>{names[up] ?? ""}</SeatName></b>
           </p>
           <span className="shrink-0 text-2xl font-black text-amber-300 tabular-nums">{left}</span>
         </div>
@@ -253,7 +254,7 @@ export function FinalCard({ s, names, seat, acts, note }: { s: Series; names: Re
             <li key={q} className={`flex items-center gap-2.5 rounded-xl border px-2 py-1 ${q === seat ? "border-amber-300/70 bg-amber-400/15" : "border-white/10 bg-white/[0.05]"}`}>
               <span className="w-7 shrink-0 text-center text-lg font-black">{MEDAL[ranks[q] - 1] ?? ranks[q]}</span>
               <Face ch={r.ch} className="size-9 shrink-0 rounded-md bg-slate-900" />
-              <b className="min-w-0 flex-1 truncate text-sm">{names[q]}</b>
+              <b className="min-w-0 flex-1 truncate text-sm"><SeatName>{names[q] ?? ""}</SeatName></b>
               <span className="shrink-0 text-right text-xs leading-tight text-white/80 tabular-nums">
                 <b className="block text-sm text-white">
                   {r.w}승 {r.l}패

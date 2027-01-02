@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import { createPortal } from "react-dom";
 import { ABILITY_META, CardBack, DuelCardView, RoyalCardView } from "./CardMarket";
 import { DuelToken, GEM_PALETTE, TOKEN_LABEL } from "./DuelToken";
@@ -347,7 +348,7 @@ export default function PlayerDock({
         <span className="flex min-w-0 items-center gap-1.5">
           {isActive && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-300" />}
           <span className="truncate font-serif text-sm font-bold text-white light:text-slate-900">
-            {name}
+            <SeatName>{name}</SeatName>
             {isMe && <span className="ml-1 text-[10px] text-amber-300">(나)</span>}
           </span>
         </span>

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Avatar from "@/components/common/Avatar";
 import { getSoundEngine } from "@/lib/audio/soundEngine";
 import { HAND_CATEGORY_LABEL, SUIT_EMOJI, type RoundResultSnapshot, type Seat, type Suit } from "./engine";
+import SeatName from "@/games/shared/bot/SeatName";
 
 /**
  * Death-game-themed showdown presentation for the rebuilt rulebook — see
@@ -465,7 +466,7 @@ export default function RevealOverlay({ result, isGameOver, names, viewerSeat, t
               <div key={seat} className="flex flex-col items-center gap-1.5">
                 <Avatar size={28} className={seat === result.winnerSeat ? "ring-2 ring-amber-300/80" : undefined} />
                 <span className="max-w-[84px] truncate text-xs text-white/70 light:text-slate-700">
-                  {names[seat]}
+                  <SeatName>{names[seat]}</SeatName>
                   {seat === viewerSeat && <span className="text-emerald-300"> (나)</span>}
                 </span>
                 <div className="flex gap-1">

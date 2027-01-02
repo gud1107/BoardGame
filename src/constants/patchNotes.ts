@@ -64,6 +64,17 @@ export const PATCH_NOTE_DESC_MAX = 120;
 
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "v1.345.1",
+    releaseDate: "2027-01-03",
+    title: "🔎 폰에서 더 잘 보이고, 더 잘 눌리게 — 모든 게임 공통",
+    changes: [
+      { game: "common", type: "IMPROVE", desc: "📱 폰에서 읽기 힘들던 작은 글자를 11px 이상으로 키웠어요. 긴 게임판도 80%로 줄이지 않고 원래 크기로 보여요" },
+      { game: "common", type: "IMPROVE", desc: "👆 대기실의 봇 추가·초대 링크·설정 버튼이 커졌고, 전체화면에선 판 안의 소리·룰북 버튼을 숨겨 판이 넓어져요" },
+      { game: "common", type: "IMPROVE", desc: "🚪 나가기 창은 '계속하기'를 오른쪽에 크게, 창은 Esc로 닫혀요. 흐렸던 글자도 진하게. 전체 룰북은 윗줄 📖 룰 안에" },
+      { game: "common", type: "FIX", desc: "🤖 폰의 좁은 칸에서 봇 이름이 잘려 모두 똑같아 보이던 것을 '🤖 봇 2'처럼 번호까지 보이게 고쳤어요" },
+    ],
+  },
+  {
     version: "v1.345.0",
     releaseDate: "2027-01-02",
     title: "🕹️ 새 게임 바닥 오락실 — 3, 2, 1… 바닥이 사라진다!",

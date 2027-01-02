@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import Avatar from "@/components/common/Avatar";
 import { CasinoTile, hexToRgba, money, CASINO_ACCENTS } from "./CasinoTile";
 import { DiceFace, diceColorForSeat, NEUTRAL_DICE_COLOR } from "./DiceIcon";
@@ -196,10 +197,10 @@ function CompactPlayersSummary({
             <Avatar size={14} />
             <span className={`h-1 w-1 shrink-0 rounded-full ${connectedSeats.has(seat) ? "bg-emerald-400" : "bg-white/20"}`} />
             {isActive && <span title="차례">👉</span>}
-            <span className="max-w-[42px] truncate font-semibold text-white/90">
-              {names[seat]}
-              {isSelf && "(나)"}
+            <span className="max-w-[46px] truncate font-semibold text-white/90">
+              <SeatName>{names[seat] ?? ""}</SeatName>
             </span>
+            {isSelf && <span className="shrink-0 font-semibold text-white/90">(나)</span>}
             <span className="text-white/60">🎲{p.ownDiceInHand + p.neutralDiceInHand}</span>
             <span className="font-bold text-emerald-200">{money(total)}</span>
           </div>
@@ -328,6 +329,7 @@ export function CompactCasinoBoard({
           {isMyTurn ? (state.currentRoll ? "🫵 배치할 눈금을 선택하세요" : "🫵 주사위를 굴리세요!") : `${names[state.activeSeat]}님 차례를 기다리는 중...`}
         </p>
         <button
+          data-bar-dup="rules"
           onClick={onOpenRulebook}
           className="shrink-0 rounded-full border border-white/15 px-2 py-1 text-[10px] whitespace-nowrap text-white/60"
         >

@@ -14,6 +14,7 @@ import type { FxItem } from "./three/Fx";
 import type { SceneShared } from "./three/ArenaScene";
 import { impact } from "@/games/shared/impact";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const ArenaScene = dynamic(() => import("./three/ArenaScene"), { ssr: false, loading: () => null });
 
@@ -287,7 +288,7 @@ function SeatTag({ seat, names, me, team }: { seat: number; names: Record<number
     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: SEAT_COLORS[seat % 8] }}>
       <span aria-hidden>{SEAT_SYMBOLS[seat % 8]}</span>
       {team && <span aria-label={TEAM_INFO[seat % 2].name}>{TEAM_INFO[seat % 2].symbol}</span>}
-      <span className="max-w-[7rem] truncate text-white light:text-slate-900">{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</span>
+      <span className="max-w-[7rem] truncate text-white light:text-slate-900"><SeatName>{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</SeatName></span>
     </span>
   );
 }
@@ -633,6 +634,7 @@ export default function CrownThiefBoard({ snap, buf, fresh, mySeat, names, onInp
         )}
         <span className="flex items-center gap-1.5">
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => {
               uiClick();
@@ -763,7 +765,7 @@ export default function CrownThiefBoard({ snap, buf, fresh, mySeat, names, onInp
                     {SEAT_SYMBOLS[p.seat % 8]}
                   </span>
                   {team && <span aria-label={TEAM_INFO[p.team].name}>{TEAM_INFO[p.team].symbol}</span>}
-                  <span className="max-w-[5.5rem] truncate">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
+                  <span className="max-w-[5.5rem] truncate"><SeatName>{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</SeatName></span>
                   {shield && <span aria-label="무적">🛡</span>}
                   {ban && <span aria-label="복수 금지">✋</span>}
                   {fighting && snap.t < p.magnetUntil && <span aria-label="자석">🧲</span>}

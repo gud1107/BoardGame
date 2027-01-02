@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
@@ -235,7 +236,7 @@ export default function DokkaebiCaveBoard({ state: v, viewerSeat: me, names, dea
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myPending ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>
           )}
           <SuiteSoundHud suite={sound} icon="👹" label="Goblin Lantern" preview="relic" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -306,7 +307,7 @@ export default function DokkaebiCaveBoard({ state: v, viewerSeat: me, names, dea
               <div key={seat} className={`flex items-center justify-between gap-1 rounded-xl border px-2 py-1 text-xs ${seat === me ? "border-amber-300/60 bg-amber-400/10" : "border-white/10 bg-black/20"}`}>
                 <span className="flex min-w-0 items-center gap-1 font-bold">
                   <SeatDot seat={seat} />
-                  <span className="truncate">{nameOf(seat)}</span>
+                  <span className="truncate"><SeatName>{nameOf(seat)}</SeatName></span>
                   {v.phase !== "ended" && (
                     <span className={`shrink-0 rounded-full px-1.5 text-[10px] ${s.cls}`}>
                       {s.icon} {s.text}

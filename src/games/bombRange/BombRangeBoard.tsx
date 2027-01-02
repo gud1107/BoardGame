@@ -337,7 +337,7 @@ export default function BombRangeBoard({ snap, buf, fresh, mySeat, names, onInpu
           <button type="button" onClick={cycleQuality} className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600" title="화질">
             ✨ {quality === "auto" ? "자동" : quality === "high" ? "고화질" : "저화질"}
           </button>
-          <button type="button" onClick={() => setRulebook(true)} className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" type="button" onClick={() => setRulebook(true)} className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
           <button type="button" onClick={toggleFull} className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600" aria-label="전체화면">

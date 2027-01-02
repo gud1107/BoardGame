@@ -198,7 +198,7 @@ function TimerSecondsField({
             key={opt}
             type="button"
             onClick={() => onChoiceChange(opt)}
-            className={`rounded-full border px-3 py-1 text-xs transition ${
+            className={`tap-44 rounded-full border px-3 py-1 text-xs transition ${
               choice === opt
                 ? "border-emerald-400/60 bg-emerald-400/15 text-emerald-200 light:border-emerald-500/50 light:bg-emerald-50 light:text-emerald-700"
                 : "border-white/15 text-white/60 hover:border-white/30 light:border-slate-300 light:text-slate-600 light:hover:border-slate-400"
@@ -210,7 +210,7 @@ function TimerSecondsField({
         <button
           type="button"
           onClick={() => onChoiceChange("custom")}
-          className={`rounded-full border px-3 py-1 text-xs transition ${
+          className={`tap-44 rounded-full border px-3 py-1 text-xs transition ${
             choice === "custom"
               ? "border-emerald-400/60 bg-emerald-400/15 text-emerald-200 light:border-emerald-500/50 light:bg-emerald-50 light:text-emerald-700"
               : "border-white/15 text-white/60 hover:border-white/30 light:border-slate-300 light:text-slate-600 light:hover:border-slate-400"
@@ -1321,7 +1321,7 @@ export default function GridPokerGame({ onComplete }: PlayableGameProps) {
             <p className="text-4xl font-bold tracking-[0.3em] text-white">{roomCode}</p>
             <button
               onClick={() => void shareInvite(shareUrl)}
-              className="rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 hover:border-white/30"
+              className="tap-44 rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 hover:border-white/30"
             >
               🔗 초대 링크 복사
             </button>

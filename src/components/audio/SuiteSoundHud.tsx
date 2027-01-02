@@ -51,7 +51,7 @@ export default function SuiteSoundHud({
     }`;
 
   return (
-    <span className="flex items-center gap-1">
+    <span data-bar-dup="sound" className="flex items-center gap-1">
       <button type="button" onClick={() => toggle("bgm")} aria-pressed={bgmOn} className={cls(bgmOn)} title={bgmOn ? `${label} BGM 끄기 (볼륨은 상단 설정)` : `${label} BGM 켜기`}>
         <span className={bgmOn ? "" : "grayscale"}>{bgmOn ? icon : "🔇"}</span>
         <span className={`hidden sm:inline ${bgmOn ? "" : "line-through"}`}>{label}</span>

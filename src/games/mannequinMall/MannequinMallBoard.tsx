@@ -13,6 +13,7 @@ import { ITEM_ORDER, type GameEvent, type PlayerAct, type PosReport } from "./si
 import RulebookModal from "./RulebookModal";
 import type { SceneShared } from "./three/MallScene";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const MallScene = dynamic(() => import("./three/MallScene"), { ssr: false, loading: () => null });
 
@@ -929,7 +930,7 @@ export default function MannequinMallBoard({ snap, buf, fresh, mySeat, names, on
                   <span aria-hidden style={{ color: SEAT_COLORS[p.seat % 4] }}>
                     {SEAT_SYMBOLS[p.seat % 4]}
                   </span>
-                  <span className="max-w-[7rem] truncate">{names[p.seat] ?? `${p.seat + 1}번`}</span>
+                  <span className="max-w-[7rem] truncate"><SeatName>{names[p.seat] ?? `${p.seat + 1}번`}</SeatName></span>
                   {(p.bot || p.away) && <span className="text-[9px] text-white/55">🤖</span>}
                   <span>{p.st === "down" ? `✚ 굳음 ${Math.max(0, Math.ceil((BLEED_MS - (snap.t - p.downAt)) / 1000))}초` : p.st === "escaped" ? "🚪 탈출" : p.st === "dead" ? "" : `${p.fuses > 0 ? `⚡${p.fuses} ` : ""}${p.light && p.battery > 0 ? "🔦" : "🌑"}`}</span>
                 </p>

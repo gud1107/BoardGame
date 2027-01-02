@@ -35,6 +35,7 @@ import type { FxItem } from "./three/Fx";
 import type { SceneShared } from "./three/PochaScene";
 import { impact } from "@/games/shared/impact";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const PochaScene = dynamic(() => import("./three/PochaScene"), { ssr: false, loading: () => null });
 
@@ -318,7 +319,7 @@ function SeatTag({ seat, names, me }: { seat: number; names: Record<number, stri
   return (
     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: SEAT_COLORS[seat % 6] }}>
       <span aria-hidden>{SEAT_SYMBOLS[seat % 6]}</span>
-      <span className="max-w-[7rem] truncate text-white light:text-slate-900">{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</span>
+      <span className="max-w-[7rem] truncate text-white light:text-slate-900"><SeatName>{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</SeatName></span>
     </span>
   );
 }
@@ -807,6 +808,7 @@ export default function PochaPanicBoard({ snap, buf, fresh, mySeat, names, onInp
             📋 레시피
           </button>
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => {
               uiClick();
@@ -971,7 +973,7 @@ export default function PochaPanicBoard({ snap, buf, fresh, mySeat, names, onInp
                     {SEAT_SYMBOLS[p.seat % 6]}
                   </span>
                   {p.role !== "none" && <span aria-label={ROLE_INFO[p.role].name}>{ROLE_INFO[p.role].emoji}</span>}
-                  <span className="max-w-[5.5rem] truncate">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
+                  <span className="max-w-[5.5rem] truncate"><SeatName>{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</SeatName></span>
                   {hb && <span aria-label={itemName(hb)}>{hb.kind === "plate" ? (hb.food && hb.food !== "burnt" ? DISH_INFO[hb.food].emoji : hb.food === "burnt" ? "⬛" : "🍽️") : hb.kind === "ext" ? "🧯" : hb.kind === "trash" ? "⬛" : ingEmoji(hb.kind, hb.cut)}</span>}
                   {p.act === "chop" && <span aria-label="써는 중">🔪</span>}
                   {p.act === "wash" && <span aria-label="설거지 중">🧽</span>}

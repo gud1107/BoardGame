@@ -13,6 +13,7 @@ import { canBePossessed, isCurse, powerCheck, type GameEvent, type PlayerAct, ty
 import RulebookModal from "./RulebookModal";
 import type { SceneShared } from "./three/HouseScene";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const HouseScene = dynamic(() => import("./three/HouseScene"), { ssr: false, loading: () => null });
 
@@ -918,7 +919,7 @@ export default function PossessionNightBoard({ snap, buf, fresh, mySeat, names, 
                   <span aria-hidden style={{ color: SEAT_COLORS[p.seat % 6] }}>
                     {SEAT_SYMBOLS[p.seat % 6]}
                   </span>
-                  <span className="max-w-[7rem] truncate">{names[p.seat] ?? `${p.seat + 1}번`}</span>
+                  <span className="max-w-[7rem] truncate"><SeatName>{names[p.seat] ?? `${p.seat + 1}번`}</SeatName></span>
                   {(p.bot || p.away) && <span className="text-[9px] text-white/55">🤖</span>}
                   {p.st === "possessed" ? (
                     <span className="text-cyan-200">👻 빙의 {Math.max(0, Math.ceil((selfWakeMs(snap.seatCount - 1) - (snap.t - p.downAt)) / 1000))}초</span>

@@ -14,6 +14,7 @@ import type { FxItem } from "./three/Fx";
 import { followSeat, screenToWorld, type SceneShared } from "./view";
 import { impact } from "@/games/shared/impact";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const TowerScene = dynamic(() => import("./three/TowerScene"), { ssr: false, loading: () => null });
 
@@ -356,7 +357,7 @@ function SeatTag({ seat, names, me }: { seat: number; names: Record<number, stri
   return (
     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: SEAT_COLORS[seat % 6] }}>
       <span aria-hidden>{SEAT_SYMBOLS[seat % 6]}</span>
-      <span className="max-w-[7rem] truncate text-white light:text-slate-900">{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</span>
+      <span className="max-w-[7rem] truncate text-white light:text-slate-900"><SeatName>{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</SeatName></span>
     </span>
   );
 }
@@ -762,7 +763,7 @@ export default function CrumbleClimbBoard({ snap, buf, fresh, mySeat, names, onI
           </span>
         )}
         <span className="flex items-center gap-1.5">
-          <button type="button" onClick={() => { uiClick(); setRulebook(true); }} className="rounded-full border border-white/15 px-2.5 py-1 light:border-slate-300">
+          <button data-bar-dup="rules" type="button" onClick={() => { uiClick(); setRulebook(true); }} className="rounded-full border border-white/15 px-2.5 py-1 light:border-slate-300">
             📖 룰북
           </button>
           <button type="button" onClick={() => { uiClick(); setSettings((v) => !v); }} className="rounded-full border border-white/15 px-2.5 py-1 light:border-slate-300" aria-expanded={settings} aria-label="보기 설정">
@@ -820,7 +821,7 @@ export default function CrumbleClimbBoard({ snap, buf, fresh, mySeat, names, onI
             <span aria-hidden className="text-sm leading-none" style={{ color: SEAT_COLORS[p.seat % 6] }}>
               {SEAT_SYMBOLS[p.seat % 6]}
             </span>
-            <span className="max-w-[6.5rem] truncate font-semibold text-white light:text-slate-900">{nameOf(names, p.seat, mySeat)}</span>
+            <span className="max-w-[6.5rem] truncate font-semibold text-white light:text-slate-900"><SeatName>{nameOf(names, p.seat, mySeat)}</SeatName></span>
             {p.bot && <span className="text-[10px] text-white/55 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
             <b className="tabular-nums text-amber-200 light:text-amber-700">{p.score}점</b>
             {snap.phase !== "gameOver" && (
@@ -855,7 +856,7 @@ export default function CrumbleClimbBoard({ snap, buf, fresh, mySeat, names, onI
                 <span style={{ color: SEAT_COLORS[p.seat % 6] }} aria-hidden>
                   {SEAT_SYMBOLS[p.seat % 6]}
                 </span>
-                <span className="max-w-[5.5rem] truncate">{nameOf(names, p.seat, mySeat)}</span>
+                <span className="max-w-[5.5rem] truncate"><SeatName>{nameOf(names, p.seat, mySeat)}</SeatName></span>
                 {p.status === "climb" && snap.t < p.shieldUntil && <span aria-label="방패">🛡</span>}
                 {p.status === "climb" && p.feather && <span aria-label="깃털">🪶</span>}
                 {p.status === "climb" && snap.t < p.bootsUntil && <span aria-label="번개 신발">⚡</span>}

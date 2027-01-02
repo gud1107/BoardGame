@@ -79,7 +79,7 @@ function ChipRow<T extends string>({
               onClick={() => onChange(o.value)}
               className={`min-h-8 shrink-0 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition ${
                 active
-                  ? "border-sky-400 bg-sky-500 text-white"
+                  ? "border-sky-400 bg-sky-700 text-white"
                   : "border-white/10 bg-white/[0.04] text-white/70 hover:border-white/25 light:border-slate-200 light:bg-white light:text-slate-600"
               }`}
             >
@@ -96,7 +96,7 @@ function PlayLink({ gameId, compact = false }: { gameId: string; compact?: boole
   return (
     <Link
       href={`/games/${gameId}`}
-      className={`inline-flex min-h-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 font-semibold whitespace-nowrap text-white transition hover:bg-emerald-400 ${
+      className={`inline-flex min-h-9 shrink-0 items-center justify-center rounded-full bg-emerald-700 font-semibold whitespace-nowrap text-white transition hover:bg-emerald-600 ${
         compact ? "px-3 text-xs" : "px-4 text-sm"
       }`}
     >
@@ -169,7 +169,7 @@ export default function GameGuide() {
                 key={s.gameId}
                 className="flex items-start gap-3 rounded-xl border border-white/[0.07] bg-black/20 p-3 light:border-slate-200 light:bg-white"
               >
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-xs font-bold text-white">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-xs font-bold text-white">
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1">

@@ -224,7 +224,7 @@ export default function LunchboxShopBoard({ state, viewerSeat, names, connectedS
         <div className="flex items-center gap-1.5">
           <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${seconds <= 5 && myPending ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {seconds}s</span>
           <SuiteSoundHud suite={sound} icon="🍱" label="Lunch Rush" preview="set" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -308,7 +308,8 @@ export default function LunchboxShopBoard({ state, viewerSeat, names, connectedS
                 <span className="text-[9px] leading-tight text-black/60">{d.short}</span>
                 {c.dish === "rice" ? (
                   <span className="absolute right-1 top-2 rounded bg-black/15 px-1 text-[9px] font-black text-black/70" title={`지금 순위 기준 ${g >= 0 ? "+" : ""}${g}점 — 라운드 끝에 다시 비교해요`}>
-                    1등 다툼
+                    <span className="sm:hidden">1등?</span>
+                    <span className="hidden sm:inline">1등 다툼</span>
                   </span>
                 ) : c.dish !== "order" ? (
                   <span className={`absolute right-1 top-2 rounded px-1 text-[10px] font-black ${g > 0 ? "bg-emerald-600 text-white" : g < 0 ? "bg-rose-600 text-white" : "bg-black/15 text-black/60"}`}>{g > 0 ? `+${g}` : g}</span>
@@ -474,10 +475,10 @@ function TrayView({ tray, sc }: { tray: Card[]; sc: TrayScore }) {
         {FOOD_IDS.map((f) => (
           <div key={f} className="flex flex-col items-center rounded-lg border border-white/10 px-0.5 py-1" style={{ background: `${DISHES[f].color}22` }}>
             <span className="text-xl leading-none">{DISHES[f].emoji}</span>
-            <span className="text-[10px] font-bold">
-              {DISHES[f].name} ×{c[f]}
+            <span className="text-[10px] font-bold whitespace-nowrap">{DISHES[f].name}</span>
+            <span className="text-[10px] whitespace-nowrap tabular-nums">
+              ×{c[f]} <b className="font-black text-orange-200">{pts[f]}점</b>
             </span>
-            <span className="text-[10px] font-black tabular-nums text-orange-200">{pts[f]}점</span>
           </div>
         ))}
       </div>

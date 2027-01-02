@@ -34,6 +34,7 @@ import { STYLES, buildSong, sectionAt } from "./song";
 import { DEFAULT_KEYS, KeyBindPanel, PREF_KEY, SPARE_LANE, SPARE_PRANK, keyLabel, validKeys } from "./keys";
 import type { StageShared } from "./three/StageScene";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const StageScene = dynamic(() => import("./three/StageScene"), { ssr: false, loading: () => null });
 
@@ -136,7 +137,7 @@ function SeatTag({ seat, names, me }: { seat: number; names: Record<number, stri
   return (
     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: SEAT_COLORS[seat % 8] }}>
       <span aria-hidden>{SEAT_SYMBOLS[seat % 8]}</span>
-      <span className="max-w-[7rem] truncate text-white light:text-slate-900">{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</span>
+      <span className="max-w-[7rem] truncate text-white light:text-slate-900"><SeatName>{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</SeatName></span>
     </span>
   );
 }
@@ -545,7 +546,7 @@ export default function BeatMayhemBoard({ snap, buf, fresh, mySeat, names, onInp
           </span>
         </span>
         <span className="flex items-center gap-1.5">
-          <button type="button" onClick={() => { uiClick(); setRulebook(true); }} className="rounded-full border border-white/15 px-2.5 py-1 light:border-slate-300">
+          <button data-bar-dup="rules" type="button" onClick={() => { uiClick(); setRulebook(true); }} className="rounded-full border border-white/15 px-2.5 py-1 light:border-slate-300">
             📖 룰북
           </button>
           <button type="button" onClick={() => { uiClick(); setSettings((v) => !v); }} className="rounded-full border border-white/15 px-2.5 py-1 light:border-slate-300" aria-expanded={settings} aria-label="설정">
@@ -609,7 +610,7 @@ export default function BeatMayhemBoard({ snap, buf, fresh, mySeat, names, onInp
               <span aria-hidden className="text-sm leading-none" style={{ color: SEAT_COLORS[p.seat % 8] }}>
                 {SEAT_SYMBOLS[p.seat % 8]}
               </span>
-              <span className="max-w-[6rem] truncate font-semibold text-white light:text-slate-900">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
+              <span className="max-w-[6rem] truncate font-semibold text-white light:text-slate-900"><SeatName>{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</SeatName></span>
               {p.bot && <span className="text-[10px] text-white/55 light:text-slate-400">{p.away ? "🤖대신" : "🤖"}</span>}
               <b className="tabular-nums text-fuchsia-200 light:text-fuchsia-700">{p.total.toLocaleString()}</b>
               {p.combo >= 10 && <span className="tabular-nums text-amber-300 light:text-amber-600">🔥{p.combo}</span>}

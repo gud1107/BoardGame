@@ -1,4 +1,5 @@
 import { CartInventory } from "./boardChrome";
+import SeatName from "@/games/shared/bot/SeatName";
 import { HAND_LIMIT, type PlayerState, type SeatIndex } from "./engine";
 
 function PlayerSummaryRow({
@@ -102,7 +103,9 @@ export function OpponentsSummaryCompact({
           >
             <span className={`h-1.5 w-1.5 rounded-full ${connectedSeats.has(p.seat) ? "bg-emerald-400" : "bg-white/20 light:bg-slate-300"}`} />
             {isActive && "👉"}
-            <span className="max-w-[64px] truncate break-keep">{names[p.seat]}</span>
+            <span className="max-w-[64px] truncate break-keep">
+              <SeatName>{names[p.seat] ?? ""}</SeatName>
+            </span>
             <span className="text-white/55 light:text-slate-400">🏆{p.pointCards.length}</span>
           </div>
         );

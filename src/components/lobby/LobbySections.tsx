@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import type { GameMeta } from "@/games/types";
 import type { LobbySection } from "./buildLobbySections";
 
@@ -103,8 +103,8 @@ function Section({
             >
               {section.title}
               <span
-                className={`rounded-full px-2 py-0.5 font-sans text-xs font-bold tabular-nums ${section.placeholder ? "invisible" : ""}`}
-                style={{ color: section.accent, backgroundColor: `${section.accent}1f` }}
+                className={`rounded-full px-2 py-0.5 font-sans text-xs font-bold tabular-nums text-(--accent) light:text-[color-mix(in_srgb,var(--accent)_42%,#0f172a)] ${section.placeholder ? "invisible" : ""}`}
+                style={{ "--accent": section.accent, backgroundColor: `${section.accent}1f` } as CSSProperties}
               >
                 {count}
               </span>

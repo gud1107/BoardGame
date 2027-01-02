@@ -7,6 +7,7 @@ import { CATEGORY_LABEL, QUESTIONS } from "./data";
 import { BETS, computeRankings, KIND_INFO, kindOf, LONE_BONUS, LOSS, phaseMs, questionOf, titles, type Bet, type ChoiceState, type Move, type RoundKind, type RoundReport, type Seat } from "./engine";
 import { everyoneChoiceCues, getEveryoneChoiceSound } from "./everyoneChoiceSound";
 import RulebookModal from "./RulebookModal";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const PANEL = "rounded-2xl border border-white/10 bg-white/[0.04] p-3 light:border-slate-200 light:bg-white light:shadow-sm";
 /** Options are told apart by colour AND shape mark (colour-blind safe). */
@@ -159,7 +160,7 @@ export default function EveryoneChoiceBoard({ state, viewerSeat, names, connecte
         </span>
         <div className="ml-auto flex items-center gap-1.5">
           <SuiteSoundHud suite={getEveryoneChoiceSound} icon="🗳️" label="Show of Hands" preview="win" />
-          <button onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
         </div>
@@ -261,7 +262,7 @@ export default function EveryoneChoiceBoard({ state, viewerSeat, names, connecte
               <li key={seat} className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs ${seat === viewerSeat ? "border-violet-400/60" : "border-white/10 light:border-slate-200"}`}>
                 <b className="w-6 shrink-0 text-center text-[11px] text-white/50 light:text-slate-400">{row.rank === 1 ? "👑" : `${row.rank}`}</b>
                 <span className="min-w-0 flex-1 truncate font-bold text-white light:text-slate-900">
-                  {name(seat)}
+                  <SeatName>{name(seat)}</SeatName>
                   {!connectedSeats.has(seat) && !botSeats.has(seat) && " 📡"}
                 </span>
                 {state.phase === "choose" && <span title={locked ? "정함" : "고르는 중"}>{locked ? "🔒" : "…"}</span>}

@@ -451,7 +451,7 @@ export default function IslandPioneersBoard({ state, viewerSeat, names, connecte
         <div className="flex items-center gap-1.5">
           <SuiteSoundHud suite={sound} icon="🏝️" label="Trade Winds" preview="complete" />
           <ViewToggle board={board3d} />
-          <button onClick={onRulebook} className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-white/50 hover:border-white/25 light:border-slate-200 light:text-slate-500">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-white/50 hover:border-white/25 light:border-slate-200 light:text-slate-500">
             📖 룰북
           </button>
         </div>

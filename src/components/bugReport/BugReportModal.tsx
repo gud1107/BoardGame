@@ -384,7 +384,7 @@ export default function BugReportModal({
                     e.stopPropagation();
                     setAttachment(null);
                   }}
-                  className="text-xs text-rose-300 underline"
+                  className="text-xs text-rose-300 underline light:text-rose-700"
                 >
                   제거
                 </button>

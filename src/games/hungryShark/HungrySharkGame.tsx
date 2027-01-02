@@ -843,7 +843,7 @@ function SharkCard({
           🌟{save.upgrades[sh.id]?.awaken}
         </span>
       )}
-      {lineMark && <span className={`absolute top-1 right-1.5 max-w-[70%] truncate text-[9px] font-black ${lineClass ?? ""}`}>{lineMark}</span>}
+      {lineMark && <span className={`absolute top-1 right-1.5 max-w-[80%] truncate text-[9px] font-black ${lineClass ?? ""}`}>{lineMark}</span>}
       <SharkPreview def={sh} width={88} height={40} dim={!own} />
       <span className="mt-0.5 w-full truncate text-center text-[11px] font-bold text-white sm:text-xs light:text-slate-800">{sh.name}</span>
       <span className="text-[10px] text-white/50 light:text-slate-500">

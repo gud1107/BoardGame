@@ -711,7 +711,7 @@ export default function LostCitiesGame({ onComplete }: PlayableGameProps) {
           <>
             <p className="text-sm text-white/50">초대 코드</p>
             <p className="text-4xl font-bold tracking-[0.3em] text-white">{roomCode}</p>
-            <button onClick={() => void shareInvite(shareUrl)} className="rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 hover:border-white/30">
+            <button onClick={() => void shareInvite(shareUrl)} className="tap-44 rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 hover:border-white/30">
               🔗 초대 링크 복사
             </button>
             <div className="mt-2 flex flex-col gap-1.5">
@@ -766,7 +766,7 @@ export default function LostCitiesGame({ onComplete }: PlayableGameProps) {
         )}
         <div className="mb-2 flex items-center justify-end gap-1.5 text-white/70 light:text-slate-600">
           <SuiteSoundHud suite={getLostCitiesBgm} icon="🗺️" label="Expedition" preview="preview" showSfx={false} />
-          <button onClick={() => setShowRulebook(true)} className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-white/50 hover:border-white/25">
+          <button data-bar-dup="rules" onClick={() => setShowRulebook(true)} className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-white/50 hover:border-white/25">
             📖 룰북
           </button>
         </div>

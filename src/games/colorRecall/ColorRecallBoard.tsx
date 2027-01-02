@@ -313,6 +313,7 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
   }, [left]);
 
   const rankings = computeRankings(state);
+  const myRow = rankings.find((row) => row.seat === viewerSeat);
   const r = state.phase === "resolved" || ended ? state.last : null;
   const lockedCount = state.commits.filter((c) => c !== null).length;
   const info = MODE_INFO[mode];
@@ -332,9 +333,15 @@ export default function ColorRecallBoard({ state, viewerSeat, names, connectedSe
         <span className="text-xs text-white/60 light:text-slate-500">
           {Math.min(state.round, state.options.rounds)} / {state.options.rounds}번째 색
         </span>
+        {/* 폰에선 순위표가 슬라이더 아래로 내려가므로 내 순위만 위에도 */}
+        {myRow && state.playerCount > 1 && (
+          <span className="ml-auto rounded-full bg-sky-400/15 px-2 py-0.5 text-[11px] font-bold tabular-nums text-sky-100 sm:hidden light:bg-sky-100 light:text-sky-800">
+            🏆 {myRow.rank}위 · {myRow.score.toFixed(1)}점
+          </span>
+        )}
         <div className="ml-auto flex items-center gap-1.5">
           <SuiteSoundHud suite={getColorRecallSound} icon="🎨" label="Paint Water" preview="perfect" />
-          <button onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
         </div>

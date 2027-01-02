@@ -36,6 +36,7 @@ import { getTavernBrawlSound } from "./tavernBrawlBgm";
 import type { ArenaApi } from "./three/Arena3D";
 import { webglAvailable } from "./three/webgl";
 import MapPicker from "./MapPicker";
+import SeatName from "@/games/shared/bot/SeatName";
 
 // three.js는 무거워서 3D 화면이 처음 필요할 때만 받는다
 const Loading3D = () => <div className="flex h-72 items-center justify-center rounded-2xl bg-stone-950 text-xs text-amber-200/60">🍺 3D 여관 준비 중…</div>;
@@ -353,7 +354,7 @@ function PlayerStrip({ state, viewerSeat, names, onInspect, foe }: { state: Game
           >
             {foe?.seat === i && <span className="font-black text-rose-200 light:text-rose-700">{foe.ghost ? "👻" : "⚔️"}</span>}
             <span className="text-base leading-none">{hero?.emoji ?? "❔"}</span>
-            <span className="max-w-[4.5rem] truncate font-semibold text-white/90 light:text-slate-800">{names[i] ?? `${i + 1}번`}</span>
+            <span className="max-w-[4.5rem] truncate font-semibold text-white/90 light:text-slate-800"><SeatName>{names[i] ?? `${i + 1}번`}</SeatName></span>
             <span className={`font-black tabular-nums ${s.hp > max / 2 ? "text-emerald-300" : s.hp > max / 5 ? "text-amber-300" : "text-rose-300"}`}>{s.alive ? s.hp : "💀"}</span>
             {state.phase === "shop" && s.alive && <span title={s.ready ? "준비 완료" : "아직 준비 안 함"}>{s.ready ? "✅" : "⏳"}</span>}
           </button>
@@ -575,7 +576,7 @@ export default function TavernBrawlBoard({ state, viewerSeat, names, connectedSe
             {view === "3d" ? "🖼️ 2D로" : "🧊 3D로"}
           </button>
         )}
-        <button onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-xs text-white/70 light:border-amber-300 light:text-amber-800">
+        <button data-bar-dup="rules" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-xs text-white/70 light:border-amber-300 light:text-amber-800">
           📖 룰북
         </button>
       </span>
@@ -611,7 +612,7 @@ export default function TavernBrawlBoard({ state, viewerSeat, names, connectedSe
           {rivalToasts.map((t) => (
             <div key={t.id} className="tb-feed flex items-center gap-1.5 rounded-full border border-yellow-300/70 bg-gradient-to-r from-amber-700/95 to-yellow-600/95 px-3 py-1 text-xs font-bold text-yellow-50 shadow-[0_0_14px_rgba(250,204,21,0.5)]">
               <span className="text-sm">✨</span>
-              <span className="max-w-[9rem] truncate">{names[t.seat] ?? `${t.seat + 1}번`}</span>님이 황금 유닛을 만들었어요
+              <span className="max-w-[9rem] truncate"><SeatName>{names[t.seat] ?? `${t.seat + 1}번`}</SeatName></span>님이 황금 유닛을 만들었어요
             </div>
           ))}
         </div>
@@ -1584,7 +1585,7 @@ function ReadyStatus({ state, viewerSeat, names }: { state: GameState; viewerSea
           <span className="opacity-75">⏳ 아직:</span>
           {waiting.map(({ i }) => (
             <span key={i} className="max-w-[7rem] truncate rounded-full bg-amber-500/20 px-2 py-px font-semibold text-amber-100 ring-1 ring-amber-400/40 light:text-amber-800">
-              {names[i] ?? `${i + 1}번`}
+              <SeatName>{names[i] ?? `${i + 1}번`}</SeatName>
             </span>
           ))}
         </span>

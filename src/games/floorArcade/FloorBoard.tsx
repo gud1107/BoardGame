@@ -446,6 +446,7 @@ export default function FloorBoard({ snap, buf, fresh, mySeat, names, onInput, e
             </button>
           )}
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => {
               click();

@@ -30,6 +30,7 @@ import RulebookModal from "./RulebookModal";
 import type { FxItem, SceneShared } from "./three/FieldScene";
 import { impact } from "@/games/shared/impact";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const FieldScene = dynamic(() => import("./three/FieldScene"), { ssr: false, loading: () => null });
 
@@ -480,7 +481,7 @@ function SeatTag({ seat, names, me }: { seat: number; names: Record<number, stri
   return (
     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: TEAM_COLORS[team] }}>
       <span aria-hidden>{TEAM_SYMBOLS[team]}</span>
-      <span className="max-w-[7rem] truncate text-white light:text-slate-900">{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</span>
+      <span className="max-w-[7rem] truncate text-white light:text-slate-900"><SeatName>{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</SeatName></span>
     </span>
   );
 }
@@ -768,7 +769,7 @@ export default function SnowballBoard({ snap, buf, fresh, mySeat, names, onInput
         </span>
         <span className="flex items-center gap-1.5">
           <SuiteSoundHud suite={getSnowballSound} icon="⛄" label="Snow Day March" preview="hit" />
-          <button type="button" onClick={() => { uiClick(); setRulebook(true); }} className="rounded-full border border-white/15 px-2.5 py-1 light:border-slate-300">
+          <button data-bar-dup="rules" type="button" onClick={() => { uiClick(); setRulebook(true); }} className="rounded-full border border-white/15 px-2.5 py-1 light:border-slate-300">
             📖 룰북
           </button>
           <button type="button" onClick={() => { uiClick(); setSettings((v) => !v); }} className="rounded-full border border-white/15 px-2.5 py-1 light:border-slate-300" aria-expanded={settings} aria-label="보기 설정">
@@ -845,7 +846,7 @@ export default function SnowballBoard({ snap, buf, fresh, mySeat, names, onInput
                   {TEAM_SYMBOLS[p.team]}
                 </span>
                 <span className="h-2 w-2 rounded-full" style={{ background: SEAT_SCARF[p.seat % SEAT_SCARF.length] }} aria-hidden />
-                <span className="max-w-[5.5rem] truncate">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
+                <span className="max-w-[5.5rem] truncate"><SeatName>{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</SeatName></span>
                 {isFrozen(p, snap.t) ? (
                   <span>❄️</span>
                 ) : (

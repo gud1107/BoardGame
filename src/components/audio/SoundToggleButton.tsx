@@ -52,7 +52,7 @@ export default function SoundToggleButton() {
     <div className="flex items-center gap-1" data-ui-sound="none">
       <button
         onClick={handleToggle}
-        className="grid h-8 w-8 place-items-center rounded-full border border-white/15 text-sm text-white/70 transition hover:border-white/30 hover:text-white light:border-slate-300 light:text-slate-600 light:hover:border-slate-400 light:hover:text-slate-900"
+        className="tap-44 grid h-9 w-9 place-items-center rounded-full border border-white/15 text-sm text-white/70 transition hover:border-white/30 hover:text-white light:border-slate-300 light:text-slate-600 light:hover:border-slate-400 light:hover:text-slate-900"
         aria-label={label}
         title={label}
       >
@@ -63,7 +63,7 @@ export default function SoundToggleButton() {
           playUiSound("tap");
           setSettingsOpen(true);
         }}
-        className="grid h-6 w-6 place-items-center rounded-full text-[11px] text-white/55 transition hover:text-white/70 light:text-slate-400 light:hover:text-slate-600"
+        className="tap-44 grid h-9 w-8 place-items-center rounded-full text-sm text-white/70 transition hover:text-white light:text-slate-500 light:hover:text-slate-700"
         aria-label="사운드 설정 열기"
         title="사운드 설정"
       >

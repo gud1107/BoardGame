@@ -708,7 +708,7 @@ export default function MineOfOblivion2Game({ onComplete }: PlayableGameProps) {
           <>
             <p className="text-sm text-white/50 light:text-slate-500">초대 코드</p>
             <p className="text-4xl font-bold tracking-[0.3em] text-white light:text-slate-900">{roomCode}</p>
-            <button onClick={() => void shareInvite(shareUrl)} className="rounded-full border border-white/15 light:border-slate-200 px-4 py-2 text-xs text-white/70 light:text-slate-700 hover:border-white/30">
+            <button onClick={() => void shareInvite(shareUrl)} className="tap-44 rounded-full border border-white/15 light:border-slate-200 px-4 py-2 text-xs text-white/70 light:text-slate-700 hover:border-white/30">
               🔗 초대 링크 복사
             </button>
             <div className="mt-2 flex flex-col gap-1.5">
@@ -763,7 +763,7 @@ export default function MineOfOblivion2Game({ onComplete }: PlayableGameProps) {
         )}
         <div className="mb-2 flex items-center justify-end gap-1.5 text-white/70 light:text-slate-600">
           <SuiteSoundHud suite={getMine2Bgm} icon="⏱️" label="Ticking Fuse" preview="preview" showSfx={false} />
-          <button onClick={() => setShowRulebook(true)} className="rounded-full border border-white/10 light:border-slate-200 px-3 py-1 text-[11px] text-white/50 light:text-slate-500 hover:border-white/25">
+          <button data-bar-dup="rules" onClick={() => setShowRulebook(true)} className="rounded-full border border-white/10 light:border-slate-200 px-3 py-1 text-[11px] text-white/50 light:text-slate-500 hover:border-white/25">
             📖 룰북
           </button>
         </div>

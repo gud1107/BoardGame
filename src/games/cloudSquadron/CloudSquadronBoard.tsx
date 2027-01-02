@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { DIFF, ENEMIES, MAX_POWER, PICK_MS, PILOTS, PILOT_IDS, SEAT_SYMBOLS, STAGES, type PilotId } from "./data";
 import type { Snap, SnapBuffer } from "./net";
@@ -68,7 +69,9 @@ function SquadCard({ p, name, me, t }: { p: PlayerState; name: string; me: boole
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-1 text-[11px] font-bold text-white">
           <span style={{ color: P.color }}>{SEAT_SYMBOLS[p.seat]}</span>
-          <span className="truncate">{name}</span>
+          <span className="truncate">
+            <SeatName>{name}</SeatName>
+          </span>
           {p.away && <span className="rounded bg-white/15 px-1 text-[9px] text-white/70">🤖대신</span>}
         </div>
         <div className="flex items-center gap-1.5">
@@ -473,7 +476,7 @@ export default function CloudSquadronBoard({ snap, buf, fresh, mySeat, names, on
           <button type="button" onClick={cycleQuality} className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600" title="화질">
             ✨ {quality === "auto" ? "자동" : quality === "high" ? "고화질" : "저화질"}
           </button>
-          <button type="button" onClick={() => setRulebook(true)} className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" type="button" onClick={() => setRulebook(true)} className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
           <button type="button" onClick={toggleFull} className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600" aria-label="전체화면">
@@ -625,7 +628,7 @@ export default function CloudSquadronBoard({ snap, buf, fresh, mySeat, names, on
                         <span className="text-[10px] text-white/60">{P.role}</span>
                         {owner && (
                           <span className="absolute top-1 right-1 max-w-[70%] truncate rounded bg-black/70 px-1 text-[9px] font-bold text-white">
-                            {SEAT_SYMBOLS[owner.seat]} {names[owner.seat] ?? ""}
+                            {SEAT_SYMBOLS[owner.seat]} <SeatName>{names[owner.seat] ?? ""}</SeatName>
                             {owner.ready ? " ✓" : ""}
                           </span>
                         )}

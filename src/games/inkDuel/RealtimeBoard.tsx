@@ -33,6 +33,7 @@ import type { RtView, RtViewPlayer } from "./rtView";
 import { activeStatuses, STATUS_INFO } from "./status";
 import WeaponPad, { InkPalette } from "./WeaponPad";
 import ShapeGuide from "./ShapeGuide";
+import SeatName from "@/games/shared/bot/SeatName";
 
 type Mode = "weapon" | "shield" | "wall";
 type CommandBody = RtCommand extends infer C ? (C extends RtCommand ? Omit<C, "seat"> : never) : never;
@@ -497,7 +498,7 @@ export default function RealtimeBoard({ getView, hud, viewerSeat, names, connect
                 <CharacterAvatar char={char} size={26} dead={!p.alive} />
               </span>
               <span className="max-w-[7rem] truncate font-semibold text-white light:text-slate-800">
-                {names[p.seat]}
+                <SeatName>{names[p.seat]}</SeatName>
                 {p.seat === viewerSeat ? " (나)" : ""}
               </span>
               <span className="font-mono text-white/70 light:text-slate-600">♥{p.hp}</span>

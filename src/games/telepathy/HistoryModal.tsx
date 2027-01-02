@@ -4,6 +4,7 @@ import { useState } from "react";
 import Overlay from "@/components/Overlay";
 import type { MindState } from "./engine";
 import Timeline, { SEAT_COLORS } from "./Timeline";
+import SeatName from "@/games/shared/bot/SeatName";
 
 /**
  * 📜 지난 기록 — every level of this game so far: which cards landed in what
@@ -56,7 +57,7 @@ export default function HistoryModal({ state, names, onClose, initialIndex }: { 
                   <span className="flex flex-col items-center rounded-lg border px-2 py-0.5" style={{ borderColor: color(e.seat) }}>
                     <span className="text-sm font-black tabular-nums text-white light:text-slate-900">{e.card}</span>
                     <span className="max-w-[4.5rem] truncate text-[9px]" style={{ color: color(e.seat) }}>
-                      {names[e.seat]}
+                      <SeatName>{names[e.seat]}</SeatName>
                     </span>
                   </span>
                 </span>

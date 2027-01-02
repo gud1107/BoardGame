@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import MyTurnOverlay, { SIMULTANEOUS_LABEL } from "@/components/common/MyTurnOverlay";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -596,9 +597,15 @@ function Roster({ v, snap, me, nameOf, showStatus }: { v: GameState; snap: Snap;
       {snap.robots.map((r, seat) => (
         <div key={seat} className={`flex items-center gap-1.5 rounded-xl px-2 py-1 text-[11px] ${seat === me ? "bg-teal-400/15 ring-1 ring-teal-300/50" : "bg-black/25"}`}>
           <SeatDot seat={seat} />
-          <span className="min-w-0 flex-1 truncate font-semibold">{nameOf(seat)}</span>
+          <span className="min-w-0 flex-1 truncate font-semibold"><SeatName>{nameOf(seat)}</SeatName></span>
           <span className="tabular-nums font-black text-yellow-200">⭐{r.banked}</span>
-          <BinPips n={r.bin} />
+          {/* 폰에선 칸 여섯 개 대신 숫자로 — 이름이 두 글자로 잘리지 않게 */}
+          <span className="tabular-nums text-white/75 sm:hidden" aria-label={`먼지통 ${r.bin}/${TUNING.binCap}`}>
+            🗑️{r.bin}
+          </span>
+          <span className="hidden sm:inline-flex">
+            <BinPips n={r.bin} />
+          </span>
           {showStatus && <span className="w-4 text-center">{r.out ? "📴" : pending.has(seat) ? "⏳" : "✔"}</span>}
         </div>
       ))}
@@ -940,7 +947,7 @@ export default function RoboVacuumBoard({ state: v, viewerSeat: me, names, deadl
         <div className="flex items-center gap-1.5">
           {secLeft !== null && <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myPending ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>}
           <SuiteSoundHud suite={sound} icon="🤖" label="Dust Bunny Funk" preview="bank" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -977,7 +984,7 @@ export default function RoboVacuumBoard({ state: v, viewerSeat: me, names, deadl
           {rec.programs.map((prog, seat) => (
             <div key={seat} className={`flex items-center gap-1 rounded-lg px-1 ${curBeat?.seat === seat ? "bg-white/10" : ""}`}>
               <SeatDot seat={seat} size={4} />
-              <span className="w-14 truncate text-[10px] text-white/70">{nameOf(seat)}</span>
+              <span className="w-14 truncate text-[10px] text-white/70"><SeatName>{nameOf(seat)}</SeatName></span>
               {regOrder.length > 0 && <span className="w-5 text-center text-[10px] font-black text-teal-200">{regOrder.indexOf(seat) >= 0 ? `${regOrder.indexOf(seat) + 1}째` : "—"}</span>}
               <div className="flex gap-0.5">
                 {prog.map((k, i) => (

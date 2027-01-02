@@ -27,7 +27,7 @@ export default function ExplainerLauncher({ gameId, compact = false }: { gameId:
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex w-full items-center justify-center gap-1.5 rounded-full border border-red-400/30 bg-red-500/10 px-4 py-2 text-xs font-semibold break-keep text-red-200 light:bg-red-50 light:text-red-700"
+          className="tap-44 flex w-full items-center justify-center gap-1.5 rounded-full border border-red-400/30 bg-red-500/10 px-4 py-2 text-xs font-semibold break-keep text-red-200 light:bg-red-50 light:text-red-700"
         >
           🎬 영상으로 룰 배우기 · {formatTime(tl.duration)}
         </button>

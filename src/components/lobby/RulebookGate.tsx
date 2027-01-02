@@ -102,7 +102,7 @@ export default function RulebookGate({
           type="button"
           onClick={() => setMobileRulebookOpen((o) => !o)}
           aria-expanded={mobileRulebookOpen}
-          className="flex w-full items-center justify-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-400/10 px-4 py-2 text-xs font-semibold break-keep text-sky-200 light:bg-sky-100 light:text-sky-800"
+          className="tap-44 flex w-full items-center justify-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-400/10 px-4 py-2 text-xs font-semibold break-keep text-sky-200 light:bg-sky-100 light:text-sky-800"
         >
           📖 30초 핵심 룰 보기 {mobileRulebookOpen ? "▲" : "▼"}
         </button>

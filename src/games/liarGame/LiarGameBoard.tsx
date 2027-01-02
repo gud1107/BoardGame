@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import dynamic from "next/dynamic";
 import { FRAME_3D_H, useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
 import type { PersonMood } from "@/games/shared/three/SeatedPerson";
@@ -285,6 +286,7 @@ export default function LiarGameBoard({ state, viewerSeat, names, connectedSeats
           )}
           <SuiteSoundHud suite={getLiarGameBgm} icon="🕵️" label="Who's Lying" preview="preview" showSfx={false} />
           <button
+            data-bar-dup="rules"
             onClick={() => setRulebookOpen(true)}
             className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600"
           >
@@ -552,7 +554,7 @@ export default function LiarGameBoard({ state, viewerSeat, names, connectedSeats
               {computeRankings(state).map((r) => (
                 <li key={r.seat} className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 light:bg-slate-50">
                   <span className="w-8 text-center text-lg">{r.rank === 1 ? "👑" : `${r.rank}위`}</span>
-                  <span className="flex-1 truncate font-semibold text-white light:text-slate-900">{names[r.seat]}</span>
+                  <span className="flex-1 truncate font-semibold text-white light:text-slate-900"><SeatName>{names[r.seat] ?? ""}</SeatName></span>
                   <span className="font-bold tabular-nums text-amber-200 light:text-amber-700">{r.score}점</span>
                 </li>
               ))}

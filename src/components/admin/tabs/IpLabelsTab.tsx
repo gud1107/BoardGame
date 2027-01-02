@@ -119,7 +119,7 @@ function LabelEditor({
         저장
       </button>
       {label && (
-        <button type="button" disabled={saving} onClick={() => void save("", "")} className="text-xs text-rose-300 underline">
+        <button type="button" disabled={saving} onClick={() => void save("", "")} className="text-xs text-rose-300 underline light:text-rose-700">
           이름 지우기
         </button>
       )}

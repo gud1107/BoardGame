@@ -5,6 +5,7 @@ import { AUG_AT, AUG_BY_ID, AUG_REROLLS, AUG_TIER_NAME, type AugId, type AugTier
 import { SEAT_COLORS, SEAT_SYMBOLS } from "./data";
 import type { Snap } from "./net";
 import type { PlayerState } from "./sim";
+import SeatName from "@/games/shared/bot/SeatName";
 
 /**
  * 🧬 증강 고르기 화면 (무대 위 덮개) — 판이 멈춘 동안 같은 등급 3장 중 1장, 다시 뽑기 1번.
@@ -173,7 +174,7 @@ export default function AugmentPicker({
                   <span style={{ color: SEAT_COLORS[p.seat % 8] }} aria-hidden>
                     {SEAT_SYMBOLS[p.seat % 8]}
                   </span>
-                  <span className="max-w-[5rem] truncate">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
+                  <span className="max-w-[5rem] truncate"><SeatName>{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</SeatName></span>
                   {a.icon} {a.name}
                 </span>
               );

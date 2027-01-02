@@ -244,6 +244,7 @@ export default function HillOfTruthBoard({
         <ViewToggle board={board3d} />
         <SuiteSoundHud suite={getHillOfTruthBgm} icon="🕵️" label="Truth Seeker" preview="preview" showSfx={false} />
         <button
+          data-bar-dup="rules"
           onClick={() => setRulebookOpen(true)}
           className="rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600 light:hover:border-slate-400"
         >

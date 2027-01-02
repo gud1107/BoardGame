@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import { ROLES, teamOf } from "./roles";
 import { playerSeats, type GameState, type Seat } from "./engine";
 import { claimedRoles } from "./deduce";
@@ -103,7 +104,7 @@ export default function VillageCircle({ v, me, names, selected, pickable, onPick
               {marks[seat] && !known && <span className="absolute -left-2 -bottom-1 text-xs">{marks[seat]}</span>}
             </span>
             <span className={`max-w-full truncate text-[10px] font-semibold leading-tight sm:text-[11px] ${dead ? "text-white/40 line-through" : "text-white/90"}`}>
-              {seat === me ? "나" : name}
+              {seat === me ? "나" : <SeatName>{name}</SeatName>}
             </span>
             <span className="flex h-4 items-center gap-0.5 text-[10px] leading-none">
               {claim && <span title={`주장: ${ROLES[claim].name}`}>{ROLES[claim].emoji}</span>}

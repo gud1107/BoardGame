@@ -453,7 +453,7 @@ export default function ClawBoard({ state, viewerSeat, names, connectedSeats, bo
         )}
         <span className="ml-auto flex items-center gap-1.5">
           <SuiteSoundHud suite={getClawSound} icon="🕹️" label="Coin Row Arcade" preview="coin" />
-          <button type="button" onClick={() => setRules(true)} className={CHIP}>
+          <button data-bar-dup="rules" type="button" onClick={() => setRules(true)} className={CHIP}>
             📖 룰북
           </button>
         </span>

@@ -402,6 +402,7 @@ export default function LoveWinsAllBoard({ state, viewerSeat, names, opponentCon
           <ViewToggle board={board3d} />
           <SuiteSoundHud suite={getLoveWinsAllBgm} icon="💘" label="Heartbreak Showdown" preview="preview" showSfx={false} />
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => setRulebookOpen(true)}
             className="rounded-full border border-white/15 light:border-slate-200 px-2 py-0.5 text-white/60 light:text-slate-600 transition hover:border-white/30 hover:text-white"

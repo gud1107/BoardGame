@@ -36,7 +36,7 @@ export default function DoodleSoundHud() {
     }`;
 
   return (
-    <span className="flex items-center gap-1">
+    <span data-bar-dup="sound" className="flex items-center gap-1">
       <button type="button" onClick={() => toggle("bgm")} aria-pressed={bgmOn} className={cls(bgmOn)} title={bgmOn ? "로파이 BGM 끄기 (볼륨은 상단 설정)" : "로파이 BGM 켜기"}>
         <span className={bgmOn ? "inline-block animate-pulse [animation-duration:2.4s]" : "opacity-60 grayscale"}>🎵</span>
         <span className={`ml-1 ${bgmOn ? "" : "line-through"}`}>Lo-Fi</span>

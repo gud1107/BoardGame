@@ -1,6 +1,7 @@
 "use client";
 
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
+import SeatName from "@/games/shared/bot/SeatName";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -649,7 +650,7 @@ export default function ChessBoard({ state, viewerSeat, names, opponentConnected
         </div>
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-white light:text-slate-900">
-            <span className="truncate">{names[seat]}</span>
+            <span className="truncate"><SeatName>{names[seat] ?? ""}</SeatName></span>
             {seat === viewerSeat && <span className="rounded bg-sky-500/20 px-1 text-[10px] text-sky-200 light:text-sky-700">나</span>}
             {isOpp && !opponentConnected && <span className="rounded bg-rose-500/20 px-1 text-[10px] text-rose-200 light:text-rose-700">연결 끊김</span>}
             {isOpp && opponentIsBot && active && (
@@ -812,7 +813,7 @@ export default function ChessBoard({ state, viewerSeat, names, opponentConnected
               {view === "3d" ? "🖼️ 2D로" : "🧊 3D로"}
             </button>
           )}
-          <button onClick={onOpenRulebook} className={BTN}>
+          <button data-bar-dup="rules" onClick={onOpenRulebook} className={BTN}>
             📖 룰북
           </button>
         </div>

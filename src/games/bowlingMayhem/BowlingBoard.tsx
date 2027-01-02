@@ -593,7 +593,7 @@ export default function BowlingBoard({ state, viewerSeat, names, connectedSeats,
             </button>
           )}
           <SuiteSoundHud suite={getBowlingSound} icon="🎳" label="Disco Lanes" preview="strike" />
-          <button onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
         </span>

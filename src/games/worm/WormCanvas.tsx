@@ -552,6 +552,7 @@ export default function WormCanvas({ state, viewerSeat, names, connectedSeats, o
         <div className="absolute bottom-2 left-2 flex items-center gap-1.5 text-white/80 light:text-slate-700">
         <SuiteSoundHud suite={getWormSound} icon="🕹️" label="Arcade Arena" preview="stageUp" />
         <button
+          data-bar-dup="rules"
           onClick={() => setRulebookOpen(true)}
           className="rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-[11px] text-white/70 backdrop-blur-sm transition hover:border-white/30 hover:text-white light:border-slate-300 light:bg-white/90 light:text-slate-700 light:shadow-sm light:hover:border-slate-400 light:hover:text-slate-900"
         >

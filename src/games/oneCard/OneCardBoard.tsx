@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -421,7 +422,7 @@ export default function OneCardBoard({ state: v, viewerSeat: me, names, deadline
         </div>
         <div className="flex items-center gap-1.5">
           <SuiteSoundHud suite={sound} icon="🃏" label="Card Club Swing" preview="call" />
-          <button onClick={onRulebook} className="rounded-full border border-white/40 px-2.5 py-1 text-xs font-bold text-white hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/40 px-2.5 py-1 text-xs font-bold text-white hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -737,7 +738,7 @@ function FinalPanel({ v, me, nameOf, onGameEnd }: { v: GameState; me: Seat; name
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1 font-bold">
                   <span className="w-5 text-center">{i === 0 ? "🏆" : `${i + 1}`}</span>
-                  <SeatDot seat={seat} name={seat === me ? "나" : nameOf(seat)} /> <span className="truncate">{nameOf(seat)}</span>
+                  <SeatDot seat={seat} name={seat === me ? "나" : nameOf(seat)} /> <span className="truncate"><SeatName>{nameOf(seat)}</SeatName></span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5 tabular-nums text-white/80">
                   {v.broke.includes(seat) ? <span>💸 파산</span> : <b>{hand.length}장 남음</b>}

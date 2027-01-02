@@ -1,6 +1,7 @@
 "use client";
 
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
+import SeatName from "@/games/shared/bot/SeatName";
 import { useEffect, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -393,7 +394,7 @@ export default function YutPartyBoard({ state, viewerSeat, names, connectedSeats
         <div className="flex items-center gap-1.5">
           <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${seconds <= 3 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {seconds}s</span>
           <SuiteSoundHud suite={sound} icon="🥢" label="마당 잔치" preview="goal" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -415,7 +416,7 @@ export default function YutPartyBoard({ state, viewerSeat, names, connectedSeats
                     {SIDE_SHAPES[side]}
                   </span>
                   <span className="truncate">
-                    {nameOf(seat)}
+                    <SeatName>{nameOf(seat)}</SeatName>
                     {seat === viewerSeat ? " (나)" : ""}
                   </span>
                   {!connectedSeats.has(seat) && <span className="text-[10px] text-white/55">📡</span>}
@@ -563,7 +564,7 @@ export default function YutPartyBoard({ state, viewerSeat, names, connectedSeats
                 >
                   <span className="flex min-w-0 items-center gap-1">
                     <span className="truncate font-bold" style={{ color: SIDE_COLORS[side] }}>
-                      {SIDE_SHAPES[side]} {sideLabel(side)}
+                      {SIDE_SHAPES[side]} <SeatName>{sideLabel(side)}</SeatName>
                     </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">

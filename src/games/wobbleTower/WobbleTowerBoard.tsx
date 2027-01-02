@@ -29,6 +29,7 @@ import type { LivePull } from "./three/Tower3D";
 import { getWobbleSound, wobbleCues } from "./wobbleSound";
 import { groupReactions, predictionPoints, REACTION_EMOJI, REACTION_TTL_MS, REACTIONS, reactionLaneX, type Prediction, type PredictionBoard, type Reaction, type ReactionKind } from "./reactions";
 import { impact } from "@/games/shared/impact";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const Loading3D = () => <div className="flex h-full items-center justify-center bg-[#160f0a] text-xs text-amber-200/60">🪵 탑 세우는 중…</div>;
 const Tower3D = dynamic(() => import("./three/Tower3D"), { ssr: false, loading: Loading3D });
@@ -424,7 +425,7 @@ function ReactionLayer({ reactions, names, viewerSeat, nowMs, compact }: { react
             {REACTION_EMOJI[r.kind]}
             {count > 1 && <sup className={`ml-0.5 rounded-full bg-black/70 px-1 font-black text-amber-200 ${compact ? "text-[9px]" : "text-[11px]"}`}>×{count}</sup>}
           </span>
-          {!compact && <span className="max-w-24 truncate rounded-full bg-black/60 px-2 text-[10px] font-bold text-white">{r.seat === viewerSeat ? "나" : (names[r.seat] ?? "")}</span>}
+          {!compact && <span className="max-w-24 truncate rounded-full bg-black/60 px-2 text-[10px] font-bold text-white"><SeatName>{r.seat === viewerSeat ? "나" : (names[r.seat] ?? "")}</SeatName></span>}
         </div>
       ))}
     </div>
@@ -594,7 +595,7 @@ export default function WobbleTowerBoard({
             </button>
           )}
           <SuiteSoundHud suite={getWobbleSound} icon="🪵" label="Timber Hush" preview="place" />
-          <button onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
         </span>
@@ -735,7 +736,7 @@ export default function WobbleTowerBoard({
               <span className={`h-2 w-2 shrink-0 rounded-full ${connectedSeats.has(s) ? "bg-emerald-400" : "bg-white/20"}`} />
               <span className={`min-w-0 flex-1 truncate ${s === viewerSeat ? "font-black text-amber-200 light:text-amber-700" : "text-white/80 light:text-slate-700"}`}>
                 {botSeats.has(s) ? "🤖 " : ""}
-                {names[s] ?? `${s + 1}번`}
+                <SeatName>{names[s] ?? `${s + 1}번`}</SeatName>
                 {s === viewerSeat ? " (나)" : ""}
               </span>
               <span className="font-bold text-amber-200 tabular-nums light:text-amber-700">{state.scores[s]}점</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { getGameMeta } from "@/games/registry";
@@ -214,7 +214,7 @@ export default function GamePlayPage() {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <p className="text-white/60 light:text-slate-500">존재하지 않는 게임입니다.</p>
-        <Link href="/" className="mt-4 inline-block text-rose-300 underline">
+        <Link href="/" className="mt-4 inline-block text-rose-300 underline light:font-semibold light:text-rose-700">
           대시보드로 돌아가기
         </Link>
       </div>
@@ -238,7 +238,7 @@ export default function GamePlayPage() {
         </div>
         <h1 className="mt-4 text-xl font-bold text-white light:text-slate-900">{game.name}</h1>
         <p className="mt-2 text-sm text-white/50 light:text-slate-500">아직 준비 중인 게임입니다. 곧 만나보실 수 있어요!</p>
-        <Link href="/" className="mt-6 inline-block text-rose-300 underline">
+        <Link href="/" className="mt-6 inline-block text-rose-300 underline light:font-semibold light:text-rose-700">
           대시보드로 돌아가기
         </Link>
       </div>
@@ -396,6 +396,7 @@ export default function GamePlayPage() {
     <>
       {/* 전체화면에선 이 줄이 화면 위에 붙어 있어 '작게'·'나가기'가 항상 보인다 */}
       <div
+        ref={fs.barRef}
         data-fs-bar={fs.full ? "" : undefined}
         data-idle={fs.idle && !fs.autoHint ? "" : undefined}
         className={`flex items-center justify-between gap-3 ${
@@ -431,7 +432,7 @@ export default function GamePlayPage() {
             SiteHeader에도 있지만(로비/모든 페이지 공통), 턴 진행 중 손이 가는
             위치인 게임 제목 바로 옆에도 하나 더 노출해 달라는 요청 사항. */}
         {/* 전체화면 폰: 줄이 넘치면 잘리지 않고 두 줄로(끄기·나가기가 화면 밖으로 밀리지 않게) */}
-        <div className={`ml-auto flex items-center gap-2 ${fs.full ? "min-w-0 flex-wrap justify-end" : "shrink-0"}`}>
+        <div className={`ml-auto flex items-center ${fs.full ? "min-w-0 flex-wrap justify-end gap-1.5 sm:gap-2" : "shrink-0 gap-2"}`}>
           {/* ⛶ 전체화면 — 모든 게임 공통(화면 해상도에 맞춰 확대/확장) */}
           {stage === "playing" && fs.full && fs.autoHint && (
             <span role="status" className="flex items-center gap-2 text-xs text-white/60 light:text-slate-500">
@@ -439,9 +440,11 @@ export default function GamePlayPage() {
                 <button
                   type="button"
                   onClick={turnSoundOn}
+                  aria-label="소리 켜기"
                   className="rounded-full bg-amber-400/20 px-3 py-1.5 font-semibold text-amber-100 hover:bg-amber-400/30 light:bg-amber-100 light:text-amber-800"
                 >
-                  🔊 소리 켜기
+                  {/* 360px 폰에서 바가 두 줄이 되지 않게 짧게 */}
+                  🔊 <span className="hidden sm:inline">소리 </span>켜기
                 </button>
               )}
               <span className="hidden md:inline">전체화면으로 시작했어요 · 끄려면 →</span>
@@ -644,7 +647,7 @@ export default function GamePlayPage() {
  * Page column + shared fullscreen state. Immersive mode drops the fixed
  * column width (the board itself is scaled/widened by `useGameFullscreen`).
  */
-type PageFs = ReturnType<typeof useGameFullscreen> & { idle: boolean; portraitHint: boolean };
+type PageFs = ReturnType<typeof useGameFullscreen> & { idle: boolean; portraitHint: boolean; barRef: RefObject<HTMLDivElement | null> };
 
 function GamePageFrame({
   pageMaxWidth,
@@ -666,6 +669,19 @@ function GamePageFrame({
   const idle = useIdle(fs.full);
   useEffect(() => applyReduceMotionPref(readReduceMotionPref(), false), []);
   const { full, enter, exit, autoAllowed } = fs;
+  // 윗줄 높이(폰에선 두 줄이 되기도 함)를 --fs-bar-h로 — 그 아래 떠 있는 공개방 표시·입장 알림이 나가기/룰을 가리지 않게(globals.css)
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!full || !bar) return;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => root.style.setProperty("--fs-bar-h", `${bar.offsetHeight}px`));
+    ro.observe(bar);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--fs-bar-h");
+    };
+  }, [full]);
   // 게임 화면은 들어올 때마다 전체화면이 기본(2026-12-14, 12-20부터 기기에 기억하지 않음). '끄기'/Esc는 이번 방문에만.
   const autoTriedRef = useRef(false);
   useEffect(() => {
@@ -683,7 +699,7 @@ function GamePageFrame({
   }, [playing, full, exit]);
   return (
     <div data-game-column="" className={full ? "mx-auto w-full max-w-none px-2 pt-2 pb-24 sm:px-4 sm:pb-6" : `mx-auto ${pageMaxWidth} px-4 pt-8 pb-24 sm:px-6 sm:pb-8`}>
-      {children({ ...fs, idle, portraitHint })}
+      {children({ ...fs, idle, portraitHint, barRef })}
     </div>
   );
 }

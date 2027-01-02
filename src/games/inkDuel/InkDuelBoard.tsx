@@ -26,6 +26,7 @@ import WeaponPad, { DoodleSvg, InkPalette } from "./WeaponPad";
 import { MAPS } from "./maps";
 import ShapeGuide from "./ShapeGuide";
 import { activeStatuses, STATUS_INFO } from "./status";
+import SeatName from "@/games/shared/bot/SeatName";
 
 export const TURN_SECONDS = 45;
 
@@ -357,7 +358,7 @@ export default function InkDuelBoard({ state, viewerSeat, names, connectedSeats,
               <CharacterAvatar char={charOf(p.seat)} size={26} dead={!p.alive} />
             </span>
             <span className="max-w-[7rem] truncate font-semibold text-white light:text-slate-800">
-              {names[p.seat]}
+              <SeatName>{names[p.seat]}</SeatName>
               {p.seat === viewerSeat ? " (나)" : ""}
             </span>
             <span className="font-mono text-white/70 light:text-slate-600">♥{Math.round(hpShown[p.seat])}</span>

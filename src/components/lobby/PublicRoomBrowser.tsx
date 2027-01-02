@@ -128,7 +128,7 @@ export default function PublicRoomBrowser({
           <button
             type="button"
             onClick={quickJoin}
-            className="rounded-full border border-amber-300/40 bg-amber-300/[0.06] px-3.5 py-1 text-xs font-semibold tracking-wide text-amber-100 transition hover:border-amber-200/80 hover:bg-amber-300/[0.12] active:scale-95 light:border-amber-700/35 light:bg-amber-50/70 light:text-amber-900 light:hover:border-amber-700/60"
+            className="tap-44 rounded-full border border-amber-300/40 bg-amber-300/[0.06] px-3.5 py-1 text-xs font-semibold tracking-wide text-amber-100 transition hover:border-amber-200/80 hover:bg-amber-300/[0.12] active:scale-95 light:border-amber-700/35 light:bg-amber-50/70 light:text-amber-900 light:hover:border-amber-700/60"
           >
             빠른 참가
           </button>

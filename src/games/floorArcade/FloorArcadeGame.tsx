@@ -805,7 +805,7 @@ export default function FloorArcadeGame({ onComplete }: PlayableGameProps) {
           <>
             <p className="text-sm text-white/50 light:text-slate-500">초대 코드</p>
             <p className="text-4xl font-bold tracking-[0.3em] text-white light:text-slate-900">{roomCode}</p>
-            <button onClick={() => void shareInvite(shareUrl)} className="rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 light:border-slate-300 light:text-slate-600">
+            <button onClick={() => void shareInvite(shareUrl)} className="tap-44 rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 light:border-slate-300 light:text-slate-600">
               🔗 초대 링크 복사
             </button>
             <p className="text-xs text-white/55 light:text-slate-400">

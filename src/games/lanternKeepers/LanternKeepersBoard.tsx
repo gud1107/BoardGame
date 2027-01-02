@@ -29,6 +29,7 @@ import { forestById } from "./forest";
 import { DIR_ARROW, LANTERNS, PING_MARKS, WORDS, colorTag, lantern, pingMark, type Dir, type PingMark } from "./show";
 import { getLanternSound, lanternCues } from "./lanternSound";
 import type { SceneFx } from "./three/ForestScene3D";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const ForestScene3D = dynamic(() => import("./three/ForestScene3D"), { ssr: false, loading: () => <Loading3D label="숲을 밝히는 중…" /> });
 
@@ -505,7 +506,7 @@ export default function LanternKeepersBoard(props: LanternKeepersBoardProps) {
         return (
           <span key={s} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${s === viewerSeat ? "border-yellow-300/70" : "border-white/15"}`} style={{ background: `${l.hex}22` }}>
             <b style={{ color: l.hex }}>{l.glyph}</b>
-            <span className="max-w-[6.5rem] truncate text-white/90">{s === viewerSeat ? "나" : (names[s] ?? `${s + 1}번`)}</span>
+            <span className="max-w-[6.5rem] truncate text-white/90"><SeatName>{s === viewerSeat ? "나" : (names[s] ?? `${s + 1}번`)}</SeatName></span>
             <span className="text-white/60">{status}</span>
             {p.pos === view.altar && !ended && <span>🌅</span>}
             {p.flaring && <span title="이번 라운드 빛이 넓어요">🔆</span>}

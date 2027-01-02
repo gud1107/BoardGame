@@ -373,6 +373,7 @@ export default function BangBoard({
 
   const rulebookButton = (
     <button
+      data-bar-dup="rules"
       onClick={() => setRulebookOpen(true)}
       className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/60 transition hover:border-white/30 hover:text-white light:border-slate-300 light:text-slate-500 light:hover:border-slate-400 light:hover:text-slate-800"
     >

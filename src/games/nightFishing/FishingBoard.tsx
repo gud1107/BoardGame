@@ -463,7 +463,7 @@ export default function FishingBoard({ state, viewerSeat, names, connectedSeats,
         {!ended && schoolsAt(state, now).length > 0 && <span className="hidden rounded-full bg-teal-500/15 px-3 py-1 text-xs font-bold text-teal-100 sm:inline light:text-teal-700">🫧 고기떼 {schoolsAt(state, now).length}곳</span>}
         <span className="ml-auto flex items-center gap-1.5">
           <SuiteSoundHud suite={getFishingSound} icon="🎣" label="Lantern on the Water" preview="take" />
-          <button type="button" onClick={() => setRules(true)} className={CHIP}>
+          <button data-bar-dup="rules" type="button" onClick={() => setRules(true)} className={CHIP}>
             📖 룰북
           </button>
         </span>

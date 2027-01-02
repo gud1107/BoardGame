@@ -1,6 +1,7 @@
 "use client";
 
 import MyTurnOverlay, { SIMULTANEOUS_LABEL } from "@/components/common/MyTurnOverlay";
+import SeatName from "@/games/shared/bot/SeatName";
 import { useEffect, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -197,7 +198,7 @@ export default function AnchorDropBoard({ state: v, viewerSeat: me, names, deadl
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>
           )}
           <SuiteSoundHud suite={sound} icon="⚓" label="Harbor Fog" preview="anchor" />
-          <button type="button" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" type="button" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -268,7 +269,7 @@ export default function AnchorDropBoard({ state: v, viewerSeat: me, names, deadl
                   <SeatBadge seat={s} />
                   <span className="min-w-0 flex-1 truncate">
                     {s === anchorSeat ? "⚓ " : ""}
-                    {nameOf(s)}
+                    <SeatName>{nameOf(s)}</SeatName>
                   </span>
                   <span className="text-[10px] text-white/55">{ranks.find((r) => r.seat === s)?.rank}위</span>
                   <b className="tabular-nums">{v.scores[s]}</b>
@@ -685,7 +686,9 @@ function TrustPanel({ v, nameOf, highlight, compact }: { v: GameState; nameOf: (
       {rows.map((s) => (
         <div key={s} className={`flex flex-wrap items-center gap-1 text-[11px] ${s === highlight ? "text-amber-100" : "text-white/70"}`}>
           <SeatBadge seat={s} />
-          <span className="max-w-[7rem] truncate font-semibold">{nameOf(s)}</span>
+          <span className="max-w-[7rem] truncate font-semibold">
+            <SeatName>{nameOf(s)}</SeatName>
+          </span>
           {bySeat.get(s)!.map((h) => {
             const qq = QUESTIONS[h.q];
             return (
@@ -824,7 +827,7 @@ function RevealPanel({ v, r, me, nameOf, ready, onReady }: { v: GameState; r: Ro
         {order.map(({ row, seat }) => (
           <div key={seat} className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs ${seat === me ? "bg-white/15" : "bg-black/20"}`}>
             <SeatBadge seat={seat} />
-            <span className="min-w-0 flex-1 truncate">{nameOf(seat)}</span>
+            <span className="min-w-0 flex-1 truncate"><SeatName>{nameOf(seat)}</SeatName></span>
             {row.est === null ? (
               <span className="text-white/55">⌛ 시간 초과</span>
             ) : (
@@ -887,7 +890,7 @@ function ReportCard({ v, me, nameOf, onGameEnd }: { v: GameState; me: Seat; name
             <div key={r.seat} className={`flex flex-wrap items-center gap-2 rounded-lg border px-2 py-2 text-sm ${r.seat === me ? "border-slate-900 bg-white" : "border-slate-300 bg-white/60"}`}>
               <span className="w-6 text-center font-black">{r.rank === 1 ? "🏆" : `${r.rank}`}</span>
               <SeatBadge seat={r.seat} />
-              <span className="min-w-0 flex-1 truncate font-semibold">{nameOf(r.seat)}</span>
+              <span className="min-w-0 flex-1 truncate font-semibold"><SeatName>{nameOf(r.seat)}</SeatName></span>
               {titleOf(r.seat).map((k) => (
                 <span key={k} className="rounded bg-slate-200 px-1.5 text-[10px] font-bold" title={TITLE_INFO[k].why}>
                   {TITLE_INFO[k].icon} {TITLE_INFO[k].label}

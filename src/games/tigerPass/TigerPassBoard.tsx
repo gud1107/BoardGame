@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -68,7 +69,7 @@ function SeatTag({ seat, name, me, stacked }: { seat: Seat; name: string; me?: b
         <b className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] text-slate-900" style={{ background: t.color }} aria-hidden>
           {t.emoji}
         </b>
-        <span className="line-clamp-2 break-all text-[10px] leading-tight">{name}</span>
+        <span className="line-clamp-2 break-all text-[10px] leading-tight"><SeatName>{name}</SeatName></span>
       </span>
     );
   }
@@ -77,7 +78,9 @@ function SeatTag({ seat, name, me, stacked }: { seat: Seat; name: string; me?: b
       <b className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] text-slate-900" style={{ background: t.color }} aria-hidden>
         {t.emoji}
       </b>
-      <span className="truncate">{me ? `${name} (나)` : name}</span>
+      <span className="truncate">
+        <SeatName>{me ? `${name} (나)` : name}</SeatName>
+      </span>
     </span>
   );
 }
@@ -336,7 +339,7 @@ export default function TigerPassBoard({ state: v, viewerSeat: me, names, deadli
         <div className="flex items-center gap-1.5">
           {secLeft !== null && !ended && <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && iMustAct ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>}
           <SuiteSoundHud suite={sound} icon="🐯" label="Tiger Pass" preview="bomb" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -362,7 +365,7 @@ export default function TigerPassBoard({ state: v, viewerSeat: me, names, deadli
                 <div className="h-full rounded-full" style={{ width: `${pct}%`, background: t.color }} />
               </div>
               <div className="mt-0.5 truncate text-[10px] text-white/55">
-                {nameOf(team)} · {nameOf(team + 2)}
+                <SeatName>{`${nameOf(team)} · ${nameOf(team + 2)}`}</SeatName>
                 {v.phase === "play" || v.phase === "gift" ? <span className="ml-1 text-white/70">· 이번 판 {roundPts[team]}점</span> : null}
               </div>
             </div>
@@ -694,7 +697,9 @@ function ExchangePanel({
             className={`flex flex-col items-center gap-1 rounded-xl border-2 border-dashed p-1.5 text-[10px] ${i === 1 ? "border-amber-300/50" : "border-white/20"}`}
           >
             <span className="font-bold">{labels[i]}</span>
-            <span className="max-w-full truncate text-white/60">{nameOf(t)}</span>
+            <span className="max-w-full truncate text-white/60">
+              <SeatName>{nameOf(t)}</SeatName>
+            </span>
             {slots[i] !== null ? <CardFace id={slots[i]!} size="sm" /> : <span className="flex h-11 w-8 items-center justify-center rounded-md border border-white/15 text-white/30">?</span>}
           </button>
         ))}
@@ -804,7 +809,7 @@ function RoundSummary({ v, me, nameOf, secLeft }: { v: GameState; me: Seat; name
       <div className="mt-2 grid grid-cols-2 gap-1">
         {[0, 1, 2, 3].map((seat) => (
           <div key={seat} className="rounded-lg bg-black/20 p-1">
-            <p className="mb-0.5 truncate text-[10px] text-white/55">{nameOf(seat)} 남은 패</p>
+            <p className="mb-0.5 truncate text-[10px] text-white/55"><SeatName>{nameOf(seat)}</SeatName> 남은 패</p>
             <div className="flex flex-wrap gap-0.5">
               {v.hands[seat].length === 0 ? <span className="text-[10px] text-white/40">없음</span> : v.hands[seat].map((id) => <CardFace key={id} id={id} size="sm" />)}
             </div>

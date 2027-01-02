@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { impact } from "@/games/shared/impact";
 import { ARRIVE_MS, BOXES, CLAIM_AT, DOG_FROM, DOORS, FEE_PER_BOX, GRAZE_PER_STAR, GUST_CD_MS, ghostSeatOf, LOCKER, MAX_CARRY, MAX_STARS, NIGHT_SCENE, PACE, SCENES, SEAT_COLORS, SEAT_SYMBOLS, SOLO_BUBBLE_COST, powerOf, sceneOf, shiftClock, tierOf } from "./data";
@@ -572,7 +573,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
           </span>
           {!solo && <span>생존 {alive.length}/{snap.seatCount}</span>}
         </span>
-        <button type="button" onClick={() => setRulebook(true)} className="order-2 rounded-lg sm:order-3 border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600">
+        <button data-bar-dup="rules" type="button" onClick={() => setRulebook(true)} className="order-2 rounded-lg sm:order-3 border border-white/15 px-2 py-1 text-[11px] text-white/70 light:border-slate-300 light:text-slate-600">
           📖 룰북
         </button>
       </div>
@@ -689,7 +690,7 @@ export default function BulletParcelBoard({ snap, buf, fresh, mySeat, names, onI
                           <span className="w-6 text-center text-sm font-black">{snap.ranks?.[p.seat] ?? "-"}</span>
                           <span style={{ color: SEAT_COLORS[p.seat] }}>{SEAT_SYMBOLS[p.seat]}</span>
                           <div className="flex min-w-0 flex-1 flex-col">
-                            <span className="truncate text-sm font-bold">{names[p.seat] ?? ""}</span>
+                            <span className="truncate text-sm font-bold"><SeatName>{names[p.seat] ?? ""}</SeatName></span>
                             <span className="text-[10px] text-white/60">
                               배송 {p.stats.delivered}건 · 보냄 {p.stats.starsSent} · KO {p.stats.kos} · 맞음 {p.stats.hits} · {Math.round(p.stats.survivedMs / 1000)}초
                             </span>

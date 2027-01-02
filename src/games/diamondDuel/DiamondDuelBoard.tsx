@@ -881,7 +881,7 @@ export default function DiamondDuelBoard({ state: v, viewerSeat: me, names, dead
           )}
           <ViewToggle board={board3d} />
           <SuiteSoundHud suite={sound} icon="⚾" label="Ballpark Organ" preview="crack" />
-          <button type="button" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" type="button" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>

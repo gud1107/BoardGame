@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode, type RefObject } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import { isActive, stageDurationMs, topCard, type GameState, type Seat } from "./engine";
 import { cardLabel, isJoker, rankLabel, rankOf, SUIT_NAMES, SUIT_SYMBOLS } from "./cards";
 import PlayingCard, { BACK_BG, SeatDot } from "./PlayingCard";
@@ -32,7 +33,7 @@ export function TurnBar({ v, me, nameOf, secLeft, leftMs }: { v: GameState; me: 
   } else {
     head = (
       <>
-        <span className="truncate">{nameOf(v.turn)}</span>
+        <span className="truncate"><SeatName>{nameOf(v.turn)}</SeatName></span>
         <span className="shrink-0">차례{v.pending > 0 ? ` · 💥 +${v.pending}장` : ""}</span>
       </>
     );
@@ -74,7 +75,7 @@ export function TurnBar({ v, me, nameOf, secLeft, leftMs }: { v: GameState; me: 
                   ) : (
                     <>
                       <SeatDot seat={seat} name={nameOf(seat)} />
-                      <span className={`truncate ${named ? "" : "hidden sm:inline"}`}>{nameOf(seat)}</span>
+                      <span className={`truncate ${named ? "" : "hidden sm:inline"}`}><SeatName>{nameOf(seat)}</SeatName></span>
                     </>
                   )}
                 </span>
@@ -231,7 +232,7 @@ function SeatChip({ v, seat, me, name, place }: { v: GameState; seat: Seat; me: 
       {v.first === seat && v.turns <= v.seatCount && !ended && <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-rose-600 px-1.5 text-[11px] font-black text-white">🚩 선</span>}
       <div className="mt-1 flex min-w-0 items-center gap-1 text-xs font-bold sm:text-sm">
         <SeatDot seat={seat} name={seat === me ? "나" : name} className="h-4 w-4 text-[10px]" />
-        <span className="truncate">{seat === me ? "내 자리" : name}</span>
+        <span className="truncate">{seat === me ? "내 자리" : <SeatName>{name}</SeatName>}</span>
       </div>
       <div className="flex items-center gap-1 text-sm font-black tabular-nums leading-none sm:text-base">
         {broke ? (

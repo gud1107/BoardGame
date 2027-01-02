@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -735,7 +736,7 @@ function RacePanel({ v, me, nameOf, botSeats, progress, elapsedMs }: { v: GameSt
               <div className="flex items-center justify-between gap-1">
                 <span className="flex min-w-0 items-center gap-1 font-bold">
                   <SeatDot seat={seat} />
-                  <span className="truncate">{nameOf(seat)}</span>
+                  <span className="truncate"><SeatName>{nameOf(seat)}</SeatName></span>
                 </span>
                 <span className="shrink-0 tabular-nums text-white/80">{finished ? "✔ 근무 끝" : `🛗 ${done}/${total}`}</span>
               </div>
@@ -938,7 +939,7 @@ function ScorePanel({ v, me, nameOf }: { v: GameState; me: Seat; nameOf: (s: Sea
         {ranks.map((r) => (
           <span key={r.seat} className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${r.seat === me ? "bg-rose-400/20" : "bg-black/25"}`}>
             <SeatDot seat={r.seat} />
-            <span className="max-w-[6rem] truncate">{nameOf(r.seat)}</span>
+            <span className="max-w-[6rem] truncate"><SeatName>{nameOf(r.seat)}</SeatName></span>
             <b className="tabular-nums">{r.score}점</b>
             <span className="text-white/60">⭐{v.stars[r.seat]}</span>
           </span>
@@ -1052,7 +1053,7 @@ export default function HorrorElevatorBoard({ state: v, viewerSeat: me, names, b
             </span>
           )}
           <SuiteSoundHud suite={sound} icon="🛗" label="Night Shift" preview="ding" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>

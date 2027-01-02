@@ -505,6 +505,7 @@ export default function ShowMeTheCoinBoard({
           <ViewToggle board={board3d} />
           <SuiteSoundHud suite={getShowMeTheCoinBgm} icon="🎤" label="Cypher Vault" preview="preview" showSfx={false} />
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => setRulebookOpen(true)}
             className="rounded-full border border-white/15 px-2 py-0.5 text-white/60 transition hover:border-white/30 hover:text-white light:border-slate-300 light:text-slate-600 light:hover:border-slate-400 light:hover:text-slate-900"

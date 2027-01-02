@@ -32,6 +32,7 @@ import { firstPerson, type SceneShared } from "./stage";
 import RulebookModal from "./RulebookModal";
 import type { FxItem } from "./three/Fx";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const DeckScene = dynamic(() => import("./three/DeckScene"), { ssr: false, loading: () => null });
 
@@ -417,7 +418,7 @@ function SeatTag({ seat, names, me }: { seat: number; names: Record<number, stri
   return (
     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: col(seat) }}>
       <span aria-hidden>{sym(seat)}</span>
-      <span className="max-w-[7rem] truncate text-white light:text-slate-900">{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</span>
+      <span className="max-w-[7rem] truncate text-white light:text-slate-900"><SeatName>{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</SeatName></span>
     </span>
   );
 }
@@ -1026,6 +1027,7 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
         <span className="tabular-nums">{mode === "score" ? `👥 ${snap.seatCount}명` : `🛟 남은 ${aliveCount(snap)}명`}</span>
         <span className="flex items-center gap-1.5">
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => {
               uiClick();
@@ -1213,7 +1215,7 @@ export default function LifeboatRushBoard({ snap, buf, fresh, mySeat, names, onI
                     {sym(p.seat)}
                   </span>
                   {p.hat >= 0 && <HatChip hat={p.hat} />}
-                  <span className="max-w-[5.5rem] truncate">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
+                  <span className="max-w-[5.5rem] truncate"><SeatName>{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</SeatName></span>
                   {mode === "lives" && <span className="text-[9px]">{"❤️".repeat(p.lives)}</span>}
                   {lockedIn && <span aria-label="안전">🔒</span>}
                   {(p.move === "stagger" || p.move === "down") && <span aria-label="휘청">💫</span>}

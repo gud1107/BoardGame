@@ -990,7 +990,7 @@ export default function TorchExpeditionBoard({ state: v, viewerSeat: me, names, 
           {secLeft !== null && v.phase !== "ended" && <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myPending ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>}
           <ViewToggle board={board} />
           <SuiteSoundHud suite={sound} icon="🔥" label="Torchlit Depths" preview="combat" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40" aria-label="룰북">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40" aria-label="룰북">
             📖<span className="hidden sm:inline"> 룰북</span>
           </button>
         </div>

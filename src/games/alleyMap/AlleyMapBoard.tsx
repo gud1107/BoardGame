@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
@@ -235,7 +236,7 @@ export default function AlleyMapBoard({ state: v, viewerSeat: me, names, deadlin
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myPending ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>
           )}
           <SuiteSoundHud suite={sound} icon="🗺️" label="Chalk Alley" preview="link" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -263,7 +264,7 @@ export default function AlleyMapBoard({ state: v, viewerSeat: me, names, deadlin
                   <div className="flex items-center justify-between gap-1 text-[11px] font-bold">
                     <span className="flex min-w-0 items-center gap-1">
                       <SeatDot seat={seat} />
-                      <span className="truncate">{nameOf(seat)}</span>
+                      <span className="truncate"><SeatName>{nameOf(seat)}</SeatName></span>
                     </span>
                     <span className="flex shrink-0 items-center gap-1 tabular-nums">
                       {v.phase === "place" && <span className="text-[10px]">{pending.includes(seat) ? "🤔" : "✔"}</span>}

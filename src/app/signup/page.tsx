@@ -59,7 +59,7 @@ export default function SignupPage() {
         <span className="text-4xl">📬</span>
         <h1 className="mt-4 text-xl font-bold text-white light:text-slate-900">이메일을 확인해주세요</h1>
         <p className="mt-2 text-sm text-white/60 light:text-slate-600">{email}로 보낸 확인 메일의 링크를 클릭하면 가입이 완료됩니다.</p>
-        <Link href="/login" className="mt-6 inline-block text-rose-300 underline">
+        <Link href="/login" className="mt-6 inline-block text-rose-300 underline light:font-semibold light:text-rose-700">
           로그인으로
         </Link>
       </div>
@@ -99,7 +99,7 @@ export default function SignupPage() {
       </form>
       <p className="mt-4 text-center text-sm text-white/50 light:text-slate-500">
         이미 계정이 있으신가요?{" "}
-        <Link href="/login" className="text-rose-300 underline">
+        <Link href="/login" className="text-rose-300 underline light:font-semibold light:text-rose-700">
           로그인
         </Link>
       </p>

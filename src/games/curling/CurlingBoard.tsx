@@ -686,7 +686,7 @@ export default function CurlingBoard({ state, viewerSeat, names, connectedSeats,
           <button onClick={() => setTourOpen(true)} className={CHIP} title="처음 하는 사람을 위한 안내">
             🔰 안내
           </button>
-          <button onClick={() => setRules(true)} className={CHIP}>
+          <button data-bar-dup="rules" onClick={() => setRules(true)} className={CHIP}>
             📖 룰북
           </button>
         </span>

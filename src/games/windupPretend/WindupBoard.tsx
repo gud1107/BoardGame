@@ -14,6 +14,7 @@ import RulebookModal from "./RulebookModal";
 import { POSE_FIRST, isGagging, isTwitching, type GameEvent, type PlayerAct, type PosReport } from "./sim";
 import { getWindupPretendSound } from "./windupSound";
 import type { SceneShared } from "./three/ShopScene";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const ShopScene = dynamic(() => import("./three/ShopScene"), { ssr: false, loading: () => null });
 const bodyOf = (sh: MutableRefObject<SceneShared>): LocalBody => sh.current.local;
@@ -602,7 +603,7 @@ export default function WindupBoard({ snap, buf, fresh, mySeat, names, onReport,
             p.seat === snap.keeper.seat ? null : (
               <p key={p.seat} className={`flex max-w-full items-center gap-1 rounded bg-black/55 px-1.5 py-0.5 ${p.st === "caught" ? "text-white/60 line-through" : ""}`}>
                 <span style={{ color: SEAT_COLORS[p.seat] }}>{SEAT_SYMBOLS[p.seat]}</span>
-                <span className={`truncate ${touch && p.seat !== mySeat ? "sr-only" : ""}`}>{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
+                <span className={`truncate ${touch && p.seat !== mySeat ? "sr-only" : ""}`}><SeatName>{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</SeatName></span>
                 <span>{p.st === "out" ? "🚪" : p.st === "caught" ? "🧺" : ""}</span>
               </p>
             ),

@@ -27,6 +27,9 @@ export const DAY_PREVIEW_ROWS = 4;
  * Keep it short (≤ 80 chars), headline features only.
  */
 export const PATCH_NOTE_DAY_SUMMARIES: Record<string, Partial<Record<PatchNoteGameTag, string>>> = {
+  "2027-01-03": {
+    common: "🔎 폰에서 더 잘 보이고 더 잘 눌리게 — 큰 글자 · 큰 대기실 버튼 · 새 나가기 창 · 구분되는 봇 이름",
+  },
   "2027-01-02": {
     "horror-elevator": "🛗 0.3초 만에 여닫히는 문 · 반대 버튼으로 코앞에서 뒤집기 · 막판에 달려드는 괴물",
     "one-card": "🃏 원카드 새 단장 — 차례가 한눈에 보이는 둥근 테이블, 새 이펙트, 더 잘 내지는 카드",

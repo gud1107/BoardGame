@@ -13,6 +13,7 @@ import RulebookModal from "./RulebookModal";
 import type { CamMode, FxItem, SceneShared } from "./stage";
 import { impact } from "@/games/shared/impact";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const StageScene = dynamic(() => import("./three/StageScene"), { ssr: false, loading: () => null });
 
@@ -315,7 +316,7 @@ function SeatTag({ seat, names, me }: { seat: number; names: Record<number, stri
   return (
     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: SEAT_COLORS[seat % SEAT_COLORS.length] }}>
       <span aria-hidden>{SEAT_SYMBOLS[seat % SEAT_COLORS.length]}</span>
-      <span className="max-w-[7rem] truncate text-white light:text-slate-900">{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</span>
+      <span className="max-w-[7rem] truncate text-white light:text-slate-900"><SeatName>{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</SeatName></span>
     </span>
   );
 }
@@ -687,6 +688,7 @@ export default function BallStormBoard({ snap, buf, fresh, mySeat, names, onInpu
         )}
         <span className="flex items-center gap-1.5">
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => {
               uiClick();
@@ -761,7 +763,7 @@ export default function BallStormBoard({ snap, buf, fresh, mySeat, names, onInpu
               <span aria-hidden className="text-sm leading-none" style={{ color: SEAT_COLORS[p.seat % SEAT_COLORS.length] }}>
                 {SEAT_SYMBOLS[p.seat % SEAT_COLORS.length]}
               </span>
-              <span className="max-w-[6.5rem] truncate font-semibold text-white light:text-slate-900">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
+              <span className="max-w-[6.5rem] truncate font-semibold text-white light:text-slate-900"><SeatName>{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</SeatName></span>
               {p.bot && p.away && <span className="text-[10px] text-white/55 light:text-slate-400">🤖대신</span>}
               <b className="tabular-nums text-amber-200 light:text-amber-700">{p.score}점</b>
               <span title={`${TOOL_INFO[p.tool].name} Lv.${p.owned[p.tool]}`}>
@@ -798,7 +800,7 @@ export default function BallStormBoard({ snap, buf, fresh, mySeat, names, onInpu
                   <span style={{ color: SEAT_COLORS[p.seat % SEAT_COLORS.length] }} aria-hidden>
                     {SEAT_SYMBOLS[p.seat % SEAT_COLORS.length]}
                   </span>
-                  <span className="max-w-[5.5rem] truncate">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
+                  <span className="max-w-[5.5rem] truncate"><SeatName>{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</SeatName></span>
                 </div>
                 {p.seat === mySeat && p.alive && <div className="h-0 w-0 border-x-[6px] border-t-[8px] border-x-transparent border-t-white" />}
               </div>

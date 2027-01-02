@@ -32,7 +32,11 @@ export function MerchantCardFace({ card, compact = false, art }: { card: Merchan
   if (card.effect.kind === "upgrade") {
     return (
       <div className={frameClass} style={CARD_FRAME_STYLE}>
-        <span className={`${labelClass} text-sky-800`}>업그레이드</span>
+        <span className={`${labelClass} text-sky-800 text-center break-keep`}>
+          업그
+          <wbr />
+          레이드
+        </span>
         {decor}
         <span className="relative z-10">
           <UpgradeGlyph compact={compact} />

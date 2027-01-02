@@ -1,6 +1,7 @@
 "use client";
 
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
+import SeatName from "@/games/shared/bot/SeatName";
 import { useState } from "react";
 import Avatar from "@/components/common/Avatar";
 import RulebookModal from "./RulebookModal";
@@ -152,7 +153,7 @@ function HistoryGrid({ history, names }: { history: GuessRecord[]; names: Record
         <div key={seat} className={`flex items-center gap-1.5 text-xs font-semibold ${SEAT_THEME[seat].text}`}>
           <Avatar size={16} />
           <span>{SEAT_THEME[seat].emoji}</span>
-          <span className="truncate">{names[seat]}</span>
+          <span className="truncate"><SeatName>{names[seat] ?? ""}</SeatName></span>
         </div>
       ))}
       {/* Flat list, not grouped by row — `grid-cols-2`'s default row-major auto-flow
@@ -350,6 +351,7 @@ function Hud({
         )}
         <SuiteSoundHud suite={getPiecesOfLanguageSound} icon="🔤" label="Ancient Glyphs" preview="solve" />
         <button
+          data-bar-dup="rules"
           onClick={onOpenRulebook}
           className="rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600 light:hover:border-slate-400"
         >

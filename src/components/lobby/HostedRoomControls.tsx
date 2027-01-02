@@ -34,7 +34,7 @@ function HostedRoomPill({ gameId }: { gameId: string }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={`flex max-w-[60vw] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur transition ${
+        className={`tap-44 flex max-w-[60vw] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur transition ${
           isPublic
             ? "border-emerald-400/50 bg-emerald-950/80 text-emerald-200 light:border-emerald-300 light:bg-emerald-50/95 light:text-emerald-800"
             : "border-rose-400/50 bg-rose-950/80 text-rose-200 light:border-rose-300 light:bg-rose-50/95 light:text-rose-800"
@@ -50,7 +50,7 @@ function HostedRoomPill({ gameId }: { gameId: string }) {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="mt-2 w-full rounded-lg border border-white/10 py-1.5 text-xs text-white/60 hover:border-white/30 light:border-slate-300 light:text-slate-600"
+            className="mt-2 min-h-9 w-full rounded-lg border border-white/10 py-1.5 text-xs text-white/60 hover:border-white/30 light:border-slate-300 light:text-slate-600"
           >
             닫기
           </button>

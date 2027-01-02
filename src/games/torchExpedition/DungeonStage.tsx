@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import SeatName from "@/games/shared/bot/SeatName";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Loading3D } from "@/games/shared/three/viewPref";
 import { CLASSES, CLASS_IDS, ENEMIES, RELICS, ROOMS, type ClassId } from "./content";
@@ -85,7 +86,9 @@ function EnemyTag({ e, info, me, names, onClick, hub, pops }: { e: EnemyState; i
           {info.icon}
           {n}
         </b>
-        <span className="max-w-full truncate text-[10px] font-bold sm:text-[11px]">{who}</span>
+        <span className="max-w-full truncate text-[10px] font-bold sm:text-[11px]">
+          <SeatName>{who}</SeatName>
+        </span>
       </span>
       <span className="max-w-full truncate text-[10px] font-bold text-white [text-shadow:0_1px_3px_#000,0_0_2px_#000] sm:text-[11px]">{def.name}</span>
       <span className="relative block h-3.5 w-full overflow-hidden rounded-full bg-black/80 ring-1 ring-white/25">
@@ -199,7 +202,7 @@ export default function DungeonStage(props: DungeonStageProps) {
             {/* 전투 중엔 적을 가리지 않게 나와 쓰러진 동료만 (이름은 아래 상태 칸에 같은 순서로) */}
             {(!c || s === me || c.heroes[s].down) && (
               <span className="max-w-full truncate rounded-full border bg-black/70 px-1.5 text-[10px] font-bold leading-4 text-white" style={{ borderColor: colors[s] }}>
-                {s === me ? "나" : (names[s] ?? `${s + 1}번`)}
+                {s === me ? "나" : <SeatName>{names[s] ?? `${s + 1}번`}</SeatName>}
                 {c?.heroes[s].down && " 😵"}
               </span>
             )}
@@ -243,7 +246,7 @@ export default function DungeonStage(props: DungeonStageProps) {
               <b className="block text-xs">
                 {CLASSES[id].emoji} {CLASSES[id].name}
               </b>
-              <span className="block truncate text-[10px] text-white/75">{owner >= 0 ? `✔ ${names[owner]}` : `❤️ ${CLASSES[id].hp}`}</span>
+              <span className="block truncate text-[10px] text-white/75">{owner >= 0 ? <SeatName>{`✔ ${names[owner]}`}</SeatName> : `❤️ ${CLASSES[id].hp}`}</span>
               {owner < 0 && picks.includes(id) && <span className="block text-[10px] font-bold leading-3 text-amber-300">👍 추천</span>}
             </div>
           );

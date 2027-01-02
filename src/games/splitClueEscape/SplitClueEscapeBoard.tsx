@@ -601,7 +601,7 @@ export default function SplitClueEscapeBoard({ state, viewerSeat, names, connect
             ⏳ {mmss(remaining)}
           </span>
           <SuiteSoundHud suite={sound} icon={theme.emoji} label="째깍째깍" preview="unlock" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>

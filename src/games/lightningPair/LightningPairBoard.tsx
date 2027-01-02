@@ -214,7 +214,7 @@ export default function LightningPairBoard({ state, mySeat, names, botSeats, onA
         <span className="font-semibold">
           {MODE_INFO[state.mode].emoji} {MODE_INFO[state.mode].label} · {progress}
         </span>
-        <button onClick={() => setRulebook(true)} className="rounded-full border border-white/15 px-3 py-1 text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
+        <button data-bar-dup="rules" onClick={() => setRulebook(true)} className="rounded-full border border-white/15 px-3 py-1 text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
           📖 룰북
         </button>
       </div>

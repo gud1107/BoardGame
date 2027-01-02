@@ -257,7 +257,7 @@ export default function EraMarchGame({ participants, onComplete }: PlayableGameP
                 <input type="checkbox" checked={prefs.reduceShake} onChange={(e) => savePrefs({ ...prefs, reduceShake: e.target.checked })} />
                 화면 흔들림 줄이기
               </label>
-              <button onClick={() => setRules(true)} className="rounded-lg bg-white/10 px-3 py-1.5 font-bold light:bg-slate-100">📖 룰북</button>
+              <button onClick={() => setRules(true)} className="tap-44 rounded-lg bg-white/10 px-3 py-1.5 font-bold light:bg-slate-100">📖 룰북</button>
             </div>
             <button onClick={() => openShop()} className="mt-4 w-full rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 py-3 text-lg font-black text-black shadow-lg active:scale-[0.99]">
               ⚔️ {AI_LEVEL_INFO[prefs.level].label}와 전투 시작

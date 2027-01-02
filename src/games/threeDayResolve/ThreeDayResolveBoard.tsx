@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { useHeldMinHeight } from "@/lib/useHeldMinHeight";
@@ -268,7 +269,7 @@ export default function ThreeDayResolveBoard({ state, viewerSeat, names, connect
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${seconds <= 5 && myPending ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {seconds}s</span>
           )}
           <SuiteSoundHud suite={sound} icon="🔥" label="Morning Routine" preview="success" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -318,7 +319,7 @@ export default function ThreeDayResolveBoard({ state, viewerSeat, names, connect
                     <span style={{ color: SEAT_COLORS[seat] }} aria-hidden>
                       {SEAT_SHAPES[seat]}
                     </span>
-                    <span className="truncate">{nameOf(seat)}</span>
+                    <span className="truncate"><SeatName>{nameOf(seat)}</SeatName></span>
                     {!connectedSeats.has(seat) && <span className="text-[10px] text-white/55">📡</span>}
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
@@ -466,7 +467,7 @@ function PlanPanel({
             {state.players.map((_, t) =>
               t === seat ? null : (
                 <span key={t} className="flex overflow-hidden rounded-full border border-white/15 text-[11px]">
-                  <span className="max-w-24 truncate px-2 py-1 text-white/70">{nameOf(t)}</span>
+                  <span className="max-w-24 truncate px-2 py-1 text-white/70"><SeatName>{nameOf(t)}</SeatName></span>
                   {(["cheer", "watch"] as const).map((kind) => {
                     const on = bet?.target === t && bet.kind === kind;
                     return (

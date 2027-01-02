@@ -487,6 +487,7 @@ export default function DingDongBoard({ snap, buf, fresh, mySeat, names, onInput
             </button>
           )}
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => {
               click();

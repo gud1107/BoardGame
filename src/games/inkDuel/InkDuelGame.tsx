@@ -1368,7 +1368,7 @@ export default function InkDuelGame({ onComplete }: PlayableGameProps) {
           <>
             <p className="text-sm text-white/50 light:text-slate-500">초대 코드</p>
             <p className="text-4xl font-bold tracking-[0.3em] text-white light:text-slate-900">{roomCode}</p>
-            <button onClick={() => void shareInvite(shareUrl)} className="rounded-full border border-white/15 light:border-slate-300 px-4 py-2 text-xs text-white/70 light:text-slate-600 hover:border-white/30 light:hover:border-slate-400">
+            <button onClick={() => void shareInvite(shareUrl)} className="tap-44 rounded-full border border-white/15 light:border-slate-300 px-4 py-2 text-xs text-white/70 light:text-slate-600 hover:border-white/30 light:hover:border-slate-400">
               🔗 초대 링크 복사
             </button>
             <p className="text-xs text-white/50 light:text-slate-500">
@@ -1438,7 +1438,7 @@ export default function InkDuelGame({ onComplete }: PlayableGameProps) {
                 지금 시작 ({occupants.length + botSeats.length}명)
               </button>
             )}
-            <button onClick={() => setShowRulebook(true)} className="rounded-full border border-white/10 light:border-slate-200 px-3 py-1 text-[11px] text-white/50 light:text-slate-500 hover:border-white/25 light:hover:border-slate-400">
+            <button onClick={() => setShowRulebook(true)} className="tap-44 rounded-full border border-white/10 light:border-slate-200 px-3 py-1 text-[11px] text-white/50 light:text-slate-500 hover:border-white/25 light:hover:border-slate-400">
               📖 룰북
             </button>
           </>
@@ -1470,7 +1470,7 @@ export default function InkDuelGame({ onComplete }: PlayableGameProps) {
           <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-300 light:text-amber-700">🏃 무빙 모드 — 실시간</span>
           {tookOver && simHost && <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-300 light:text-sky-700">📡 방장 연결이 끊겨 내 기기가 게임을 이어서 진행 중</span>}
           <SuiteSoundHud suite={getInkDuelBgm} icon="✏️" label="Sketchbook Scuffle" preview="preview" showSfx={false} />
-          <button onClick={() => setShowRulebook(true)} className="rounded-full border border-white/10 light:border-slate-200 px-3 py-1 text-[11px] text-white/50 light:text-slate-500 hover:border-white/25 light:hover:border-slate-400">
+          <button data-bar-dup="rules" onClick={() => setShowRulebook(true)} className="rounded-full border border-white/10 light:border-slate-200 px-3 py-1 text-[11px] text-white/50 light:text-slate-500 hover:border-white/25 light:hover:border-slate-400">
             📖 룰북
           </button>
         </div>
@@ -1516,7 +1516,7 @@ export default function InkDuelGame({ onComplete }: PlayableGameProps) {
         )}
         <div className="mb-2 flex items-center justify-end gap-1.5 text-white/70 light:text-slate-600">
           <SuiteSoundHud suite={getInkDuelBgm} icon="✏️" label="Sketchbook Scuffle" preview="preview" showSfx={false} />
-          <button onClick={() => setShowRulebook(true)} className="rounded-full border border-white/10 light:border-slate-200 px-3 py-1 text-[11px] text-white/50 light:text-slate-500 hover:border-white/25 light:hover:border-slate-400">
+          <button data-bar-dup="rules" onClick={() => setShowRulebook(true)} className="rounded-full border border-white/10 light:border-slate-200 px-3 py-1 text-[11px] text-white/50 light:text-slate-500 hover:border-white/25 light:hover:border-slate-400">
             📖 룰북
           </button>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
@@ -258,7 +259,7 @@ export default function MidnightTrickBoard({ state, viewerSeat, names, connected
         <div className="flex items-center gap-1.5">
           <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${seconds <= 5 && myPending ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {seconds}s</span>
           <SuiteSoundHud suite={sound} icon="🌙" label="Midnight Delivery" preview="reveal" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -363,7 +364,7 @@ export default function MidnightTrickBoard({ state, viewerSeat, names, connected
             {state.trick.map((p, i) => (
               <div key={p.card.id} className="flex flex-col items-center gap-0.5">
                 <CardFace card={p.card} topping={top} small highlight={i === winIdx} />
-                <span className="max-w-[4.5rem] truncate text-[10px] text-white/70">{nameOf(p.seat)}</span>
+                <span className="max-w-[4.5rem] truncate text-[10px] text-white/70"><SeatName>{nameOf(p.seat)}</SeatName></span>
                 {i === winIdx && <span className="text-[9px] font-bold text-amber-200">지금 1등</span>}
               </div>
             ))}
@@ -374,7 +375,7 @@ export default function MidnightTrickBoard({ state, viewerSeat, names, connected
               {state.lastTrick.plays.map((p) => (
                 <div key={p.card.id} className="flex flex-col items-center gap-0.5">
                   <CardFace card={p.card} topping={top} small highlight={p.seat === state.lastTrick!.winner} />
-                  <span className="max-w-[4.5rem] truncate text-[10px] text-white/60">{nameOf(p.seat)}</span>
+                  <span className="max-w-[4.5rem] truncate text-[10px] text-white/60"><SeatName>{nameOf(p.seat)}</SeatName></span>
                 </div>
               ))}
             </div>

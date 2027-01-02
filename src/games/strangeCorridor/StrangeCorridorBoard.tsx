@@ -163,6 +163,7 @@ export default function StrangeCorridorBoard({ state, viewerSeat, names, connect
           <SuiteSoundHud suite={getStrangeCorridorSound} icon="💡" label="Fluorescent Hum" preview="flicker" />
           <ViewToggle board={board} />
           <button
+            data-bar-dup="rules"
             onClick={() => {
               getStrangeCorridorSound().play("page");
               setRules(true);

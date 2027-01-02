@@ -253,6 +253,7 @@ export default function GridPokerBoard({
       <ViewToggle board={board3d} />
       <SuiteSoundHud suite={getGridPokerBgm} icon="🃏" label="Deep House Table" preview="preview" showSfx={false} />
       <button
+      data-bar-dup="rules"
       onClick={() => setRulebookOpen(true)}
       className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/60 transition hover:border-white/30 hover:text-white light:border-slate-300 light:text-slate-600 light:hover:border-slate-400 light:hover:text-slate-900"
     >

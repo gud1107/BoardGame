@@ -563,7 +563,7 @@ export default function FirstPlayAngel({
             <span className="font-bold">이 게임 처음이세요?</span> 원하면 제가 옆에서 차례마다 살짝 알려드릴게요.
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <button type="button" onClick={() => enableAngel(gameId, "ask")} className={`${chip} bg-sky-500 text-white hover:bg-sky-400`}>
+            <button type="button" onClick={() => enableAngel(gameId, "ask")} className={`${chip} bg-sky-700 text-white hover:bg-sky-600`}>
               처음이에요!
             </button>
             <button
@@ -595,7 +595,7 @@ export default function FirstPlayAngel({
                   e.stopPropagation(); // keep the bubble open
                   expand();
                 }}
-                className={`${chip} min-h-7 bg-sky-500/80 text-white hover:bg-sky-400 light:bg-sky-500`}
+                className={`${chip} min-h-7 bg-sky-700 text-white hover:bg-sky-600`}
               >
                 더 보기
               </button>

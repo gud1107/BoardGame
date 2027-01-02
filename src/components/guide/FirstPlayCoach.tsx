@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Overlay from "@/components/Overlay";
 import RulebookSummaryCard from "@/components/lobby/RulebookSummaryCard";
 import { getRoomRulebookSummary } from "@/constants/roomRulebookSummaries";
@@ -75,11 +75,28 @@ export function RulesButton({ gameId, onOpen }: { gameId: string; onOpen: () => 
   );
 }
 
+/** The board's own 📖 룰북 chip — hidden in fullscreen (globals.css, `data-bar-dup`), still pressable from here. */
+const boardRulebookChip = () => document.querySelector<HTMLElement>('[data-bar-dup="rules"]');
+
 export function RulesOverlay({ gameId, gameName, onClose }: { gameId: string; gameName: string; onClose: () => void }) {
+  // opened by a tap, so this only ever runs in the browser
+  const [hasFullRulebook] = useState(() => typeof document !== "undefined" && !!boardRulebookChip());
   return (
     <Overlay title={`📖 ${gameName} · 30초 핵심 룰`} onClose={onClose}>
       <div className="flex flex-col gap-3 pb-5">
         <RulebookSummaryCard gameId={gameId} />
+        {hasFullRulebook && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              boardRulebookChip()?.click();
+            }}
+            className="min-h-11 w-full rounded-xl border border-sky-300/40 bg-sky-400/10 text-sm font-semibold text-sky-100 transition hover:bg-sky-400/20 light:border-sky-300 light:bg-sky-50 light:text-sky-800"
+          >
+            📖 전체 룰북 보기
+          </button>
+        )}
         {/* 😇 다시 부르기/끄기 — 졸업했거나 "괜찮아요"를 눌렀어도 여기서 언제든 */}
         <div className="rounded-xl border border-white/10 light:border-slate-200">
           <AngelToggle gameId={gameId} />

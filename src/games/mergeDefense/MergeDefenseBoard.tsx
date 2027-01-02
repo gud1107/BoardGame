@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import { useFitToWindowBottom, useFullscreenGrowWidth, useWideFullscreen } from "@/components/common/useWideFullscreen";
 import {
   BOARD_H,
@@ -1704,7 +1705,7 @@ export default function MergeDefenseBoard({ state, mySeat, names, onAction, auto
             >
               <div className="flex items-center gap-1 text-[11px] text-white/70 light:text-slate-600">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: SEAT_COLORS[seat] }} />
-                <span className="truncate">{names[seat]}</span>
+                <span className="truncate"><SeatName>{names[seat] ?? ""}</SeatName></span>
                 {seat === mySeat && <span className="text-white/55">(나)</span>}
                 {versus && seat === target && <span className="ml-auto text-[10px] font-bold text-rose-300">🎯</span>}
               </div>

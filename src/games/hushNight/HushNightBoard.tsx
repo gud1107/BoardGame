@@ -179,7 +179,7 @@ export default function HushNightBoard({ state, viewerSeat, names, connectedSeat
         <div className="ml-auto flex items-center gap-1.5">
           <SuiteSoundHud suite={getHushNightSound} icon="🤫" label="Held Breath" preview="key" />
           <ViewToggle board={board} />
-          <button onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
         </div>

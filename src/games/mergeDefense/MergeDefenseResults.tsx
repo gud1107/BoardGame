@@ -7,6 +7,7 @@ import WaveChart, { type WaveSeries } from "./WaveChart";
 import RecordBurst from "./RecordBurst";
 import { AugmentChips } from "./AugmentPicker";
 import { recordCardBlob, recordCardFileName, type RecordCardInput } from "./recordCard";
+import SeatName from "@/games/shared/bot/SeatName";
 
 export interface MatchRecord {
   mode: GameMode;
@@ -261,7 +262,7 @@ export default function MergeDefenseResults({
                 <td className="border-b border-white/5 px-1.5 max-[350px]:px-1 py-2 text-left font-bold text-amber-200 sm:px-2">{rank === 1 ? "🏆" : rank}</td>
                 <td className="max-w-[7.5rem] truncate border-b border-white/5 px-1.5 max-[350px]:px-1 py-2 text-left text-white sm:max-w-none sm:px-2" title={names[seat]}>
                   {seat === mySeat && <span className="mr-1 text-amber-200">나</span>}
-                  {names[seat]}
+                  <SeatName>{names[seat]}</SeatName>
                   {augments?.[seat]?.length ? (
                     <div className="mt-0.5">
                       <AugmentChips ids={augments[seat]} compact />

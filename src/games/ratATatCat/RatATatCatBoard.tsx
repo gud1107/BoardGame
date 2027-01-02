@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import dynamic from "next/dynamic";
 import { Frame3D, Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import Avatar from "@/components/common/Avatar";
@@ -627,7 +628,7 @@ export default function RatATatCatBoard({ state, viewerSeat, names, connectedSea
               )}
               <div className="flex items-center gap-1.5">
                 <Avatar size={22} />
-                <span className="max-w-[6rem] truncate text-xs font-semibold text-white/80 light:text-slate-700">{names[seat]}</span>
+                <span className="max-w-[6rem] truncate text-xs font-semibold text-white/80 light:text-slate-700"><SeatName>{names[seat] ?? ""}</SeatName></span>
                 {!connectedSeats.has(seat) && <span className="text-[10px] text-white/50 light:text-slate-400">💤</span>}
                 {isCaller && <span className="text-[10px]">🐱</span>}
               </div>

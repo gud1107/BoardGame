@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import dynamic from "next/dynamic";
 import { Loading3D, useLowDetail, useBoardView, ViewToggle } from "@/games/shared/three/viewPref";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
@@ -751,7 +752,7 @@ export default function TelepathyBoard({ state, mySeat, names, botSeats, hostOff
           <div className="flex w-full flex-col gap-0.5 text-left text-[11px]">
             {vote.yes.map((v, seat) => (
               <span key={seat} className="flex items-center justify-between gap-2 text-white/70 light:text-slate-600">
-                <span className="truncate">{names[seat]}</span>
+                <span className="truncate"><SeatName>{names[seat] ?? ""}</SeatName></span>
                 <span className={v === true ? "shrink-0 text-emerald-300 light:text-emerald-600" : "shrink-0 text-white/55 light:text-slate-400"}>{v === true ? "✅ 찬성" : "⏳ 고민 중"}</span>
               </span>
             ))}
@@ -980,6 +981,7 @@ export default function TelepathyBoard({ state, mySeat, names, botSeats, hostOff
             📜 기록
           </button>
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => setRulebook("all")}
             className="rounded-full border border-white/20 px-2 py-1 font-semibold text-white/80 transition hover:bg-white/10 light:border-slate-300 light:text-slate-700"
@@ -1208,7 +1210,7 @@ export default function TelepathyBoard({ state, mySeat, names, botSeats, hostOff
                     <span key={`s-${d.card}`} className="flex flex-col items-center rounded-lg border border-amber-300/50 bg-black/20 px-2 py-1 light:bg-white">
                       <span className="text-base font-black tabular-nums text-white light:text-slate-900">{d.card}</span>
                       <span className="max-w-[5rem] truncate text-[9px]" style={{ color: seatColor(d.seat) }}>
-                        {names[d.seat]}
+                        <SeatName>{names[d.seat]}</SeatName>
                       </span>
                     </span>
                   ))}
@@ -1225,7 +1227,7 @@ export default function TelepathyBoard({ state, mySeat, names, botSeats, hostOff
                     <span key={`m-${d.card}`} className="flex flex-col items-center rounded-lg border border-rose-300/40 bg-black/20 px-2 py-1 light:bg-white">
                       <span className="text-base font-black tabular-nums text-white/80 light:text-slate-700">{d.card}</span>
                       <span className="max-w-[5rem] truncate text-[9px]" style={{ color: seatColor(d.seat) }}>
-                        {names[d.seat]}
+                        <SeatName>{names[d.seat]}</SeatName>
                       </span>
                     </span>
                   ))}

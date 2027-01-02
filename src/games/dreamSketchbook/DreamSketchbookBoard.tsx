@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -341,7 +342,7 @@ export default function DreamSketchbookBoard({ state: v, viewerSeat: me, names, 
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>
           )}
           <SuiteSoundHud suite={sound} icon="🎴" label="Moonlit Sketchbook" preview="tell" />
-          <button onClick={onRulebook} className="h-8 rounded-full border border-white/15 px-2.5 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="h-8 rounded-full border border-white/15 px-2.5 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -750,7 +751,7 @@ function FinalPanel({ v, me, nameOf, onGameEnd, onZoom }: { v: GameState; me: Se
             <div key={r.seat} className={`flex items-center justify-between rounded-lg px-2 py-1 text-xs ${r.seat === me ? "bg-amber-400/15" : "bg-black/25"}`}>
               <span className="flex min-w-0 items-center gap-1 font-bold">
                 <span className="w-5 text-center">{r.rank === 1 ? "🥇" : r.rank === 2 ? "🥈" : r.rank === 3 ? "🥉" : r.rank}</span>
-                <SeatDot seat={r.seat} /> <span className="truncate">{nameOf(r.seat)}</span>
+                <SeatDot seat={r.seat} /> <span className="truncate"><SeatName>{nameOf(r.seat)}</SeatName></span>
               </span>
               <span className="flex shrink-0 gap-2 tabular-nums text-white/80">
                 <span title="찾은 횟수">🔎{t.finds ?? 0}</span>

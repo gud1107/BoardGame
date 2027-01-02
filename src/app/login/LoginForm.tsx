@@ -70,7 +70,7 @@ export default function LoginForm() {
           placeholder="비밀번호"
           className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-rose-400 focus:outline-none light:border-slate-300 light:bg-white light:text-slate-900 light:placeholder:text-slate-400"
         />
-        {error && <p className="text-xs text-rose-300">{error}</p>}
+        {error && <p className="text-xs text-rose-300 light:text-rose-700">{error}</p>}
         <button
           type="submit"
           disabled={loading}
@@ -81,7 +81,7 @@ export default function LoginForm() {
       </form>
       <p className="mt-4 text-center text-sm text-white/50 light:text-slate-500">
         계정이 없으신가요?{" "}
-        <Link href="/signup" className="text-rose-300 underline">
+        <Link href="/signup" className="text-rose-300 underline light:font-semibold light:text-rose-700">
           회원가입
         </Link>
       </p>

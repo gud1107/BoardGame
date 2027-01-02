@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import { ABILITY_META, DuelCardView, RoyalCardView } from "./CardMarket";
 import { sceneFor } from "./CardScene";
 import { AbilityJewel } from "./LuxuryArt";
@@ -316,7 +317,7 @@ export function VictoryModal({
         <div className="relative mt-4 grid grid-cols-2 gap-2 text-xs">
           {(["p1", "p2"] as Seat[]).map((s) => (
             <div key={s} className={`rounded-xl border p-2 ${s === winner ? "border-amber-300/60 bg-amber-400/10" : "border-white/10"}`}>
-              <p className="truncate font-bold">{names[s]}</p>
+              <p className="truncate font-bold"><SeatName>{names[s] ?? ""}</SeatName></p>
               <p className="mt-1 font-mono text-white/70">
                 ⭐{prestigeOf(state.players[s])} 👑{crownsOf(state.players[s])}
               </p>

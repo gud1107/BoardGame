@@ -45,6 +45,7 @@ import PlayerTechHUD from "./PlayerTechHUD";
 import VictoryCinematicModal from "./VictoryCinematicModal";
 import { CARD_TINT, claimBurst, drainBeam, groundSlam, runeSteps, sealFanfare, shatter } from "./actionFx";
 import AllianceCompendiumModal from "./AllianceCompendiumModal";
+import SeatName from "@/games/shared/bot/SeatName";
 
 /**
  * 반지의 제왕: 가운데땅에서의 대결 in-game view.
@@ -487,7 +488,7 @@ export default function LotrDuelBoard({ state, viewerSeat, names, opponentConnec
           style={!myTurn && state.phase === "PLAYING" ? ({ "--aura": AURA[oppFaction].rgb, borderColor: AURA[oppFaction].hex, background: `rgba(${AURA[oppFaction].rgb},.12)` } as CSSProperties) : undefined}
         >
           <span>{FACTION_EMOJI[oppFaction]}</span>
-          <span className="max-w-[7rem] truncate text-white/80 light:text-slate-700">상대 · {nameOf(oppFaction)}</span>
+          <span className="max-w-[7rem] truncate text-white/80 light:text-slate-700">상대 · <SeatName>{nameOf(oppFaction)}</SeatName></span>
           <span data-lotr-opp-coins className="font-mono text-amber-300 light:text-amber-700">🪙 {state.players[oppFaction].coins}</span>
           <span className="font-mono text-white/60 light:text-slate-500">🃏 {state.players[oppFaction].tableauCards.length}</span>
         </span>
@@ -517,7 +518,7 @@ export default function LotrDuelBoard({ state, viewerSeat, names, opponentConnec
           >
             📜 종족 도감 (18)
           </button>
-          <button onClick={onOpenRulebook} className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" onClick={onOpenRulebook} className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
         </span>
@@ -951,7 +952,7 @@ function BgmControl() {
   const on = !masterMuted && !bgmMuted;
   const sfxOn = !masterMuted && !sfxMuted;
   return (
-    <span className="flex items-center gap-1">
+    <span data-bar-dup="sound" className="flex items-center gap-1">
       <button
         onClick={() => {
           getLotrAudio().unlock();

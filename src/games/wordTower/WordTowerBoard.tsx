@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -402,7 +403,7 @@ function FinalPanel({ state, viewerSeat, names, onGameEnd }: { state: GameState;
         {rows.map((r) => (
           <li key={r.seat} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${r.seat === viewerSeat ? "bg-amber-400/15" : "bg-white/[0.03] light:bg-slate-50"}`}>
             <span className="w-6 text-center text-lg">{r.rank === 1 ? "👑" : r.rank}</span>
-            <span className="min-w-0 flex-1 truncate font-bold text-white light:text-slate-900">{names[r.seat]}</span>
+            <span className="min-w-0 flex-1 truncate font-bold text-white light:text-slate-900"><SeatName>{names[r.seat] ?? ""}</SeatName></span>
             <span className="text-sm text-amber-200 light:text-amber-700">🏆 {r.wins}</span>
             <span className="w-16 text-right text-sm text-sky-200 light:text-sky-700">{r.total}층</span>
             <span className="w-12 text-right text-xs text-orange-300">{state.bestStreak[r.seat] >= 2 ? `🔥${state.bestStreak[r.seat]}` : ""}</span>
@@ -509,7 +510,7 @@ export default function WordTowerBoard({ state, viewerSeat, names, connectedSeat
         </span>
         <span className="ml-auto flex items-center gap-1.5">
           <SuiteSoundHud suite={getWordTowerSound} icon="🏗️" label="Sky Builders" preview="approve" />
-          <button onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
         </span>

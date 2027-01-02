@@ -737,7 +737,7 @@ export default function TugRaceGame({ onComplete }: PlayableGameProps) {
                       setSoloLevel(p.level);
                       setPhase("enter-name");
                     }}
-                    className="flex-1 rounded-lg border border-sky-400/30 py-1.5 text-xs text-sky-100 transition hover:bg-sky-400/10 light:text-sky-800"
+                    className="tap-44 flex-1 rounded-lg border border-sky-400/30 py-1.5 text-xs text-sky-100 transition hover:bg-sky-400/10 light:text-sky-800"
                   >
                     {p.label}
                   </button>
@@ -804,7 +804,7 @@ export default function TugRaceGame({ onComplete }: PlayableGameProps) {
                     optionsRef.current = { sets: m };
                     setOptions({ sets: m });
                   }}
-                  className={`flex-1 rounded-lg border px-2 py-1.5 text-xs ${options.sets === m ? "border-amber-400 bg-amber-500/20 text-amber-100 light:text-amber-800" : "border-white/15 light:border-slate-300"}`}
+                  className={`tap-44 flex-1 rounded-lg border px-2 py-1.5 text-xs ${options.sets === m ? "border-amber-400 bg-amber-500/20 text-amber-100 light:text-amber-800" : "border-white/15 light:border-slate-300"}`}
                 >
                   {SETS_INFO[m].label}
                 </button>
@@ -838,7 +838,7 @@ export default function TugRaceGame({ onComplete }: PlayableGameProps) {
           <>
             <p className="text-sm text-white/50 light:text-slate-500">초대 코드</p>
             <p className="text-4xl font-bold tracking-[0.3em] text-white light:text-slate-900">{roomCode}</p>
-            <button onClick={() => void shareInvite(shareUrl)} className="rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
+            <button onClick={() => void shareInvite(shareUrl)} className="tap-44 rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
               🔗 초대 링크 복사
             </button>
             <p className="text-xs text-white/50 light:text-slate-500">

@@ -380,6 +380,7 @@ export default memo(function HanpanFightBoard({ runner, stage, names, me, two = 
                 계속하기
               </button>
               <button
+                data-bar-dup="rules"
                 type="button"
                 onClick={() => {
                   ui();

@@ -45,7 +45,7 @@ export default function RoomListingSettings({
             role="radio"
             aria-checked={visibility === o.value}
             onClick={() => setRoomVisibility(gameId, o.value)}
-            className={`rounded-lg py-1.5 text-xs font-bold transition ${
+            className={`tap-44 rounded-lg py-1.5 text-xs font-bold transition ${
               visibility === o.value
                 ? o.value === "public"
                   ? "bg-emerald-500 text-neutral-950 shadow"

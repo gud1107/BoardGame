@@ -15,6 +15,7 @@ import { areaOf, isFinal, isOut, pctOf, type Cause, type GameEvent, type PlayerI
 import Stage2D from "./Stage2D";
 import { assistAim, flipOf, newCtl, screenToField, type SceneShared } from "./stage";
 import { getPaintSound } from "./paintSound";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const FieldScene = dynamic(() => import("./three/FieldScene"), { ssr: false, loading: () => null });
 
@@ -519,6 +520,7 @@ export default function PaintBoard({ snap, buf, fresh, mySeat, names, onInput, e
             </button>
           )}
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => {
               click();
@@ -546,7 +548,7 @@ export default function PaintBoard({ snap, buf, fresh, mySeat, names, onInput, e
                       {TEAM_SYMBOLS[t]}
                     </span>
                     <span aria-hidden>{o ? "💦" : WEAPON_INFO[p.weapon].emoji}</span>
-                    <span className="max-w-[5.5rem] truncate">{p.seat === mySeat ? "나" : short(names[p.seat], p.seat)}</span>
+                    <span className="max-w-[5.5rem] truncate"><SeatName>{p.seat === mySeat ? "나" : short(names[p.seat], p.seat)}</SeatName></span>
                     {p.away && <span className="text-[10px] opacity-70">🤖대신</span>}
                   </span>
                 );
@@ -769,7 +771,7 @@ function Name({ seat, names, me }: { seat: number; names: Record<number, string>
       <span aria-hidden style={{ color: TEAM_TEXT[t] }}>
         {TEAM_SYMBOLS[t]}
       </span>
-      <span className="max-w-[7rem] truncate text-white">{seat === me ? "나" : short(names[seat], seat)}</span>
+      <span className="max-w-[7rem] truncate text-white"><SeatName>{seat === me ? "나" : short(names[seat], seat)}</SeatName></span>
     </span>
   );
 }

@@ -438,7 +438,7 @@ export default function SantoriniBoard({ state, viewerSeat, names, connectedSeat
           {state.phase !== "gameOver" && <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${seconds <= 5 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {seconds}s</span>}
           <ViewToggle board={board} />
           <SuiteSoundHud suite={sound} icon="🏛️" label="에게해의 바람" preview="dome" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>

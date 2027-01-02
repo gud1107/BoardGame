@@ -282,7 +282,7 @@ export default function LifeSkitBoard({ state, viewerSeat, names, botSeats, conn
       )}
       <ViewToggle board={board} />
       <SuiteSoundHud suite={getLifeSkitSound} icon="🎷" label="Curtain Up Shuffle" preview="rimshot" />
-      <button type="button" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
+      <button data-bar-dup="rules" type="button" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
         📖 룰북
       </button>
     </div>

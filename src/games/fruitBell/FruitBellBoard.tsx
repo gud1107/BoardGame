@@ -422,7 +422,7 @@ export default function FruitBellBoard({ state, mySeat, names, botSeats, onActio
         <span className="flex items-center gap-1.5">
           <SuiteSoundHud suite={sound} icon="🔔" label="과수원 장날" preview="ding" />
           <ViewToggle board={view} />
-          <button onClick={() => setRulebook(true)} className="rounded-full border border-white/15 px-3 py-1 text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" onClick={() => setRulebook(true)} className="rounded-full border border-white/15 px-3 py-1 text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
         </span>

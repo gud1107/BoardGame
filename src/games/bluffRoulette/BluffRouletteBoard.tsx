@@ -25,6 +25,7 @@ import { getBluffSound } from "./bluffSound";
 import RulebookModal from "./RulebookModal";
 import type { Showdown } from "./Scene3D";
 import { impact } from "@/games/shared/impact";
+import SeatName from "@/games/shared/bot/SeatName";
 
 // three.js only loads when a 3D table is actually shown (rulebook §T: 2D fallback otherwise).
 const Scene3D = dynamic(() => import("./Scene3D"), {
@@ -116,11 +117,11 @@ function SoundHud() {
     `rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${on ? "border-amber-500/70 bg-amber-950/70 text-amber-200" : "border-white/15 text-white/45 hover:border-white/30"}`;
   return (
     <>
-      <button type="button" onClick={() => toggle("bgm")} aria-pressed={bgmOn} className={cls(bgmOn)} title="살롱 재즈 BGM">
+      <button data-bar-dup="sound" type="button" onClick={() => toggle("bgm")} aria-pressed={bgmOn} className={cls(bgmOn)} title="살롱 재즈 BGM">
         {bgmOn ? "🎷" : "🔇"}
         <span className="ml-1 hidden sm:inline">BGM</span>
       </button>
-      <button type="button" onClick={() => toggle("sfx")} aria-pressed={sfxOn} className={cls(sfxOn)} title="효과음">
+      <button data-bar-dup="sound" type="button" onClick={() => toggle("sfx")} aria-pressed={sfxOn} className={cls(sfxOn)} title="효과음">
         {sfxOn ? "🔔" : "🔕"}
         <span className="ml-1 hidden sm:inline">효과음</span>
       </button>
@@ -280,7 +281,7 @@ function Table2D({
                 {emoteIcon(emotes[v.seat]!.kind)}
               </span>
             )}
-            <span className="max-w-[5.5rem] truncate font-bold text-amber-50">{v.seat === viewerSeat ? "나" : names[v.seat]}</span>
+            <span className="max-w-[5.5rem] truncate font-bold text-amber-50"><SeatName>{v.seat === viewerSeat ? "나" : names[v.seat]}</SeatName></span>
             <span className="text-amber-100/70">{alive ? `🂠 ${v.handCount}` : "💀"}</span>
             <Pips shots={Math.max(0, shots)} />
           </div>
@@ -499,7 +500,7 @@ export default function BluffRouletteBoard({ state, viewerSeat, names, connected
         {state.options.skullMode && <span className="rounded-full bg-violet-950/80 px-2 py-1 text-[11px] font-bold text-violet-200">💀 해골 모드</span>}
         <span className="ml-auto flex items-center gap-1">
           <SoundHud />
-          <button type="button" onClick={() => setRulebookOpen(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/30">
+          <button data-bar-dup="rules" type="button" onClick={() => setRulebookOpen(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/30">
             📖<span className="ml-1 hidden sm:inline">룰북</span>
           </button>
           <button type="button" onClick={() => setSettingsOpen((o) => !o)} aria-expanded={settingsOpen} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/30">

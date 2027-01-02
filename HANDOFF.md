@@ -33,9 +33,9 @@
 | 항목 | 값 |
 |---|---|
 | `GAME_REGISTRY` 게임 | 148종 (준비중 0) |
-| Vitest 테스트 파일 (`src/**/*.test.ts`) | 363개 |
-| 최신 패치노트 | v1.345.0 |
-| 세션 기록 (`docs/sessions/`) | 154개 |
+| Vitest 테스트 파일 (`src/**/*.test.ts`) | 366개 |
+| 최신 패치노트 | v1.345.1 |
+| 세션 기록 (`docs/sessions/`) | 155개 |
 | 주요 버전 | Next.js 16.5.2 · React 19.2.4 · TypeScript 5 · three 0.185.0 · supabase-js 2.111.0 |
 <!-- /handoff:stats -->
 
@@ -59,6 +59,7 @@
 ## 3. 최근 세션 (자동 생성 — 최근 7일, 최소 8개)
 
 <!-- handoff:recent -->
+- 2027-01-03 [🔎 애플 HIG 기준 손보기 — 글자·버튼·나가기 창, 모든 게임 공통](./docs/sessions/2027-01/2027-01-03-hig-readability.md)
 - 2027-01-02 [🕹️ 바닥 오락실 (새 게임)](./docs/sessions/2027-01/2027-01-02-floor-arcade.md)
 - 2027-01-02 [🔥 횃불 원정대 — 영웅들이 스스로 싸우는 전투](./docs/sessions/2027-01/2027-01-02-torch-expedition.md)
 - 2027-01-02 [🗝️ 태엽 인형인 척 — 넓은 맵 · 티 나는 행동으로 전환](./docs/sessions/2027-01/2027-01-02-windup-pretend-tells.md)

@@ -409,7 +409,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="mt-6 mb-5 sm:mt-0">
-        <p className="text-[11px] font-medium tracking-[0.32em] text-amber-200/70 uppercase light:text-amber-800/70">
+        <p className="text-[11px] font-medium tracking-[0.32em] text-amber-200/70 uppercase light:text-amber-800">
           Tonight&apos;s Table
         </p>
         <h1 className="mt-2 font-display text-[26px] leading-tight font-bold tracking-[-0.01em] text-amber-50 break-keep sm:text-[32px] light:text-slate-900">

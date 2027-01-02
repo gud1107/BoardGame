@@ -297,7 +297,7 @@ export default function CctvAlibiBoard(props: CctvAlibiBoardProps) {
         <div className="ml-auto flex items-center gap-1.5">
           <SuiteSoundHud suite={getCctvSound} icon="📹" label="Night Tape" preview="match" />
           <ViewToggle board={board} />
-          <button type="button" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/30">
+          <button data-bar-dup="rules" type="button" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/30">
             📖 규칙
           </button>
         </div>

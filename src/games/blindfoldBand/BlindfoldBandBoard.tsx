@@ -1,6 +1,7 @@
 "use client";
 
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
+import SeatName from "@/games/shared/bot/SeatName";
 import { useEffect, useMemo, useRef, useState } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -175,7 +176,7 @@ export default function BlindfoldBandBoard({ state: v, viewerSeat: me, names, de
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>
           )}
           <SuiteSoundHud suite={sound} icon="🎼" label="Assembling Orchestra" preview="finish" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -272,7 +273,7 @@ export default function BlindfoldBandBoard({ state: v, viewerSeat: me, names, de
                   <div className="mb-1 flex items-center justify-between gap-1 text-xs font-bold">
                     <span className="flex min-w-0 items-center gap-1">
                       <SeatDot seat={seat} />
-                      <span className="truncate">{nameOf(seat)}</span>
+                      <span className="truncate"><SeatName>{nameOf(seat)}</SeatName></span>
                       {v.current === seat && <span className="shrink-0 rounded-full bg-indigo-400/30 px-1.5 text-[10px]">🎵 차례</span>}
                     </span>
                     {myTurn && v.cues > 0 && (

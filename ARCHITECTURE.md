@@ -68,6 +68,9 @@ src/games/<gameId>/
 | 파생 상태(derived state) 금지 원칙 | [docs/architecture.md §1.4](./docs/architecture.md#14-파생-상태derived-state-금지-원칙) | 같은 사실을 두 상태로 따로 표현하지 말 것 — 과거 버그 3건의 공통 원인. |
 | 게임 로직 ↔ 내기(정산) 로직 분리 | [docs/architecture.md §1.5](./docs/architecture.md#15-게임-로직과-내기정산-로직의-완전한-분리) | `<Game>Board.tsx`/`engine.ts`는 내기 시스템의 존재를 몰라야 한다. `<Game>Game.tsx`가 유일한 변환 지점. |
 | 미니게임 4종(✊ 가위바위보 · 🎲 주사위 · ⚡ 반응속도 · 🔢 숫자) — 선 정하기 / 탈락자 놀이 | [docs/minigames.md](./docs/minigames.md), `src/lib/minigames/`, `src/components/minigames/` | 자체 채널(`mg-<key>`)이라 방 프로토콜을 안 건드린다. 선 정하기는 `useFirstPlayerDecision` + 엔진 `startGame(..., firstSeat)`(스플렌더 참고), 자유 놀이는 `MiniGameLauncher` + `MiniGameArena variant="dock"`(마피아 유령 대기실 참고). |
+| 판 안의 소리·📖 룰북 칩 | `SuiteSoundHud`, `data-bar-dup="rules"` | 전체화면 윗줄에 같은 기능이 있어서 전체화면에서는 숨는다(`globals.css`). 보드의 `📖 룰북` 버튼에 `data-bar-dup="rules"`를 붙이면 윗줄 📖 룰 창의 "전체 룰북 보기"가 그 버튼을 대신 눌러 준다. |
+| 좁은 칩 안의 사람 이름 | `src/games/shared/bot/SeatName.tsx` | `truncate`가 걸린 이름은 이걸로 감싼다. 폰에서 "🤖 [Lv.5]…"로 잘려 봇이 모두 같아 보이는 대신 "🤖 봇 2"로 보인다. |
+| 손가락으로 누르는 작은 버튼 | `tap-44` 유틸리티(`globals.css`) | 높이 36px, 눌리는 영역 44px. 폰에서 `text-[10px]` 이하는 자동으로 11px이 되므로(같은 파일) 글자 크기는 따로 손대지 않는다. |
 
 ## 5. 룰북 원전 (`boardGameRule/`)
 

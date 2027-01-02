@@ -481,7 +481,7 @@ export default function EraMarchBoard({ driver, reduceShake, subtitle, onEnd, on
           <div className="flex flex-col items-center gap-3 rounded-2xl bg-stone-900/95 p-6 shadow-2xl">
             <div className="text-2xl font-black">⏸ 일시정지</div>
             <button className="w-48 rounded-xl bg-amber-500 py-2 font-bold text-black" onClick={() => setPause(false)}>계속하기</button>
-            <button className="w-48 rounded-xl bg-white/10 py-2 font-bold" onClick={onRules}>📖 룰북</button>
+            <button data-bar-dup="rules" className="w-48 rounded-xl bg-white/10 py-2 font-bold" onClick={onRules}>📖 룰북</button>
             <button className="w-48 rounded-xl bg-white/10 py-2 font-bold" onClick={onQuit}>나가기</button>
           </div>
         </div>

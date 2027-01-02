@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import FighterPicker, { Faces, rememberFighter } from "./FighterPicker";
@@ -138,7 +139,7 @@ function PickScreen({ s, seat, names, left, notice, onPick, onLeave }: Pick<Room
       {s.seats.map((r, i) => (
         <li key={i} className={`flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs ${i === seat ? "border-amber-400/70 bg-amber-400/15" : "border-white/15 bg-white/[0.04] light:border-slate-300 light:bg-white"}`}>
           <Face ch={r.ch} className="size-7 rounded-full bg-slate-900" />
-          <b className="max-w-[9rem] truncate text-white/90 light:text-slate-800">{names[i]}</b>
+          <b className="max-w-[9rem] truncate text-white/90 light:text-slate-800"><SeatName>{names[i] ?? ""}</SeatName></b>
           <span className={r.ready || r.away ? "font-bold text-emerald-300 light:text-emerald-700" : "text-white/55 light:text-slate-500"}>{r.away ? "🤖 AI 대신" : r.ready ? "✓ 준비" : "고르는 중"}</span>
         </li>
       ))}

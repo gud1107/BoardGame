@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import SeatName from "@/games/shared/bot/SeatName";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
@@ -332,7 +333,7 @@ export default function CamelDerbyBoard({ state, viewerSeat, names, connectedSea
         {state.phase === "play" && <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${seconds <= 5 && isMyTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {seconds}s</span>}
         <ViewToggle board={board3d} />
         <SuiteSoundHud suite={sound} icon="🐫" label="Desert Derby Gallop" preview="legEnd" />
-        <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+        <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
           📖 룰북
         </button>
       </div>
@@ -528,7 +529,7 @@ export default function CamelDerbyBoard({ state, viewerSeat, names, connectedSea
           <div key={seat} className={`flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-[11px] ${seat === state.current && state.phase === "play" ? "bg-amber-300/15 ring-1 ring-amber-300/50" : "bg-black/25"}`}>
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SEAT_COLORS[seat % SEAT_COLORS.length] }} />
             <span className={`w-20 truncate font-bold sm:w-28 ${seat === viewerSeat ? "text-amber-200" : ""}`}>
-              {nameOf(seat)}
+              <SeatName>{nameOf(seat)}</SeatName>
               {!connectedSeats.has(seat) && " 📴"}
             </span>
             <span className="w-10 shrink-0 font-black tabular-nums text-amber-200">💰{p.coins}</span>
@@ -700,7 +701,7 @@ function LegResult({ state, nameOf, viewerSeat, onClose }: { state: DerbyState; 
           const sum = lines.reduce((a, l) => a + l.delta, 0);
           return (
             <div key={seat} className={`flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 ${seat === viewerSeat ? "bg-amber-300/15" : "bg-black/25"}`}>
-              <span className="w-20 truncate font-bold">{nameOf(seat)}</span>
+              <span className="w-20 truncate font-bold"><SeatName>{nameOf(seat)}</SeatName></span>
               <div className="flex min-w-0 flex-1 flex-wrap gap-0.5">
                 {lines.length === 0 && <span className="text-white/40">표 없음</span>}
                 {lines.map((l, i) => (
@@ -754,7 +755,7 @@ function FinalPanel({ state, nameOf, viewerSeat, onGameEnd }: { state: DerbyStat
             {pileRows(kind).map((l, i) => (
               <div key={i} className="flex items-center gap-1">
                 <span className="w-4 text-white/50">{l.value}.</span>
-                <span className="w-20 truncate">{nameOf(l.seat)}</span>
+                <span className="w-20 truncate"><SeatName>{nameOf(l.seat)}</SeatName></span>
                 <CamelChip camel={l.camel} size="sm" />
                 <span className={`ml-auto font-black ${l.delta > 0 ? "text-emerald-300" : "text-rose-300"}`}>{signed(l.delta)}</span>
               </div>

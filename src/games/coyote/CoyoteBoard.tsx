@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import dynamic from "next/dynamic";
 import Avatar from "@/components/common/Avatar";
 import { FRAME_3D_H, useLowDetail, useBoardView } from "@/games/shared/three/viewPref";
@@ -348,6 +349,7 @@ export default function CoyoteBoard({ state, viewerSeat, names, connectedSeats, 
 
   const rulebookButton = (
     <button
+      data-bar-dup="rules"
       onClick={() => setRulebookOpen(true)}
       className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] whitespace-nowrap text-white/60 transition hover:border-white/30 hover:text-white"
     >
@@ -589,7 +591,7 @@ export default function CoyoteBoard({ state, viewerSeat, names, connectedSeats, 
             <Avatar size={compact ? 14 : 16} className={`shrink-0 ${showPermanentSkull ? "opacity-50 grayscale" : ""}`} />
             <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${connectedSeats.has(seat) ? "bg-emerald-400" : "bg-white/20 light:bg-slate-300"}`} />
             {isActive && <span title="차례">👉</span>}
-            <span className="break-keep truncate">{names[seat]}</span>
+            <span className="break-keep truncate"><SeatName>{names[seat] ?? ""}</SeatName></span>
             {isSelf && <span className="shrink-0 text-amber-200 light:text-amber-700">(나)</span>}
             {showPermanentSkull && (
               <span className="shrink-0 text-rose-400 light:text-rose-600" title="탈락">

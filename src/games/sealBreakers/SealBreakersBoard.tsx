@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -263,7 +264,7 @@ export default function SealBreakersBoard({ state: v, viewerSeat: me, names, dea
         <div className="flex items-center gap-1.5">
           {secLeft !== null && !ended && <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>}
           <SuiteSoundHud suite={sound} icon="🔮" label="Rune Library" preview="solo" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -319,7 +320,7 @@ export default function SealBreakersBoard({ state: v, viewerSeat: me, names, dea
           <div className={H}>
             <span className="flex min-w-0 items-center gap-1.5">
               <SeatDot seat={seat} />
-              <span className="truncate">{nameOf(seat)}</span>
+              <span className="truncate"><SeatName>{nameOf(seat)}</SeatName></span>
               {v.turn === seat && !ended && <span className="shrink-0 rounded-full bg-cyan-500/30 px-1.5 text-[10px] text-cyan-100">🎯 차례</span>}
             </span>
             {v.claims[seat].length > 0 && (

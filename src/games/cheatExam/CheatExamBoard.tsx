@@ -1,6 +1,7 @@
 "use client";
 
 import MyTurnOverlay, { SIMULTANEOUS_LABEL } from "@/components/common/MyTurnOverlay";
+import SeatName from "@/games/shared/bot/SeatName";
 import { useWideFullscreen } from "@/components/common/useWideFullscreen";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -243,7 +244,7 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
                   <SeatBadge seat={s} />
                   <span className="min-w-0 flex-1 truncate">
                     {s === proctor ? "👮 " : ""}
-                    {nameOf(s)}
+                    <SeatName>{nameOf(s)}</SeatName>
                   </span>
                   <span className="text-[10px] text-white/55">{ranks.find((r) => r.seat === s)?.rank}위</span>
                   <b className="tabular-nums">{v.scores[s]}</b>
@@ -312,7 +313,7 @@ export default function CheatExamBoard({ state: v, viewerSeat: me, names, deadli
           )}
           {!ended && <ViewToggle board={board3d} />}
           <SuiteSoundHud suite={sound} icon="📝" label="Silent Exam Hall" preview="bell" />
-          <button type="button" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" type="button" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -410,7 +411,7 @@ function Classroom({ v, me, nameOf, rustles, lastRecord }: { v: GameState; me: S
                     {toiletNow && <span title="화장실">🚻</span>}
                     {w?.kind === "col" && w.col === c && !caughtNow && <span title="감독관 시선">👁</span>}
                   </div>
-                  <span className="w-full truncate text-[11px] font-semibold leading-tight">{seat === me ? "나" : nameOf(seat)}</span>
+                  <span className="w-full truncate text-[11px] font-semibold leading-tight"><SeatName>{seat === me ? "나" : nameOf(seat)}</SeatName></span>
                   <div className="flex items-center gap-1 text-[10px] leading-none text-white/70">
                     {out ? <span>🟥 퇴실</span> : warned ? <span>🟨 경고</span> : null}
                     {(rustles[seat] ?? 0) > 0 && <span>🫨{rustles[seat]}</span>}
@@ -806,7 +807,7 @@ function ReviewPanel({ result, me, nameOf, ready, onReady }: { result: PeriodRes
         {rows.map((r) => (
           <div key={r.seat} className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-2 py-1.5 text-xs ${r.seat === me ? "bg-white/15" : "bg-black/20"}`}>
             <SeatBadge seat={r.seat} />
-            <span className="min-w-0 max-w-[40%] truncate font-semibold">{nameOf(r.seat)}</span>
+            <span className="min-w-0 max-w-[40%] truncate font-semibold"><SeatName>{nameOf(r.seat)}</SeatName></span>
             {r.role === "proctor" ? (
               <span className="text-white/70">
                 👮 감독 · 적발 {r.catches} · 헛짚기 {r.falses}
@@ -857,7 +858,7 @@ function ReportCard({ v, me, nameOf, onGameEnd }: { v: GameState; me: Seat; name
             <div key={r.seat} className={`relative flex items-center gap-2 rounded-lg border px-2 py-2 text-sm ${r.seat === me ? "border-slate-900 bg-white" : "border-slate-300 bg-white/60"}`}>
               <span className="w-6 text-center font-black">{r.rank === 1 ? "🏆" : `${r.rank}`}</span>
               <SeatBadge seat={r.seat} />
-              <span className="min-w-0 flex-1 truncate font-semibold">{nameOf(r.seat)}</span>
+              <span className="min-w-0 flex-1 truncate font-semibold"><SeatName>{nameOf(r.seat)}</SeatName></span>
               <span className="rounded bg-slate-200 px-1.5 text-[11px] font-bold">{grade(v.scores[r.seat], best)}</span>
               <b className="w-10 text-right tabular-nums">{v.scores[r.seat]}</b>
               {caught > 0 && <span className="absolute -top-1.5 right-14 rotate-[-8deg] rounded border-2 border-rose-600 px-1 text-[10px] font-black text-rose-600">부정행위 {caught}회</span>}

@@ -6675,6 +6675,72 @@ html[data-game-full] [data-float-chrome] {
 html[data-game-full] [data-fs-bar] {
   padding-top: max(0.25rem, env(safe-area-inset-top));
 }
+/* The site header is hidden in fullscreen, so layers that stack under it
+   (waiting-room 공개방 pill, join toasts, 🎁 badge) sit under the top bar
+   instead of on top of its 나가기 / 룰 buttons. GamePageFrame measures the bar. */
+html[data-game-full] {
+  --site-header-h: var(--fs-bar-h, 48px) !important;
+}
+/* In-board sound / 📖 룰북 chips repeat what the fullscreen top bar already
+   has (🔊 ⚙ 룰), so the board gets that row back. The 📖 룰 sheet carries a
+   "전체 룰북" button that presses the hidden chip (FirstPlayCoach.tsx). Chips
+   inside a stage the game fullscreened by itself stay: that stage covers the bar. */
+html[data-game-full] [data-bar-dup]:not(:fullscreen:not(html) *) {
+  display: none !important;
+}
+
+/* 작은 글자 하한 (2027-01-03, Apple HIG: iOS 글자 최소 11pt) — boards were
+   written with ~1,700 text-[6–10.5px] labels that can't be read on a phone.
+   One floor here instead of per-call-site edits, so new games get it too.
+   Phones only: a narrow screen, or a phone held sideways (short screen; there
+   the sm:/md:/lg: sizes apply, so elements that set one are left alone).
+   Art that is a scaled-down picture of a card (not something to read) can opt
+   out with data-fine-text on a wrapper. */
+@media (max-width: 639.98px) {
+  :is(
+      .text-\[5px\],
+      .text-\[6px\],
+      .text-\[7px\],
+      .text-\[8px\],
+      .text-\[8\.5px\],
+      .text-\[9px\],
+      .text-\[9\.5px\],
+      .text-\[10px\],
+      .text-\[10\.5px\]
+    ):not([data-fine-text], [data-fine-text] *) {
+    font-size: 11px;
+  }
+}
+@media (min-width: 640px) and (max-height: 499.98px) {
+  :is(
+      .text-\[5px\],
+      .text-\[6px\],
+      .text-\[7px\],
+      .text-\[8px\],
+      .text-\[8\.5px\],
+      .text-\[9px\],
+      .text-\[9\.5px\],
+      .text-\[10px\],
+      .text-\[10\.5px\]
+    ):not([data-fine-text], [data-fine-text] *, [class*="sm:text-"], [class*="md:text-"], [class*="lg:text-"]) {
+    font-size: 11px;
+  }
+}
+
+/* 손가락으로 누르는 버튼 (HIG: 44pt) — looks 36px tall, takes taps over 44px.
+   For buttons with normal flow only (it sets position: relative). */
+@utility tap-44 {
+  position: relative;
+  min-height: 2.25rem;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: -2px;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+}
 /* 게임 코드 받는 중 (GameLoading) */
 .game-loading-poster {
   animation: game-loading-float 2.4s ease-in-out infinite alternate;
@@ -6810,6 +6876,13 @@ main a[href^="/games/"]:focus-visible {
 }
 .app-sound-prompt {
   animation: app-sound-prompt-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+/* A dialog is a bottom sheet on phones, so its buttons sit exactly where this toast does. */
+@media (max-width: 639.98px) {
+  body:has([role="dialog"][aria-modal="true"]) .app-sound-prompt {
+    top: calc(env(safe-area-inset-top) + 12px);
+    bottom: auto;
+  }
 }
 @keyframes app-sound-prompt-in {
   from { opacity: 0; transform: translateY(16px) scale(0.96); }

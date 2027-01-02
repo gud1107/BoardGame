@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import SeatName from "@/games/shared/bot/SeatName";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import { useBoardView } from "@/games/shared/three/viewPref";
@@ -303,7 +304,7 @@ export default function NoonDrawBoard({ state, mySeat, names, botSeats, onAction
               {use3d ? "🖼️ 2D" : "🧊 3D"}
             </button>
           )}
-          <button onClick={() => setRulebook(true)} className="rounded-full border border-white/15 px-2.5 py-1 light:border-slate-300">
+          <button data-bar-dup="rules" onClick={() => setRulebook(true)} className="rounded-full border border-white/15 px-2.5 py-1 light:border-slate-300">
             📖 룰북
           </button>
         </span>
@@ -357,11 +358,11 @@ export default function NoonDrawBoard({ state, mySeat, names, botSeats, onAction
         {shownM && shownM.b !== null && (
           <div className="pointer-events-none absolute top-2 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-full bg-black/55 px-3 py-1 text-xs text-white">
             <span style={{ color: SEAT_COLORS[shownM.a] }}>{SEAT_SYMBOLS[shownM.a]}</span>
-            <span className="max-w-[6rem] truncate">{names[shownM.a]}</span>
+            <span className="max-w-[6rem] truncate"><SeatName>{names[shownM.a] ?? ""}</SeatName></span>
             <Pips n={shownM.winsA} of={shownM.target} />
             <span className="text-white/50">vs</span>
             <Pips n={shownM.winsB} of={shownM.target} />
-            <span className="max-w-[6rem] truncate">{names[shownM.b]}</span>
+            <span className="max-w-[6rem] truncate"><SeatName>{names[shownM.b] ?? ""}</SeatName></span>
             <span style={{ color: SEAT_COLORS[shownM.b] }}>{SEAT_SYMBOLS[shownM.b]}</span>
           </div>
         )}
@@ -492,7 +493,7 @@ function Bracket({ state, names, mySeat }: { state: NoonState; names: string[]; 
               ) : (
                 <div className={`flex items-center justify-between gap-1 ${m.winner !== null && m.winner !== seat ? "opacity-40" : ""} ${seat === mySeat ? "font-bold" : ""}`}>
                   <span className="truncate">
-                    <span style={{ color: SEAT_COLORS[seat] }}>{SEAT_SYMBOLS[seat]}</span> {names[seat]}
+                    <span style={{ color: SEAT_COLORS[seat] }}>{SEAT_SYMBOLS[seat]}</span> <SeatName>{names[seat]}</SeatName>
                   </span>
                   <span className="tabular-nums">{m.b === null ? "" : wins}</span>
                 </div>

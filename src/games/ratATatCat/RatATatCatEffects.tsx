@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Avatar from "@/components/common/Avatar";
 import CardSlot from "./CardSlot";
 import { computeRankings, SLOTS, type RatATatCatState, type SeatIndex } from "./engine";
+import SeatName from "@/games/shared/bot/SeatName";
 
 /**
  * Game-over reveal — the platform-common "전원 카드 동시 오픈 + 점수
@@ -212,7 +213,7 @@ export default function GameOverReveal({ state, names, viewerSeat, onDone }: Gam
               <div className="mt-1.5 flex items-center gap-1.5">
                 <Avatar size={22} />
                 <span className="max-w-[7rem] truncate text-xs font-semibold text-white light:text-slate-900">
-                  {names[seat]}
+                  <SeatName>{names[seat]}</SeatName>
                   {seat === viewerSeat && <span className="ml-1 text-emerald-300 light:text-emerald-700">(나)</span>}
                 </span>
                 {isWinner && <span aria-hidden>👑</span>}

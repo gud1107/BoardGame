@@ -181,7 +181,7 @@ export default function MagicShopBoard({ state, viewerSeat, names, connectedSeat
         </div>
         <div className="flex items-center gap-1.5">
           <SuiteSoundHud suite={sound} icon="🧙" label="Moonlit Apothecary" preview="fulfil" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-3 py-1 text-[11px] text-white/70 hover:border-white/35">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-3 py-1 text-[11px] text-white/70 hover:border-white/35">
             📖 룰북
           </button>
         </div>

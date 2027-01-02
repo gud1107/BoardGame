@@ -502,6 +502,7 @@ export default function MalDalliJaBoard({
             </button>
           )}
           <button
+            data-bar-dup="rules"
             onClick={() => setRulebookOpen(true)}
             className="break-keep rounded-full border border-white/15 light:border-slate-200 px-3 py-1.5 text-xs text-white/70 light:text-slate-700 hover:border-white/30"
           >

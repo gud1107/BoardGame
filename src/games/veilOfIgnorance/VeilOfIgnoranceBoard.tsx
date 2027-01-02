@@ -195,7 +195,7 @@ export default function VeilOfIgnoranceBoard({ state: v, viewerSeat: me, names, 
         <div className="flex items-center gap-1.5">
           {secLeft !== null && !ended && v.phase !== "life" && <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>}
           <SuiteSoundHud suite={sound} icon="🎭" label="Behind the Veil" preview="veil" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>

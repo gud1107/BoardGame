@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import MyTurnOverlay from "@/components/common/MyTurnOverlay";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -439,7 +440,7 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
         <div className="flex items-center gap-1.5">
           {secLeft !== null && !ended && <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && myTurn ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>}
           <SuiteSoundHud suite={sound} icon="👏" label="Zodiac Festival" preview="trio" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -458,7 +459,7 @@ export default function ZodiacClapBoard({ state: v, viewerSeat: me, names, deadl
           <div className={H}>
             <span className="flex min-w-0 items-center gap-1.5">
               <SeatDot seat={seat} />
-              <span className="truncate">{nameOf(seat)}</span>
+              <span className="truncate"><SeatName>{nameOf(seat)}</SeatName></span>
               {v.turn === seat && !ended && <span className="shrink-0 rounded-full bg-amber-400/30 px-1.5 text-[10px] text-amber-50">🎯 차례</span>}
             </span>
             {trioChips(seat)}
@@ -566,7 +567,9 @@ function Tray({ v, me, nameOf }: { v: GameState; me: Seat; nameOf: (s: Seat) => 
         {v.reveals.map((r, i) => (
           <div key={i} className="flex flex-col items-center gap-0.5">
             <ZCard v={r.value} size="lg" fresh={i === v.reveals.length - 1} glow={r.value === first && v.show?.kind !== "fail"} />
-            <span className="max-w-14 truncate text-[9px] text-white/60">{srcLabel(r.src, nameOf, me)}</span>
+            <span className="line-clamp-2 max-w-16 text-center text-[9px] leading-tight break-keep text-white/60">
+              <SeatName>{srcLabel(r.src, nameOf, me)}</SeatName>
+            </span>
           </div>
         ))}
       </div>
@@ -705,7 +708,7 @@ function FinalPanel({ v, me, nameOf, onGameEnd }: { v: GameState; me: Seat; name
             <div key={seat} className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs ${seat === me ? "bg-rose-400/15" : "bg-black/20"}`}>
               <span className="flex min-w-0 items-center gap-1 font-bold">
                 {seat === v.winner ? "🏆" : ""}
-                <SeatDot seat={seat} /> <span className="truncate">{nameOf(seat)}</span>
+                <SeatDot seat={seat} /> <span className="truncate"><SeatName>{nameOf(seat)}</SeatName></span>
               </span>
               <span className="flex shrink-0 items-center gap-1.5 tabular-nums text-white/80">
                 <span>{(v.trios[seat] ?? []).map((x) => zodiacOf(x).emoji).join("") || "—"}</span>

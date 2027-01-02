@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
@@ -307,7 +308,7 @@ export default function DiceCityBoard({ state, viewerSeat, names, connectedSeats
         <div className="flex items-center gap-1.5">
           <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${seconds <= 5 && myPending ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {seconds}s</span>
           <SuiteSoundHud suite={sound} icon="🎲" label="Blueprint Morning" preview="goal" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -535,7 +536,7 @@ export default function DiceCityBoard({ state, viewerSeat, names, connectedSeats
                       <span style={{ color: SEAT_COLORS[seat] }} aria-hidden>
                         {SEAT_SHAPES[seat]}
                       </span>
-                      <span className="truncate">{nameOf(seat)}</span>
+                      <span className="truncate"><SeatName>{nameOf(seat)}</SeatName></span>
                       {!connectedSeats.has(seat) && <span className="text-[10px] text-white/55">📡</span>}
                     </span>
                     <span className="shrink-0">{pending.includes(seat) ? "🤔" : "✔"}</span>

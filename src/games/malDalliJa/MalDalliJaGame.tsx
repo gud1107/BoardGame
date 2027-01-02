@@ -1051,7 +1051,7 @@ export default function MalDalliJaGame({ onComplete }: PlayableGameProps) {
             <p className="text-4xl font-bold tracking-[0.3em] text-white light:text-slate-900">{roomCode}</p>
             <button
               onClick={() => void shareInvite(shareUrl)}
-              className="rounded-full border border-white/15 light:border-slate-200 px-4 py-2 text-xs text-white/70 light:text-slate-700 hover:border-white/30"
+              className="tap-44 rounded-full border border-white/15 light:border-slate-200 px-4 py-2 text-xs text-white/70 light:text-slate-700 hover:border-white/30"
             >
               🔗 초대 링크 복사
             </button>

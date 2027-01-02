@@ -828,7 +828,7 @@ export default function SplendorDuelBoard({
 
         <div className="flex items-center justify-between gap-2 px-1">
           <p
-            className={`min-w-0 truncate text-xs font-bold ${myTurn ? "text-amber-200 light:text-amber-700" : "text-white/60 light:text-slate-500"}`}
+            className={`min-w-0 text-xs leading-tight font-bold break-keep max-sm:line-clamp-2 sm:truncate ${myTurn ? "text-amber-200 light:text-amber-700" : "text-white/60 light:text-slate-500"}`}
           >
             {status}
           </p>
@@ -844,6 +844,7 @@ export default function SplendorDuelBoard({
             )}
             <DuelSoundHud tension={tension} />
             <button
+              data-bar-dup="rules"
               onClick={onOpenRulebook}
               className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-white/50 hover:border-white/25 light:border-slate-200 light:text-slate-500"
             >

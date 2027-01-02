@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import dynamic from "next/dynamic";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
@@ -298,7 +299,7 @@ function ClimbLadder({ state, viewerSeat, names }: { state: GameState; viewerSea
           const place = state.finishOrder.indexOf(s);
           return (
             <div key={s} className="flex items-center gap-2 text-xs">
-              <span className={`w-20 shrink-0 truncate ${s === viewerSeat ? "font-black text-amber-200 light:text-amber-700" : "text-white/80 light:text-slate-700"}`}>{names[s]}</span>
+              <span className={`w-20 shrink-0 truncate ${s === viewerSeat ? "font-black text-amber-200 light:text-amber-700" : "text-white/80 light:text-slate-700"}`}><SeatName>{names[s] ?? ""}</SeatName></span>
               <div className="relative flex h-5 flex-1 gap-0.5">
                 {Array.from({ length: CLIMB_TOP }, (_, f) => (
                   <span key={f} className="flex-1 rounded-sm" style={{ background: f < state.floor[s] ? SEAT_COLORS[s % SEAT_COLORS.length] : "rgba(148,163,184,0.18)" }} />
@@ -545,7 +546,7 @@ function MiniEndPanel({ state, viewerSeat, names, isHost, onAction }: { state: G
         {rows.map((s) => (
           <li key={s} className={`flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm ${s === viewerSeat ? "bg-amber-400/15" : "bg-white/[0.03] light:bg-slate-50"}`}>
             <span className="w-6 text-center">{record.winners.includes(s) ? "👑" : ""}</span>
-            <span className="min-w-0 flex-1 truncate font-bold text-white light:text-slate-900">{names[s]}</span>
+            <span className="min-w-0 flex-1 truncate font-bold text-white light:text-slate-900"><SeatName>{names[s] ?? ""}</SeatName></span>
             {state.gained[s] > 0 && <span className="text-[11px] text-white/50 light:text-slate-400">보너스 +{state.gained[s]}</span>}
             <span className="w-14 text-right font-black text-emerald-300 tabular-nums light:text-emerald-700">+{record.scores[s]}</span>
             <span className="w-16 text-right text-xs text-white/60 tabular-nums light:text-slate-500">총 {state.scores[s]}</span>
@@ -576,7 +577,7 @@ function FinalPanel({ state, viewerSeat, names, onGameEnd }: { state: GameState;
         {rows.map((r) => (
           <li key={r.seat} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${r.seat === viewerSeat ? "bg-amber-400/15" : "bg-white/[0.03] light:bg-slate-50"}`}>
             <span className="w-6 text-center text-lg">{r.rank === 1 ? "👑" : r.rank}</span>
-            <span className="min-w-0 flex-1 truncate font-bold text-white light:text-slate-900">{names[r.seat]}</span>
+            <span className="min-w-0 flex-1 truncate font-bold text-white light:text-slate-900"><SeatName>{names[r.seat] ?? ""}</SeatName></span>
             <span className="text-xs text-amber-200 light:text-amber-700">게임 1등 {r.miniWins}</span>
             <span className="w-16 text-right font-black text-sky-200 tabular-nums light:text-sky-700">{r.score}점</span>
           </li>
@@ -705,7 +706,7 @@ export default function QPlayBoard({ state, viewerSeat, names, connectedSeats, i
         <span className="ml-auto flex items-center gap-1.5">
           <ViewToggle board={board3d} />
           <SuiteSoundHud suite={getQPlaySound} icon="🎙️" label="Quiz Show" preview="miniWin" />
-          <button onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
         </span>

@@ -1,6 +1,7 @@
 "use client";
 
 import CoinStack from "./CoinStack";
+import SeatName from "@/games/shared/bot/SeatName";
 import type { AuctionState, PlayerState, SeatIndex } from "./types";
 
 /**
@@ -60,7 +61,7 @@ export default function BettingArena({
                 </div>
               )}
               <span className="max-w-[72px] truncate rounded bg-black/50 px-1.5 py-0.5 text-[10px] font-semibold text-white/80 light:bg-slate-100 light:text-slate-700">
-                {names[p.seat] ?? "상대"}
+                <SeatName>{names[p.seat] ?? "상대"}</SeatName>
               </span>
             </div>
           );

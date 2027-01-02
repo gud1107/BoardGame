@@ -1131,7 +1131,7 @@ export default function MoonlessVillageGame({ onComplete }: PlayableGameProps) {
           <>
             <p className="text-sm text-white/50 light:text-slate-500">초대 코드</p>
             <p className="text-4xl font-bold tracking-[0.3em] text-white light:text-slate-900">{roomCode}</p>
-            <button onClick={() => void shareInvite(shareUrl)} className="rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
+            <button onClick={() => void shareInvite(shareUrl)} className="tap-44 rounded-full border border-white/15 px-4 py-2 text-xs text-white/70 hover:border-white/30 light:border-slate-300 light:text-slate-600">
               🔗 초대 링크 복사
             </button>
             {isHost && (
@@ -1161,7 +1161,7 @@ export default function MoonlessVillageGame({ onComplete }: PlayableGameProps) {
               })}
             </div>
             <p className="break-keep text-xs text-white/55 light:text-slate-400">{knownTargetPlayerCount}명이 모이면 자동으로 게임이 시작됩니다.</p>
-            <button type="button" onClick={() => setShowRulebook(true)} className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-white/50 hover:border-white/25 light:border-slate-200 light:text-slate-500">
+            <button type="button" onClick={() => setShowRulebook(true)} className="tap-44 rounded-full border border-white/10 px-3 py-1 text-[11px] text-white/50 hover:border-white/25 light:border-slate-200 light:text-slate-500">
               📖 룰북
             </button>
             {isHost && filled >= MIN_PLAYERS && filled < knownTargetPlayerCount && (

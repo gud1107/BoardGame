@@ -14,6 +14,7 @@ import { courseOf, roundRanks, running, type GameEvent, type PlayerInput } from 
 import Stage2D from "./Stage2D";
 import { mirrorBox, type SceneShared } from "./stage";
 import { getSlopeSledSound } from "./slopeSledSound";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const BoardScene = dynamic(() => import("./three/BoardScene"), { ssr: false, loading: () => null });
 
@@ -57,7 +58,7 @@ function Tag({ seat, names, me }: { seat: number; names: Record<number, string>;
   return (
     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: SEAT_COLORS[seat % SEAT_COLORS.length] }}>
       <span aria-hidden>{SEAT_SYMBOLS[seat % SEAT_COLORS.length]}</span>
-      <span className="max-w-[7rem] truncate text-white">{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</span>
+      <span className="max-w-[7rem] truncate text-white"><SeatName>{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</SeatName></span>
     </span>
   );
 }
@@ -519,6 +520,7 @@ export default function SlopeSledBoard({ snap, buf, fresh, mySeat, names, onInpu
             </button>
           )}
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => {
               click();
@@ -536,7 +538,7 @@ export default function SlopeSledBoard({ snap, buf, fresh, mySeat, names, onInpu
           {board.map((p) => (
             <div key={p.seat} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${p.seat === mySeat ? "border-white/50 bg-white/10 light:border-slate-500 light:bg-slate-100" : "border-white/10 bg-white/[0.03] light:border-slate-200 light:bg-white"}`}>
               <span aria-hidden style={{ color: SEAT_COLORS[p.seat] }}>{SEAT_SYMBOLS[p.seat]}</span>
-              <span className="max-w-[6.5rem] truncate font-semibold text-white light:text-slate-900">{p.seat === mySeat ? "나" : short(names[p.seat], p.seat)}</span>
+              <span className="max-w-[6.5rem] truncate font-semibold text-white light:text-slate-900"><SeatName>{p.seat === mySeat ? "나" : short(names[p.seat], p.seat)}</SeatName></span>
               {p.away && <span className="text-[10px] text-white/55 light:text-slate-400">🤖대신</span>}
               <b className="text-amber-200 tabular-nums light:text-amber-700">{p.score}점</b>
               <span aria-hidden>{p.doneAt ? "🏠" : p.alive ? RIDE_INFO[p.ride].emoji : "🌨️"}</span>

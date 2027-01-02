@@ -13,6 +13,7 @@ import RulebookModal from "./RulebookModal";
 import { getTaggerAmongUsSound } from "./taggerSound";
 import type { SceneShared } from "./three/SchoolScene";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
+import SeatName from "@/games/shared/bot/SeatName";
 
 /** 내 몸(ref 안의 값)을 꺼낸다 — 이벤트·타이머 안에서만 부른다 */
 const bodyOf = (sh: MutableRefObject<SceneShared>): LocalBody => sh.current.local;
@@ -895,7 +896,7 @@ export default function TaggerBoard({ snap, buf, fresh, mySeat, names, onReport,
                   <span aria-hidden style={{ color: SEAT_COLORS[p.seat % 5] }}>
                     {SEAT_SYMBOLS[p.seat % 5]}
                   </span>
-                  <span className="max-w-[7rem] truncate">{names[p.seat] ?? `${p.seat + 1}번`}</span>
+                  <span className="max-w-[7rem] truncate"><SeatName>{names[p.seat] ?? `${p.seat + 1}번`}</SeatName></span>
                   {(p.bot || p.away) && <span className="text-[9px] text-white/55">🤖</span>}
                   <span>{known ? "👹 술래!" : p.st === "frozen" ? `❄ ${Math.max(0, Math.ceil(p.melt / 1000))}초 (${p.freezes}/${MAX_FREEZES})` : p.st === "escaped" ? "🚪 탈출" : p.st === "out" ? "" : p.freezes > 0 && p.role === "runner" ? `❄×${p.freezes}` : ""}</span>
                 </p>

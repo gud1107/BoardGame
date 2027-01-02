@@ -32,6 +32,7 @@ import type { FxItem } from "./three/Fx";
 import type { SceneShared } from "./three/HallScene";
 import { impact } from "@/games/shared/impact";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const HallScene = dynamic(() => import("./three/HallScene"), { ssr: false, loading: () => null });
 
@@ -309,7 +310,7 @@ function SeatTag({ seat, names, me, team }: { seat: number; names: Record<number
     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: SEAT_COLORS[seat % 8] }}>
       <span aria-hidden>{SEAT_SYMBOLS[seat % 8]}</span>
       {team && <span aria-label={TEAM_INFO[seat % 2].name}>{TEAM_INFO[seat % 2].symbol}</span>}
-      <span className="max-w-[7rem] truncate text-white light:text-slate-900">{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</span>
+      <span className="max-w-[7rem] truncate text-white light:text-slate-900"><SeatName>{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</SeatName></span>
     </span>
   );
 }
@@ -739,6 +740,7 @@ export default function FindersKeepersBoard({ snap, buf, fresh, mySeat, names, o
         )}
         <span className="flex items-center gap-1.5">
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => {
               uiClick();
@@ -883,7 +885,7 @@ export default function FindersKeepersBoard({ snap, buf, fresh, mySeat, names, o
                     {SEAT_SYMBOLS[p.seat % 8]}
                   </span>
                   {team && <span aria-label={TEAM_INFO[p.team].name}>{TEAM_INFO[p.team].symbol}</span>}
-                  <span className="max-w-[5.5rem] truncate">{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</span>
+                  <span className="max-w-[5.5rem] truncate"><SeatName>{p.seat === mySeat ? "나" : (names[p.seat] ?? `${p.seat + 1}번`)}</SeatName></span>
                   {p.chain.length > 0 && <span className="tabular-nums text-amber-200">🚂{cv}</span>}
                   {bomb && <span aria-label="폭탄">💣</span>}
                   {ud && <span aria-label="꼴찌 보호">🐣</span>}

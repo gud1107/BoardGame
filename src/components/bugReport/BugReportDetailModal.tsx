@@ -170,7 +170,7 @@ export default function BugReportDetailModal({
             <a
               href={report.attachment.dataUrl}
               download={report.attachment.fileName}
-              className="self-start text-xs text-rose-300 underline"
+              className="self-start text-xs text-rose-300 underline light:text-rose-700"
             >
               ⬇ {report.attachment.fileName} 다운로드
             </a>

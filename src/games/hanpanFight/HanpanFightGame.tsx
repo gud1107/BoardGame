@@ -864,7 +864,7 @@ export default function HanpanFightGame({ onComplete }: PlayableGameProps) {
       <p className="text-sm text-white/50 light:text-slate-500">초대 코드</p>
       <p className="text-4xl font-bold tracking-[0.3em] text-white light:text-slate-900">{roomCode}</p>
       <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={() => void shareInvite(shareUrl)} className={QUIET}>
+        <button type="button" onClick={() => void shareInvite(shareUrl)} className={`tap-44 ${QUIET}`}>
           🔗 초대 링크 복사
         </button>
         <button type="button" onClick={() => setRules(true)} className={QUIET}>
@@ -929,7 +929,7 @@ export default function HanpanFightGame({ onComplete }: PlayableGameProps) {
           {!amHost && <p className="text-xs text-white/55 light:text-slate-500">자리가 다 차거나 방장이 시작하면 바로 들어가요.</p>}
         </>
       )}
-      <button type="button" onClick={handleLeave} className="text-xs text-white/50 underline-offset-2 hover:underline light:text-slate-500">
+      <button type="button" onClick={handleLeave} className="tap-44 px-2 text-xs text-white/60 underline-offset-2 hover:underline light:text-slate-500">
         나가기
       </button>
     </div>,

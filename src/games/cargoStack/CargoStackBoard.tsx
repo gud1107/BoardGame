@@ -35,6 +35,7 @@ import { cargoIntensity, cargoStackCues, getCargoStackSound } from "./cargoStack
 import RulebookModal from "./RulebookModal";
 import { eventText, seatColor, seatMark, SEAT_NAMES } from "./labels";
 import { webglAvailable } from "./three/webgl";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const Loading3D = () => <div className="flex h-full items-center justify-center bg-sky-200 text-xs text-sky-900/60">⚓ 배를 띄우는 중…</div>;
 const ShipScene = dynamic(() => import("./three/ShipScene"), { ssr: false, loading: Loading3D });
@@ -339,7 +340,7 @@ export default function CargoStackBoard({ state, viewerSeat, names, connectedSea
               {view === "3d" ? "🧊 3D" : view === "3d-low" ? "🧊 3D 가볍게" : "📐 2D"}
             </button>
           )}
-          <button onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
+          <button data-bar-dup="rules" onClick={() => setRules(true)} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/70 light:border-slate-300 light:text-slate-600">
             📖 룰북
           </button>
         </div>
@@ -353,7 +354,7 @@ export default function CargoStackBoard({ state, viewerSeat, names, connectedSea
             <div key={s} className={`flex min-w-0 items-center gap-1.5 rounded-xl border px-2 py-1 text-xs ${isActor ? "border-sky-300 bg-sky-500/15" : "border-white/10 bg-white/[0.03] light:border-slate-200 light:bg-white"} ${connectedSeats.has(s) ? "" : "opacity-50"}`}>
               <SeatChip seat={s} />
               <span className="max-w-[7rem] truncate font-bold text-white light:text-slate-900">
-                {s === viewerSeat ? "나" : name(s)}
+                <SeatName>{s === viewerSeat ? "나" : name(s)}</SeatName>
                 {botSeats.has(s) && s !== viewerSeat ? " 🤖" : ""}
               </span>
               <span className="font-black tabular-nums text-sky-100 light:text-sky-700">{state.scores[s]}</span>
@@ -544,7 +545,7 @@ function FinalPanel({ state, viewerSeat, name, onGameEnd }: { state: CargoState;
                 <td className="px-1 py-1">
                   <span className="flex items-center gap-1.5">
                     <SeatChip seat={r.seat} />
-                    <span className="max-w-[7rem] truncate font-bold text-white light:text-slate-900">{r.seat === viewerSeat ? "나" : name(r.seat)}</span>
+                    <span className="max-w-[7rem] truncate font-bold text-white light:text-slate-900"><SeatName>{r.seat === viewerSeat ? "나" : name(r.seat)}</SeatName></span>
                   </span>
                 </td>
                 {state.departures.map((d) => (

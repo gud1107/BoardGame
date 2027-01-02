@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import SeatName from "@/games/shared/bot/SeatName";
 import SuiteSoundHud from "@/components/audio/SuiteSoundHud";
 import { useSoundCues, useSuiteBgm } from "@/lib/audio/useProceduralSuite";
 import {
@@ -133,7 +134,7 @@ export default function CipherWordsBoard({ state: v, viewerSeat: me, names, botS
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${secLeft <= 5 && (myTurnToClue || myTurnToGuess) ? "animate-pulse bg-rose-500/80" : "bg-white/10"}`}>⏱ {secLeft}s</span>
           )}
           <SuiteSoundHud suite={sound} icon="🕵️" label="Cipher Room" preview="own" />
-          <button onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
+          <button data-bar-dup="rules" onClick={onRulebook} className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:border-white/40">
             📖 룰북
           </button>
         </div>
@@ -426,7 +427,7 @@ function TeamsPanel({ v, me, nameOf, botSeats }: { v: GameState; me: Seat; nameO
             {seatsOf(v, t).map((s) => (
               <li key={s} className={`flex items-center gap-1 ${s === me ? "font-bold text-white" : "text-white/75"}`}>
                 <SeatDot seat={s} small />
-                <span className="truncate">{nameOf(s)}</span>
+                <span className="truncate"><SeatName>{nameOf(s)}</SeatName></span>
                 {isMaster(v, s) && <span title="암호관">🕵️</span>}
                 {botSeats.has(s) && <span title="봇">🤖</span>}
                 {s === me && <span className="text-[10px] text-white/50">나</span>}

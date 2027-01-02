@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitZoom, frameDelta, fullscreenColumnPx, fullscreenZoom, minFrameH } from "./GameFullscreen";
+import { fitZoom, frameDelta, fullscreenColumnPx, fullscreenZoom, minFitZoom, minFrameH } from "./GameFullscreen";
 
 describe("fullscreenZoom", () => {
   it("never shrinks below 1 (phones, small windows)", () => {
@@ -27,6 +27,17 @@ describe("fullscreenColumnPx", () => {
   });
   it("is safe before the viewport is measured", () => {
     expect(fullscreenColumnPx(0, 1.38)).toBe(0);
+  });
+});
+
+describe("minFitZoom", () => {
+  it("never scales a board down on a phone, upright or sideways", () => {
+    expect(minFitZoom(390, 844)).toBe(1);
+    expect(minFitZoom(844, 390)).toBe(1);
+    expect(fitZoom(1, 2000, 700, minFitZoom(390, 700))).toBe(1);
+  });
+  it("still lets a laptop screen shrink a long board to 80%", () => {
+    expect(minFitZoom(1366, 768)).toBe(0.8);
   });
 });
 

@@ -328,6 +328,7 @@ export default function SpotDifferenceBoard({ state, viewerSeat, names, connecte
         <div className="flex flex-col items-end gap-1 sm:flex-row sm:items-center">
           <SpotSoundHud />
           <button
+            data-bar-dup="rules"
             onClick={() => setRulebookOpen(true)}
             className="rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/60 hover:border-white/30 light:border-slate-300 light:text-slate-500 light:hover:border-slate-400"
           >

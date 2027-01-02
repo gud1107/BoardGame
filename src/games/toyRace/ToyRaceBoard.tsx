@@ -14,6 +14,7 @@ import { drawTop, othersOf, type SceneShared } from "./view";
 import type { FxItem } from "./three/Fx";
 import { impact } from "@/games/shared/impact";
 import { noteActiveTier, useOpeningTier } from "@/games/shared/three/qualityVerdict";
+import SeatName from "@/games/shared/bot/SeatName";
 
 const RaceScene = dynamic(() => import("./three/RaceScene"), { ssr: false, loading: () => null });
 
@@ -118,7 +119,7 @@ function SeatTag({ seat, names, me }: { seat: number; names: Record<number, stri
   return (
     <span className="inline-flex items-center gap-1 font-semibold" style={{ color: SEAT_COLORS[seat % 8] }}>
       <span aria-hidden>{SEAT_SYMBOLS[seat % 8]}</span>
-      <span className="max-w-[7rem] truncate text-white light:text-slate-900">{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</span>
+      <span className="max-w-[7rem] truncate text-white light:text-slate-900"><SeatName>{seat === me ? "나" : (names[seat] ?? `${seat + 1}번`)}</SeatName></span>
     </span>
   );
 }
@@ -774,6 +775,7 @@ export default function ToyRaceBoard({ snap, buf, fresh, mySeat, names, onReport
         </span>
         <span className="flex items-center gap-1.5">
           <button
+            data-bar-dup="rules"
             type="button"
             onClick={() => {
               uiClick();
@@ -901,7 +903,7 @@ export default function ToyRaceBoard({ snap, buf, fresh, mySeat, names, onReport
               <span style={{ color: SEAT_COLORS[p.seat % 8] }} aria-hidden>
                 {SEAT_SYMBOLS[p.seat % 8]}
               </span>
-              <span className="max-w-[5.5rem] truncate">{names[p.seat] ?? `${p.seat + 1}번`}</span>
+              <span className="max-w-[5.5rem] truncate"><SeatName>{names[p.seat] ?? `${p.seat + 1}번`}</SeatName></span>
               {racing && snap.t < p.shieldUntil && <span aria-label="방패">🫧</span>}
               {racing && (p.flags & FL.top) !== 0 && <span aria-label="팽이">🌀</span>}
               {(p.flags & FL.spin) !== 0 && <span aria-label="빙글">💫</span>}
